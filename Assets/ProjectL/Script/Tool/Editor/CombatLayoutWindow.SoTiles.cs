@@ -79,11 +79,8 @@ namespace ProjectL.Tool.Editor
             if (kinds.All(kind => kind.Value != soTileBrush)) soTileBrush = kinds[0].Value;
             foreach (var kind in kinds)
             {
-                Color previous = GUI.backgroundColor;
-                if (soTileBrush == kind.Value) GUI.backgroundColor = SelectedButton;
-                bool clicked = GUILayout.Button(kind.Name);
-                GUI.backgroundColor = previous;
-                if (!clicked) continue;
+                var style = soTileBrush == kind.Value ? CombatStageSoTheme.SelectedButton : CombatStageSoTheme.Button;
+                if (!GUILayout.Button(kind.Name, style)) continue;
                 CancelSoWorkspaceInput();
                 soTileBrush = kind.Value; soTileMode = SoTilePaint;
                 Repaint(); GUIUtility.ExitGUI();
@@ -151,13 +148,20 @@ namespace ProjectL.Tool.Editor
             if (tiles.IsEmpty)
             {
                 EditorGUILayout.HelpBox("바닥 타일 배치가 비어 있습니다. 이 방식은 배치가 있어야 저장됩니다.", MessageType.Warning);
-                if (GUILayout.Button("타일 만들기")) { CreateSoTiles(view); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("타일 만들기", CombatStageSoTheme.Button)) { CreateSoTiles(view); GUIUtility.ExitGUI(); }
                 return;
             }
-            if (SoAsset("타일 세트", tiles.tileSetGuid, soCatalog.TileSets, out string set)) SoChange("타일 세트 변경", () => tiles.tileSetGuid = set);
+            // 목록은 이 스테이지 챕터의 세트만입니다. 다른 챕터 세트가 이미 들어 있으면 알리고 저장 검사가 막습니다(타일 맞춤 설계 TA6).
+            int chapter = soDocument.mapKey;
+            CombatStageSoChoices chapterSets = soCatalog.TileSetsOf(chapter);
+            if (SoAsset($"타일 세트 (챕터 {chapter})", tiles.tileSetGuid, chapterSets, out string set)) SoChange("타일 세트 변경", () => tiles.tileSetGuid = set);
+            if (chapterSets.Count == 0)
+                EditorGUILayout.HelpBox($"챕터 {chapter}의 타일 세트가 없습니다. chapterKey = {chapter}인 타일 세트를 만든 뒤 '새로고침'하세요.", MessageType.Info);
+            string chapterProblem = CombatStageSoAssets.TileSetChapterProblem(tiles.tileSetGuid, chapter);
+            if (chapterProblem != null) EditorGUILayout.HelpBox(chapterProblem + " 저장 검사가 막습니다.", MessageType.Warning);
             using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(tiles.tileSetGuid)))
             {
-                if (GUILayout.Button("타일 세트를 Inspector에서 보기"))
+                if (GUILayout.Button("타일 세트를 Inspector에서 보기", CombatStageSoTheme.Button))
                 {
                     var asset = CombatStageSoAssets.Load(tiles.tileSetGuid);
                     Selection.activeObject = asset;
@@ -270,7 +274,7 @@ namespace ProjectL.Tool.Editor
         private void DrawSoTileBrush(CombatStageSoTileLayout tiles, CombatStageSoTileFit fit, List<CombatStageSoTileKind> kinds)
         {
             EditorGUI.BeginChangeCheck();
-            int mode = GUILayout.Toolbar(Mathf.Clamp(soTileMode, 0, SoTileModes.Length - 1), SoTileModes);
+            int mode = GUILayout.Toolbar(Mathf.Clamp(soTileMode, 0, SoTileModes.Length - 1), SoTileModes, CombatStageSoTheme.CompactButton);
             if (EditorGUI.EndChangeCheck())
             {
                 CancelSoWorkspaceInput(); soTileMode = mode;
@@ -284,7 +288,7 @@ namespace ProjectL.Tool.Editor
                     int index = Mathf.Max(0, kinds.FindIndex(kind => kind.Value == soTileBrush));
                     EditorGUILayout.LabelField(kinds.Count == 0 ? "타일 세트에 종류가 없습니다." : "붓 · " + kinds[index].Name, EditorStyles.wordWrappedMiniLabel);
                     using (new EditorGUI.DisabledScope(kinds.Count == 0))
-                        if (GUILayout.Button("모두 이 종류로", GUILayout.Width(100))) FillSoTiles(tiles);
+                        if (GUILayout.Button("모두 이 종류로", CombatStageSoTheme.CompactButton, GUILayout.Width(100))) FillSoTiles(tiles);
                 }
             if (soTileMode != SoTileRotate)
             {
@@ -306,10 +310,10 @@ namespace ProjectL.Tool.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(soTileSelection.Count == 0))
-                    if (GUILayout.Button("복사 (Ctrl+C)", GUILayout.Width(100))) CopySoTiles(fit, tiles);
+                    if (GUILayout.Button("복사 (Ctrl+C)", CombatStageSoTheme.CompactButton, GUILayout.Width(100))) CopySoTiles(fit, tiles);
                 bool hasClip = soTileClip.cells.Count > 0;
                 using (new EditorGUI.DisabledScope(!hasClip || soTileSelection.Count == 0))
-                    if (GUILayout.Button(hasClip ? $"붙여넣기 (Ctrl+V) · {soTileClip.cells.Count}칸" : "붙여넣기 (Ctrl+V)", GUILayout.Width(170))) PasteSoTiles(fit, tiles);
+                    if (GUILayout.Button(hasClip ? $"붙여넣기 (Ctrl+V) · {soTileClip.cells.Count}칸" : "붙여넣기 (Ctrl+V)", CombatStageSoTheme.CompactButton, GUILayout.Width(170))) PasteSoTiles(fit, tiles);
                 GUILayout.FlexibleSpace();
             }
             EditorGUILayout.LabelField("바닥 타일의 선택 모드에서는 타일 종류·회전만 복사합니다. 배치 복사와 클립보드가 분리되며 기믹 설정은 담지 않습니다. 검사는 필요 없습니다. 숫자·글자 입력 중에는 격자를 눌러 포커스를 옮긴 뒤 Ctrl+C/V를 사용하세요.", EditorStyles.wordWrappedMiniLabel);
@@ -423,7 +427,7 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoTileRandomPreviewButton()
         {
-            if (!GUILayout.Button("랜덤 다시 뽑기", GUILayout.Width(112))) return;
+            if (!GUILayout.Button("랜덤 다시 뽑기", CombatStageSoTheme.CompactButton, GUILayout.Width(112))) return;
             _soTilePreviewSeed = Guid.NewGuid().GetHashCode();
             soPreview?.Invalidate();
             Repaint();
@@ -466,8 +470,8 @@ namespace ProjectL.Tool.Editor
                 {
                     using (new EditorGUI.DisabledScope(!square))
                     {
-                        if (GUILayout.Button("↺ 90°", GUILayout.Width(56))) TurnSoTiles(tiles, fit, -1);
-                        if (GUILayout.Button("↻ 90°", GUILayout.Width(56))) TurnSoTiles(tiles, fit, 1);
+                        if (GUILayout.Button("↺ 90°", CombatStageSoTheme.CompactButton, GUILayout.Width(56))) TurnSoTiles(tiles, fit, -1);
+                        if (GUILayout.Button("↻ 90°", CombatStageSoTheme.CompactButton, GUILayout.Width(56))) TurnSoTiles(tiles, fit, 1);
                     }
                 }
                 GUILayout.FlexibleSpace();
@@ -479,14 +483,14 @@ namespace ProjectL.Tool.Editor
                     GUILayout.Label("각 지정", GUILayout.Width(44));
                     for (int quarter = 0; quarter < SoTileAngles.Length; quarter++)
                         using (new EditorGUI.DisabledScope(!square && quarter % 2 == 1))
-                            if (GUILayout.Button(SoTileAngles[quarter], GUILayout.Width(44))) SetSoTilesAngle(tiles, fit, quarter);
+                            if (GUILayout.Button(SoTileAngles[quarter], CombatStageSoTheme.CompactButton, GUILayout.Width(44))) SetSoTilesAngle(tiles, fit, quarter);
                     GUILayout.FlexibleSpace();
                 }
             }
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(soTileSelection.Count == 0))
-                    if (GUILayout.Button("Random", GUILayout.Width(68)))
+                    if (GUILayout.Button("Random", CombatStageSoTheme.CompactButton, GUILayout.Width(68)))
                         ApplySoTileRotations(tiles, "바닥 타일 Random 지정", _ => CombatStageSoTileLayout.RandomRotation);
                 GUILayout.FlexibleSpace();
                 DrawSoTileRandomPreviewButton();
@@ -933,7 +937,8 @@ namespace ProjectL.Tool.Editor
         {
             CombatStageSoTileFit fit = soTileBand?.Fit;
             if (fit == null || !fit.IsValid) return;
-            var band = new Rect(rect.x, rect.yMax - SoTileBandHeight, rect.width, SoTileBandHeight);
+            float height = Mathf.Min(SoTileBandHeight, rect.height * .25f);
+            var band = new Rect(rect.x, rect.yMax - height, rect.width, height);
             bool tiled = fit.TryTileOfCell(cell, out int column, out int row);
             EditorGUI.DrawRect(band, tiled ? SoTileColor(soTileBand.Tiles.KindAt(column, row)) : SoTileOutside);
             if (!soTileBand.Replaced.Contains(cell)) return;
@@ -1133,7 +1138,8 @@ namespace ProjectL.Tool.Editor
             SoChange("바닥 타일 크기 변경", () => tiles.Resize(columns, rows, fill));
         }
 
-        // '타일 만들기'입니다(설계 P-UT3). 세트는 이름순 첫 세트이고, 가로·세로·크기는 지금 필드·칸 간격·배경 배율로 정합니다.
+        // '타일 만들기'입니다(설계 P-UT3). 세트는 이 스테이지 챕터 세트 중 이름순 첫 세트이고(타일 맞춤 설계 TA6),
+        // 가로·세로·크기는 지금 필드·칸 간격·배경 배율로 정합니다.
         private void CreateSoTiles(CombatStageSoView view)
         {
             if (soField == null)
@@ -1141,14 +1147,15 @@ namespace ProjectL.Tool.Editor
                 SetSoNotice("필드가 없어 바닥 타일을 만들 수 없습니다. '참조'에서 필드를 고르세요.", MessageType.Warning);
                 return;
             }
-            string set = soCatalog.TileSets.Count > 0 ? soCatalog.TileSets.Guids[0] : "";
+            CombatStageSoChoices chapterSets = soCatalog.TileSetsOf(soDocument.mapKey);
+            string set = chapterSets.Count > 0 ? chapterSets.Guids[0] : "";
             List<CombatStageSoTileKind> kinds = SoTileKinds(set);
             CombatStageSoFieldView fieldView = SoVisualsOrNull(out _)?.FieldView ?? CombatStageSoAssets.ReadFieldView();
             var layout = CombatStageSoTileLayout.CreateDefault(set, soField.Columns, soField.Rows, fieldView.CellWidth, fieldView.CellLength,
                 SoBackdropScale(view), view.rotationOffset, kinds.Count > 0 ? kinds[0].Value : 0);
             SoChange("바닥 타일 만들기", () => view.tiles = layout);
             SetSoNotice(string.IsNullOrEmpty(set)
-                ? "타일 세트가 없어 세트 없이 만들었습니다. 타일 세트를 만든 뒤 고르세요."
+                ? $"챕터 {soDocument.mapKey}의 타일 세트가 없어 세트 없이 만들었습니다. chapterKey = {soDocument.mapKey}인 타일 세트를 만든 뒤 고르세요."
                 : $"바닥 타일을 만들었습니다({CombatStageSoAssets.NameOf(set)}, {layout.columns} × {layout.rows}). 위치·기준 타일은 배경 구멍에 맞춰 고치세요.");
         }
 

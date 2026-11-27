@@ -31,3 +31,14 @@ MonoBehaviour:
   twoSideOppositePrefab: {fileID: 5212738157284064913, guid: ab48d6fe7106193439d75817ea3c3af7, type: 3}
   threeSidePrefab: {fileID: 5212738157284064913, guid: ab48d6fe7106193439d75817ea3c3af7, type: 3}
   fourSidePrefab: {fileID: 5212738157284064913, guid: ab48d6fe7106193439d75817ea3c3af7, type: 3}
+  chapterLooks:
+  - chapterKey: 2
+    prefab: {fileID: 3690146709717795847, guid: 7bab6fa0139e112c475afe7d8e79c133, type: 3}
+    localOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 1.3333334, y: 1.3333334, z: 1.3333334}
+    surfaceHeight: 0.59999996
+    oneSidePrefab: {fileID: 8455228131681468080, guid: dc1fc1136ab933338f49da383881f62a, type: 3}
+    twoSidePrefab: {fileID: 4932787016666255242, guid: bc7c6b5c1d3e47af1a6c8bf396e70d6c, type: 3}
+    twoSideOppositePrefab: {fileID: 3690146709717795847, guid: 7bab6fa0139e112c475afe7d8e79c133, type: 3}
+    threeSidePrefab: {fileID: 3690146709717795847, guid: 7bab6fa0139e112c475afe7d8e79c133, type: 3}
+    fourSidePrefab: {fileID: 3690146709717795847, guid: 7bab6fa0139e112c475afe7d8e79c133, type: 3}

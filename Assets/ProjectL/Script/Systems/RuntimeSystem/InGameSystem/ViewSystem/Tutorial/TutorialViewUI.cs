@@ -15,7 +15,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
     /// 튜토리얼 화면입니다(튜토리얼 설계 §15.4). 설명 박스와 덮개·투명 막, 상단 실습 안내, 막힌 조작 안내를 그립니다.
     /// </summary>
     /// <remarks>
-    /// Combat 씬의 튜토리얼 전용 프리팹(Screen Space Overlay, 정렬 100번대)에 하나 둡니다. UISystem이 씬 연결 때 찾아 등록하고,
+    /// Combat 씬의 튜토리얼 전용 프리팹(Screen Space Overlay, 정렬 98)에 하나 둡니다. UISystem이 씬 연결 때 찾아 등록하고,
     /// 다른 화면을 닫지 않도록 Parallel입니다. 무엇을 언제 보일지는 튜토리얼 표시(<see cref="TutorialViewUIDisplay"/>)가 정하고,
     /// 이 화면은 받은 문구·구멍·색을 그리기만 합니다. 튜토리얼 상태를 따로 갖지 않고 입력 장치를 읽지 않습니다.
     /// 투명 막은 클릭을 막기만 하고 진행시키지 않습니다. 설명 넘기기는 튜토리얼 입력 Layer가 맡습니다(설계 §15.4.3).
@@ -23,8 +23,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
     [DisallowMultipleComponent]
     public sealed class TutorialViewUI : UIBase
     {
-        /// <summary>전역 UI(GlobalUICanvas, 정렬 5·99) 위에 오도록 요구하는 가장 낮은 Canvas 정렬입니다(설계 §15.4.3).</summary>
-        internal const int MinimumSortingOrder = 100;
+        /// <summary>기본 UI·설정 버튼 위에 두는 최소 정렬입니다. 프리팹은 98로 두어 열린 설정창(99) 아래에 표시합니다.</summary>
+        internal const int MinimumSortingOrder = 98;
 
         [Tooltip("설명 중 보일 대상 밖을 덮는 그래픽입니다. 색은 정의 데이터의 덮개 색을 씁니다.")]
         [SerializeField] private TutorialViewOverlay overlay;
@@ -37,6 +37,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         [SerializeField] private Graphic blocker;
         [SerializeField] private GameObject explanationRoot;
         [SerializeField] private TMP_Text explanationText;
+        [SerializeField] private Image firstExampleImage;
+        [SerializeField] private Image secondExampleImage;
         [Tooltip("실습 중 화면 오른쪽 위 배경 영역에 띄우는 안내입니다.")]
         [SerializeField] private GameObject practiceRoot;
         [SerializeField] private TMP_Text practiceText;
@@ -71,6 +73,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         private bool _shown;
         private float _blockedHideAt = -1f;
         private bool _hasBaseLayout;
+        private Vector2 _explanationTextTop;
+        private Canvas _coveredCanvas;
+        private int _coveredCanvasSortingLayer;
+        private int _coveredCanvasSortingOrder;
+        private const float ExampleHeight = 136f;
+        private const float ExampleGap = 12f;
         private Vector2 _explanationSize;
         private Vector2 _practiceSize;
         private Vector2 _blockedSize;
@@ -111,7 +119,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             CleanupErrors.ThrowIfAny(errors, "[TutorialViewUI] UIId.Tutorial의 강조 정리에 실패했습니다.");
         }
 
-        protected override void OnUIHidden() => ClearHighlights();
+        protected override void OnUIHidden()
+        {
+            RestoreCoveredCanvas();
+            ClearHighlights();
+        }
 
         public override void BindUISystemService(IUISystemService service)
         {
@@ -132,7 +144,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         }
 
         /// <summary>설명 하나를 띄웁니다. 덮개는 보일 대상(화면 좌표)만 비우고, 투명 막이 클릭을 막습니다. 실습 안내는 닫습니다.</summary>
-        internal void ShowExplanation(string text, IReadOnlyList<Rect> screenHoles, Color overlayColor)
+        internal void ShowExplanation(string text, IReadOnlyList<Rect> screenHoles, Color overlayColor,
+            Sprite firstExample = null, Sprite secondExample = null, Canvas coveredCanvas = null)
         {
             if (text == null)
                 throw new ArgumentNullException(nameof(text));
@@ -141,6 +154,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
 
             EnsureOpen();
             ClearHighlights();
+            SortCoveredCanvasBehind(coveredCanvas);
             overlay.color = overlayColor;
             overlay.SetScreenHoles(screenHoles, holePadding);
             overlay.gameObject.SetActive(true);
@@ -149,12 +163,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             practiceRoot.SetActive(false);
             HideBlockedNotice();
             explanationText.text = text;
+            SetExample(firstExampleImage, firstExample);
+            SetExample(secondExampleImage, secondExample);
             explanationRoot.SetActive(true);
         }
 
         /// <summary>설명 박스만 닫습니다. 같은 구간의 다음 설명이 이어지므로 덮개와 막은 둡니다.</summary>
         internal void HideExplanation()
         {
+            RestoreCoveredCanvas();
             ClearHighlights();
             if (_shown)
                 explanationRoot.SetActive(false);
@@ -189,13 +206,78 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                     hole.xMax + pixels, hole.yMax + pixels));
             }
             Vector2 size = Measure(explanationText, _explanationSize, _explanationPadding, viewport, scale);
+            int exampleCount = (firstExampleImage.gameObject.activeSelf ? 1 : 0)
+                + (secondExampleImage.gameObject.activeSelf ? 1 : 0);
+            // 본문 길이와 별개로 예시 행 자리를 확보합니다. 화면이 낮을 때는 예시와 간격을 함께 줄입니다.
+            float panelHeight = Mathf.Max(0f, viewport.height / scale - screenMargin * 2f);
+            float exampleHeight = exampleCount == 0 ? 0f : Mathf.Min(ExampleHeight, panelHeight / 3f);
+            float exampleSpace = exampleHeight + Mathf.Min(ExampleGap, exampleHeight * 0.1f);
+            explanationText.rectTransform.offsetMax = _explanationTextTop - new Vector2(0f, exampleSpace);
+            size.y = Mathf.Min(size.y + exampleSpace, panelHeight);
             Rect box = TutorialViewExplanationLayout.Place(viewport, size * scale, frame.Anchor, placement,
                 _layoutObstacles, explanationGap * scale, screenMargin * scale);
             PlacePanel(explanationRoot, box, scale);
+            LayoutExamples(size.x, exampleHeight, exampleCount);
             overlay.SetScreenHoles(frame.Holes, holePadding);
             focusBorder.SetScreenRects(frame.Holes, holePadding, highlightStyle);
             targetBorder.SetTargets(frame.UiTargets, highlightStyle);
             targetBorder.SetBlink(false, highlightStyle, Time.unscaledTime);
+        }
+
+        // 강조 영역의 구멍을 통해 정보창을 보이게 하되, 정보창의 배경이 설명과 입력 막을 덮지 않게 합니다.
+        private void SortCoveredCanvasBehind(Canvas coveredCanvas)
+        {
+            RestoreCoveredCanvas();
+            if (coveredCanvas == null)
+                return;
+
+            Canvas tutorialCanvas = GetComponentInParent<Canvas>().rootCanvas;
+            if (coveredCanvas == tutorialCanvas)
+                throw new InvalidOperationException("[TutorialViewUI] UIId.Tutorial과 강조 대상은 서로 다른 Canvas가 필요합니다.");
+            if (coveredCanvas.sortingLayerID == tutorialCanvas.sortingLayerID
+                && coveredCanvas.sortingOrder < tutorialCanvas.sortingOrder)
+                return;
+
+            _coveredCanvas = coveredCanvas;
+            _coveredCanvasSortingLayer = coveredCanvas.sortingLayerID;
+            _coveredCanvasSortingOrder = coveredCanvas.sortingOrder;
+            coveredCanvas.sortingLayerID = tutorialCanvas.sortingLayerID;
+            coveredCanvas.sortingOrder = tutorialCanvas.sortingOrder - 1;
+        }
+
+        private void RestoreCoveredCanvas()
+        {
+            Canvas canvas = _coveredCanvas;
+            _coveredCanvas = null;
+            if (canvas == null)
+                return;
+
+            canvas.sortingLayerID = _coveredCanvasSortingLayer;
+            canvas.sortingOrder = _coveredCanvasSortingOrder;
+        }
+
+        private static void SetExample(Image image, Sprite sprite)
+        {
+            image.sprite = sprite;
+            image.gameObject.SetActive(sprite != null);
+        }
+
+        private void LayoutExamples(float panelWidth, float height, int count)
+        {
+            if (count == 0) return;
+            float availableWidth = Mathf.Max(1f, panelWidth - _explanationPadding.x);
+            float width = count == 1 ? availableWidth : Mathf.Max(1f, (availableWidth - ExampleGap) * 0.5f);
+            float offset = count == 1 ? 0f : (width + ExampleGap) * 0.5f;
+            if (firstExampleImage.gameObject.activeSelf)
+                PlaceExample(firstExampleImage.rectTransform, -offset, width, height);
+            if (secondExampleImage.gameObject.activeSelf)
+                PlaceExample(secondExampleImage.rectTransform, offset, width, height);
+        }
+
+        private void PlaceExample(RectTransform image, float offset, float width, float height)
+        {
+            image.sizeDelta = new Vector2(width, height);
+            image.anchoredPosition = new Vector2(offset, _explanationTextTop.y);
         }
 
         /// <summary>실습 조작 대상만 표시합니다. 덮개·흰 영역·모델·입력은 바꾸지 않습니다.</summary>
@@ -263,6 +345,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             _practiceSize = ((RectTransform)practiceRoot.transform).rect.size;
             _blockedSize = ((RectTransform)blockedRoot.transform).rect.size;
             _explanationPadding = Padding(explanationRoot, explanationText);
+            _explanationTextTop = explanationText.rectTransform.offsetMax;
             _practicePadding = Padding(practiceRoot, practiceText);
             _blockedPadding = Padding(blockedRoot, blockedText);
             _hasBaseLayout = true;
@@ -280,13 +363,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 throw new ArgumentNullException(nameof(text));
 
             EnsureOpen();
+            RestoreCoveredCanvas();
             ClearHighlights();
             overlay.gameObject.SetActive(false);
             blocker.gameObject.SetActive(false);
             explanationRoot.SetActive(false);
             EndPracticeWarning();
+            HideBlockedNotice();
             practiceText.text = text;
             practiceRoot.SetActive(true);
+            RefreshPracticeLayout();
+        }
+
+        internal void UpdatePracticeText(string text)
+        {
+            if (!IsPracticeShown || string.Equals(practiceText.text, text, StringComparison.Ordinal))
+                return;
+            EndPracticeWarning();
+            HideBlockedNotice();
+            practiceText.text = text;
             RefreshPracticeLayout();
         }
 
@@ -401,8 +496,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         }
 
         /// <summary>
-        /// 필수 참조와 Canvas 조건을 확인합니다. 튜토리얼 Canvas는 화면 덮개 방식이고 정렬 100 이상이며 GraphicRaycaster가 있어야
-        /// 전역 UI 버튼 위에서 클릭을 막습니다. 투명 막은 Canvas 전체를 덮어야 합니다. 실습·막힌 조작 안내는 클릭을 받지 않아야
+        /// 필수 참조와 Canvas 조건을 확인합니다. 튜토리얼 Canvas는 화면 덮개 방식이고 정렬 98 이상이며 GraphicRaycaster가 있어야
+        /// 기본 UI·설정 버튼 위에서 클릭을 막습니다. 투명 막은 Canvas 전체를 덮어야 합니다. 실습·막힌 조작 안내는 클릭을 받지 않아야
         /// 그 아래 칸의 배치·이동 입력을 가리지 않습니다(전투 입력은 UI 위인지 GraphicRaycaster로 판정).
         /// </summary>
         internal void ValidateReferences()
@@ -423,6 +518,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             Require(blocker, nameof(blocker));
             Require(explanationRoot, nameof(explanationRoot));
             Require(explanationText, nameof(explanationText));
+            ValidateExampleImage(firstExampleImage, nameof(firstExampleImage));
+            ValidateExampleImage(secondExampleImage, nameof(secondExampleImage));
+            if (firstExampleImage == secondExampleImage)
+                throw new InvalidOperationException("[TutorialViewUI] UIId.Tutorial의 예시 Sprite는 서로 다른 Image가 필요합니다.");
             Require(practiceRoot, nameof(practiceRoot));
             Require(practiceText, nameof(practiceText));
             Require(blockedRoot, nameof(blockedRoot));
@@ -455,6 +554,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 || !Covers(targetBorder.rectTransform, (RectTransform)root.transform))
                 throw new InvalidOperationException("[TutorialViewUI] UIId.Tutorial의 targetBorder는 같은 부모의 FocusBorder 위/설명 아래에서 Canvas 전체를 덮는 활성 위젯이어야 합니다.");
             RequireNoRaycast(blockedRoot, nameof(blockedRoot));
+        }
+
+        private void ValidateExampleImage(Image image, string field)
+        {
+            Require(image, field);
+            if (image.transform.parent != explanationRoot.transform || image.raycastTarget || !image.enabled)
+                throw new InvalidOperationException(
+                    $"[TutorialViewUI] UIId.Tutorial의 {field}는 Raycast Target이 꺼진 설명 박스의 자식 Image여야 합니다.");
         }
 
         private void EnsureOpen()
@@ -500,6 +607,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
 
         private void ResetParts()
         {
+            RestoreCoveredCanvas();
             try { ClearHighlights(); }
             finally
             {

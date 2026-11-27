@@ -21,10 +21,24 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
         public int TornadoSideLength { get; }
         public int TornadoDiagonalDistance { get; }
         public int TornadoWarningLeadControllerTurns { get; }
+        public TurnEndTerrainDefinition EndOccupancy { get; }
+
+        private StaticTerrainKind? StaticKind => Kind switch
+        {
+            TerrainContentKind.HighGround => StaticTerrainKind.HighGround,
+            TerrainContentKind.Sandstorm => StaticTerrainKind.Sandstorm,
+            TerrainContentKind.Wall => StaticTerrainKind.Wall,
+            TerrainContentKind.WeakGround => StaticTerrainKind.WeakGround,
+            TerrainContentKind.Cliff => StaticTerrainKind.Cliff,
+            TerrainContentKind.Fumarole => StaticTerrainKind.Fumarole,
+            TerrainContentKind.Quicksand => StaticTerrainKind.Quicksand,
+            _ => null
+        };
 
         public TerrainDefinitionData(TerrainContentKind kind, int entryThreshold = 0, int attackBonus = 0,
             int maxHealthBonus = 0, long firstActivationAfterUnitTurns = 0, int? repeatIntervalUnitTurns = null,
-            int tornadoSideLength = 3, int tornadoDiagonalDistance = 3, int tornadoWarningLeadControllerTurns = 1)
+            int tornadoSideLength = 3, int tornadoDiagonalDistance = 3, int tornadoWarningLeadControllerTurns = 1,
+            TurnEndTerrainDefinition endOccupancy = null)
         {
             Kind = kind;
             EntryThreshold = entryThreshold;
@@ -36,6 +50,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
             TornadoSideLength = tornadoSideLength;
             TornadoDiagonalDistance = tornadoDiagonalDistance;
             TornadoWarningLeadControllerTurns = tornadoWarningLeadControllerTurns;
+            EndOccupancy = endOccupancy;
             Validate();
         }
 
@@ -44,6 +59,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
             if (Kind == TerrainContentKind.None || !System.Enum.IsDefined(typeof(TerrainContentKind), Kind))
             {
                 throw new InvalidOperationException("지형 종류가 지정되지 않았거나 지원되지 않습니다.");
+            }
+
+            // 플랫폼은 스테이지 환경의 플랫폼 입력, 메워진 낭떠러지는 전투 중 Core가 만듭니다. 외형 종류로만 쓰는 값입니다.
+            if (Kind is TerrainContentKind.MovingPlatform or TerrainContentKind.FilledCliff)
+            {
+                throw new InvalidOperationException($"{Kind}는 지형 정의로 만들 수 없습니다(외형 전용 종류).");
             }
 
             if (Kind == TerrainContentKind.WeakGround ? EntryThreshold < 1 : EntryThreshold != 0)
@@ -76,6 +97,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
                     throw new InvalidOperationException("토네이도의 영역·거리·경고 간격이 잘못되었습니다.", exception);
                 }
             }
+            TurnEndTerrainDefinition.ValidateFor(StaticKind, EndOccupancy);
         }
 
         /// <summary>기존 지형 입력의 단일 설정 원본에서 그룹 구성원을 만든다. 최초 중심은 전투 준비가 확정한다.</summary>
@@ -90,16 +112,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
         /// <summary>정적 지형의 배치를 기존 순수 데이터로 변환합니다.</summary>
         public StaticTerrainPlacementData CreateStaticPlacement(long sourceId, CellCoord cell, IReadOnlyList<Owner> knownTo)
         {
-            StaticTerrainKind kind = Kind switch
-            {
-                TerrainContentKind.HighGround => StaticTerrainKind.HighGround,
-                TerrainContentKind.Sandstorm => StaticTerrainKind.Sandstorm,
-                TerrainContentKind.Wall => StaticTerrainKind.Wall,
-                TerrainContentKind.WeakGround => StaticTerrainKind.WeakGround,
-                TerrainContentKind.Cliff => StaticTerrainKind.Cliff,
-                _ => throw new InvalidOperationException("정적 지형만 정적 배치로 변환할 수 있습니다.")
-            };
-            return new StaticTerrainPlacementData(sourceId, cell, kind, knownTo, EntryThreshold);
+            var kind = StaticKind ?? throw new InvalidOperationException("정적 지형만 정적 배치로 변환할 수 있습니다.");
+            return new StaticTerrainPlacementData(sourceId, cell, kind, knownTo, EntryThreshold, EndOccupancy);
         }
 
         /// <summary>위치 능력치 보정 지형의 배치를 기존 순수 데이터로 변환합니다.</summary>

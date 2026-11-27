@@ -50,11 +50,32 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         Rockfall,
         /// <summary>하붑입니다. 구름 칸마다 연기를 맞춥니다(하붑 View 계획 Hb.5).</summary>
         Haboob,
+        /// <summary>메테오입니다. 경고·불길을 맞추고 충돌마다 운석 하나를 떨어뜨립니다(메테오 View 설계 MT3).</summary>
+        Meteor,
+        /// <summary>용암 분출입니다. 경고 십자를 맞추고 분출 순간 큐를 내며, 대상마다 발사 큐를 냅니다(용암 분출 View 설계 LE5).</summary>
+        LavaEruption,
         /// <summary>적 본부 증원의 생성 시점 사실을 보입니다.</summary>
         Reinforcement,
         /// <summary>플레이어 액티브 스킬 사건 51입니다. 사건 모양이 경로 비행·범위를 정합니다(전투 스킬 View 설계 SK3). </summary>
         PlayerSkill,
         ThornBomb,
+        /// <summary>이동 플랫폼 사건 55~58입니다. 프레임(사건 57)마다 플랫폼과 탑승자를 함께 옮깁니다(기둥·플랫폼 View 설계 PP5).</summary>
+        Platform,
+        /// <summary>기둥 쓰러짐(53)·기둥 지형 바뀜(54)입니다. 몸을 넘기고 메운 바닥·잔해 벽을 사건 시점에 보입니다(기둥·플랫폼 View 설계 PP3).</summary>
+        Pillar,
+        /// <summary>1장 보스 패턴 사건 79~86입니다. 예고·정산은 경고를 켜고 끄고, 충격은 보스 범위 공격으로, 발구르기·잔해 제거는 잔해를 사건 시점에 보입니다(1장 보스 패턴 View 설계 SW4).</summary>
+        Stage1Boss,
+        /// <summary>백염 사건 78입니다. 진영 끝에 획득·이동·쓸기를, 예고에 방향 화살표·경로를 보입니다(백염 View 설계 WF4).</summary>
+        WhiteFlame,
+        /// <summary>용암 사슬의 방향 예고·발동 경로입니다.</summary>
+        LavaChain,
+        /// <summary>모래지옥 사건 89입니다. 참가자를 입구에서 가라앉혀 출구에서 올립니다(모래지옥 View 설계 QS5).</summary>
+        Quicksand,
+        /// <summary>분기공 사건 88입니다. 대상마다 분출 큐를 내고 피격까지 시간만큼 그 대상의 체력 사건을 늦춥니다(분기공 View 설계 FM3).</summary>
+        Fumarole,
+        /// <summary>챕터 2 꼬리 보스 사건 69·70·71·73~77입니다. 경고·분쇄·꼬리 솟기·가라앉기·휩쓸기를 보입니다(꼬리 보스 View 설계 TB3·TB10). 낭떠러지(72)는 사실 칸입니다.</summary>
+        TailBoss,
+        Soul,
     }
 
     /// <summary>적 연출 간격의 종류입니다(형식 표의 열). 간격 값과 상태 기계는 <c>CombatEnemyPresentationPacing</c>이 맡습니다.</summary>
@@ -149,7 +170,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             Row<CombatStructureEvent>(CombatEventHandlerSlot.Structure,
                 subject: e => e.Final?.EntityId ?? e.Expected?.EntityId ?? EntityId.Empty,
                 origins: e => e.DamageOrigins),
-            Row<CombatSoulEvent>(CombatEventHandlerSlot.Facts),
+            Row<CombatSoulEvent>(CombatEventHandlerSlot.Soul),
             Row<CombatArtifactEvent>(CombatEventHandlerSlot.Facts),
             Row<CombatGimmickEvent>(CombatEventHandlerSlot.Facts,
                 route: e => e.Activation is RailwayGimmickActivationSnapshot ? CombatEventRoute.Railway : CombatEventRoute.Event),
@@ -160,11 +181,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 moment: e => CombatTerrainChanges.IsWeakGroundCollapse(e, out CellCoord cell)
                     ? CombatEventMoment.AtCell(CombatMomentKind.WeakGroundCollapse, cell)
                     : (CombatEventMoment?)null),
-            Row<CombatThornBombAttachedEvent>(CombatEventHandlerSlot.ThornBomb),
+            Row<CombatThornBombAttachedEvent>(CombatEventHandlerSlot.ThornBomb, endsStepContacts: true),
             // 폭발 머리 사건은 앞 묶음을 기다립니다. 뒤의 피격·강제 이동은 이 폭발의 그룹에 연결합니다.
             Row<CombatThornBombDetonatedEvent>(CombatEventHandlerSlot.ThornBomb,
                 attackSource: e => new CombatAttackSource(e.Bomb.SourceId, e.AttackGroup, null),
-                opensAttackSource: _ => true),
+                opensAttackSource: _ => true, endsStepContacts: true),
             // 낙사로 터지지 않고 사라진 폭탄입니다. 그 유닛의 추락 연출 뒤에 부착물을 거두고, 다른 유닛의 동시 넉백은 끊지 않습니다.
             Row<CombatThornBombDiscardedEvent>(CombatEventHandlerSlot.ThornBomb,
                 subject: e => e.Bomb.TargetId),
@@ -173,6 +194,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 subject: e => e.ObstacleId,
                 origins: e => e.Origin != null ? new[] { e.Origin } : null,
                 moment: e => CombatEventMoment.ForObstacle(e.Reaction, e.ContentKind, e.Origin?.PhysicalCell)),
+            // 장애물 타수 바뀜(사건 52)입니다. 장애물 피격·파괴는 이제 구조물 체력 사건이 아니라 이 사건으로만 옵니다(Core 0d92812d0).
+            // 주체는 장애물, 근원은 맞힌 피해 근원이라 같은 공격의 피격 묶음에 듭니다(기둥·플랫폼 View 설계 PP2). 구조물 처리기가 잃은 타수 숫자와 사실을 맡고,
+            // 피격 큐·소리·파괴 폭발은 뒤따르는 장애물 반응 사건(지금 그대로)이 냅니다.
+            Row<CombatObstacleDurabilityEvent>(CombatEventHandlerSlot.Structure,
+                subject: e => e.Final.EntityId,
+                origins: e => e.Origin != null ? new[] { e.Origin } : null),
+            // 기둥 쓰러짐(사건 53)·기둥 지형 바뀜(사건 54)입니다. 주체·근원이 없어 묶음 밖 장벽이라 Core 순서대로 갑니다(쓰러짐 → 깔림 사망·자식 파괴 → 지형 바뀜).
+            // 쓰러짐은 땅에 닿을 때 완료라 깔림 사망이 그 뒤에 나옵니다(기둥·플랫폼 View 설계 PP3).
+            Row<CombatPillarFallEvent>(CombatEventHandlerSlot.Pillar),
+            Row<CombatPillarTerrainEvent>(CombatEventHandlerSlot.Pillar),
+            // 이동 플랫폼 사건 55~58입니다(기둥·플랫폼 View 설계 PP5). 주체·근원이 없어 묶음 밖 장벽이라 플랫폼 순서·프레임 순서가 Core 순서 그대로입니다
+            // (같은 원본의 다음 프레임은 앞 프레임 완료를 기다림 — 계획 c.5를 장벽으로 충족). 경계(55)·결과 요약(56)·난수 증거(58)는 화면이 없고,
+            // 프레임(57)이 플랫폼과 탑승자를 함께 옮깁니다. 프레임 뒤의 원본 바뀜·탑승자 강제 이동은 같은 실행의 다른 표현이라 다시 움직이지 않습니다.
+            Row<CombatPlatformBoundaryEvent>(CombatEventHandlerSlot.Platform),
+            Row<CombatPlatformMotionEvent>(CombatEventHandlerSlot.Platform),
+            Row<CombatPlatformStepEvent>(CombatEventHandlerSlot.Platform),
+            Row<CombatEnvironmentRandomEvent>(CombatEventHandlerSlot.Platform),
             Row<CombatHeldEnvironmentEvent>(CombatEventHandlerSlot.Facts,
                 subject: e => e.CharacterId,
                 origins: e => e.Origin != null ? new[] { e.Origin } : null),
@@ -191,8 +229,78 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             Row<CombatRockfallEvent>(CombatEventHandlerSlot.Rockfall),
             // 하붑 사건입니다. 주체·근원이 없어 묶음 밖 장벽이라 공중의 토네이도 유닛이 착지한 뒤 구름이 옮겨집니다. 토네이도 → 철도 → 하붑 → 낙석의 Core 순서를 지킵니다(하붑 View 계획 HP-7).
             Row<CombatHaboobEvent>(CombatEventHandlerSlot.Haboob),
+            // 메테오 사건입니다. 주체·근원이 없어 묶음 밖 장벽이라 Core 순서대로 재생합니다 — 충돌 하나 → 그 운석의 피해 묶음 → 다음 충돌(메테오 View 설계 Q-MT1 A).
+            // 피해 사건은 운석마다 새 공격 그룹(가해자 없음)이라 지금 동시 묶음 규칙으로 한 운석의 피해가 한 묶음입니다(설계 §1.2).
+            Row<CombatMeteorEvent>(CombatEventHandlerSlot.Meteor),
+            Row<CombatMeteorImpactEvent>(CombatEventHandlerSlot.Meteor),
+            // 앞 밀림과 다음 밀림이 같은 유닛이어도 별도 접촉입니다. 앞 걸음·접촉 묶음을 닫은 뒤 머리를 진행합니다.
+            Row<CombatLavaChainEvent>(CombatEventHandlerSlot.LavaChain, isActionStart: true),
+            Row<CombatLavaChainContactEvent>(CombatEventHandlerSlot.LavaChain, isActionStart: true),
+            // 용암 분출 사건입니다(용암 분출 View 계획 TP-12). 경고·정산(66)과 분출(68)은 주체·근원이 없어 묶음 밖 장벽이라 Core 순서대로 재생합니다.
+            // 발사(67)는 그 대상이 주체라, 분출 하나의 대상 사건이 함께 가는 묶음(CombatConcurrentGroups.AttachLavaEruptionTargets)에 듭니다.
+            Row<CombatLavaEruptionEvent>(CombatEventHandlerSlot.LavaEruption),
+            Row<CombatLavaEruptionActivationEvent>(CombatEventHandlerSlot.LavaEruption),
+            Row<CombatLavaEruptionLaunchEvent>(CombatEventHandlerSlot.LavaEruption,
+                subject: e => e.RecipientId),
+            // 1장 보스 패턴 사건 79~86입니다(1장 보스 패턴 View 설계 SW1·SW4). 모두 주체·근원이 없어 묶음 밖 장벽이라 Core 순서대로 재생합니다:
+            // 충격(80·85) → 그 충격의 피해 묶음(근원 하나) → 밀림(묶음 규칙 AttachPatternPushes) → 정산(81·86) → 잔해 제거(83) → 발구르기(82).
+            // 충격은 공격 출처가 아니라 패턴 출처입니다(OpensPatternSource) — 사건에 공격 그룹이 없어, 완료는 충격 조립의 첫 해제가 알립니다(계획 TP-7).
+            // 충격 ~ 정산(ClosesPatternSource) 구간의 캐릭터 사건은 후속 대응이 그 충격의 후속으로 맺어 맞는 순간 함께 풀리고, 정산은 Gate가 충격 연출 끝까지 붙잡습니다(계획 §5.13·§5.15).
+            Row<CombatSoundWaveWarningEvent>(CombatEventHandlerSlot.Stage1Boss),
+            // 충격의 행위자는 보스입니다. 보스 외형의 공격 소리 줄을 고르는 데 씁니다(소리 표 UnitSoundsOf). 간격 종류는 없어 적 연출 간격에 세지 않습니다.
+            Row<CombatSoundWaveImpactEvent>(CombatEventHandlerSlot.Stage1Boss,
+                actor: e => e.Reservation.BossId, opensPatternSource: true),
+            Row<CombatSoundWaveSettledEvent>(CombatEventHandlerSlot.Stage1Boss,
+                closesPatternSource: e => e.Impact),
+            Row<CombatStage1StompEvent>(CombatEventHandlerSlot.Stage1Boss),
+            Row<CombatStage1DebrisRemovedEvent>(CombatEventHandlerSlot.Stage1Boss),
+            Row<CombatStage1RoarWarningEvent>(CombatEventHandlerSlot.Stage1Boss),
+            Row<CombatStage1RoarImpactEvent>(CombatEventHandlerSlot.Stage1Boss,
+                actor: e => e.Reservation.BossId, opensPatternSource: true),
+            Row<CombatStage1RoarSettledEvent>(CombatEventHandlerSlot.Stage1Boss,
+                closesPatternSource: e => e.Impact),
+            // 백염 사건 78입니다(백염 View 계획 Tc.1). 주체·근원이 없어 묶음 밖 장벽이고 늘 바로 끝납니다. 바로 뒤의 획득·화상 상태 사건은
+            // 그 사건의 접촉 대상끼리 함께 가는 묶음(CombatConcurrentGroups.AttachWhiteFlameRecipients)에 듭니다.
+            Row<CombatWhiteFlameEvent>(CombatEventHandlerSlot.WhiteFlame),
+            // 분기공 사건 88입니다(분기공 View 설계 FM1·FM3, 계획 TP-2). 주체는 그 분기공에서 추첨한 대상이라, 그 대상의 뒤따르는 체력·보호막 사건이 88 완료를 기다립니다
+            // (주체 막기 — 분출과 맞는 순간을 맞추는 장치는 이것 하나). 근원이 없어 그대로는 묶음 밖이고, 같은 턴 끝의 연속한 분기공은
+            // 함께 가는 묶음(CombatConcurrentGroups.AttachFumaroleRecipients)에 듭니다. 행동 시작이 아니고 걸음 접촉 구간을 끊습니다.
+            Row<CombatFumaroleEvent>(CombatEventHandlerSlot.Fumarole,
+                subject: e => e.RecipientId, endsStepContacts: true),
+            // 모래지옥 사건 89·90입니다(모래지옥 View 설계 QS1·QS6, 계획 TP-8). 둘 다 주체·근원이 없어 묶음 밖 장벽이라 발동 하나씩 Core 순서대로 재생합니다.
+            // 89 뒤의 두 Moved는 89 연출이 이미 보인 이동이라 사실만 맞춥니다(CombatQuicksandActivations). 90은 착지 묶음을 닫는 표지이고 가리키는 사건은 목록에서 이미 재생됩니다.
+            // 둘 다 걸음 접촉 구간을 끊어 앞 걸음 구간에 붙지 않습니다.
+            Row<CombatQuicksandEvent>(CombatEventHandlerSlot.Quicksand, endsStepContacts: true),
+            Row<QuicksandArrival>(CombatEventHandlerSlot.Facts, endsStepContacts: true),
+            // 챕터 2 꼬리 보스 사건입니다(꼬리 보스 View 계획 Tc.1). 경고(73)·국면 변경(69)·낭떠러지(72)는 주체·근원이 없어 묶음 밖 장벽이라 Core 순서대로 갑니다.
+            // 분쇄(70)·휩쓸기(75)는 행동 시작이고 출처(보스, 공격 그룹)를 열어 뒤따르는 피해·밀림이 그 출처에 맺힙니다. 피격 요약(74·76)은 근원이 그 출처라
+            // 같은 피격 묶음에 들고, 착지(71)·밀림 요약(77)은 그 대상이 주체입니다(77은 동시 묶음 규칙 AttachTailSweepPushes가 그 휩쓸기 묶음에 붙임).
+            // 휩쓸기는 맞는 순간(보스 휩쓸기 동작 첫 이벤트)에 출처를 해제해 피격과 밀림이 함께 시작합니다(설계 TB10·TB11).
+            Row<CombatTerrainShatterWarningEvent>(CombatEventHandlerSlot.TailBoss),
+            Row<CombatTerrainShatterEvent>(CombatEventHandlerSlot.TailBoss, isActionStart: true,
+                actor: e => e.BossId,
+                attackSource: e => new CombatAttackSource(e.BossId, e.AttackGroup, null)),
+            Row<CombatTerrainShatterHitEvent>(CombatEventHandlerSlot.TailBoss,
+                subject: e => e.RecipientId,
+                origins: e => new[] { e.Origin }),
+            Row<CombatTerrainShatterLandingEvent>(CombatEventHandlerSlot.TailBoss,
+                subject: e => e.RecipientId),
+            Row<CombatTerrainShatterCliffEvent>(CombatEventHandlerSlot.Facts),
+            Row<CombatTailBossPatternStateEvent>(CombatEventHandlerSlot.TailBoss),
+            Row<CombatTailSweepEvent>(CombatEventHandlerSlot.TailBoss, isActionStart: true,
+                actor: e => e.BossId,
+                attackSource: e => new CombatAttackSource(e.BossId, e.AttackGroup, null)),
+            Row<CombatTailSweepHitEvent>(CombatEventHandlerSlot.TailBoss,
+                subject: e => e.RecipientId,
+                origins: e => new[] { e.Origin }),
+            Row<CombatTailSweepPushEvent>(CombatEventHandlerSlot.TailBoss,
+                subject: e => e.Push.TargetId),
             // 떨어지기 시작하는 순간입니다. 유닛과 구조물(장애물) 모두 이 사건이 납니다(소리 창구 2차 검토 L2).
+            // 주체는 떨어지는 유닛(구조물)입니다(2026-11-27 사용자 "도착 즉시 추락"). 근원이 없어 묶음 밖 장벽인 것은 같고, 시작 검사는 그 유닛의 연출만 기다립니다.
+            // 그 유닛의 밀림과 함께 가는 피격은 추락에 끊기고(통과 규칙 CombatPushAlongsidePass), 뒤따르는 추락 사망이 바로 떨어집니다.
+            // 도착은 그 유닛의 걸음 레인 막기(표시의 StepLane)가 기다립니다 — 주체가 있으니 그 유닛의 레인만 봅니다.
             Row<CombatFallEvent>(CombatEventHandlerSlot.Facts,
+                subject: e => e.EntityId,
                 moment: e => CombatEventMoment.AtCell(CombatMomentKind.Fall, e.Cell)),
             // 아이템 장착·발동·버림은 소지자의 장착 칸만 사건 순간에 바꿉니다(가방 설계 P7). 주체는 소지자입니다.
             // 순간은 쓰인(소모된) 때뿐입니다. 판정은 Core 공개 속성 Activated 하나이고 중복 효과도 같습니다(소리 창구 2차 검토 L1).
@@ -294,6 +402,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         }
 
         /// <summary>
+        /// 공격 그룹 없이 범위를 치는 패턴 충격인지입니다(1장 보스 음파·포효 80·85, 계획 §5.15 — 묶음 끝 검토 M3). 이 사건부터 그 정산(<see cref="ClosesPatternSource"/>)
+        /// 전까지가 그 충격의 구간이고(<see cref="CombatConcurrentGroups.PatternWindowEnd"/>), 그 안의 캐릭터 사건은 충격의 후속(맞는 순간 함께 풀림)·밀림은 피해 묶음입니다.
+        /// 공격 출처(<see cref="OpensAttackSource"/>)와 달리 근원 열쇠가 없어 차례로만 맺습니다. 같은 꼴의 새 패턴은 이 칸과 정산 칸 한 줄씩만 더합니다.
+        /// 그 패턴에 "맞은 뒤 밀리기까지" 지연 값이 있으면 밀림 지연(<c>CombatStage1PushHolds</c>)의 값 고르기에도 한 줄 더합니다(값이 패턴의 값 표에 있어서, 묶음 끝 검토 ④).
+        /// </summary>
+        internal static bool OpensPatternSource(CombatEvent e) => RowOf(e)?.OpensPatternSource ?? false;
+
+        /// <summary>
+        /// 그 사건이 어떤 패턴 충격의 정산(1장 보스 81·86)인지입니다. 충격을 모르는 자리(동시 묶음의 대상 차례 규칙 — 정산은 옮기지 않음)가 씁니다(동시 밀림 대상 차례 묶음 끝 검토 L3).
+        /// </summary>
+        internal static bool IsPatternSettlement(CombatEvent e) => RowOf(e)?.ClosesPatternSource != null;
+
+        /// <summary>그 사건이 이 패턴 충격(<see cref="OpensPatternSource"/>)의 정산인지입니다(정산이 충격을 참조로 들고 있음). 충격이 null이면 거짓입니다.</summary>
+        internal static bool ClosesPatternSource(CombatEvent e, CombatEvent source)
+        {
+            if (source == null) return false;
+            TypeRow row = RowOf(e);
+            return row?.ClosesPatternSource != null && ReferenceEquals(row.ClosesPatternSource(e), source);
+        }
+
+        /// <summary>
         /// 특성 발동 하나가 추가 공격 시작(처치 연쇄·2연발·연쇄 폭발·행운의 탄환)인지입니다. 판정은 Core 사실의 추가 공격 결과(<c>ChildAttack</c>)가 있는지
         /// 하나이고, 발동 종류 이름이나 대상 수는 보지 않습니다(특성 시스템 View 설계 TS4, 결정 Q-TS2 A). 이 사건이 출처를 여는지(<see cref="OpensAttackSource"/>)·
         /// 출처 사실(<see cref="TryGetAttackSource"/>)·특성 처리기의 공격 시작이 이 한 곳을 부릅니다(어긋나면 출처를 열지 않은 사건이 공격을 쳐 Gate가 멈춤).
@@ -318,9 +447,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         }
 
         /// <summary>
-        /// 동작(등장·커지기·공격 연출)을 시작하지 못해 사실만 보였을 때 완료 전까지 머무는 사건(포효·소환)인지입니다(보스 활성화 설계 D6·D7·D6b).
+        /// 동작(소환 등장·포효 공격 클립)을 시작하지 못해 사실만 보였을 때 완료 전까지 머무는 사건(포효·소환)인지입니다(보스 활성화 설계 D6·D7·D6b).
         /// </summary>
         internal static bool HoldsWhenShownOnly(CombatEvent e) => RowOf(e)?.HoldsWhenShownOnly ?? false;
+
+        /// <summary>
+        /// 앞 걸음의 접촉 묶음(<c>CombatStepContacts</c>)을 끊는 사건인지입니다. 이동·새 행동 시작은 따로 끊고(<see cref="IsMovement"/>·<see cref="IsActionStart"/>),
+        /// 이 열은 그 밖에 걸음 뒤 사실이 아닌 사건(가시 폭탄 부착·폭발, 가시 폭탄 View 인계 D5)을 표 한 곳에 적습니다.
+        /// </summary>
+        internal static bool EndsStepContacts(CombatEvent e) => RowOf(e)?.EndsStepContacts ?? false;
 
         /// <summary>
         /// 주체가 없어도 진행 중인 유닛 연출을 기다리지 않는 사건인지입니다(읽는 곳은 주체 막기 규칙 <c>CombatSubjectBlocking</c>). 지금은 움직이는 토네이도 사건뿐입니다(토네이도 View 설계 TN10).
@@ -443,12 +578,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             bool holdsWhenShownOnly = false,
             Func<T, CombatEventMoment?> moment = null,
             Func<T, bool> opensAttackSource = null,
-            bool overlapsUnitRuns = false)
+            bool overlapsUnitRuns = false,
+            bool endsStepContacts = false,
+            bool opensPatternSource = false,
+            Func<T, CombatEvent> closesPatternSource = null)
             where T : CombatEvent
         {
-            return new TypeRow(typeof(T), handlerSlot, isActionStart, holdsWhenShownOnly, overlapsUnitRuns,
+            return new TypeRow(typeof(T), handlerSlot, isActionStart, holdsWhenShownOnly, overlapsUnitRuns, endsStepContacts, opensPatternSource,
                 Wrap(route), Wrap(actor), Wrap(subject), Wrap(origins), Wrap(attackSource), Wrap(isMovement), Wrap(pacing),
-                Wrap(moment), Wrap(opensAttackSource));
+                Wrap(moment), Wrap(opensAttackSource), Wrap(closesPatternSource));
         }
 
         // 형식별 함수를 사건 함수로 감쌉니다. 표를 만들 때 한 번만 부릅니다.
@@ -486,6 +624,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private sealed class TypeRow
         {
             internal TypeRow(Type eventType, CombatEventHandlerSlot handlerSlot, bool isActionStart, bool holdsWhenShownOnly, bool overlapsUnitRuns,
+                bool endsStepContacts, bool opensPatternSource,
                 Func<CombatEvent, CombatEventRoute> route,
                 Func<CombatEvent, EntityId> actor,
                 Func<CombatEvent, EntityId> subject,
@@ -494,13 +633,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 Func<CombatEvent, bool> isMovement,
                 Func<CombatEvent, CombatEventPacing> pacing,
                 Func<CombatEvent, CombatEventMoment?> moment,
-                Func<CombatEvent, bool> opensAttackSource)
+                Func<CombatEvent, bool> opensAttackSource,
+                Func<CombatEvent, CombatEvent> closesPatternSource)
             {
                 EventType = eventType;
                 HandlerSlot = handlerSlot;
                 IsActionStart = isActionStart;
                 HoldsWhenShownOnly = holdsWhenShownOnly;
                 OverlapsUnitRuns = overlapsUnitRuns;
+                EndsStepContacts = endsStepContacts;
+                OpensPatternSource = opensPatternSource;
                 Route = route;
                 Actor = actor;
                 Subject = subject;
@@ -510,6 +652,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 Pacing = pacing;
                 Moment = moment;
                 OpensAttackSource = opensAttackSource;
+                ClosesPatternSource = closesPatternSource;
             }
 
             internal Type EventType { get; }
@@ -517,6 +660,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             internal bool IsActionStart { get; }
             internal bool HoldsWhenShownOnly { get; }
             internal bool OverlapsUnitRuns { get; }
+            internal bool EndsStepContacts { get; }
+            internal bool OpensPatternSource { get; }
             internal Func<CombatEvent, CombatEventRoute> Route { get; }
             internal Func<CombatEvent, EntityId> Actor { get; }
             internal Func<CombatEvent, EntityId> Subject { get; }
@@ -526,6 +671,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             internal Func<CombatEvent, CombatEventPacing> Pacing { get; }
             internal Func<CombatEvent, CombatEventMoment?> Moment { get; }
             internal Func<CombatEvent, bool> OpensAttackSource { get; }
+            internal Func<CombatEvent, CombatEvent> ClosesPatternSource { get; }
         }
     }
 }

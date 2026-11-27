@@ -28,6 +28,7 @@
   - 공격 시작(`CombatAttackStart`)은 덮어쓴 공격인지 모른다(표시 값을 받기만 함). 그래서 늘 이 함수로 맞추고, 바뀐 줄이 없으면 받은 목록을 그대로 돌려준다(할당 없음). 자기 공격 표시는 부트 검사를 지나 늘 그대로다.
   - 조립(`CombatCueComposer`)에서 "시작할 수 없으면 Event1"로 대신하지 않는다. 빗나간 공격의 첫 맞음(Contact·FirstHit) 줄은 지금처럼 소리가 없어야 하는데, 그 방식이면 Event1에 소리가 생긴다.
 - **TP-5 시계 없는 길:** 줄마다 그 순간에 번호를 모두 낸다(시점·지연은 쓰지 않음).
+  - **포효 부분은 대신함(2026-11-18):** 포효는 보스 공격 클립이라 보스 공격 소리 줄을 그 시점·지연대로 낸다(범위 조립의 소리 창구, [포효를 보스 공격으로 설계](../specs/2026-11-17-combat-roar-as-attack-design.md) RA6). 아래 "포효 정면 공격의 소리 콜백"은 없어졌다.
   - 해당하는 길: 포효 정면 공격의 소리 콜백(`CombatRoarEventHandler`의 `_sound.Play(roar)`), Presenter의 사실 사건 소리(`_sound.Play(e)` — 연출 없이 지나가는 공격, 반응 묶음 없는 사망), 전용 경로 `PlayEventSound`, 추락 사망·큐 없는 자폭 사망의 `CueOf(death)` 조각.
   - 지금 에셋은 줄이 하나씩이라 소리가 같다. 설계 P4의 "포효는 보스 공격 연출 SO 시점"은 틀려 바로잡았다.
 - **TP-6 무엇을 낼지(검토 R2 반영):** 줄 목록 셋의 이름은 DB 쪽 열거 `CombatUnitSoundSlot`(Attack·Hit·Death)이고, 묶음 값 `CombatUnitSoundsData.Of(slot)`가 그 목록을 준다.

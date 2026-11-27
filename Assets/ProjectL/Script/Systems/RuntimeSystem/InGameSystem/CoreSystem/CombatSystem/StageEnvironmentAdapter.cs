@@ -56,7 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             {
                 var placement = staticPlacements[i] ?? throw new ArgumentException("지형 배치는 null일 수 없습니다.", nameof(staticPlacements));
                 sources[placements.Count + i] = new StaticTerrainFact(placement.SourceId, placement.Cell,
-                    placement.Kind, true, placement.KnownTo, placement.EntryThreshold);
+                    placement.Kind, true, placement.KnownTo, placement.EntryThreshold, endOccupancy: placement.EndOccupancy);
                 terrainIds[placements.Count + i] = placement.SourceId;
             }
 

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &2149463750587263416
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6240988074801986877, guid: b3e2fc9407ce8354fbbb2f29eb9d0f38, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -316436295051227002, guid: 9b0a21bcd40e39640bfffb7eeceeb2af, type: 3}
+    - target: {fileID: 7672016859993614370, guid: b3e2fc9407ce8354fbbb2f29eb9d0f38, type: 3}
+      propertyPath: m_Name
+      value: Chapter2_Tile2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8176433418311404023, guid: b3e2fc9407ce8354fbbb2f29eb9d0f38, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 30f840b64a14de041aced45db79aea8c, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b3e2fc9407ce8354fbbb2f29eb9d0f38, type: 3}

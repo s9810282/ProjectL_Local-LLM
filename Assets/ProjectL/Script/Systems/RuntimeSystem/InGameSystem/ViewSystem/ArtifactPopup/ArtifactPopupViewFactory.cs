@@ -2,6 +2,7 @@ using System;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 {
@@ -24,20 +25,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         /// 씬의 아티팩트 팝업 루트를 하나 찾아 구성을 검사합니다. 로비 연결이 이전 연결을 떼기 전에 불러,
         /// 없거나 여럿이거나 구성이 틀리면 기존 연결을 건드리지 않고 멈춥니다(로비 리팩토링 2차 설계 N-80).
         /// </summary>
-        internal static ArtifactSceneRoot FindSceneRoot()
+        internal static ArtifactSceneRoot FindSceneRoot(Scene scene)
         {
-            ArtifactSceneRoot[] roots = UnityEngine.Object.FindObjectsByType<ArtifactSceneRoot>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (roots.Length != 1)
-                throw new InvalidOperationException("[ArtifactPopupViewFactory] 로비 씬에 ArtifactSceneRoot가 하나 필요합니다.");
-            roots[0].Validate();
-            return roots[0];
+            var root = ViewSceneReferences.RequireSingle<ArtifactSceneRoot>(scene, FindObjectsInactive.Include);
+            root.Validate();
+            return root;
         }
 
         /// <param name="output">보드 피킹과 출력 마스크에 쓸 출력 카메라입니다. 로비 연결이 받은 것을 넘깁니다(카메라 이전 설계 L1).</param>
         /// <param name="lobbyRoot">팝업 동안 숨길 로비 공간 루트입니다. 로비 연결의 월드 루트를 넘깁니다(로비 리팩토링 2차 설계 M-12).</param>
         internal ArtifactPopupController Create(ArtifactSceneRoot root, PopupInputSession input, IPopupViewHost host,
-            Camera output, GameObject lobbyRoot)
+            Camera output, GameObject lobbyRoot, ArtifactPopupTransition transition)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (lobbyRoot == null) throw new ArgumentNullException(nameof(lobbyRoot));
@@ -45,11 +43,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             if (_faults.IsFaulted) throw new InvalidOperationException("[ArtifactPopup] 정지한 런타임에는 팝업을 만들 수 없습니다.");
             // 루트 구성은 FindSceneRoot가 이전 연결을 떼기 전에 검사했습니다(N-80).
             // Configure가 보드 좌표 변환기 하나와 드래그 표시까지 준비합니다(로비 리팩토링 2차 설계 N-02·N-03).
-            root.PopupView.Configure(_services.Config, lobbyRoot);
+            root.PopupView.Configure(_services.Config, lobbyRoot, _services.DropEffects);
             var pointer = new ArtifactPointerMapper(root.PopupUI, _services.Board, output, root.PopupView.BoardMapper);
             var popupOutput = new ArtifactPopupOutputMask(_services.Outputs, output, host, _services.Config.OutputLayerName);
-            var popup = new ArtifactPopupController(_faults, _services, root.PopupView, root.PopupView, root.PopupUI,
-                root.PopupUI, pointer, input, host, popupOutput);
+            var popup = new ArtifactPopupController(_faults, _services, root.PopupView, root.PopupView, root.PopupView,
+                root.PopupUI, root.PopupUI, pointer, input, host, popupOutput, transition);
             try
             {
                 if (host.IsCurrent) root.PopupUI.SetCanClose(false);

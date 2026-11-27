@@ -56,7 +56,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Diagnostics = diagnostics;
             SideCache = sideCache;
             sideCache?.EnterScope(input);
+            Landings = new HazardLandingMemo(input);
         }
+
+        /// <summary>
+        /// 이 결정의 토네이도 착지 기억이다(토네이도 착지 예보 설계 TL8). 기본 착지 집합은 이 문맥의 입력에서 만든다.
+        /// 진영 캐시가 다시 쓴 예보도 이 기억을 쓰므로 착지 칸은 늘 이번 결정의 유닛 위치를 따른다.
+        /// </summary>
+        internal HazardLandingMemo Landings { get; }
+
+        /// <summary>
+        /// 후속 공격 추정용 문맥이다. 기하 이동처럼 행위자만 옮긴 입력이면(환경·바인딩·벽 규칙·판 크기가 같은 원본) 부모가 이미 만든
+        /// 관측 기하(가시 환경·벽·고저)를 그대로 쓴다. 이동이 환경을 바꾼 정밀 투영은 원본이 달라 지금처럼 다시 만든다.
+        /// </summary>
+        internal static EnemyDecisionContext ForFollowup(CombatCommandInput moved, EnemyDecisionContext parent)
+        {
+            if (moved == null) throw new ArgumentNullException(nameof(moved));
+            if (parent == null) throw new ArgumentNullException(nameof(parent));
+            var context = new EnemyDecisionContext(moved, parent.Settings);
+            if (parent._geometry != null && SameGeometrySource(parent.Input, moved)) context._geometry = parent._geometry;
+            return context;
+        }
+
+        // 관측 기하가 읽는 원본(GeometrySteps)이 같은지다. 같은 객체일 때만 같다고 본다.
+        private static bool SameGeometrySource(CombatCommandInput a, CombatCommandInput b) =>
+            ReferenceEquals(a.State.Environment, b.State.Environment) && ReferenceEquals(a.EnvironmentBindings, b.EnvironmentBindings) &&
+            ReferenceEquals(a.State.WallBlocking, b.State.WallBlocking) &&
+            a.State.BoardWidth == b.State.BoardWidth && a.State.BoardHeight == b.State.BoardHeight;
 
         /// <summary>결정의 위험 예보다. 진영 캐시의 예보가 같은 읽기 집합이면 그것을 쓴다(<see cref="StageHazardForecast.ReadSet"/>).</summary>
         internal IEnumerable<int> ForecastSteps(Action<StageHazardForecast> completed)
@@ -64,21 +90,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (_forecast == null)
             {
                 StageHazardForecast.ReadSet reads = null;
+                StageHazardForecast cached = null;
                 if (SideCache != null)
                 {
                     reads = StageHazardForecast.ReadSet.Capture(Input);
-                    if (SideCache.TryGetForecast(reads, out var cached)) _forecast = cached;
+                    SideCache.TryGetForecast(reads, out cached);
                 }
-                if (_forecast == null)
+                if (cached == null || SideCache.VerifyHits)
                 {
                     using (var builder = new StageHazardForecast.Builder(Input))
                     {
                         yield return 0;
                         while (!builder.IsComplete) { builder.Step(); yield return 0; }
-                        _forecast = builder.Build();
+                        var fresh = builder.Build();
+                        if (cached != null)
+                            foreach (var _ in cached.VerifySteps(fresh)) yield return 0;
+                        else if (reads != null)
+                            SideCache.StoreForecast(reads, fresh);
+                        _forecast = cached ?? fresh;
                     }
-                    if (reads != null) SideCache.StoreForecast(reads, _forecast);
                 }
+                else _forecast = cached;
             }
             completed(_forecast);
         }
@@ -89,14 +121,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (_threat == null)
             {
                 EnemyThreatField.ReadSet reads = null;
+                EnemyThreatField cached = null;
                 if (SideCache != null)
                 {
                     reads = EnemyThreatField.ReadSet.Capture(Input);
-                    if (SideCache.TryGetThreat(reads, out var cached)) _threat = cached;
+                    SideCache.TryGetThreat(reads, out cached);
                 }
-                if (_threat == null)
+                if (cached == null || SideCache.VerifyHits)
                 {
-                    using (var builder = new EnemyThreatField.Builder(this))
+                    // 검증 빌더의 기하 준비가 실제 결정 문맥이나 진단 수치를 바꾸지 않게 한다.
+                    var source = cached == null ? this : new EnemyDecisionContext(Input, Settings);
+                    using (var builder = new EnemyThreatField.Builder(source))
                     {
                         yield return 0;
                         while (!builder.IsComplete)
@@ -104,10 +139,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                             builder.Step();
                             yield return 0;
                         }
-                        _threat = builder.Build();
+                        var fresh = builder.Build();
+                        if (cached != null)
+                            foreach (var _ in cached.VerifySteps(fresh)) yield return 0;
+                        else if (reads != null) SideCache.StoreThreat(reads, fresh);
+                        _threat = cached ?? fresh;
                     }
-                    if (reads != null) SideCache.StoreThreat(reads, _threat);
                 }
+                else _threat = cached;
             }
             completed(_threat);
         }
@@ -187,7 +226,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (unit.Area == CharacterRuntimeArea.Field && !unit.Health.IsDead)
                 {
                     units.Add(unit.EntityId, unit);
-                    if (unit.Owner == Owner.Enemy && UnitActionUseRules.CanStartAttack(unit.ActionUse))
+                    if (unit.Owner == Owner.Enemy && Input.State.TailBossPattern?.BossId != unit.EntityId &&
+                        UnitActionUseRules.CanStartAttack(unit.ActionUse))
                         actors.Add(unit.EntityId, unit);
                 }
                 yield return 0;

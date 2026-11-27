@@ -54,6 +54,68 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         /// 플레이어 스킬 영역 사건(투사체 경로가 없는 사건 51)의 칸마다 내는 큐입니다(전투 스킬 View 설계 Q-SK4). 맞는 순간(Hit)만이고 자리는 그 칸입니다.
         /// </summary>
         PlayerSkillCell = 16,
+
+        /// <summary>메테오 경고가 시작되는 순간입니다(메테오 View 설계 MT1). 시점은 Start만이고, 사건 칸 자리는 경고 운석마다 그 가운데입니다.</summary>
+        MeteorWarning = 17,
+
+        /// <summary>운석 하나가 땅에 닿는 순간입니다(메테오 View 설계 MT3). 시점은 End(낙하 조각 끝)만이고, 자리는 그 운석 가운데입니다.</summary>
+        MeteorImpact = 18,
+
+        /// <summary>용암 분출 경고가 시작되는 순간입니다(용암 분출 View 설계 LE2). 시점은 Start만이고, 사건 칸 자리는 경고 십자마다 그 가운데입니다.</summary>
+        LavaEruptionWarning = 19,
+
+        /// <summary>용암 분출이 터지는 순간입니다(설계 LE5). 시점은 Start만이고, 사건 칸 자리는 십자마다 그 가운데입니다. 분출 큐·취소 큐가 함께 씁니다(계획 TP-8).</summary>
+        LavaEruptionBurst = 20,
+
+        /// <summary>분출이 대상 하나를 날리는 순간입니다(설계 LE5). 시점은 Start만이고, 자리는 대상 몸입니다.</summary>
+        LavaEruptionLaunch = 21,
+
+        /// <summary>
+        /// 1장 보스 패턴의 순간입니다(1장 보스 패턴 View 계획 Tc.1). 음파 예고·포효 예고·발구르기·잔해 착지·잔해 부서짐이 함께 씁니다.
+        /// 시점은 Start(사건 순간)만이고, 이펙트 자리는 사건 칸(EventCell)만입니다. 어느 칸인지는 처리기가 정합니다(음파 예고 = 열마다 보스 바로 아래 칸,
+        /// 포효 예고 = 부채꼴 맨 윗줄 가운데, 발구르기 = 보스 칸 가운데, 잔해 = 그 잔해 칸).
+        /// </summary>
+        Stage1Boss = 22,
+
+        /// <summary>흰 불꽃을 얻는 순간입니다(백염 View 계획 TP-20). 시점은 Start만이고, 자리는 얻은 유닛 몸입니다.</summary>
+        WhiteFlamePickup = 23,
+
+        /// <summary>움직이는 검은 불꽃이 칸에 닿아 그 칸의 유닛을 태우는 순간입니다(백염 View 설계 WF4). 시점은 Start만이고, 사건 칸 자리는 접촉 칸입니다.</summary>
+        WhiteFlameBurn = 24,
+
+        /// <summary>불꽃의 색이 바뀌는 순간입니다(흰 → 검 = 획득, 검 → 흰 = 쿨다운 끝, 백염 View 계획 TP-20). 시점은 Start만이고, 사건 칸 자리는 불꽃 칸입니다.</summary>
+        WhiteFlameTurn = 25,
+
+        /// <summary>
+        /// 무너진 기둥이 땅에 닿는 순간 낙하 영향 칸마다 내는 큐입니다(2026-11-21 사용자 "기둥 떨어지는 위치에 이펙트, 칸마다").
+        /// 시점은 Start(닿는 순간 — 기둥 붕괴 클립의 닿는 시각)만이고, 자리는 사건 칸(EventCell) = 영향 칸 하나하나입니다. 흔들림은 칸마다가 아니라 한 번만 납니다(처리기).
+        /// </summary>
+        PillarImpact = 26,
+
+        /// <summary>
+        /// 모래지옥이 유닛을 옮기는 순간입니다(모래지옥 View 설계 QS2, 계획 TP-4). 시점은 Start(입구에서 가라앉기 시작)·End(출구에서 올라오기 끝)이고,
+        /// 자리는 그 참가자의 몸(시작 = 떠나는 몸, 끝 = 도착 몸)입니다. 교환이면 참가자마다 냅니다. 지연은 0만 됩니다(<see cref="CombatPresentationCueRules.RelocationNoDelayRule"/>).
+        /// </summary>
+        Quicksand = 27,
+
+        /// <summary>
+        /// 분기공이 분출하는 순간입니다(분기공 View 설계 FM2, 계획 TP-7). 시점은 Start(분출 시작)만이고, 자리는 사건 칸(EventCell = 그 대상이 받은 분기공 칸)·
+        /// 주체 몸(SubjectBody = 그 대상)입니다. 대상마다 냅니다. 지연·흔들림 모두 됩니다(완료가 위치를 그리지 않아 이동 칸의 지연 금지 이유가 없음).
+        /// </summary>
+        Fumarole = 28,
+
+        /// <summary>
+        /// 챕터 2 꼬리 보스 패턴의 순간입니다(꼬리 보스 View 계획 D-1). 경고·분쇄·불길·휩쓸기·꼬리 피격이 함께 씁니다.
+        /// 시점은 Start(그 순간)만이고, 자리는 사건 칸(EventCell)만입니다. 어느 칸인지는 처리기가 정합니다(경고·분쇄 = 중심 칸, 불길 = 그 불길 칸,
+        /// 휩쓸기 = 휩쓸기 중심 칸, 꼬리 피격 = 꼬리 칸). 휩쓸기의 그 순간은 꼬리가 대상에 닿는 순간입니다(설계 TB10).
+        /// </summary>
+        TailBoss = 29,
+
+        /// <summary>
+        /// 일반 적 Structure(본진 등)가 파괴된 순간입니다(2026-11-24 본진 파괴 이펙트 EnemyNexusBurst). 시점은 Start(파괴 피격이 해제된 순간)만이고 자리는 주체 몸입니다.
+        /// 몸 표시는 같은 사건의 사실 반영에서 사라지므로 이펙트는 낸 자리에 남아야 합니다(stayInPlace 필수). 흔들림·지연은 받습니다(한 번만 나는 순간).
+        /// </summary>
+        StructureDestroyed = 30,
     }
 
     /// <summary>
@@ -62,27 +124,33 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     /// 유닛마다 다른 조건(공격 클립·지점·피격 클립)은 외형 표 검사가 <see cref="FindUnitError"/>로 봅니다.
     /// </summary>
     /// <remarks>
-    /// 기준 시점 표: 공격·피격·사망은 시작·끝, 클립 이벤트 시점(Event1~3, 번호 표 <see cref="CombatClipEventIds"/>)은 공격 둘과 피격이고, 그 칸 클립의 이벤트 목록에
-    /// 등록된 번호만 됩니다(유닛 검사 <see cref="FindUnitError"/>, 클립 칸 다시 짜기 설계 CS3). 코드 모션 공격의 Event1은 타격·발사 순간입니다.
+    /// 기준 시점 표: 공격·피격·사망은 시작·끝, 클립 이벤트 시점(Event1~5, 번호 표 <see cref="CombatClipEventIds"/>)은 공격 둘과 피격이고, 그 칸 클립의 이벤트 목록에
+    /// 등록된 번호만 됩니다(유닛 검사 <see cref="FindUnitError"/>, 클립 칸 다시 짜기 설계 CS3).
     /// 접촉(Contact)은 공격 둘이고, 어느 접촉에 낼지(<see cref="CombatContactFilter"/>)는 큐 칸이 고릅니다: Every = 접촉마다(이펙트만·접촉점·지연 0),
     /// FirstHit = 공격당 한 번 첫 실제 피격(옛 맞음 Hit, 설계 CS10). 플레이어 스킬 칸은 Contact·FirstHit만입니다.
     /// 사실 사건 칸 여섯은 시작(사건 순간)만, 토네이도는 시작(휩쓸림)·끝(착지)입니다(이펙트 창구 확장 설계 EC3). 특성 발동은 시작(발동 순간)만이고,
     /// 자리는 발동 유닛 몸·대상 몸·칸입니다(특성 발동 연출 설계 TA2). 낙석은 경고가 시작, 돌이 닿는 순간이 끝이고 자리는 사건 칸입니다(낙석 View 계획 RP-3).
+    /// 용암 분출은 경고·분출·발사 셋 모두 시작만이고, 자리는 경고·분출이 사건 칸(십자 가운데), 발사가 대상 몸입니다(용암 분출 View 계획 TP-8).
     /// 구조물 피격(StructureHit)은 시작만이고 자리는 주체 몸이며, 흔들림을 둘 수 없고 이펙트 지연은 0이어야 합니다.
+    /// 구조물 파괴(StructureDestroyed)는 시작만이고 자리는 주체 몸이며, 이펙트는 낸 자리에 남아야 합니다(몸 표시가 파괴 순간 사라짐).
     /// 접촉의 Every에는 이펙트만 두고 지연은 0이며, 자리는 접촉점입니다(계획 P5). 자리는 공격이 행위자 쪽, 피격·사망·아이템·토네이도·구조물 피격이 주체 몸,
     /// 나머지 사실 사건이 사건 칸입니다. 큐에는 소리가 없습니다(공격·피격·사망 소리는 유닛 외형의 소리 줄, 유닛 소리 설계 US2).
-    /// 토네이도 칸의 큐는 지연이 0입니다(<see cref="TornadoNoDelayRule"/>).
+    /// 모래지옥은 시작(가라앉기 시작)·끝(올라오기 끝)이고 자리는 참가자 몸입니다(모래지옥 View 계획 TP-4).
+    /// 토네이도·모래지옥 칸의 큐는 지연이 0입니다(<see cref="RelocationNoDelayRule"/>).
     /// 플레이어 스킬 영역 칸(PlayerSkillCell)은 접촉의 FirstHit(맞는 순간)만이고 자리는 그 칸이며, 흔들림은 둘 수 없습니다 — 사건 하나에 한 번만 내도록 공격 묶음 큐에 둡니다(전투 스킬 View 설계 Q-SK4).
     /// </remarks>
     internal static class CombatPresentationCueRules
     {
         /// <summary>
-        /// 토네이도 칸 지연 규칙 문구입니다(이펙트 창구 확장 묶음 끝 검토 M1). 들어 올림 조립은 들어 올림이 끝나면 완료를 알리고,
-        /// 완료 콜백이 착지 칸을 그립니다. 그때 지연된 큐가 남아 있으면 실행이 자세 대여를 쥐고 있어 그리기가 위치를 쓰지 않고,
-        /// 큐가 끝나 대여가 돌아갈 때 유닛이 휩쓸리기 전 칸으로 되돌아갑니다.
+        /// 유닛을 다른 칸으로 옮기는 조립(토네이도 들어 올림·모래지옥 이동)의 큐 지연 규칙 문구입니다(이펙트 창구 확장 묶음 끝 검토 M1, 모래지옥 View 계획 TP-4).
+        /// 그 조립은 옮기기가 끝나면 완료를 알리고, 완료 콜백이 도착 칸을 그립니다. 그때 지연된 큐가 남아 있으면 실행이 자세 대여를 쥐고 있어 그리기가 위치를 쓰지 않고,
+        /// 큐가 끝나 대여가 돌아갈 때 유닛이 옮기기 전 칸으로 되돌아갑니다.
         /// </summary>
-        internal const string TornadoNoDelayRule =
-            "토네이도 칸의 지연은 0이어야 합니다(착지 칸을 들어 올림이 끝나는 순간 그려서, 그 뒤에 남는 큐가 있으면 유닛이 휩쓸리기 전 칸으로 되돌아가 보입니다)";
+        internal const string RelocationNoDelayRule =
+            "토네이도·모래지옥 칸의 지연은 0이어야 합니다(도착 칸을 옮기기가 끝나는 순간 그려서, 그 뒤에 남는 큐가 있으면 유닛이 옮기기 전 칸으로 되돌아가 보입니다)";
+
+        /// <summary>완료 콜백이 도착 칸을 그리는 이동 칸인지입니다. 이 칸의 큐는 지연을 받지 않습니다(<see cref="RelocationNoDelayRule"/>).</summary>
+        private static bool DrawsLandingAtEnd(CombatCueEvent kind) => kind is CombatCueEvent.Tornado or CombatCueEvent.Quicksand;
 
         /// <summary>공격 표시 종류의 큐 칸입니다. 근접 = 투사체 없음, 나머지 = 원거리입니다.</summary>
         internal static CombatCueEvent AttackEventOf(CombatAttackPresentationKind kind) =>
@@ -99,9 +167,14 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             CombatCueEvent.Death => anchor is CombatCueAnchor.Start or CombatCueAnchor.End,
             CombatCueEvent.ObjectActivated or CombatCueEvent.ObstacleHit or CombatCueEvent.ObstacleDestroyed or CombatCueEvent.Fall
                 or CombatCueEvent.WeakGroundCollapse or CombatCueEvent.ItemActivated or CombatCueEvent.TraitActivation
-                or CombatCueEvent.RockfallWarning or CombatCueEvent.StructureHit => anchor == CombatCueAnchor.Start,
-            CombatCueEvent.Tornado => anchor is CombatCueAnchor.Start or CombatCueAnchor.End,
-            CombatCueEvent.RockfallImpact => anchor == CombatCueAnchor.End,
+                or CombatCueEvent.RockfallWarning or CombatCueEvent.MeteorWarning or CombatCueEvent.StructureHit
+                or CombatCueEvent.LavaEruptionWarning or CombatCueEvent.LavaEruptionBurst or CombatCueEvent.LavaEruptionLaunch
+                or CombatCueEvent.Stage1Boss
+                or CombatCueEvent.WhiteFlamePickup or CombatCueEvent.WhiteFlameBurn or CombatCueEvent.WhiteFlameTurn
+                or CombatCueEvent.PillarImpact or CombatCueEvent.Fumarole or CombatCueEvent.TailBoss
+                or CombatCueEvent.StructureDestroyed => anchor == CombatCueAnchor.Start,
+            CombatCueEvent.Tornado or CombatCueEvent.Quicksand => anchor is CombatCueAnchor.Start or CombatCueAnchor.End,
+            CombatCueEvent.RockfallImpact or CombatCueEvent.MeteorImpact => anchor == CombatCueAnchor.End,
             CombatCueEvent.PlayerSkillCell => IsFirstHit(anchor, filter),
             _ => false,
         };
@@ -136,13 +209,20 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             return kind switch
             {
                 CombatCueEvent.MeleeAttack or CombatCueEvent.RangedAttack => point is CombatCuePoint.ActorEventPoint or CombatCuePoint.ActorBody,
-                CombatCueEvent.Hit or CombatCueEvent.Death or CombatCueEvent.ItemActivated or CombatCueEvent.Tornado or CombatCueEvent.StructureHit =>
+                CombatCueEvent.Hit or CombatCueEvent.Death or CombatCueEvent.ItemActivated or CombatCueEvent.Tornado or CombatCueEvent.StructureHit
+                    or CombatCueEvent.StructureDestroyed or CombatCueEvent.LavaEruptionLaunch or CombatCueEvent.WhiteFlamePickup or CombatCueEvent.Quicksand =>
                     point == CombatCuePoint.SubjectBody,
                 CombatCueEvent.ObjectActivated or CombatCueEvent.ObstacleHit or CombatCueEvent.ObstacleDestroyed or CombatCueEvent.Fall
                     or CombatCueEvent.WeakGroundCollapse or CombatCueEvent.RockfallWarning or CombatCueEvent.RockfallImpact
+                    or CombatCueEvent.MeteorWarning or CombatCueEvent.MeteorImpact
+                    or CombatCueEvent.LavaEruptionWarning or CombatCueEvent.LavaEruptionBurst
+                    or CombatCueEvent.Stage1Boss
+                    or CombatCueEvent.WhiteFlameBurn or CombatCueEvent.WhiteFlameTurn
+                    or CombatCueEvent.PillarImpact or CombatCueEvent.TailBoss
                     or CombatCueEvent.PlayerSkillCell => point == CombatCuePoint.EventCell,
                 CombatCueEvent.TraitActivation => point is CombatCuePoint.ActorBody or CombatCuePoint.SubjectBody or CombatCuePoint.EventCell
                     or CombatCuePoint.SelectedCell,
+                CombatCueEvent.Fumarole => point is CombatCuePoint.EventCell or CombatCuePoint.SubjectBody,
                 _ => false,
             };
         }
@@ -163,14 +243,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                 CombatEffectCue effect = cues.Effects[i];
                 if (kind == CombatCueEvent.StructureHit && effect.Delay != 0f)
                     return "StructureHit 이펙트 지연은 0이어야 합니다";
+                // 파괴된 Structure는 같은 사건의 사실 반영에서 몸 표시가 사라집니다. 몸을 따라가는 이펙트는 그 순간 멈추므로 낸 자리에 남깁니다.
+                if (kind == CombatCueEvent.StructureDestroyed && effect.FollowsUnit)
+                    return $"이펙트 큐 {i}: StructureDestroyed 칸은 낸 자리에 남아야 합니다(stayInPlace를 켜세요 — 몸 표시가 파괴 순간 사라짐)";
                 if (!AllowsAnchor(kind, effect.Anchor, effect.ContactFilter))
                     return $"이펙트 큐 {i}: {kind} 칸은 시점 {NameOf(effect.Anchor, effect.ContactFilter)}를 쓸 수 없습니다";
                 if (!AllowsPoint(kind, effect.Anchor, effect.ContactFilter, effect.Point))
                     return $"이펙트 큐 {i}: {kind} 칸·시점 {NameOf(effect.Anchor, effect.ContactFilter)}는 자리 {effect.Point}를 쓸 수 없습니다";
                 if (IsEveryContact(effect.Anchor, effect.ContactFilter) && effect.Delay != 0f)
                     return $"이펙트 큐 {i}: 접촉(Contact)의 Every는 지연이 0이어야 합니다(닿을 때마다 그 순간에 냄)";
-                if (kind == CombatCueEvent.Tornado && effect.Delay != 0f)
-                    return $"이펙트 큐 {i}: {TornadoNoDelayRule}";
+                if (DrawsLandingAtEnd(kind) && effect.Delay != 0f)
+                    return $"이펙트 큐 {i}: {RelocationNoDelayRule}";
                 // 행동 끝은 유닛 행동이 있는 특성 발동 줄에서만 끝이 옵니다(이펙트 끝 규칙 계획 TP-E2). 행동이 있는지는 줄 검사가 봅니다.
                 if (effect.End == CombatEffectEnd.UnitAction && kind != CombatCueEvent.TraitActivation)
                     return $"이펙트 큐 {i}: 끝 UnitAction(행동 끝)은 특성 발동 줄의 큐에서만 고를 수 있습니다";
@@ -181,8 +264,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                 // 접촉의 Every에는 이펙트만 둡니다. 공격당 한 번의 흔들림은 접촉의 FirstHit에 둡니다.
                 if (IsEveryContact(shake.Anchor, shake.ContactFilter) || !AllowsAnchor(kind, shake.Anchor, shake.ContactFilter))
                     return $"흔들림 큐 {i}: {kind} 칸은 시점 {NameOf(shake.Anchor, shake.ContactFilter)}를 쓸 수 없습니다";
-                if (kind == CombatCueEvent.Tornado && cues.Shakes[i].Delay != 0f)
-                    return $"흔들림 큐 {i}: {TornadoNoDelayRule}";
+                if (DrawsLandingAtEnd(kind) && cues.Shakes[i].Delay != 0f)
+                    return $"흔들림 큐 {i}: {RelocationNoDelayRule}";
             }
             // 소리는 큐에 없습니다. 공격·피격·사망 소리는 유닛 외형의 소리 줄(검사는 FindUnitSoundError), 사실 사건·토네이도의 소리는 사건 소리 표가 냅니다
             // (같은 사실의 원본을 둘로 두지 않음, 이펙트 창구 확장 설계 EC3, 유닛 소리 설계 US2).
@@ -208,10 +291,10 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 
         /// <summary>
         /// 유닛 하나의 큐 조건입니다(계획 P6·Gd.4, 클립 칸 다시 짜기 설계 CS3·CS4). 이벤트 지점 자리(<see cref="CombatCuePoint.ActorEventPoint"/>)는 공격 클립이 있고
-        /// 프리팹에 그 번호의 지점이 있어야 하며, 클립 이벤트 시점(Event1~3)은 그 칸 본 단계 몸 클립에 그 표식이 있어야 합니다(코드 모션 공격은 Event1만, 이벤트 줄 목록과는 상관없음 — 11-17 사용자). 맞으면 null입니다.
+        /// 프리팹에 그 번호의 지점이 있어야 하며, 클립 이벤트 시점(Event1~5)은 그 칸 본 단계 몸 클립에 그 표식이 있어야 합니다(이벤트 줄 목록과는 상관없음 — 11-17 사용자). 맞으면 null입니다.
         /// </summary>
         /// <param name="attack">공격 칸 큐입니다. 공격 표시가 없으면 null입니다.</param>
-        /// <param name="attackMotion">공격 칸 클립입니다. 공격 클립이 없으면(코드 모션) null입니다.</param>
+        /// <param name="attackMotion">공격 칸 클립입니다. 공격 표시가 있으면 늘 있습니다(부트 규칙, 포효 설계 RA8).</param>
         /// <param name="points">이벤트 지점입니다. 이벤트 컴포넌트가 없으면 null입니다.</param>
         /// <param name="hit">피격 칸 큐입니다. 반응 묶음이 없으면 null입니다.</param>
         /// <param name="hitMotion">피격 칸 클립입니다. 피격 클립이 없으면 null입니다.</param>
@@ -227,25 +310,28 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                         (attackMotion == null || points == null || !points.TryGet(cue.EventPoint, out _)))
                         return $"공격 이펙트 큐 {i}의 이벤트 지점 {cue.EventPoint}가 없습니다. 공격 클립과 이벤트 컴포넌트의 Event Points {cue.EventPoint}번 칸을 지정해야 합니다";
                 }
-                string error = FindEventAnchorError(attack, attackMotion, codeMotionAllowsFirst: true, "공격");
+                string error = FindEventAnchorError(attack, attackMotion, "공격");
                 if (error != null) return error;
             }
-            if (hit != null)
-            {
-                string error = FindEventAnchorError(hit, hitMotion, codeMotionAllowsFirst: false, "피격");
-                if (error != null) return error;
-            }
-            return null;
+            return FindHitCueError(hit, hitMotion, "피격");
         }
 
+        /// <summary>
+        /// 피격 칸 큐가 쓰는 클립 이벤트 시점마다 그 피격 동작 본 단계 몸 클립에 표식이 있는지 봅니다(<see cref="FindUnitError"/>의 피격 검사).
+        /// 상태 동작 줄의 피격(꼬리 보스 View 계획 TP-49)도 같은 큐가 그 위에서 나므로 이 함수를 부릅니다. 큐가 없으면(null) null입니다.
+        /// </summary>
+        /// <param name="slot">문구에 넣을 칸 이름입니다(예: "피격", "상태 피격(TailExposed)").</param>
+        internal static string FindHitCueError(CombatEventCues hit, CombatClipMotion hitMotion, string slot) =>
+            hit == null ? null : FindEventAnchorError(hit, hitMotion, slot);
+
         // 큐가 쓰는 클립 이벤트 시점마다 그 칸 본 단계 몸 클립에 그 표식이 있는지 봅니다.
-        private static string FindEventAnchorError(CombatEventCues cues, CombatClipMotion motion, bool codeMotionAllowsFirst, string slot)
+        private static string FindEventAnchorError(CombatEventCues cues, CombatClipMotion motion, string slot)
         {
             IReadOnlyList<CombatClipEventId> ids = CombatClipEventIds.All;
             for (int i = 0; i < ids.Count; i++)
             {
                 if (!UsesAnchor(cues, CombatClipEventIds.AnchorOf(ids[i]))) continue;
-                string error = FindClipEventError(ids[i], motion, codeMotionAllowsFirst, $"{slot} 칸의 큐", slot);
+                string error = FindClipEventError(ids[i], motion, $"{slot} 칸의 큐", slot);
                 if (error != null) return error;
             }
             return null;
@@ -253,16 +339,62 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 
         /// <summary>
         /// 유닛 소리 줄의 유닛 조건입니다(유닛 소리 계획 TP-3). 맞으면 null입니다.
-        /// 공격 줄 = 그 유닛 공격 표시 종류의 시점(접촉 Every 제외), 피격 줄 = 피격 칸 시점, 사망 줄 = 사망 칸 시점이고, Event1~3은 그 칸 본 단계 몸 클립에 표식이 있어야 합니다(큐와 같은 검사).
+        /// 공격 줄 = 그 유닛 공격 표시 종류의 시점(접촉 Every 제외), 피격 줄 = 피격 칸 시점, 사망 줄 = 사망 칸 시점이고, Event1~5는 그 칸 본 단계 몸 클립에 표식이 있어야 합니다(큐와 같은 검사).
         /// 줄이 쓰이지 않는 조합은 조용히 안 나지 않게 막습니다: 공격 표시가 없는 공격 줄·반응 묶음이 없는 사망 줄은 사건 순간에만 나서 Start · 지연 0만 받고,
         /// 반응 묶음이 없는 피격 줄은 피격 조립이 없어 받지 않습니다(계획 검토 R6).
         /// </summary>
         /// <param name="attack">그 유닛의 공격 표시입니다. 없으면 null입니다.</param>
-        /// <param name="attackMotion">공격 칸 클립입니다. 없으면(코드 모션) null입니다.</param>
+        /// <param name="attackMotion">공격 칸 클립입니다. 공격 표시가 있으면 늘 있습니다(부트 규칙, 포효 설계 RA8).</param>
         /// <param name="hasReaction">피격·사망 반응 묶음이 있는지입니다.</param>
         /// <param name="hitMotion">피격 칸 클립입니다. 없으면 null입니다.</param>
         internal static string FindUnitSoundError(CombatUnitSoundsData sounds, CombatAttackPresentationData attack, CombatClipMotion attackMotion,
             bool hasReaction, CombatClipMotion hitMotion)
+        {
+            if (sounds == null) throw new ArgumentNullException(nameof(sounds));
+            string attackError = FindAttackSoundError(sounds, attack, attackMotion, "공격");
+            if (attackError != null) return attackError;
+            string hitError = FindHitSoundError(sounds, hasReaction, hitMotion, "피격");
+            if (hitError != null) return hitError;
+            for (int i = 0; i < sounds.Death.Count; i++)
+            {
+                CombatUnitSoundCue row = sounds.Death[i];
+                string user = $"사망 소리 {i}번 줄";
+                // 사망 칸은 클립 이벤트 시점을 받지 않아(AllowsAnchor) 클립 표식을 볼 일이 없습니다.
+                string error = hasReaction
+                    ? FindSoundAnchorError(row, CombatCueEvent.Death, null, user, "사망")
+                    : FindMomentOnlyError(row, user, "반응 묶음(reactionPresentation)이 없어 사건 순간에만 납니다");
+                if (error != null) return error;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 유닛 피격 소리 줄을 피격 동작 하나(피격 칸 또는 상태 동작 줄의 피격, 꼬리 보스 View 계획 TP-49)에 맞춰 봅니다(<see cref="FindUnitSoundError"/>의 피격 줄 검사).
+        /// 반응 묶음이 없으면 피격 조립이 없어 줄을 받지 않고, Event1~5는 그 동작 본 단계 몸 클립에 표식이 있어야 합니다. 맞으면 null입니다.
+        /// </summary>
+        /// <param name="slot">문구에 넣을 칸 이름입니다(예: "피격", "상태 피격(TailExposed)").</param>
+        internal static string FindHitSoundError(CombatUnitSoundsData sounds, bool hasReaction, CombatClipMotion hitMotion, string slot)
+        {
+            if (sounds == null) throw new ArgumentNullException(nameof(sounds));
+            for (int i = 0; i < sounds.Hit.Count; i++)
+            {
+                string user = $"피격 소리 {i}번 줄";
+                if (!hasReaction)
+                    return $"{user} — 반응 묶음(reactionPresentation)이 없는 유닛은 피격 조립이 없어 피격 소리가 나지 않습니다";
+                string error = FindSoundAnchorError(sounds.Hit[i], CombatCueEvent.Hit, hitMotion, user, slot);
+                if (error != null) return error;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 유닛 공격 소리 줄을 공격 동작 하나(공격 칸 또는 죽음의 손 쓸기 방향 칸)에 맞춰 봅니다(<see cref="FindUnitSoundError"/>의 공격 줄 검사, 쓸기 방향 공격 계획 TP-8).
+        /// 공격 표시가 있으면 그 종류의 시점이고 Event1~5는 그 동작 본 단계 몸 클립에 표식이 있어야 합니다. 없으면 사건 순간에만 나서 Start · 지연 0만 받습니다. 맞으면 null입니다.
+        /// </summary>
+        /// <param name="attackMotion">볼 공격 동작입니다.</param>
+        /// <param name="slot">문구에 넣을 칸 이름입니다(예: "공격", "쓸기 왼쪽 공격").</param>
+        internal static string FindAttackSoundError(CombatUnitSoundsData sounds, CombatAttackPresentationData attack, CombatClipMotion attackMotion,
+            string slot)
         {
             if (sounds == null) throw new ArgumentNullException(nameof(sounds));
             for (int i = 0; i < sounds.Attack.Count; i++)
@@ -271,25 +403,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                 string user = $"공격 소리 {i}번 줄";
                 string error = attack == null
                     ? FindMomentOnlyError(row, user, "공격 표시(attackPresentation)가 없어 사건 순간에만 납니다")
-                    : FindSoundAnchorError(row, AttackEventOf(attack.Kind), attackMotion, codeMotionAllowsFirst: true, user, "공격");
-                if (error != null) return error;
-            }
-            for (int i = 0; i < sounds.Hit.Count; i++)
-            {
-                string user = $"피격 소리 {i}번 줄";
-                if (!hasReaction)
-                    return $"{user} — 반응 묶음(reactionPresentation)이 없는 유닛은 피격 조립이 없어 피격 소리가 나지 않습니다";
-                string error = FindSoundAnchorError(sounds.Hit[i], CombatCueEvent.Hit, hitMotion, codeMotionAllowsFirst: false, user, "피격");
-                if (error != null) return error;
-            }
-            for (int i = 0; i < sounds.Death.Count; i++)
-            {
-                CombatUnitSoundCue row = sounds.Death[i];
-                string user = $"사망 소리 {i}번 줄";
-                // 사망 칸은 클립 이벤트 시점을 받지 않아(AllowsAnchor) 클립 표식을 볼 일이 없습니다.
-                string error = hasReaction
-                    ? FindSoundAnchorError(row, CombatCueEvent.Death, null, codeMotionAllowsFirst: false, user, "사망")
-                    : FindMomentOnlyError(row, user, "반응 묶음(reactionPresentation)이 없어 사건 순간에만 납니다");
+                    : FindSoundAnchorError(row, AttackEventOf(attack.Kind), attackMotion, user, slot);
                 if (error != null) return error;
             }
             return null;
@@ -297,11 +411,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 
         /// <summary>
         /// 공격 소리 줄을 그 공격의 표시 종류·클립에 맞춥니다(유닛 소리 계획 TP-4, 결정 Q-US3 A). 그 공격이 받는 시점이면 줄 그대로, 아니면 Event1(타격·발사 순간, 지연 그대로)로 바꿉니다.
-        /// 스킬·특성 발동 줄이 공격 표시를 덮어쓰면 시전자 줄이 그 종류에 맞지 않을 수 있습니다. 자기 공격 표시는 외형 검사를 지나 늘 그대로입니다.
+        /// 스킬 외형의 공격 표시를 받으면 시전자 줄이 그 종류에 맞지 않을 수 있습니다(특성 줄 덮어쓰기는 걷음, 포효 설계 RA7). 자기 공격 표시는 외형 검사를 지나 늘 그대로입니다.
         /// 허용 판정은 외형 검사(<see cref="FindUnitSoundError"/>)와 같은 함수입니다. 바뀐 줄이 없으면 받은 목록을 그대로 돌려줍니다(할당 없음).
         /// </summary>
         /// <param name="kind">그 공격의 큐 칸입니다(<see cref="AttackEventOf"/>).</param>
-        /// <param name="motion">그 공격의 클립 동작입니다. 코드 모션이면 null입니다.</param>
+        /// <param name="motion">그 공격의 클립 동작입니다.</param>
         internal static IReadOnlyList<CombatUnitSoundCue> AttackSoundsFor(IReadOnlyList<CombatUnitSoundCue> rows, CombatCueEvent kind, CombatClipMotion motion)
         {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
@@ -311,7 +425,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             for (int i = 0; i < rows.Count; i++)
             {
                 CombatUnitSoundCue row = rows[i];
-                if (FindSoundAnchorError(row, kind, motion, codeMotionAllowsFirst: true, string.Empty, string.Empty) == null)
+                if (FindSoundAnchorError(row, kind, motion, string.Empty, string.Empty) == null)
                 {
                     if (fitted != null) fitted[i] = row;
                     continue;
@@ -328,7 +442,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         }
 
         // 소리 줄 하나가 그 칸에서 고를 수 있는 시점이고, 클립 이벤트 시점이면 그 표식이 있는지 봅니다. 접촉마다(Every)는 조립 항목이 아니라 소리를 받지 않습니다(옛 소리 시점과 같음).
-        private static string FindSoundAnchorError(CombatUnitSoundCue row, CombatCueEvent kind, CombatClipMotion motion, bool codeMotionAllowsFirst,
+        private static string FindSoundAnchorError(CombatUnitSoundCue row, CombatCueEvent kind, CombatClipMotion motion,
             string user, string slot)
         {
             if (IsEveryContact(row.Anchor, row.ContactFilter) || !AllowsAnchor(kind, row.Anchor, row.ContactFilter))
@@ -337,7 +451,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             for (int i = 0; i < ids.Count; i++)
             {
                 if (CombatClipEventIds.AnchorOf(ids[i]) == row.Anchor)
-                    return FindClipEventError(ids[i], motion, codeMotionAllowsFirst, user, slot);
+                    return FindClipEventError(ids[i], motion, user, slot);
             }
             return null;
         }
@@ -348,41 +462,15 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                 ? null
                 : $"{user} — {reason}. 시점은 Start, 지연은 0만 됩니다(지금 {NameOf(row.Anchor, row.ContactFilter)}, {row.Delay}초)";
 
-        // 클립 이벤트 시점 하나를 그 칸 본 단계 몸 클립의 표식으로 봅니다(큐·유닛 소리 줄이 같이 씀). 클립이 없는 칸은 코드 모션 공격의 Event1(타격·발사 순간)만 됩니다.
-        private static string FindClipEventError(CombatClipEventId id, CombatClipMotion motion, bool codeMotionAllowsFirst, string user, string slot)
+        // 클립 이벤트 시점 하나를 그 칸 본 단계 몸 클립의 표식으로 봅니다(큐·유닛 소리 줄이 같이 씀). 클립이 없는 칸은 클립 이벤트 시점을 쓸 수 없습니다(코드 모션 공격의 Event1 예외는 걷음, 포효 설계 RA8).
+        private static string FindClipEventError(CombatClipEventId id, CombatClipMotion motion, string user, string slot)
         {
             CombatCueAnchor anchor = CombatClipEventIds.AnchorOf(id);
             if (motion == null)
-                return codeMotionAllowsFirst && id == CombatClipEventIds.Primary
-                    ? null
-                    : $"{user} — 시점 {anchor}는 {slot} 클립이 있고 본 단계 몸 클립에 그 이벤트 표식이 있는 유닛만 됩니다";
+                return $"{user} — 시점 {anchor}는 {slot} 클립이 있고 본 단계 몸 클립에 그 이벤트 표식이 있는 유닛만 됩니다";
             return motion.HasEvent(id)
                 ? null
                 : $"{user} — 시점 {anchor}의 표식({CombatClipEventIds.FunctionNameOf(id)})이 {slot} 본 단계 몸 클립에 없습니다. 클립: {motion.Main.Clip.name}";
-        }
-
-        /// <summary>
-        /// 유닛마다 표식을 확인해야 하는 이벤트 시점(기준 이벤트 Event1 다음 번호)을 쓰는지입니다. Event1 표식은 본 단계 몸 클립에 늘 있어(클립 규칙) 어느 유닛이든 됩니다.
-        /// </summary>
-        internal static bool UsesAdditionalEvents(CombatEventCues cues)
-        {
-            IReadOnlyList<CombatClipEventId> ids = CombatClipEventIds.All;
-            for (int i = 1; i < ids.Count; i++)
-                if (UsesAnchor(cues, CombatClipEventIds.AnchorOf(ids[i]))) return true;
-            return false;
-        }
-
-        /// <summary>
-        /// 이펙트 큐가 이벤트 지점 자리를 하나라도 쓰는지입니다. 이 자리는 유닛마다 다른 조건(<see cref="FindUnitError"/>)이라,
-        /// 어느 유닛이 쓸지 모르는 값(특성 추가 공격의 공격 표시 덮어쓰기)은 이 자리를 쓸 수 없습니다(특성 발동 연출 묶음 끝 검토 M2).
-        /// </summary>
-        internal static bool UsesActorPoint(CombatEventCues cues)
-        {
-            if (cues == null) throw new ArgumentNullException(nameof(cues));
-            for (int i = 0; i < cues.Effects.Count; i++)
-                if (cues.Effects[i].Point == CombatCuePoint.ActorEventPoint)
-                    return true;
-            return false;
         }
 
         /// <summary>오류 문구용 시점 이름입니다. 접촉이면 고르기를 붙입니다.</summary>

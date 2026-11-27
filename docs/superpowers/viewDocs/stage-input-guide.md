@@ -10,6 +10,24 @@
 - 근거: [스테이지 내부 입력 설계](../specs/2026-09-30-stage-input-design.md)(규칙 I1~I9, 결정 D1~D7, §11 구현 결과)
 - 브랜치: `feature/Yonggeun/Stage`
 
+## 기본 키 (2026-11-23, 이 표가 지금 기본값)
+
+원본은 입력 에셋 `Assets/ProjectL/Input/PlayerInputActions.inputactions`다. 키 설정 화면에서 저장한 키가 있으면 그 PC에서는 저장 키가 이 표보다 앞선다(`KeyBindingService` PlayerPrefs `ProjectL.Input.KeyBindings.v2`). 2026-11-23 이 표로 바꾸면서 저장 이름을 v1 → v2로 올려 그 전 저장은 모두 버렸다.
+
+| 기능 | 맵 / 액션 | 기본 키 | 키 설정 화면 |
+|---|---|---|---|
+| 카메라 이동 | `CombatCamera/Pan` | WASD (+ 화살표) | 없음 |
+| 카메라 90도 회전 | `CombatCamera/Rotate` | Q(왼쪽)·E(오른쪽), 누를 때마다 90도 | 없음 |
+| 메인 스킬 | `Combat/Skill` | F | 있음 |
+| 이동 되돌리기 | `Combat/Return` | R | 있음 |
+| 이동↔공격 전환 | `Combat/AttackMode` | G — 공격 모드면 이동 모드로, 아니면 공격 모드로(공격 버튼과 같음) | 있음 |
+| 턴 종료 | `Combat/EndTurn` | Space | 있음 |
+| 전투 시작 | `Deployment/EnterCombat` | Space | 있음 |
+| 다음 아군 선택 | `Combat/CycleUnitCategory` | Tab | 없음 |
+| 설정 열기·닫기 | `Common/OpenSettings`·`Settings/Close` | Esc | 없음 |
+
+전투 시작(배치 맵)과 턴 종료(전투 맵)는 함께 켜지지 않아 같은 키를 쓴다. 그래서 키 설정 충돌 그룹을 나눴다(`StageInputKeyBindings`: 전투 맵 0, 배치 맵 2, 아티팩트 1). 카메라 키는 키 설정 충돌 검사에 들어가지 않는다 — 스킬 등을 Q·E·WASD로 바꾸면 카메라도 같이 움직인다.
+
 ## 0. 한 줄 요약
 
 **View는 Unity 입력을 직접 읽지 않는다.** `IStageInputReceiver`를 구현해서 수신 슬롯에 붙고(`Bind`), 지금 받을 입력의 종류는 Layer로 고른다(`ChangeLayer`/`ClearLayer`). 키가 무엇인지, 콜백이 언제 오는지는 입력 계층이 처리한다.
@@ -77,7 +95,7 @@ Space 누름
 
 ### 2.1 이동 되돌리기 — 기존 Undo 버튼·R (2026-10-31)
 
-`Combat/Return` 액션, `KeyBindingAction.Return`, 행동 패널 ReturnSlot 2를 그대로 사용한다. 기본 키는 2026-11-16부터 `<Keyboard>/q`다(R은 플레이어 액티브 스킬 `Combat/Skill`, [전투 스킬 View 설계](../specs/2026-11-16-combat-player-skill-view-design.md) Q-SK1·SK6). 스테이지 키 설정 정의가 4줄 → 5줄(`KeyBindingAction.Skill`)이 되어, 예전에 저장한 키 설정은 줄 수가 맞지 않아 기본값으로 돌아간다(경고 한 번). 기존 `returnButton`은 필수 참조이며 씬 연결은 사용자가 관리한다. 버튼은 전투 패널과 함께 보이고, 현재 선택 아군의 Core 응답이 준비되어 되돌릴 수 있을 때만 활성화한다.
+`Combat/Return` 액션, `KeyBindingAction.Return`, 행동 패널 ReturnSlot 2를 그대로 사용한다. 기본 키는 2026-11-23부터 다시 `<Keyboard>/r`다(2026-11-16~22는 Q였고 그때 R이던 플레이어 액티브 스킬 `Combat/Skill`은 F로 옮김, [전투 스킬 View 설계](../specs/2026-11-16-combat-player-skill-view-design.md) Q-SK1·SK6). 기본 키 전체는 맨 위 "기본 키" 표. 스테이지 키 설정 정의가 4줄 → 5줄(`KeyBindingAction.Skill`)이 되어, 예전에 저장한 키 설정은 줄 수가 맞지 않아 기본값으로 돌아간다(경고 한 번). 기존 `returnButton`은 필수 참조이며 씬 연결은 사용자가 관리한다. 버튼은 전투 패널과 함께 보이고, 현재 선택 아군의 Core 응답이 준비되어 되돌릴 수 있을 때만 활성화한다.
 
 버튼·키 → 기존 수신 창구 → Router.Return → `CombatMovementUndoInput` → `CombatCommandGate.SubmitPending` → `UndoMove` 순서다. 조회의 `SourceRevision`과 Buffer `QueryRevision`, 전투·턴·선택·요청 번호가 맞는 응답만 사용한다. Unknown/Pending·미선택·전경 입력(공격 조준/경로 작성 등)·명령 대기·재생·모달·튜토리얼 제한·종료/정지는 제출하지 않는다. 최신성 검사와 pending 원본을 별도로 복제하지 않는다.
 
@@ -182,8 +200,8 @@ uGUI Button은 Unity EventSystem → `UIInputBinding` → `IUIInputReceiver.Clic
 | `Cancel()` | 취소 키(우클릭) | 진행 중인 제스처 정리 |
 | `EnterCombatRequested()` | 배치 Layer의 버튼 | 기존 전투 시작 요청 경로로 전달 |
 | `EndTurnRequested()`, `AttackModeRequested()` | 전투 Layer의 버튼 | 명령 기록 또는 모드 전환 |
-| `RequestReturn()` | 전투 Undo 버튼·Q(2026-11-16 전 R) | 현재 선택의 최신 가용성 응답으로 UndoMove 제출(§2.1) |
-| `SkillRequested()` | 전투 R(행동 패널 스킬 버튼은 SK-e) | 플레이어 액티브 스킬 모드 진입·끝(Router `Skill`, SK-a에서는 아무 일도 하지 않음) |
+| `RequestReturn()` | 전투 Undo 버튼·R(2026-11-16~22는 Q) | 현재 선택의 최신 가용성 응답으로 UndoMove 제출(§2.1) |
+| `SkillRequested()` | 전투 F(2026-11-22까지 R, 행동 패널 스킬 버튼은 SK-e) | 플레이어 액티브 스킬 모드 진입·끝(Router `Skill`, SK-a에서는 아무 일도 하지 않음) |
 | `CameraPanChanged(x, y)` | 배치·전투: 카메라 이동 키 방향이 바뀔 때(모두 떼면 (0, 0)) | 마지막 값을 기억했다가 매 프레임 이동(§13) |
 | `CameraZoomScrolled(delta)` | 배치·전투: 휠을 굴릴 때마다(위 = 양수) | 부호만 세어 줌 칸으로(§13) |
 
@@ -331,7 +349,7 @@ Configure는 런타임에 한 번이다. 모든 화면의 Controller·Layer·키
 |---|---|---|
 | 이동 | `Pan` — Value Vector2 | WASD 2D 묶음 + 화살표 2D 묶음 |
 | 줌 | `Zoom` — **PassThrough** Axis | `<Mouse>/scroll/y` |
-| 회전(2026-11-14) | `Rotate` — Value Axis | 1D 묶음 `ZC`: negative `<Keyboard>/z`, positive `<Keyboard>/c` |
+| 회전(2026-11-14) | `Rotate` — Value Axis | 1D 묶음 `QE`: negative `<Keyboard>/q`, positive `<Keyboard>/e`(2026-11-23 Z·C → Q·E), 누를 때마다 90도 |
 | 끌기 회전(2026-11-15) | `RotateDrag` — Button | `<Mouse>/middleButton`(끈 양은 전투 맵의 `PointerMoved` 좌표 차이) |
 | 화면 가장자리 이동 | (액션 없음) | 전투 맵의 `PointerMoved` 마지막 좌표 |
 

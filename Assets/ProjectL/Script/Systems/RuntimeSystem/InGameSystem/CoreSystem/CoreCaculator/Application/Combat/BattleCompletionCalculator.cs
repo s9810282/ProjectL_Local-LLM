@@ -120,8 +120,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var changes = new CharacterChanges(characters, settled.Characters.Souls,
                 new MainCharacterPersistentChange(main.OwnedId.Value, settled.Characters.Main?.Expected ?? persistent,
                     completion.Characters.Main.Final), owned: settled.Characters.Owned);
-            return new BattleCompletionChanges(new SoulActionChanges(changes, settled.Field,
-                settled.ConsumedSoulIds), outcome, progression);
+            return new BattleCompletionChanges(settled.WithCharacters(changes), outcome, progression);
         }
 
 

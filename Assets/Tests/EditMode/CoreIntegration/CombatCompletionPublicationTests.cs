@@ -76,7 +76,7 @@ namespace ProjectL.Tests.CoreIntegration
             afterRunEnd.AssertUnchanged(b);
         }
 
-        private sealed class LethalEnemySource : IBattleInitializationSource
+        internal sealed class LethalEnemySource : IBattleInitializationSource
         {
             public BattleInitialization Read(IDataBaseQueryContext database, int chapterKey, StageKey stageKey)
             {

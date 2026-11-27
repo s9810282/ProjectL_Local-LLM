@@ -12,17 +12,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// <summary>수신자의 정규 상태와 이미 확정된 기여분만 공개합니다. 대상·지형 문맥이 필요한 효과는 상시 상태로 추정하지 않습니다.</summary>
     public static class StatusEffectReadModel
     {
+        private static readonly IReadOnlyList<StatusEffectSnapshot> Empty = Array.AsReadOnly(Array.Empty<StatusEffectSnapshot>());
+
         public static IReadOnlyList<StatusEffectSnapshot> Capture(CharacterCombatFacts character)
         {
             if (character == null) throw new ArgumentNullException(nameof(character));
             var current = character.StatusEffects;
+            int cohesionDefense = character.TraitEffects.CohesionDefenseBonus;
+            if (current.Entries.Count == 0 && character.Stats.TraitStatuses.IsEmpty && cohesionDefense == 0)
+                return Empty;
+
             var result = new List<StatusEffectSnapshot>();
-            var grants = Sources<AttackIncreaseStatus>(current);
+            int applied = AppliedStatusRules.AttackIncrease(current);
             int held = AccelerationTraitRule.Held(character.Stats);
-            if (grants.Count != 0 || held != 0) result.Add(new AttackIncreaseEffectSnapshot(AppliedStatusRules.AttackIncrease(current), held, grants));
+            if (applied > 0 || held > 0)
+                result.Add(new AttackIncreaseEffectSnapshot(applied, held, Sources<AttackIncreaseStatus>(current)));
             var attacks = Sources<AttackDecreaseStatus>(current);
             if (attacks.Count != 0) result.Add(new AttackDecreaseEffectSnapshot(((AttackDecreaseStatus)attacks[0].Status).ReductionPercent, attacks));
-            if (character.TraitEffects.CohesionDefenseBonus != 0) result.Add(new DefenseIncreaseEffectSnapshot(character.TraitEffects.CohesionDefenseBonus));
+            var defenseIncreases = Sources<DefenseIncreaseStatus>(current);
+            if (cohesionDefense != 0 || defenseIncreases.Count != 0)
+                result.Add(new DefenseIncreaseEffectSnapshot(cohesionDefense, AppliedStatusRules.DefenseIncrease(current), defenseIncreases));
             var defense = Sources<DefenseDecreaseStatus>(current);
             if (defense.Count != 0) result.Add(new DefenseDecreaseEffectSnapshot(CombatEffectiveStatsCalculator.PhysicalDefense(character), defense));
             var shields = Sources<ShieldStatus>(current);
@@ -43,6 +52,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var slow = current.Entries.OfType<MovementRangeDecreaseStatus>().SingleOrDefault();
             if (slow != null) result.Add(new MovementRangeDecreaseEffectSnapshot(slow));
             var reconstruction = current.Entries.OfType<ReconstructionStatus>().SingleOrDefault();
+            var eruption = current.Entries.OfType<LavaEruptionAttackStatus>().SingleOrDefault();
+            if (eruption != null) result.Add(new LavaEruptionAttackEffectSnapshot(eruption));
+            var flame = current.Entries.OfType<WhiteFlameStatus>().SingleOrDefault();
+            if (flame != null) result.Add(new WhiteFlameEffectSnapshot(flame));
             if (reconstruction != null) result.Add(new ReconstructionEffectSnapshot(reconstruction));
             if (RampageTraitRule.IsActive(character))
                 result.Add(new RampageEffectSnapshot(RampageTraitRule.AttackBonus(character), RampageTraitRule.MovementBonus(character),

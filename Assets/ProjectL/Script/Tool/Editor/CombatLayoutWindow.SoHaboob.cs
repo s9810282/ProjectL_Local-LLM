@@ -21,14 +21,14 @@ namespace ProjectL.Tool.Editor
                     int x = EditorGUILayout.DelayedIntField(offsets[i].x);
                     int y = EditorGUILayout.DelayedIntField(offsets[i].y);
                     if (EditorGUI.EndChangeCheck()) SoChange("하붑 칸 변경", () => offsets[index] = new Vector2Int(x, y));
-                    if (GUILayout.Button("지우기", GUILayout.Width(52)))
+                    if (GUILayout.Button("지우기", CombatStageSoTheme.CompactButton, GUILayout.Width(52)))
                     {
                         SoChange("하붑 칸 지우기", () => offsets.RemoveAt(index));
                         GUIUtility.ExitGUI();
                     }
                 }
             }
-            if (GUILayout.Button("칸 추가"))
+            if (GUILayout.Button("칸 추가", CombatStageSoTheme.Button))
             {
                 int x = 0;
                 while (offsets.Contains(new Vector2Int(x, 0))) x++;
@@ -101,13 +101,16 @@ namespace ProjectL.Tool.Editor
         private void DrawSoHaboobToolBar()
         {
             var haboob = soDocument.haboob;
+            string start = haboob.fixedInitialAnchor ? $"({haboob.initialAnchor.x}, {haboob.initialAnchor.y})" : "무작위";
+            string status = $"하붑: {(haboob.enabled ? "켜짐" : "꺼짐")} · 시작 기준점: {start}";
+            bool narrow = position.width - soLeftWidth - soRightWidth < 440f;
+            if (narrow) EditorGUILayout.LabelField(status, EditorStyles.wordWrappedMiniLabel);
             using (new EditorGUILayout.HorizontalScope())
             {
-                string start = haboob.fixedInitialAnchor ? $"({haboob.initialAnchor.x}, {haboob.initialAnchor.y})" : "무작위";
-                GUILayout.Label($"하붑: {(haboob.enabled ? "켜짐" : "꺼짐")} · 시작 기준점: {start}", EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
+                if (!narrow) GUILayout.Label(status, EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
                 using (new EditorGUI.DisabledScope(!haboob.fixedInitialAnchor))
-                    if (GUILayout.Button("시작 위치 비우기(무작위로)", EditorStyles.miniButton, GUILayout.ExpandWidth(false))) ClearSoHaboobStart();
-                if (GUILayout.Button("모양·세부 설정", EditorStyles.miniButton, GUILayout.ExpandWidth(false))) OpenSoGimmick(true);
+                    if (GUILayout.Button("시작 위치 비우기(무작위로)", CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) ClearSoHaboobStart();
+                if (GUILayout.Button("모양·세부 설정", CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) OpenSoGimmickSettings(SoHaboobEntry);
                 GUILayout.FlexibleSpace();
             }
         }
@@ -115,6 +118,13 @@ namespace ProjectL.Tool.Editor
         // 기믹을 맵으로 끄는 동안 놓일 자리 그림자입니다(설계 §26.6 Q-GP1·Q-GP4 보충). 하붑은 놓일 구름 칸마다, 낙석은 마우스 아래 칸(어디든 켜짐)입니다.
         private void AddSoGimmickDropFrames(List<(Rect Cells, Color Color)> frames, SoTool tool, Vector2Int cell, CombatStageSoGrid grid)
         {
+            // 플랫폼은 놓일 기본 모양(길이 2 가로) 칸입니다.
+            if (tool == SoTool.Platform)
+            {
+                bool fits = grid.Contains(cell) && grid.Contains(cell + Vector2Int.right);
+                frames.Add((SoArea(new RectInt(cell, new Vector2Int(2, 1))), fits ? GhostValid : GhostInvalid));
+                return;
+            }
             var shape = tool == SoTool.HaboobStart ? soDocument.haboob.ShapeOffsets() : null;
             if (shape == null)
             {
@@ -130,7 +140,7 @@ namespace ProjectL.Tool.Editor
         {
             var haboob = document.haboob;
             GUILayout.Space(6);
-            DrawSoGimmickHeading("하붑", true);
+            DrawSoGimmickHeading(SoHaboobEntry);
             if (SoToggle("하붑 사용", haboob.enabled, out bool enabled))
                 SoChange("하붑 사용 변경", () => haboob.enabled = enabled);
             DrawSoGimmickShape(true);

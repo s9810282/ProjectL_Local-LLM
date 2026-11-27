@@ -23,7 +23,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         InvalidTarget,
         AlreadyPassed,
         UnsupportedNode,
-        NoSupportedPath
+        NoSupportedPath,
+        NoNextChapter,
+        DefinitionUnavailable,
+        InvalidDefinition,
+        TargetNotRegistered,
+        TargetAlreadyCleared,
+        NoSelectableEntry
+    }
+
+    public sealed class DevelopmentChapterResult
+    {
+        public bool Applied => Reason == DevelopmentFailureReason.None;
+        public DevelopmentFailureReason Reason { get; }
+        public int? TargetChapterKey { get; }
+
+        private DevelopmentChapterResult(DevelopmentFailureReason reason, int? targetChapterKey)
+        {
+            Reason = reason;
+            TargetChapterKey = targetChapterKey;
+        }
+
+        public static DevelopmentChapterResult Success(int targetChapterKey)
+        {
+            if (targetChapterKey < 1) throw new ArgumentOutOfRangeException(nameof(targetChapterKey));
+            return new DevelopmentChapterResult(DevelopmentFailureReason.None, targetChapterKey);
+        }
+
+        public static DevelopmentChapterResult Refused(DevelopmentFailureReason reason)
+        {
+            if (reason == DevelopmentFailureReason.None || !Enum.IsDefined(typeof(DevelopmentFailureReason), reason))
+                throw new ArgumentOutOfRangeException(nameof(reason));
+            return new DevelopmentChapterResult(reason, null);
+        }
     }
 
     public sealed class DevelopmentNavigationResult

@@ -22,9 +22,7 @@ MonoBehaviour:
   rank3:
     rid: 1200
   displayName: "정찰대"
-  description: "이동 시작점과 실제 도착 경로 주변 적에게 피해 증가를 부여합니다."
   enhancedName: ""
-  enhancedDescription: ""
   references:
     version: 2
     RefIds:

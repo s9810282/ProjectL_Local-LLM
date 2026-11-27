@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSystem
@@ -6,6 +7,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSy
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class ParticleStopNotifier : MonoBehaviour
     {
+        [Tooltip("루트가 먼저 끝나는 이펙트는 자식 파티클까지 종료된 뒤 풀에 반환합니다.")]
+        [SerializeField] private bool waitForChildren;
+
         private ParticleSystem _particleSystem;
         private Action _onStopped;
 
@@ -32,12 +36,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSy
         /// </summary>
         public void Play(Action onStopped)
         {
-            _onStopped = onStopped;
-
+            ClearCallback();
             _particleSystem.Stop(
                 withChildren: true,
                 ParticleSystemStopBehavior.StopEmittingAndClear);
 
+            _onStopped = onStopped;
             _particleSystem.Play(withChildren: true);
         }
 
@@ -61,7 +65,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSy
         /// </summary>
         public void StopImmediately()
         {
-            _onStopped = null;
+            ClearCallback();
 
             if (_particleSystem != null) 
             {
@@ -74,9 +78,37 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSy
         public void ClearCallback()
         {
             _onStopped = null;
+            if (waitForChildren)
+                StopAllCoroutines();
         }
 
         private void OnParticleSystemStopped()
+        {
+            if (_onStopped == null)
+                return;
+
+            if (waitForChildren && _particleSystem.IsAlive(withChildren: true))
+            {
+                StopAllCoroutines();
+                StartCoroutine(WaitForChildrenToStop());
+                return;
+            }
+
+            NotifyStopped();
+        }
+
+        private IEnumerator WaitForChildrenToStop()
+        {
+            do
+            {
+                yield return null;
+            }
+            while (_particleSystem.IsAlive(withChildren: true));
+
+            NotifyStopped();
+        }
+
+        private void NotifyStopped()
         {
             Action callback = _onStopped;
             _onStopped = null;

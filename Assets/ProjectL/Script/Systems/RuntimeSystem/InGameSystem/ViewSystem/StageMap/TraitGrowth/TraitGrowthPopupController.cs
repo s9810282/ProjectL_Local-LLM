@@ -31,6 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
         private readonly TraitGrowthPopupModelBuilder _models;
         private readonly IStageOfferDisplay _screen;
         private readonly IAudioSystemService _audio;
+        private readonly StageMapViewNotice _notice;
         private readonly StagePopupViewLifetime _lifetime;
         // 매 Tick·열기 판단마다 대리자를 새로 만들지 않게 한 번만 만듭니다(검토 L4).
         private readonly Action _tick;
@@ -44,7 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
             ITraitGrowthViewWriteSink writer, ITraitGrowthRequestSubmitter requests,
             IStageTraitGrowthFacts facts, TraitGrowthPopupModelBuilder models, IUISystemService ui,
             IStageOfferDisplay screen, PopupInputSession input, IPopupViewHost host, RuntimeFaultBoundary faults,
-            IAudioSystemService audio)
+            IAudioSystemService audio, StageMapViewNotice notice)
         {
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             _results = results ?? throw new ArgumentNullException(nameof(results));
@@ -54,6 +55,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _screen = screen ?? throw new ArgumentNullException(nameof(screen));
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+            _notice = notice ?? throw new ArgumentNullException(nameof(notice));
             _lifetime = new StagePopupViewLifetime("TraitGrowthPopup", ui, new StageOfferPopupViewScreen(screen), input,
                 this, host, faults);
             _tick = TickCore;
@@ -64,6 +66,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
         bool IStageMapViewPopup.IsOpen => IsOpen;
         // 증강 결과는 열린 화면이 기다리고 확인합니다. 맵 쪽에서 따로 볼 대기는 없습니다(옛 판정도 상점·회복 대기만 봄).
         bool IStageMapViewPopup.IsWaiting => false;
+        bool IStageMapViewPopup.IsMinimized => _lifetime.IsMinimized;
         void IStageMapViewPopup.Start() => Start();
         void IStageMapViewPopup.Tick() => Tick();
 
@@ -176,7 +179,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
                     $"[TraitGrowthPopup] 여기서 나오면 안 되는 증강 결과입니다: {outcome.FailureReason}, 요청 {result.Number}.");
             _drawnOffer = null;
             if (outcome.Succeeded) _audio.Play(UiEvent.Upgrade);
-            else _screen.ShowError(_models.ErrorText(outcome.FailureReason));
+            // 실패 안내는 화면마다 따로 두지 않고 공용 안내창 하나로 냅니다.
+            else _notice.Show(_models.ErrorText(outcome.FailureReason));
             return true;
         }
 

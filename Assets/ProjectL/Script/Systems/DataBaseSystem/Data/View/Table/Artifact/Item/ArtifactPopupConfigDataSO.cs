@@ -18,7 +18,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Artifact.Item
         {
             [SerializeField, Min(0.01f)] private float cellSpacing = 1.2f;
             [SerializeField, Min(0.01f)] private float cellScale = 1f;
-            [SerializeField, Min(0.01f)] private float modelScale = 1f;
             [SerializeField] private float modelHeight = 0.15f;
             [Tooltip("배치판 격자(칸 위치·입력 평면)의 중심입니다. 격자만 옮기고 바닥 모델은 옮기지 않습니다. 바닥은 4×4 판에 맞춘 고정 아트로 판 루트 원점에 놓입니다.")]
             [SerializeField] private Vector3 boardCenter;
@@ -27,7 +26,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Artifact.Item
             [Tooltip("팝업이 열린 동안 출력 카메라 마스크에 더할 층 이름입니다. 보유 목록 UI가 이 층에 있어야 보입니다.")]
             [SerializeField] private string outputLayerName = "UI";
 
-            internal ArtifactPopupConfigData ToData() => new(cellSpacing, cellScale, modelScale, modelHeight,
+            internal ArtifactPopupConfigData ToData() => new(cellSpacing, cellScale, modelHeight,
                 boardCenter, previewValidColor, previewInvalidColor, outputLayerName);
         }
     }

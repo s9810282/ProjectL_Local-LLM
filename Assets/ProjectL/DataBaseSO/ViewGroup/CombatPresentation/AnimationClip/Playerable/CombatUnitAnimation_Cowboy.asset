@@ -28,7 +28,7 @@ MonoBehaviour:
       mount: {fileID: 0}
       companions: []
     events: []
-    animSpeed: 1
+    animSpeed: 1.3
     blendIn:
       enabled: 1
       seconds: 0.1
@@ -65,5 +65,8 @@ MonoBehaviour:
     blendOut:
       enabled: 0
       seconds: 0.1
+  specialAttacks: []
+  motions: []
+  stances: []
   attackAnimationStartMode: 0
   attackAnimationStartDelaySeconds: 0

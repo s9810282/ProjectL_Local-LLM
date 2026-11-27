@@ -7,10 +7,11 @@ using ProjectL.Systems.ServiceKeys.Runtime;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View
 {
-    /// <summary>공용 ESC 액션을 UI 서비스로 전달합니다. 종료 때 입력·오디오 서비스를 해제하기 전에 옵션을 닫습니다.</summary>
+    /// <summary>공용 ESC에서 유닛 정보 닫기를 우선합니다. 종료 때 입력·오디오 서비스를 해제하기 전에 옵션을 닫습니다.</summary>
     internal sealed class OptionInputRouter : ISystemPostBindService, ISystemInitialize,
         ISystemShutdown, IExportSystemServices, IOptionCloseRequestService
     {
+        private readonly Func<bool> _tryCloseOpenUnitInfo;
         private IUISystemService _ui;
         private bool _isInitialized;
         private IOptionInputReceiver _receiver;
@@ -18,9 +19,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View
         internal IInputController OpenController { get; }
         internal IInputController CloseController { get; }
 
-        internal OptionInputRouter()
+        internal OptionInputRouter(Func<bool> tryCloseOpenUnitInfo)
         {
-            OpenController = new OptionController(GlobalInputNames.CommonMap, GlobalInputNames.OpenSettings, Open);
+            _tryCloseOpenUnitInfo = tryCloseOpenUnitInfo ?? throw new ArgumentNullException(nameof(tryCloseOpenUnitInfo));
+            OpenController = new OptionController(GlobalInputNames.CommonMap, GlobalInputNames.OpenSettings, HandleOpenShortcut);
             CloseController = new OptionController(GlobalInputNames.SettingsMap, GlobalInputNames.CloseSettings, Close);
         }
 
@@ -31,7 +33,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View
         }
 
         public void Initialize() => _isInitialized = true;
-        private void Open() { if (_isInitialized) _receiver?.RequestOpen(); }
+        public void RequestOpen() { if (_isInitialized) _receiver?.RequestOpen(); }
+
+        private void HandleOpenShortcut()
+        {
+            if (_isInitialized && !_tryCloseOpenUnitInfo())
+                RequestOpen();
+        }
+
         private void Close() { if (_isInitialized) _receiver?.RequestClose(); }
 
         public void Bind(IOptionInputReceiver receiver)

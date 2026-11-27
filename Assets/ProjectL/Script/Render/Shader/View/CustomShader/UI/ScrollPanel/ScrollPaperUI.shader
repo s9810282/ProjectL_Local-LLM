@@ -3,6 +3,8 @@ Shader "ProjectL/UI/ScrollPaper"
     Properties
     {
         [PerRendererData] _MainTex ("Paper", 2D) = "white" {}
+        [NoScaleOffset] _RollTex ("Rolled Ends", 2D) = "white" {}
+        _RollUVRect ("Rolled Ends UV Rect (XY Offset, ZW Size)", Vector) = (0,0,1,1)
         _Color ("Tint", Color) = (1,1,1,1)
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -58,6 +60,8 @@ Shader "ProjectL/UI/ScrollPaper"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             sampler2D _MainTex;
+            sampler2D _RollTex;
+            float4 _RollUVRect;
             fixed4 _Color;
             float4 _ClipRect;
 
@@ -75,7 +79,18 @@ Shader "ProjectL/UI/ScrollPaper"
 
             fixed4 Frag(Varying i) : SV_Target
             {
-                fixed4 paper = tex2D(_MainTex, i.uv.xy);
+                // ScrollPaperGraphic의 UV 계약: 본체 0~0.75, 양끝 0.75~1.
+                // 좌우 반전과 말림 위치는 기존 메시를 따르고 그림만 교체합니다.
+                fixed4 paper;
+                if (i.uv.x > 0.75)
+                {
+                    float2 rollUV = float2((i.uv.x - 0.75) * 4.0, i.uv.y);
+                    paper = tex2D(_RollTex, _RollUVRect.xy + rollUV * _RollUVRect.zw);
+                }
+                else
+                {
+                    paper = tex2D(_MainTex, i.uv.xy);
+                }
                 clip(paper.a - 0.43);
                 paper *= i.color;
                 #ifdef UNITY_UI_CLIP_RECT

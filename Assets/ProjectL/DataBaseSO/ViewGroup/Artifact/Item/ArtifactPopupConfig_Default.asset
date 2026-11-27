@@ -13,11 +13,10 @@ MonoBehaviour:
   m_Name: ArtifactPopupConfig_Default
   m_EditorClassIdentifier: 
   config:
-    cellSpacing: 1.79
+    cellSpacing: 2.25
     cellScale: 1
-    modelScale: 0.8136
     modelHeight: 0
-    boardCenter: {x: 0, y: 0, z: 0}
+    boardCenter: {x: 0, y: -1.21673, z: 0}
     previewValidColor: {r: 0.15, g: 0.8, b: 0.65, a: 0.65}
     previewInvalidColor: {r: 0.95, g: 0.2, b: 0.2, a: 0.65}
     outputLayerName: UI

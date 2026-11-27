@@ -10,9 +10,12 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 
 namespace ProjectL.Tests.Core
 {
@@ -22,7 +25,120 @@ namespace ProjectL.Tests.Core
     /// </summary>
     public sealed class EnemyDecisionSideCacheTests
     {
-        private static readonly int[] Partitions = { 1, 2, 31 };
+        [Test]
+        public void DefaultCacheReadsVerificationSwitch()
+        {
+            var cache = new EnemyDecisionSideCache();
+            Assert.That(cache.VerifyHits, Is.EqualTo(Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_VERIFY_CACHE") == "1"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void VerificationRejectsWrongForecastWithSameFactCount(bool allArmed)
+        {
+            var cell = new CellCoord(0, 2);
+            var input = EnemyExchangeModelTests.Arena(actor: cell);
+            if (allArmed)
+                input = CombatCommandTestData.With(input, characters: input.Characters.Select(c =>
+                        c.With(stats: c.Stats.With(traitStatuses: new TraitStatusSnapshot[] { new SelfDestructTraitStatusSnapshot(1) }))).ToArray(),
+                    profiles: input.Profiles.Select(p => new CombatAttackProfile(CombatCommandTestData.Spec(p.Definition.Key,
+                        p.Definition.AttackPower, p.Definition.CategoryKey, new SelfDestructTraitSpec(1)), p.Method, p.OwnedId)).ToArray());
+            CombatCommandInput Vent(int percent) => HighGroundMovementTests.TerrainInput(input,
+                new StaticTerrainFact(71, cell, StaticTerrainKind.Fumarole, true, new[] { Owner.Enemy },
+                    endOccupancy: TurnEndTerrainDefinition.ForFumarole(Enumerable.Repeat(new FumaroleRoll(percent, 30), 3).ToArray())));
+            var current = Vent(20);
+            var stale = Forecast(Vent(10), null);
+            var cache = new EnemyDecisionSideCache(verifyHits: true);
+            cache.EnterScope(current);
+            cache.StoreForecast(StageHazardForecast.ReadSet.Capture(current), stale);
+            var error = Assert.Throws<InvalidOperationException>(() => Forecast(current, cache));
+            Assert.That(error.Message, Does.Contain("StageHazardForecast").And.Contain("10").And.Contain("20"));
+        }
+
+        [Test]
+        public void VerificationDetectsDifferentImpactEvenWhenCurrentDamageRoundsToSameValue()
+        {
+            CombatCommandInput Rock(int percent)
+            {
+                var input = EnemyHazardForecastTests.Input(new StageGimmickSpec[]
+                    { new RockfallGimmickSpec(maximumHealthLossPercent: percent) }, warning: true);
+                return CombatCommandTestData.With(input, characters: input.Characters.Select(c =>
+                    c.WithHealth(new HealthStateSnapshot(10, 10))).ToArray());
+            }
+            var current = Rock(61);
+            var stale = Forecast(Rock(60), null);
+            var cache = new EnemyDecisionSideCache(verifyHits: true);
+            cache.EnterScope(current);
+            cache.StoreForecast(StageHazardForecast.ReadSet.Capture(current), stale);
+            var error = Assert.Throws<InvalidOperationException>(() => Forecast(current, cache));
+            Assert.That(error.Message, Does.Contain("impact").And.Contain("60").And.Contain("61"));
+        }
+
+        [Test]
+        public void VerificationRejectsWrongThreatOnHit()
+        {
+            var input = EnemyExchangeModelTests.Arena();
+            var disarmed = Change(input, new EntityId(1), Disarm);
+            var cache = new EnemyDecisionSideCache(verifyHits: true);
+            cache.EnterScope(input);
+            cache.StoreThreat(EnemyThreatField.ReadSet.Capture(input), Threat(disarmed, null));
+            var error = Assert.Throws<InvalidOperationException>(() => Threat(input, cache));
+            Assert.That(error.Message, Does.Contain("EnemyThreatField").And.Contain("damage"));
+        }
+
+        [Test]
+        public void ChangedEnemyTraitLinkInvalidatesThreatGaps()
+        {
+            var input = EnemyExchangeModelTests.Arena();
+            var changed = TraitCombatFixtures.Equip(input, EntityKey.Unit_Demon, new KillChainAttackTraitSpec());
+            var actor = changed.Characters.Single(c => c.EntityId == input.ActorId);
+            var cache = new EnemyDecisionSideCache();
+            var first = Threat(input, cache).Evaluate(actor, actor.Anchor.Value);
+            var expected = Threat(changed, null).Evaluate(actor, actor.Anchor.Value);
+            Assert.That(expected.Gaps ^ first.Gaps, Is.EqualTo(CombatAssessmentGap.ActualOnlyReaction));
+            Assert.That(Threat(changed, cache).Evaluate(actor, actor.Anchor.Value).Gaps, Is.EqualTo(expected.Gaps));
+            Assert.That(cache.ThreatMisses, Is.EqualTo(2));
+        }
+
+        private static EnemyThreatField Threat(CombatCommandInput input, EnemyDecisionSideCache cache)
+        {
+            var context = new EnemyDecisionContext(input, new EnemyDecisionSettings(), sideCache: cache);
+            EnemyThreatField field = null;
+            foreach (var _ in context.ThreatSteps(value => field = value)) { }
+            return field;
+        }
+
+        [Test]
+        public void EqualRebuildReturnsCachedObjectAndCancellationRetriesVerification()
+        {
+            var input = EnemyExchangeModelTests.Arena(rockfall: new[] { new CellCoord(3, 2) });
+            var cache = new EnemyDecisionSideCache(verifyHits: true);
+            var forecast = Forecast(input, cache);
+            var threat = Threat(input, cache);
+            var context = new EnemyDecisionContext(input, new EnemyDecisionSettings(), sideCache: cache);
+            using (var steps = context.ForecastSteps(_ => Assert.Fail("검증이 끝나기 전에 전달했습니다.")).GetEnumerator())
+                Assert.That(steps.MoveNext(), Is.True);
+            Assert.That(context.ForecastSteps(f => Assert.That(f, Is.SameAs(forecast))).Count(), Is.Positive);
+            Assert.That(Threat(input, cache), Is.SameAs(threat));
+            Assert.That((cache.ForecastHits, cache.ThreatHits), Is.EqualTo((2, 1)));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void VerificationDetectsChangedDesignationOnlyWhenEnabled(bool verify)
+        {
+            CombatCommandInput Region(int x) => EnemyExchangeModelTests.Arena(haboob:
+                new HaboobGimmickSpec(footprintOffsets: new[] { CellCoord.Zero }, initialAnchor: new CellCoord(x, 1)));
+            var current = Region(1);
+            var stale = Forecast(Region(2), null);
+            var cache = new EnemyDecisionSideCache(verify);
+            cache.EnterScope(current);
+            cache.StoreForecast(StageHazardForecast.ReadSet.Capture(current), stale);
+            if (verify)
+                Assert.That(Assert.Throws<InvalidOperationException>(() => Forecast(current, cache)).Message, Does.Contain("designation"));
+            else
+                Assert.That(Forecast(current, cache), Is.SameAs(stale));
+        }
 
         /// <summary>
         /// 대표 fixture와 시드의 적 진영을 캐시 없이·있게 돌려 분할 1/2/31마다 같은 흔적인지 본다.
@@ -30,8 +146,10 @@ namespace ProjectL.Tests.Core
         /// 흔적: 게시한 행동(종류·행위자·조준·경로·도발 근원), 대기·진영 종료, 결과 사건·상태, 진단 기록의 점수 항목과 대기 이유.
         /// 작업·확장·미리보기 횟수·캐시 적중·시간은 비교하지 않는다(계획 R-5 비교 범위).
         /// </summary>
-        [Test]
-        public void CacheOnOffIdenticalTraces()
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(31)]
+        public void CacheOnOffIdenticalTraces(int partition)
         {
             int forecastHits = 0, threatHits = 0, decisions = 0;
             var reasons = new SortedDictionary<string, int>();
@@ -41,19 +159,16 @@ namespace ProjectL.Tests.Core
             {
                 if (!fullRegression && !EnemyAiBenchmarkFixtures.IsRepresentative(fixture, seed)) continue;
                 var input = EnemyAiBenchmarkFixtures.Build(fixture, seed);
-                foreach (int partition in Partitions)
-                {
-                    var off = PlaySide(input, partition, null);
-                    var cache = new EnemyDecisionSideCache();
-                    var on = PlaySide(input, partition, cache);
-                    Assert.That(on.Count, Is.EqualTo(off.Count), $"{fixture}/{seed}/{partition}: 결정 수");
-                    for (int i = 0; i < off.Count; i++)
-                        Assert.That(on[i], Is.EqualTo(off[i]), $"{fixture}/{seed}/{partition}: 결정 {i + 1}");
-                    forecastHits += cache.ForecastHits;
-                    threatHits += cache.ThreatHits;
-                    foreach (var pair in cache.MissReasons) reasons[pair.Key] = reasons.TryGetValue(pair.Key, out int known) ? known + pair.Value : pair.Value;
-                    decisions += off.Count;
-                }
+                var off = PlaySide(input, partition, null);
+                var cache = new EnemyDecisionSideCache();
+                var on = PlaySide(input, partition, cache);
+                Assert.That(on.Count, Is.EqualTo(off.Count), $"{fixture}/{seed}/{partition}: 결정 수");
+                for (int i = 0; i < off.Count; i++)
+                    Assert.That(on[i], Is.EqualTo(off[i]), $"{fixture}/{seed}/{partition}: 결정 {i + 1}");
+                forecastHits += cache.ForecastHits;
+                threatHits += cache.ThreatHits;
+                foreach (var pair in cache.MissReasons) reasons[pair.Key] = reasons.TryGetValue(pair.Key, out int known) ? known + pair.Value : pair.Value;
+                decisions += off.Count;
             }
             TestContext.WriteLine($"decisions={decisions} forecastHits={forecastHits} threatHits={threatHits} misses=[{string.Join(" ", reasons.Select(p => $"{p.Key}={p.Value}"))}]");
             // 캐시가 실제로 쓰였는지 본다(쓰이지 않으면 위 비교는 의미가 없다).
@@ -111,6 +226,153 @@ namespace ProjectL.Tests.Core
             Assert.That(forecast.Matches(StageHazardForecast.ReadSet.Capture(gimmick)), Is.False, "forecast: gimmick");
             Assert.That(forecast.Matches(StageHazardForecast.ReadSet.Capture(allyMoved)), Is.True, "forecast: enemy move");
             Assert.That(forecast.Matches(StageHazardForecast.ReadSet.Capture(environment)), Is.True, "forecast: environment");
+        }
+
+        [Test]
+        public void QuicksandForecastReuseTracksVisibleExitsAndParticipantFootprints()
+        {
+            var entry = new CellCoord(0, 2);
+            var exit = new CellCoord(4, 2);
+            var world = EnemyExchangeModelTests.Arena(actor: entry, target: new CellCoord(8, 2), allies: new[] { (12, exit) });
+            var pit = new StaticTerrainFact(71, entry, StaticTerrainKind.Quicksand, true, new[] { Owner.Enemy });
+            var open = new StaticTerrainFact(72, exit, StaticTerrainKind.Quicksand, true, new[] { Owner.Enemy });
+            var input = HighGroundMovementTests.TerrainInput(world, pit, open);
+            var cache = new EnemyDecisionSideCache();
+            var first = Forecast(input, cache);
+            var actor = world.Characters.Single(c => c.EntityId == world.ActorId);
+            var exchange = first.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement;
+            Assert.That((exchange.CanExchange, exchange.CanRelocate), Is.EqualTo((true, false)));
+            var hidden = new StaticTerrainFact(73, exit + CellCoord.Up, StaticTerrainKind.Quicksand, true, new[] { Owner.Player });
+            Assert.That(Forecast(HighGroundMovementTests.TerrainInput(world, pit, open, hidden), cache), Is.SameAs(first));
+
+            var partner = new EntityId(12);
+            var wider = Change(input, partner, c => c.WithPlacement(c.Area, null, c.Anchor, c.Rotation,
+                new[] { exit, exit + CellCoord.Right }));
+            var wideForecast = Forecast(wider, cache);
+            Assert.That(wideForecast, Is.Not.SameAs(first));
+            Assert.That(wideForecast.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement.CanExchange, Is.True);
+            var reversed = Change(wider, partner, c => c.WithPlacement(c.Area, null, c.Anchor, c.Rotation,
+                new[] { exit, exit - CellCoord.Right }));
+            var reversedForecast = Forecast(reversed, cache);
+            Assert.That(reversedForecast, Is.Not.SameAs(wideForecast));
+            Assert.That(reversedForecast.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement.CanExchange, Is.False);
+            var vacated = Change(reversed, partner, c => CombatCommandTestData.With(c, position: exit + CellCoord.Up));
+            var vacatedForecast = Forecast(vacated, cache);
+            Assert.That(vacatedForecast, Is.Not.SameAs(reversedForecast));
+            var teleport = vacatedForecast.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement;
+            Assert.That((teleport.CanExchange, teleport.CanRelocate), Is.EqualTo((false, true)));
+            var revealed = HighGroundMovementTests.TerrainInput(vacated, pit, open,
+                (StaticTerrainFact)hidden.WithKnownTo(new[] { Owner.Enemy }));
+            Assert.That(Forecast(revealed, cache), Is.Not.SameAs(vacatedForecast));
+            Assert.That((cache.ForecastHits, cache.ForecastMisses), Is.EqualTo((1, 5)));
+        }
+
+        [Test]
+        public void QuicksandReuseChecksExitClassificationAndStructureOccupancy()
+        {
+            var entry = new CellCoord(0, 2);
+            var exit = new CellCoord(4, 2);
+            var world = EnemyExchangeModelTests.Arena(actor: entry, target: new CellCoord(8, 2));
+            var visible = new[] { Owner.Enemy };
+            var pits = HighGroundMovementTests.TerrainInput(world,
+                new StaticTerrainFact(71, entry, StaticTerrainKind.Quicksand, true, visible),
+                new StaticTerrainFact(72, exit, StaticTerrainKind.Quicksand, true, visible));
+            var actor = pits.Characters.Single(c => c.EntityId == pits.ActorId);
+            var cache = new EnemyDecisionSideCache();
+            bool CanRelocate(CombatCommandInput input) =>
+                Forecast(input, cache).Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement.CanRelocate;
+
+            var blocked = CombatCommandTestData.With(pits, state: pits.State.With(
+                structures: new[] { CellEnvironmentTestData.Structure(21, 10, exit) }));
+            var unclassified = pits.WithWorld(pits.State, pits.Characters, pits.Main, pits.SoulCounts, pits.Souls,
+                new EnvironmentSemanticBindings(new[] { 71L }, Array.Empty<long>(), Array.Empty<EntityId>()));
+
+            Assert.That(CanRelocate(pits), Is.True);
+            Assert.That(CanRelocate(blocked), Is.False);
+            Assert.That(CanRelocate(pits), Is.True);
+            Assert.That(CanRelocate(unclassified), Is.False);
+            Assert.That(cache.ForecastMisses, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void FumaroleForecastReusesEqualDefinitionsAndInvalidatesChangedTuning()
+        {
+            var cell = new CellCoord(0, 2);
+            var world = EnemyExchangeModelTests.Arena(actor: cell, allies: new[] { (12, new CellCoord(6, 2)) });
+            var cache = new EnemyDecisionSideCache();
+            StageHazardForecast WithMinimum(int percent, CombatCommandInput input)
+            {
+                var definition = TurnEndTerrainDefinition.ForFumarole(new FumaroleRoll[]
+                    { new(percent, 15), new(20, 30), new(30, 45) });
+                var vent = new StaticTerrainFact(71, cell, StaticTerrainKind.Fumarole, true,
+                    new[] { Owner.Enemy }, endOccupancy: definition);
+                return Forecast(HighGroundMovementTests.TerrainInput(input, vent), cache);
+            }
+            var actor = world.Characters.Single(c => c.EntityId == world.ActorId);
+            var original = WithMinimum(10, world);
+            var movedAlly = Change(world, new EntityId(12), c => CombatCommandTestData.With(c, position: new CellCoord(6, 3)));
+            Assert.That(WithMinimum(10, movedAlly), Is.SameAs(original));
+            var changed = WithMinimum(5, world);
+            Assert.That(changed, Is.Not.SameAs(original));
+            Assert.That(original.Evaluate(actor, Array.Empty<CellCoord>(), cell).KnownHpLoss, Is.EqualTo(10));
+            Assert.That(changed.Evaluate(actor, Array.Empty<CellCoord>(), cell).KnownHpLoss, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void MixedTerrainCacheTracksVentSurvivalAtAnOccupiedExit()
+        {
+            var entry = new CellCoord(0, 2);
+            var exit = new CellCoord(4, 2);
+            var ventCell = exit + CellCoord.Up;
+            var world = EnemyExchangeModelTests.Arena(actor: entry, target: new CellCoord(8, 2),
+                allies: new[] { (12, exit), (13, new CellCoord(6, 4)) });
+            var seen = new[] { Owner.Enemy };
+            var definition = TurnEndTerrainDefinition.ForFumarole(Enumerable.Repeat(new FumaroleRoll(20, 30), 3).ToArray());
+            var input = HighGroundMovementTests.TerrainInput(world,
+                new StaticTerrainFact(71, entry, StaticTerrainKind.Quicksand, true, seen),
+                new StaticTerrainFact(72, exit, StaticTerrainKind.Quicksand, true, seen),
+                new StaticTerrainFact(73, ventCell, StaticTerrainKind.Fumarole, true, seen, endOccupancy: definition));
+            var partner = new EntityId(12);
+            input = Change(input, partner, c => c.WithPlacement(c.Area, null, exit, c.Rotation, new[] { exit, ventCell })
+                .WithHealth(new HealthStateSnapshot(21, 100)));
+            var cache = new EnemyDecisionSideCache();
+            var actor = input.Characters.Single(c => c.EntityId == input.ActorId);
+            var healthy = Forecast(input, cache);
+            Assert.That(healthy.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement.CanExchange, Is.True);
+            var unrelated = Change(input, new EntityId(13), c => c.WithHealth(new HealthStateSnapshot(1, 100)));
+            Assert.That(Forecast(unrelated, cache), Is.SameAs(healthy));
+            var lethal = Change(input, partner, c => c.WithHealth(new HealthStateSnapshot(20, 100)));
+            var vacated = Forecast(lethal, cache);
+            var empty = vacated.Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement;
+            Assert.That((empty.CanRelocate, empty.CanExchange), Is.EqualTo((true, false)));
+            var rebuilt = Change(lethal, partner, c => CombatCommandTestData.With(c,
+                traits: new TraitStatusSnapshot[] { new ReconstructionTraitStatusSnapshot(1, false) }));
+            Assert.That(Forecast(rebuilt, cache).Evaluate(actor, Array.Empty<CellCoord>(), entry).FirstPlacement.CanExchange, Is.True);
+        }
+
+        [Test]
+        public void VisibleQuicksandTracksRemainingActionsEvenWhenNoUnitMoved()
+        {
+            var origin = new CellCoord(0, 2);
+            var exit = new CellCoord(4, 2);
+            var input = EnemyExchangeModelTests.Arena(actor: origin, target: new CellCoord(8, 2), allies: new[] { (12, exit) });
+            var seen = new[] { Owner.Enemy };
+            input = HighGroundMovementTests.TerrainInput(input,
+                new StaticTerrainFact(71, origin, StaticTerrainKind.Quicksand, true, seen),
+                new StaticTerrainFact(72, exit, StaticTerrainKind.Quicksand, true, seen));
+            var cache = new EnemyDecisionSideCache();
+            var active = Forecast(input, cache);
+            var spent = Change(input, new EntityId(12), c => c.With(actionUse: UnitActionUse.Attacked));
+            Assert.That(Forecast(spent, cache), Is.Not.SameAs(active));
+            Assert.That(Forecast(spent, cache), Is.SameAs(Forecast(spent, cache)));
+        }
+
+        private static StageHazardForecast Forecast(CombatCommandInput input, EnemyDecisionSideCache cache)
+        {
+            var context = new EnemyDecisionContext(input, EnemyDecisionSettings.Default, sideCache: cache);
+            StageHazardForecast forecast = null;
+            foreach (var _ in context.ForecastSteps(value => forecast = value)) { }
+            return forecast;
         }
 
         /// <summary>새 진영·새 전투에서는 이전 항목을 쓰지 않는다. 같은 진영의 같은 입력은 다시 쓴다.</summary>

@@ -99,7 +99,7 @@ namespace ProjectL.Tests.Core
         }
 
         [TestCase("damage")]
-        [TestCase("heal")]
+        [TestCase("damage-then-heal")]
         [TestCase("relocate")]
         [TestCase("death")]
         [TestCase("terminal")]
@@ -108,12 +108,15 @@ namespace ProjectL.Tests.Core
         public void NativeEffectProducerCommitsMoveEvenWhenEndpointValuesRecover(string effect)
         {
             var input = MovementUndoTestData.Route();
-            if (effect == "heal") input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId == input.ActorId
-                ? c.WithHealth(new HealthStateSnapshot(90, 100)) : c).ToArray());
             input = WithTile(input, new EffectTile(1, new CellCoord(2, 1), effect, effect == "terminal" ? new EntityId(10) : input.ActorId));
             var result = MovementUndoTestData.Run(input, new EffectRule());
             Assert.That(result.Accepted, Is.True, result.Reason);
             Assert.That(result.FinalState.MovementUndo.Checkpoints, Is.Empty);
+            if (effect == "damage-then-heal")
+            {
+                Assert.That(MovementTestData.Actor(result).Health, Is.EqualTo(input.Characters.Single(c => c.EntityId == input.ActorId).Health));
+                Assert.That(result.HealthExecutions.SelectMany(execution => execution.Steps).Any(step => step.ActualLoss > 0), Is.True);
+            }
             if (effect.StartsWith("net-zero", StringComparison.Ordinal))
             {
                 var before = input.Characters.Single(c => c.EntityId == input.ActorId);
@@ -122,6 +125,131 @@ namespace ProjectL.Tests.Core
                 Assert.That(after.Stats.MoveMethod, Is.EqualTo(before.Stats.MoveMethod));
                 Assert.That(result.Events.OfType<CombatTraitStateEvent>().Count(), Is.EqualTo(2));
             }
+        }
+
+        [Test]
+        public void OffRouteHealingCannotBorrowARealTileExecutionForAnotherMove()
+        {
+            var input = MovementUndoTestData.Route();
+            var main = input.Characters.Single(c => c.EntityId.Value == 10);
+            input = CombatCommandTestData.With(input, main: input.Main.WithCurrentHealth(93),
+                characters: input.Characters.Select(c => c.EntityId == main.EntityId
+                    ? c.WithHealth(new HealthStateSnapshot(93, 100)) : c).ToArray());
+            input = WithTile(input, new EffectTile(1, new CellCoord(2, 1), "heal", main.EntityId));
+            var healed = MovementUndoTestData.Run(input, new EffectRule());
+            var plain = MovementUndoTestData.Run(MovementTestData.Route(input, input.Path.Origin, new CellCoord(1, 2)), new EffectRule());
+            var health = healed.Events.Single(e => e.Kind == CombatEventKind.HealthChanged);
+            var changes = new CharacterChanges(plain.Characters.Characters.Concat(
+                healed.Characters.Characters.Where(c => c.Final.EntityId == main.EntityId)).ToArray(),
+                plain.Characters.Souls, healed.Characters.Main);
+            Assert.Throws<ArgumentException>(() => new CombatCommandTransition(plain.Input, true, "", changes,
+                plain.Field, plain.FinalState, plain.Outcome, events: plain.Events.Append(health).ToArray(),
+                healthExecutions: healed.HealthExecutions, pathMovement: plain.PathMovement, actionUseSettlement: plain.ActionUseSettlement));
+
+            // 같은 명령의 실제 진입 사건을 지목해도 발판 칸이 다르면 그 회복의 근거가 될 수 없다.
+            var projection = new MovementProjection(plain.Input);
+            projection.BeginOrdinaryMove();
+            projection.Enter(plain.Input.Path.Endpoint);
+            var entry = projection.Events.OfType<CombatCharacterEvent>().Last();
+            var offRoute = plain.Input.State.Environment.Tiles.Single();
+            foreach (var _ in projection.ChangeHealthSteps(new MovementHealthRequest(main.EntityId, 5), true,
+                contextEvent: entry, environmentSource: offRoute)) { }
+            var wrongCell = projection.Transition();
+            Assert.Throws<InvalidOperationException>(() => CombatHealthEvidenceValidator.Validate(wrongCell));
+
+            var borrowed = healed.Events.OfType<CombatCharacterEvent>().First(e => e.Kind == CombatEventKind.Moved);
+            var withoutToken = new CombatCommandTransition(plain.Input, true, "", changes, plain.Field,
+                plain.FinalState.With(movementUndo: MovementUndoState.Empty), plain.Outcome,
+                events: new CombatEvent[] { borrowed, health }.Concat(plain.Events).ToArray(), healthExecutions: healed.HealthExecutions,
+                pathMovement: plain.PathMovement, actionUseSettlement: plain.ActionUseSettlement);
+            Assert.Throws<InvalidOperationException>(() => MovementUndoPolicy.ValidatePublication(withoutToken,
+                MovementUndoTestData.After(withoutToken).Characters));
+        }
+
+        [Test]
+        public void StationaryCollectorCannotBorrowAnotherMovesPickupAtItsFeet()
+        {
+            var input = MovementUndoTestData.Route();
+            var cell = new CellCoord(2, 1);
+            var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 2, (int)TraitKey.CallOfBlood, "main"), cell, 2, 1);
+            input = CombatCommandTestData.With(input, souls: new SoulFieldSnapshot(2, new[] { soul }));
+            var pickup = MovementUndoTestData.Run(MovementTestData.Route(input, input.Path.Origin, cell));
+            var occurrence = pickup.Events.OfType<CombatSoulEvent>().Single();
+            var collector = occurrence.Characters.Characters.Single();
+            var other = input.Characters.Single(c => c.EntityId.Value == 10);
+            var world = CombatCommandTestData.With(input, characters: input.Characters.Select(c =>
+                c.EntityId == collector.Expected.EntityId ? collector.Expected : c).ToArray());
+            var plain = MovementUndoTestData.Run(MovementUndoTestData.Command(world, CombatCommandKind.Move,
+                actor: other.EntityId, path: new MovementPath(new[] { other.Anchor.Value, new CellCoord(6, 7) })));
+            Assert.That(plain.Accepted, Is.True, plain.Reason);
+            var changes = new CharacterChanges(plain.Characters.Characters.Append(collector).ToArray(), occurrence.Characters.Souls);
+            CombatCommandTransition Forge(CombatEvent[] events) => new CombatCommandTransition(plain.Input, true, "", changes,
+                occurrence.Field, plain.FinalState, plain.Outcome, consumedSoulIds: occurrence.ConsumedIds, events: events,
+                healthExecutions: pickup.HealthExecutions, pathMovement: plain.PathMovement, actionUseSettlement: plain.ActionUseSettlement);
+            Assert.Throws<ArgumentException>(() => Forge(plain.Events.Append(occurrence).ToArray()));
+
+            var arrival = pickup.Events.OfType<CombatCharacterEvent>().Single(e => e.Kind == CombatEventKind.Moved);
+            var tooEarly = Forge(plain.Events.Append(occurrence).Append(arrival).ToArray());
+            Assert.Throws<InvalidOperationException>(() => CombatHealthEvidenceValidator.Validate(tooEarly));
+
+            var stationary = Forge(new CombatEvent[] { arrival, occurrence }.Concat(plain.Events).ToArray());
+            stationary = stationary.WithFinalState(stationary.FinalState.With(movementUndo: MovementUndoState.Empty));
+            Assert.Throws<InvalidOperationException>(() => MovementUndoPolicy.ValidatePublication(stationary,
+                MovementUndoTestData.After(stationary).Characters));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UndoDirectHealingRestoresActualGainOnlyForItsRecipient(bool healMover)
+        {
+            var input = MovementUndoTestData.Route();
+            var target = healMover ? input.ActorId : new EntityId(10);
+            input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId == target
+                ? c.WithHealth(new HealthStateSnapshot(98, 100)) : c).ToArray(),
+                main: healMover ? input.Main : input.Main.WithCurrentHealth(98));
+            input = WithTile(input, new EffectTile(1, new CellCoord(2, 1), "heal", target));
+            var movement = MovementUndoTestData.Run(input, new EffectRule());
+            var post = MovementUndoTestData.After(movement).Characters.Single(c => c.EntityId == target);
+            var prior = input.Characters.Single(c => c.EntityId == target);
+            Assert.That(post.StageRecord.MovementRecoveryReceived - prior.StageRecord.MovementRecoveryReceived, Is.EqualTo(2));
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(movement));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            var restored = MovementUndoTestData.After(undo);
+            Assert.That(restored.Characters.Single(c => c.EntityId == target).SameValues(prior), Is.True);
+            Assert.That(restored.Main.SameValues(input.Main), Is.True);
+        }
+
+        [Test]
+        public void HealedSwapPassengerKeepsItsPriorActionAndDistanceOnReturn()
+        {
+            var input = PositionSwapMovementTests.Route(UnitActionUse.Attacked);
+            var target = new EntityId(20);
+            input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId == target
+                ? c.WithHealth(new HealthStateSnapshot(97, 100)) : c).ToArray());
+            input = WithTile(input, new EffectTile(1, input.Path.Origin, "heal", target));
+            var prior = input.Characters.Single(c => c.EntityId == target);
+            var movement = MovementUndoTestData.Run(input, new EffectRule());
+            var healed = MovementUndoTestData.After(movement).Characters.Single(c => c.EntityId == target);
+            Assert.That(healed.Health.CurrentHealth, Is.EqualTo(100));
+            Assert.That(healed.StageRecord.MovementRecoveryReceived, Is.EqualTo(3));
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(movement));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            Assert.That(MovementUndoTestData.After(undo).Characters.Single(c => c.EntityId == target).SameValues(prior), Is.True);
+        }
+
+        [Test]
+        public void UndoCollectionRestoresRampageKillHistoryWhenHealingEndedRampage()
+        {
+            var input = RampageTraitTests.Equip(MovementUndoTestData.Route(), hp: 39, kills: 8);
+            var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 2, (int)TraitKey.CallOfBlood, "main"),
+                new CellCoord(4, 1), 2, 30);
+            input = CombatCommandTestData.With(input, souls: new SoulFieldSnapshot(2, new[] { soul }));
+            var movement = MovementUndoTestData.Run(input);
+            Assert.That(MovementTestData.Actor(movement).Stats.TraitStatuses.ToArray()
+                .OfType<RampageTraitStatusSnapshot>().Single().KillAttackBonus, Is.Zero);
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(movement));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            Assert.That(MovementTestData.Actor(undo).SameValues(input.Characters.Single(c => c.EntityId == input.ActorId)), Is.True);
         }
 
         [Test]
@@ -143,20 +271,28 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void SoulCollectionCommitsMovement()
+        public void UndoRestoresSoulsCollectedOnPathAndArrivalAndActualRecovery()
         {
             var input = MovementUndoTestData.Route();
             var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 2, (int)TraitKey.CallOfBlood, "main"), new CellCoord(4, 1), 2, 1);
-            input = CombatCommandTestData.With(input, souls: new SoulFieldSnapshot(2, new[] { soul }));
+            var pathSoul = new SoulFieldFacts(2, soul.Origin, new CellCoord(2, 1), 3, 5);
+            input = CombatCommandTestData.With(input, souls: new SoulFieldSnapshot(3, new[] { soul, pathSoul }),
+                characters: input.Characters.Select(c => c.EntityId == input.ActorId
+                    ? c.WithHealth(new HealthStateSnapshot(98, 100)) : c).ToArray());
             var result = MovementUndoTestData.Run(input);
             Assert.That(result.Accepted, Is.True, result.Reason);
-            Assert.That(result.ConsumedSoulIds, Is.EqualTo(new long[] { 1 }));
-            Assert.That(result.FinalState.MovementUndo.Checkpoints, Is.Empty);
+            Assert.That(result.ConsumedSoulIds, Is.EquivalentTo(new long[] { 1, 2 }));
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(result));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            var restored = MovementUndoTestData.After(undo);
+            Assert.That(restored.Souls.SameValues(input.Souls), Is.True);
+            Assert.That(restored.Characters.Single(c => c.EntityId == input.ActorId).SameValues(
+                input.Characters.Single(c => c.EntityId == input.ActorId)), Is.True);
         }
 
         [TestCase(1)]
         [TestCase(3)]
-        public void WeakGroundEntryAndCollapseCommitMovement(int threshold)
+        public void UndoRestoresWeakGroundAfterEntryOrEmptyCollapse(int threshold)
         {
             var input = MovementUndoTestData.Route();
             var source = new StaticTerrainFact(1, new CellCoord(2, 1), StaticTerrainKind.WeakGround, true,
@@ -167,7 +303,42 @@ namespace ProjectL.Tests.Core
             var result = MovementUndoTestData.Run(input);
             Assert.That(result.Accepted, Is.True, result.Reason);
             Assert.That(result.Events.OfType<CombatMovementSourceEvent>(), Is.Not.Empty);
-            Assert.That(result.FinalState.MovementUndo.Checkpoints, Is.Empty);
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(result));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            Assert.That(undo.FinalState.Environment.Tiles.Single().SameValues(source), Is.True);
+            Assert.That(undo.FinalState.MovementUndo.Checkpoints, Is.Empty);
+        }
+
+        [Test]
+        public void DirectStructureHealRequiresItsCurrentHealthAtUndo()
+        {
+            var input = MovementUndoTestData.Route();
+            var structure = CellEnvironmentTestData.Structure(41, 8, new CellCoord(5, 5));
+            input = CombatCommandTestData.With(input, state: input.State.With(structures: input.State.Structures.Append(structure).ToArray()));
+            input = WithTile(input, new EffectTile(1, new CellCoord(2, 1), "heal", structure.EntityId));
+            var movement = MovementUndoTestData.Run(input, new EffectRule());
+            Assert.That(movement.FinalState.Structures.Single(s => s.EntityId == structure.EntityId).Health.CurrentHealth, Is.EqualTo(10));
+            var request = MovementUndoTestData.Undo(movement);
+            var damaged = new StructureCombatFacts(structure.EntityId, structure.Definition, new HealthStateSnapshot(9, 10),
+                structure.Anchor, structure.Rotation, structure.OccupiedCells, structure.Owner);
+            var changed = request.State.With(structures: request.State.Structures.Select(s => s.EntityId == structure.EntityId ? damaged : s).ToArray());
+            Assert.That(MovementUndoTestData.Run(CombatCommandTestData.With(request, state: changed)).Accepted, Is.False);
+            var undo = MovementUndoTestData.Run(request);
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            Assert.That(undo.FinalState.Structures.Single(s => s.EntityId == structure.EntityId).Health, Is.EqualTo(structure.Health));
+        }
+
+        [Test]
+        public void SoulCollectionFollowedByDamageCommitsTheEntireMove()
+        {
+            var input = MovementUndoTestData.Route();
+            var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 2, (int)TraitKey.CallOfBlood, "main"),
+                new CellCoord(2, 1), 3, 9);
+            input = CombatCommandTestData.With(input, souls: new SoulFieldSnapshot(2, new[] { soul }));
+            input = WithTile(input, new EffectTile(2, new CellCoord(3, 1), "damage", input.ActorId));
+            var movement = MovementUndoTestData.Run(input, new EffectRule());
+            Assert.That(movement.ConsumedSoulIds, Is.EqualTo(new long[] { 1 }));
+            Assert.That(movement.FinalState.MovementUndo.Checkpoints, Is.Empty);
         }
 
         [Test]
@@ -246,9 +417,9 @@ namespace ProjectL.Tests.Core
                 bool hazard = input.Phase == MovementEffectPhase.Hazard;
                 var debuff = new CharacterDebuffState(disarm: new DisarmState(new EffectOriginKey(EffectOwnerKind.Trait, 1, (int)TraitKey.Disarm, "main"), 1));
                 return new MovementStepEffects(
-                    damage: hazard && source.Effect is "damage" or "death" or "terminal"
-                        ? new[] { new MovementHealthRequest(source.Target, source.Effect == "damage" ? 5 : 100) } : null,
-                    healing: !hazard && source.Effect == "heal" ? new[] { new MovementHealthRequest(source.Target, 5) } : null,
+                    damage: hazard && source.Effect is "damage" or "damage-then-heal" or "death" or "terminal"
+                        ? new[] { new MovementHealthRequest(source.Target, source.Effect is "damage" or "damage-then-heal" ? 5 : 100) } : null,
+                    healing: !hazard && source.Effect is "heal" or "damage-then-heal" ? new[] { new MovementHealthRequest(source.Target, 5) } : null,
                     forcedMovement: hazard && source.Effect == "relocate" ? new[] { new MovementForcedMoveRequest(source.Target, Rotation4.R0, 1) } : null,
                     debuffChanges: hazard && source.Effect == "net-zero-debuff" ? new[] {
                         new MovementDebuffChange(source.Target, CharacterDebuffState.Empty, debuff), new MovementDebuffChange(source.Target, debuff, CharacterDebuffState.Empty) } : null,

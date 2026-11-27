@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
     /// <summary>공통 레이아웃 한 번 그리기의 값 묶음입니다. 호출자가 같은 객체를 다시 채우고, 화면은 Render 안에서만 읽습니다.</summary>
-    public sealed class StageOfferPopupModel
+    public class StageOfferPopupModel
     {
         private readonly List<StageOfferCardContent> _cards = new();
 
@@ -21,6 +22,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public string ExitText { get; private set; } = string.Empty;
         /// <summary>화면 위쪽 유닛 얼굴입니다. 증강 화면만 채우고, 비어 있으면 얼굴 칸을 끕니다.</summary>
         public Sprite Portrait { get; private set; }
+        public CharacterInstanceId PortraitOwnedId { get; private set; }
         public IReadOnlyList<StageOfferCardContent> Cards => _cards;
 
         internal void Reset(string eventName, string eventDescription, string goldText, bool showExit, bool canExit, string exitText = null)
@@ -33,10 +35,15 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             CanExit = canExit;
             ExitText = exitText ?? string.Empty;
             Portrait = null;
+            PortraitOwnedId = default;
         }
 
         /// <summary><see cref="Reset"/> 뒤에 부릅니다. 다시 채울 때마다 비워지므로 얼굴을 쓰지 않는 화면은 부르지 않습니다.</summary>
-        internal void SetPortrait(Sprite portrait) => Portrait = portrait;
+        internal void SetPortrait(Sprite portrait, CharacterInstanceId ownedId)
+        {
+            Portrait = portrait;
+            PortraitOwnedId = ownedId;
+        }
 
         internal void Add(StageOfferCardContent card) => _cards.Add(card);
     }

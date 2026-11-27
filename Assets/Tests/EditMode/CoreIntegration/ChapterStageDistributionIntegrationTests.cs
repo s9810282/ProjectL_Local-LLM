@@ -40,7 +40,7 @@ namespace ProjectL.Tests.CoreIntegration
             var data = ChapterDistributionTestData.Standard();
             data.Add(new StageRootData(1202, 1, StageMapRole.Regular,
                 new EnhancementStageDetail(new TrainingPrices(10, 20))));
-            data.SetMap(1, 192, ChapterDistributionTestData.Rules((0, 0), (0, 1), (0, 1), (100, 1)));
+            data.SetMap(1, 192, ChapterDistributionTestData.Rules((0, 0), (0, 1), (0, 1), (100, 1)), widthMax: 1);
             var middle = Middle(Start(data).Generator.PrepareGraph(1));
 
             Assert.That(middle.Count(n => n.StageKey == 1201), Is.EqualTo(1));
@@ -64,6 +64,44 @@ namespace ProjectL.Tests.CoreIntegration
                 Assert.That(middle.Where(n => n.StageKey == 1201 || n.StageKey == 1202).All(n => n.StageType == StageType.Shop), Is.True);
                 Assert.That(middle.All(n => n.MapRole == StageMapRole.Regular), Is.True);
             }
+        }
+
+        [TestCase(1, 3, 101)]
+        [TestCase(2, 2, 0)]
+        public void PrepareGraph_UsesAuthoredFacilityStartDepth(int mapKey, int facilityDepth, int firstStageKey)
+        {
+            var data = new ChapterDistributionTestData();
+            data.Add(ChapterDistributionTestData.CombatStage(101, mapKey, StageMapRole.Regular));
+            data.Add(ChapterDistributionTestData.CombatStage(102, mapKey, StageMapRole.Regular));
+            data.Add(ChapterDistributionTestData.ShopStage(201, mapKey));
+            data.Add(ChapterDistributionTestData.EnhancementStage(301, mapKey));
+            data.Add(ChapterDistributionTestData.RecoveryStage(401, mapKey));
+            data.Add(ChapterDistributionTestData.CombatStage(501, mapKey, StageMapRole.Boss));
+            var rules = new[]
+            {
+                new ChapterStageDistributionRule(ChapterStageKind.Combat, 80, 1, 1),
+                new ChapterStageDistributionRule(ChapterStageKind.Shop, 9, 1, facilityDepth),
+                new ChapterStageDistributionRule(ChapterStageKind.Enhancement, 7, 1, facilityDepth),
+                new ChapterStageDistributionRule(ChapterStageKind.Recovery, 7, 1, 2)
+            };
+            var harness = Start(data);
+            var earliest = new Dictionary<int, int> { [201] = int.MaxValue, [301] = int.MaxValue, [401] = int.MaxValue };
+            for (int seed = 0; seed < 64; seed++)
+            {
+                data.SetMap(mapKey, seed, rules, depth: 6, widthMin: 2, singleFirstLayer: true, firstStageKey: firstStageKey);
+                var middle = Middle(harness.Generator.PrepareGraph(mapKey));
+                if (firstStageKey != 0)
+                    Assert.That(middle.Single(n => n.Depth == 1).StageKey, Is.EqualTo(firstStageKey));
+                foreach (var node in middle)
+                {
+                    if (!earliest.TryGetValue(node.StageKey, out int previous)) continue;
+                    Assert.That(node.Depth, Is.GreaterThanOrEqualTo(node.StageKey == 401 ? 2 : facilityDepth), $"seed {seed}");
+                    earliest[node.StageKey] = Math.Min(previous, node.Depth);
+                }
+            }
+            Assert.That(earliest[201], Is.EqualTo(facilityDepth));
+            Assert.That(earliest[301], Is.EqualTo(facilityDepth));
+            Assert.That(earliest[401], Is.EqualTo(2));
         }
 
         // 맵 SO의 최소 폭·출현 시작 깊이가 어댑터를 거쳐 생성에 쓰인다(챕터 분포 설계 §13).
@@ -163,6 +201,49 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(error.InnerException, Is.InstanceOf<ArgumentException>());
         }
 
+        [Test]
+        public void UnconfiguredEnhancement_IsNeverGenerated()
+        {
+            // 가격 미설정 강화는 진입이 늘 거절하므로, 맵에 놓이면 그 노드가 유일한 다음 노드일 때 Run이 막힌다. 생성 후보에서 빠진다.
+            var data = ChapterDistributionTestData.Standard();
+            data.Add(new StageRootData(1203, 1, StageMapRole.Regular, new EnhancementStageDetail()));
+            var harness = Start(data);
+            for (int seed = 0; seed < 16; seed++)
+            {
+                data.SetMap(1, seed, ChapterDistributionTestData.Rules((80, 1), (9, 1), (7, 1), (4, 1)));
+                var middle = Middle(harness.Generator.PrepareGraph(1));
+                Assert.That(middle.Any(n => n.StageKey == 1203), Is.False, $"seed {seed}");
+                Assert.That(middle.Any(n => n.StageKey == 1202), Is.True, $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void ValidateMaps_AcceptsStandardMap()
+        {
+            var data = ChapterDistributionTestData.Standard();
+            Assert.DoesNotThrow(() => StageGeneratorSystem.ValidateMaps(data, data));
+        }
+
+        [TestCase("first-stage-outside-map")]
+        [TestCase("only-unconfigured-enhancement")]
+        [TestCase("non-combat-boss")]
+        public void ValidateMaps_RejectsWhatGenerationWouldReject(string fault)
+        {
+            // 부트(InGameDataBaseFactory)는 생성과 같은 변환으로 맵을 거른다. 전에는 Run 중 그래프를 만들 때 처음 드러났다.
+            var data = ChapterDistributionTestData.Standard();
+            if (fault == "first-stage-outside-map")
+                data.SetMap(1, 3, ChapterDistributionTestData.Rules((80, 1), (9, 1), (7, 1), (4, 1)), singleFirstLayer: true, firstStageKey: 999);
+            else if (fault == "only-unconfigured-enhancement")
+                data.Add(new StageRootData(1202, 1, StageMapRole.Regular, new EnhancementStageDetail()));
+            else
+                data.Add(new StageRootData(ChapterDistributionTestData.Boss, 1, StageMapRole.Boss,
+                    ChapterDistributionTestData.RecoveryStage(1301, 1).StageData));
+
+            var error = Assert.Throws<InvalidOperationException>(() => StageGeneratorSystem.ValidateMaps(data, data));
+
+            StringAssert.Contains("Map 1", error.Message);
+        }
+
         [TestCase(1201, StageType.Shop)]
         [TestCase(101, StageType.Combat)]
         public void PinnedStage_ThroughAdapter_KeepsTopologyAndMinimums(int stageKey, StageType expectedType)
@@ -206,6 +287,26 @@ namespace ProjectL.Tests.CoreIntegration
 
             Assert.Throws<InvalidOperationException>(() => harness.Core.ChapterProgression.EnterChapter(1, pin));
 
+            snapshot.AssertUnchanged(harness.Buffers);
+        }
+
+        [Test]
+        public void ImpossibleColumnNamesMapAndDepthAndLeavesProgressUnpublished()
+        {
+            var data = ChapterDistributionTestData.Standard();
+            var harness = Start(data, prepareRun: true);
+            var snapshot = new CoreIntegrationSnapshot(harness.Buffers);
+            data.SetMap(1, 1, ChapterDistributionTestData.Rules((0, 0), (1, 0), (0, 1), (0, 0)),
+                depth: 4, widthMin: 2, singleFirstLayer: true, widthMax: 2);
+            var prepared = Middle(harness.Generator.PrepareGraph(1));
+            Assert.That(prepared.Single(n => n.Depth == 1).StageKey, Is.EqualTo(1201));
+            Assert.That(prepared.Where(n => n.Depth == 2).Select(n => n.StageKey), Is.EquivalentTo(new[] { 1201, 1301 }));
+            snapshot.AssertUnchanged(harness.Buffers);
+
+            data.SetMap(1, 1, ChapterDistributionTestData.Rules((0, 0), (1, 0), (0, 0), (0, 0)),
+                depth: 4, widthMin: 2, singleFirstLayer: true, widthMax: 2);
+            var error = Assert.Throws<InvalidOperationException>(() => harness.Core.ChapterProgression.EnterChapter(1));
+            Assert.That(error.Message, Does.Contain("Map 1").And.Contain("깊이 2"));
             snapshot.AssertUnchanged(harness.Buffers);
         }
 

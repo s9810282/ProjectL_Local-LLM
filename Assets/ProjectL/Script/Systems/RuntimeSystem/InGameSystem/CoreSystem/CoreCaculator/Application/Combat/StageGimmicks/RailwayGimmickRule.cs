@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -18,6 +19,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         public StageGimmickKey Key => StageGimmickKey.Railway;
 
+        public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
+
         public bool RunsAt(StageGimmickBoundaryPhase phase) => phase == StageGimmickBoundaryPhase.Scheduled;
 
         public StageGimmickState Initialize(CombatCommandState initialState, StageGimmickSpec definition,
@@ -28,8 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static bool IsDue(RailwayGimmickSpec spec, long completedCount) =>
-            completedCount >= spec.FirstActivationAfterControllerTurns &&
-            (completedCount - spec.FirstActivationAfterControllerTurns) % spec.RepeatIntervalControllerTurns == 0;
+            spec.IsDue(completedCount);
 
         public IEnumerator<HazardCellFact?> EnumerateForecast(CombatCommandInput input, StageGimmickSpec definition,
             StageGimmickId id, long lastBoundaryCount)
@@ -49,9 +51,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 count = checked(count + 1);
                 if (IsDue(spec, count))
-                    foreach (var cell in cells) yield return new HazardCellFact(id, Key, count, cell, instantDefeat: true);
+                    foreach (var cell in cells) yield return new HazardCellFact(id, Key, count, cell, impact: RailwayImpact.Instance);
                 else yield return null;
             }
+        }
+
+        private sealed class RailwayImpact : IHazardImpact
+        {
+            public object VerificationParameters => null;
+
+            internal static readonly RailwayImpact Instance = new RailwayImpact();
+            public bool AppliesWhenPositionUnknown => true;
+
+            public HazardImpactOutcome Evaluate(in HazardImpactContext context, CharacterCombatFacts actor) =>
+                HazardImpactOutcome.Damage(HazardHealthLoss.Remaining, lossCanBeKnown: true);
         }
 
         public CombatCommandTransition TryAdvance(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId gimmickId, StageGimmickBoundary? boundary)
@@ -76,6 +89,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     victims.Select(c => c.EntityId).ToArray()))
             };
             var executions = new List<CombatHealthExecution>();
+            var disposals = new List<CombatEvent>();
             var source = new CombatHealthSource(CombatHealthOperationKind.Environment, contextEvent: events[0],
                 damageCause: CombatDamageCause.InstantDefeat);
             // 모든 직접 사망을 먼저 확정해 Railway 바로 뒤에 연속 기록한다. 후속 정산이 대상 사이에 끼면 접촉 재생 계약이 깨진다.
@@ -83,11 +97,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 if (!victim.Anchor.HasValue) throw new InvalidOperationException("기차 사망 대상의 필드 위치가 없습니다.");
                 var dead = CombatCommandCalculator.Hurt(victim, victim.Health.CurrentHealth);
-                projected[victim.EntityId] = dead;
                 var evidence = CombatCommandEvents.Health(events, victim, dead);
                 CombatHealthRecording.Add(executions, victim.EntityId, victim.Health, dead.Health, source, evidence,
                     loss: victim.Health.CurrentHealth);
+                projected[victim.EntityId] = WaterBucketApplication.DiscardAfterHealthLoss(
+                    input.ItemDefinitions, dead, victim.Health.CurrentHealth, disposals);
             }
+            events.AddRange(disposals);
             // 즉사는 일반 피해/공격 귀속을 만들지 않는다. 공통 귀속 규칙은 출처가 없으면 명령 행위자로 돌아가므로,
             // 기차는 환경 즉사로서 그 대체 행위자도 비운다.
             // 사망·영혼·아이템·보상·승패는 낙석처럼 이동 투영의 명령 완료 정산 한 번으로 끝낸다. 그래서 즉사 대상에 붙은

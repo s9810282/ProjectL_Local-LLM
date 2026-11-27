@@ -10,6 +10,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Enhancements;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
@@ -87,6 +88,44 @@ namespace ProjectL.Tests.Core
             }));
             Assert.Throws<ArgumentException>(() => new AttackPatternSnapshot(method, row.AttackPattern.RangeCells,
                 Array.Empty<CellCoord>()));
+            var legacy = new AttackPatternSnapshot(method, row.AttackPattern.RangeCells, row.AttackPattern.SplashOffsets);
+            Assert.That(legacy.Method, Is.SameAs(legacy.AttackMethod.Method).And.SameAs(method));
+            Assert.That(legacy.AttackMethod.Kind, Is.EqualTo(BasicAttackKind.Regular));
+            Assert.That(legacy.AttackMethod.Occlusion, Is.SameAs(AttackOcclusionSpec.Default));
+        }
+
+        [TestCase(AttackWallDelivery.RequireClear, AttackWallPropagation.FromImpact, BasicAttackKind.Regular)]
+        [TestCase(AttackWallDelivery.RequireClear, AttackWallPropagation.IgnoreWalls, BasicAttackKind.Regular)]
+        [TestCase(AttackWallDelivery.IgnoreWalls, AttackWallPropagation.FromImpact, BasicAttackKind.Lobbed)]
+        [TestCase(AttackWallDelivery.IgnoreWalls, AttackWallPropagation.IgnoreWalls, BasicAttackKind.Lobbed)]
+        public void AttackMethod_UsesResolvedCardMethodAndIndependentWallPolicies(
+            AttackWallDelivery delivery, AttackWallPropagation propagation, BasicAttackKind kind)
+        {
+            var occlusion = new AttackOcclusionSpec(delivery, propagation);
+            var unit = new UnitSpec(EntityKey.Unit_CactusCannon, UnitRole.Regular, 1, 1, new[] { CellCoord.Zero }, 20,
+                MoveMethod.LiftAndPlace, 3, CategoryKey.Cannon, 10, 1, 7, Array.Empty<TraitSpec>(),
+                UnitOwnerEligibility.PlayerOnly, occlusion);
+            var method = new TargetingMethodSpec(TargetingShape.ForwardRectangle, TargetingChoiceMode.Single,
+                TargetingSplash.Cross, 70, TargetingChoiceAngle.Front, width: 3);
+            var owned = new OwnedCharacterRecord(SubId, unit.Key, CharacterOwnershipRole.Sub, level: 3);
+            var growth = new TraitGrowthCatalog(TraitGrowthCatalog.Disabled.Categories,
+                new[] { new TraitGrowthDefinition(new ThornBombTraitSpec(37), null, "", "", "", "") },
+                new Dictionary<CategoryKey, TraitKey> { [CategoryKey.Cannon] = TraitKey.ThornBomb });
+
+            var snapshot = OwnedCharacterStatsCalculator.Calculate(new[] { new CombatAttackProfile(unit, method) },
+                Categories(), new[] { owned }, null, Souls((SubId, 0)), default, growth).Single();
+            Assert.That(snapshot.Stats.TraitKeys.ToArray(), Has.Member(TraitKey.ThornBomb));
+
+            var pattern = snapshot.AttackPattern;
+            var facts = pattern.AttackMethod;
+            Assert.That(facts, Is.Not.Null);
+            Assert.That(facts.Kind, Is.EqualTo(kind));
+            var actual = facts.Method;
+            Assert.That(actual, Is.SameAs(pattern.Method));
+            Assert.That((actual.Shape, actual.ChoiceMode, actual.ChoiceAngle, actual.Width, actual.Splash, actual.SplashPercent),
+                Is.EqualTo((TargetingShape.ForwardRectangle, TargetingChoiceMode.Single, TargetingChoiceAngle.Front, 3,
+                    TargetingSplash.Cross, 70)));
+            Assert.That(facts.Occlusion, Is.SameAs(occlusion));
         }
 
         [Test]
@@ -265,7 +304,7 @@ namespace ProjectL.Tests.Core
                 Is.EqualTo((CharacterStatsQueryStatus.Ready, RunOutcome.Defeat, 1)));
             Assert.Throws<ArgumentException>(() => new CharacterStatsQueryResult(CharacterStatsQueryStatus.Ready,
                 RunOutcome.InProgress, Array.Empty<OwnedCharacterStatsSnapshot>()));
-            Assert.Throws<ArgumentException>(() => new CharacterStatsQueryResult(CharacterStatsQueryStatus.BattleActive,
+            Assert.Throws<ArgumentException>(() => new CharacterStatsQueryResult(CharacterStatsQueryStatus.EmptyRoster,
                 RunOutcome.InProgress, new[] { item }));
             Assert.Throws<ArgumentException>(() => new CharacterStatsQueryResult(CharacterStatsQueryStatus.Ready,
                 RunOutcome.InProgress, new[] { item, item }));

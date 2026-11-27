@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using UnityEngine;
 
@@ -38,9 +39,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>위치·체력·활성 상태를 건드리지 않고 모델 방향만 바꿉니다.</summary>
         void ApplyFacing(Quaternion rotation);
 
-        void SetMovementOpacity(float opacity);
+        /// <summary>이동 원본 모델을 숨깁니다(경로를 고르는 동안). HUD·커서는 그대로입니다.</summary>
+        void SetMovementHidden();
 
-        void ClearMovementOpacity();
+        /// <summary>이동 원본 숨김을 끝냅니다. 다른 외형 층은 그대로 둡니다.</summary>
+        void ClearMovementHidden();
 
         /// <summary>모델 외형 층(피격 플래시)을 쓸 수 있는지입니다(조각·조립 설계 BP9).</summary>
         bool SupportsHitFlash { get; }
@@ -60,6 +63,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>대여가 채널에 넘긴 뒤 단계 꼬리가 있으면 끊습니다(클립 칸 다시 짜기 설계 P8, 연출 취소). 없으면 아무 일도 하지 않습니다.</summary>
         void CutClipTail();
 
+        /// <summary>지금 상태 동작입니다(꼬리 보스 View 설계 TB23, 계획 TP-52). 없으면 None입니다. 피격 동작 고르기가 읽습니다.</summary>
+        CombatUnitStanceKey Stance { get; }
+
+        /// <summary>
+        /// 상태 동작을 바꿉니다(계획 TP-52). 열쇠가 있으면 그 줄(<paramref name="row"/>, 묶음에서 고른 것)의 Idle을 바닥에 걸고, None이면 지금 상태의 섞기 시간으로 거둡니다.
+        /// 같은 상태면 그대로입니다. 클립 채널이 없는 표시는 상태만 기억합니다.
+        /// </summary>
+        /// <exception cref="ArgumentException">열쇠가 있는데 줄이 없거나 다른 열쇠의 줄일 때입니다.</exception>
+        void SetStance(CombatUnitStanceKey key, CombatUnitStanceData row);
+
         /// <summary>서는 자리 대여가 남아 있는지입니다(유닛 행동 설계 AA2).</summary>
         bool HasStand { get; }
 
@@ -74,8 +87,5 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         /// <summary>서는 자리 대여가 있으면 지금 서는 자리입니다.</summary>
         bool TryGetStand(out Vector3 position, out Quaternion rotation);
-
-        /// <summary>붙은 곡사 무기입니다. 없으면 null입니다.</summary>
-        CatusCannonWeaponView MortarWeapon { get; }
     }
 }

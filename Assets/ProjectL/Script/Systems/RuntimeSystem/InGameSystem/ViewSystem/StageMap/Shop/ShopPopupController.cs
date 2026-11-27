@@ -19,7 +19,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
     /// <summary>
     /// 연결 한 번의 상점 표시·제출 허용·결과와 구매 문구를 관찰합니다. 화면의 입력 의도를 받는 유일한 제출자이고,
     /// "제출 중" 사실은 영수증(<see cref="_pending"/>) 하나만 갖습니다.
-    /// 구매와 완료가 끝나도 플레이어가 떠난다를 누를 때까지 화면을 남깁니다(공통 레이아웃 설계 SO7, <see cref="_awaitingExit"/>).
+    /// 구매는 방문을 끝내지 않습니다. 구매 결과마다 소비하고 같은 방문을 Buffer 값으로 다시 그려 남은 상품을 계속 고르게 하고,
+    /// 방문 완료는 떠난다가 내는 완료 명령 하나뿐입니다(2026-11-27 연속 구매 인계, 구매 = 완료였던 SO7을 대신함).
     /// </summary>
     /// <remarks>
     /// 회복·증강과 달리 씬과 독립적인 요청 소유자(<c>ViewRequestExecution</c>)를 쓰지 않고 씬 수명 컨트롤러가 직접 제출합니다.
@@ -27,7 +28,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
     /// </remarks>
     internal sealed class ShopPopupController : IPopupViewController, IStageOfferInput, IStageMapViewPopup
     {
-        private readonly ShopPopupModelBuilder _models;
+        private readonly IShopPopupModelBuilder _models;
         private readonly ICurrentProgressBufferReadSink _current;
         private readonly IStageProgressBufferReadSink _stages;
         private readonly IShopViewBufferReadSink _input;
@@ -36,25 +37,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
         private readonly Action _mapChanged;
         private readonly Action<string> _report;
         private readonly IStageOfferDisplay _screen;
+        private readonly bool _trainingVisit;
         private readonly IStageOfferTextTableQuery _texts;
         private readonly IAudioSystemService _audio;
+        private readonly StageMapViewNotice _notice;
         private readonly StagePopupViewLifetime _lifetime;
-        // 훈련소 단계가 바뀐 직후의 입력을 버리는 시간입니다. 더블클릭의 두 번째 클릭이 바뀐 화면의 같은 자리를 누르지 않게 합니다.
-        private const float StepInputLockSeconds = 0.2f;
+        // 훈련소 단계가 바뀐 직후와 구매 결과로 다시 그린 직후의 입력을 버리는 시간입니다.
+        // 더블클릭의 두 번째 클릭이 바뀐 화면의 같은 자리를 눌러 한 번 더 사지 않게 합니다.
+        // Unity UI의 다중 클릭 기준(InputSystemUIInputModule kClickSpeed 0.3초)보다 길어야 두 번째 클릭이 다 걸러집니다.
+        private const float StepInputLockSeconds = 0.35f;
         private float _stepInputOpensAt;
         private ShopViewCommand _pending;
         private CurrentShopData _displayContext;
         private int _stageKey;
         private bool _displayActive;
-        // 구매와 완료가 모두 수락돼 떠난다만 남았습니다. 그린 화면을 유지하고 다시 그리지 않습니다.
-        private bool _awaitingExit;
 
-        internal ShopPopupController(ShopPopupModelBuilder models, ICurrentProgressBufferReadSink current,
+        internal ShopPopupController(IShopPopupModelBuilder models, ICurrentProgressBufferReadSink current,
             IStageProgressBufferReadSink stages, IShopViewBufferReadSink input, IShopViewBufferWriteSink writer,
             IStageCommandResultReadSink results, IUISystemService ui, IStageOfferDisplay screen,
             PopupInputSession popupInput, IPopupViewHost host,
             Action mapChanged, Action<string> report, RuntimeFaultBoundary faults, IStageOfferTextTableQuery texts,
-            IAudioSystemService audio, StageMapScreenPresentation presentation = null)
+            IAudioSystemService audio, StageMapViewNotice notice, StageMapScreenPresentation presentation = null,
+            bool trainingVisit = false)
         {
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _current = current ?? throw new ArgumentNullException(nameof(current));
@@ -63,18 +67,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
             _writer = writer ?? throw new ArgumentNullException(nameof(writer));
             _results = results ?? throw new ArgumentNullException(nameof(results));
             _screen = screen ?? throw new ArgumentNullException(nameof(screen));
+            _trainingVisit = trainingVisit;
             _mapChanged = mapChanged ?? throw new ArgumentNullException(nameof(mapChanged));
             _report = report ?? throw new ArgumentNullException(nameof(report));
             _texts = texts ?? throw new ArgumentNullException(nameof(texts));
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
-            _lifetime = new StagePopupViewLifetime("ShopPopup", ui, new StageOfferPopupViewScreen(screen), popupInput,
+            _notice = notice ?? throw new ArgumentNullException(nameof(notice));
+            _lifetime = new StagePopupViewLifetime(trainingVisit ? "TrainingPopup" : "ShopPopup", ui, new StageOfferPopupViewScreen(screen), popupInput,
                 this, host, faults, presentation);
         }
 
         internal bool IsOpen => _lifetime.IsOpen;
         internal bool IsWaiting => _pending.Number > 0;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // 구매한 뒤에도 열린 방문이면 개발 골드를 받습니다(Core ReadFundableVisit도 구매 이력을 보지 않음).
+        internal bool CanGrantDevelopmentGold => IsOpen && _lifetime.IsContentReady && CanSubmitNow() &&
+            !IsStepInputLocked && _displayContext != null && _input.Commands.Count == 0;
+#endif
         bool IStageMapViewPopup.IsOpen => IsOpen;
         bool IStageMapViewPopup.IsWaiting => IsWaiting;
+        bool IStageMapViewPopup.IsMinimized => _lifetime.IsMinimized;
         void IStageMapViewPopup.Start() => Start();
         void IStageMapViewPopup.Tick() => Tick();
         internal int ChapterKey { get; private set; }
@@ -82,7 +94,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
         private bool CanWork => _lifetime.CanWork;
         private bool CanPermit() => CanWork && MatchesDisplayContext() && !_stages.IsCleared(ChapterKey, NodeId.Value);
         // 화면에 내리는 제출 허용의 한 원본입니다. 영수증이 있는 동안에는 늘 잠급니다.
-        private bool CanSubmitNow() => CanWork && _displayActive && !IsWaiting && (_awaitingExit || CanPermit());
+        private bool CanSubmitNow() => CanWork && _displayActive && !IsWaiting && CanPermit();
         private bool IsStepInputLocked => UnityEngine.Time.unscaledTime < _stepInputOpensAt;
 
         /// <summary>기본 입력 연결 뒤 화면을 준비하고 이미 열린 UI는 즉시 인수합니다.</summary>
@@ -100,7 +112,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
             ChapterKey = 0;
             NodeId = StageNodeId.Empty;
             _stageKey = 0;
-            _awaitingExit = false;
             // 공유 화면의 수신자는 수명 부품이 현재 연결일 때만 끊습니다.
             // 상점 입력 Buffer 비우기는 맵 입력 Buffer와 함께 System 한 곳이 맡습니다(평가 N-06). 여기서는 새 제출만 막습니다.
             _lifetime.Dispose(BlockSubmission, () => _screen.BindInput(null));
@@ -127,12 +138,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
         {
             if (!CanWork || !IsOpen || _displayActive) return;
             _displayActive = true;
-            // 완료된 노드라 아래 허용 조건을 넘지 못하므로, 다시 열려도 떠난다를 누를 수 있게 먼저 답합니다.
-            if (_awaitingExit)
-            {
-                _screen.SetCanSubmit(CanSubmitNow());
-                return;
-            }
             if (!MatchesDisplayContext() && !IsWaiting && _input.Commands.Count == 0)
                 TryCaptureContext(_current.CurrentMapKey, true);
             if (!CanWork || !_displayActive) return;
@@ -161,7 +166,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
             try
             {
                 if (!CanSubmitNow() || IsStepInputLocked) return;
-                if (_models.TrySelectUnit(index)) Redraw();
+                if (_models.TrySelectCard(index)) Redraw();
                 else if (_models.TryGetCommand(index, out ShopViewCommandData command)) Submit(command);
             }
             catch (Exception error)
@@ -180,14 +185,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                     Redraw();
                     return;
                 }
-                if (!_awaitingExit)
-                {
-                    Submit(ShopViewCommandData.Complete(_models.Context));
-                    return;
-                }
-                // 완료는 구매 때 이미 수락됐으므로 명령 없이 닫습니다.
-                _screen.SetCanSubmit(false);
-                if (CanWork) CloseAndRefresh();
+                // 구매 여부와 관계없이 떠난다만 방문을 완료합니다. 닫기는 완료가 수락된 결과에서 합니다.
+                Submit(ShopViewCommandData.Complete(_models.Context));
             }
             catch (Exception error)
             {
@@ -230,9 +229,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
             }
         }
 
+        // 방문 종류는 Buffer가 소유합니다. 두 화면의 컨트롤러는 각자 맡은 방문만 캡처하고 결과를 처리합니다.
+        private bool AcceptsVisit(CurrentShopData shop) => shop != null &&
+            (shop.VisitKind == ShopVisitKind.Training) == _trainingVisit;
+
         private bool TryCaptureContext(int mapKey, bool includeCleared = false)
         {
-            if (mapKey <= 0 || _current.CurrentMapKey != mapKey || !_current.HasSelection || _current.Shop == null)
+            if (mapKey <= 0 || _current.CurrentMapKey != mapKey || !_current.HasSelection || !AcceptsVisit(_current.Shop))
                 return false;
             var selected = _current.CurrentStage;
             if (selected.NodeId <= 0 || selected.StageKey <= 0) return false;
@@ -257,7 +260,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
             if (_displayContext == null || !_current.HasSelection || _current.CurrentMapKey != ChapterKey ||
                 _current.CurrentStage.NodeId != NodeId.Value || _current.CurrentStage.StageKey != _stageKey) return false;
             CurrentShopData currentShop = _current.Shop;
-            if (currentShop == null || currentShop.EntryId != _displayContext.EntryId) return false;
+            if (!AcceptsVisit(currentShop) || currentShop.EntryId != _displayContext.EntryId) return false;
             return true;
         }
 
@@ -314,8 +317,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
 
         private void HandleResult(ShopCommandResult result)
         {
-            bool completed = result.CompletionResult != null && result.CompletionResult.Accepted;
-            bool close = completed && result.Kind == ShopCommandKind.Complete;
+            // 구매는 방문을 완료하지 않습니다(Core는 구매 결과에 완료를 싣지 않음). 닫는 결과는 수락된 완료 하나뿐입니다.
+            bool close = result.Kind == ShopCommandKind.Complete && result.CompletionResult.Accepted;
             bool spentGold = false;
             bool upgradedTrait = false;
             if (result.Kind != ShopCommandKind.Complete)
@@ -326,9 +329,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                     case ShopResultCategory.Success:
                         spentGold = PurchasePrice(result) > 0;
                         upgradedTrait = result.Kind == ShopCommandKind.PurchaseTraining;
-                        // 완료가 실패했으면 떠난다가 완료를 다시 냅니다.
-                        _awaitingExit = completed;
-                        if (!completed) _report("구매는 처리됐지만 상점 완료는 처리되지 않았습니다.");
                         break;
                     case ShopResultCategory.NormalRejection:
                         ShowResultError(ShopResultPolicy.ErrorOf(failure));
@@ -365,12 +365,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                 if (!CanWork) return;
                 // 처리한 스냅샷을 기억해 다음 idle 갱신이 방금 표시한 거절 안내를 덮지 않습니다.
                 _displayContext = displayedShop;
+                // 남은 상품을 다시 열기 전에 잠깐 입력을 버려 더블클릭이 한 번 더 사지 않게 합니다.
+                _stepInputOpensAt = UnityEngine.Time.unscaledTime + StepInputLockSeconds;
             }
             if (!CanWork || (!MatchesDisplayContext() && !IsMismatch(result))) return;
             _writer.RemoveCommandsThrough(_pending.Number);
             _pending = default;
             if (!CanWork) return;
-            if (spentGold) _audio.Play(AmbgmEvent.UseMoney);
+            if (spentGold) _audio.Play(UiEvent.UseMoney);
             if (upgradedTrait) _audio.Play(UiEvent.Upgrade);
             _screen.SetCanSubmit(!close && CanSubmitNow());
             if (CanWork && close) CloseAndRefresh();
@@ -390,8 +392,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
         private void ReconcileWithoutRequest()
         {
             if (_displayContext == null) return;
-            // 떠난다를 기다리는 동안 완료된 노드라는 이유로 닫지 않습니다. 화면이 밖에서 닫혔으면 아래에서 맵을 새로 그립니다.
-            if (_awaitingExit && IsOpen) return;
             if (!MatchesDisplayContext() || _stages.IsCleared(ChapterKey, NodeId.Value))
             {
                 BlockSubmission();
@@ -399,7 +399,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                 return;
             }
             // 구매 마크가 외부 처리 중 바뀌어도 현재 방문의 Buffer 값으로 다시 그립니다.
-            if (!ReferenceEquals(_displayContext, _current.Shop))
+            if (_models.NeedsRefresh || !ReferenceEquals(_displayContext, _current.Shop))
             {
                 CurrentShopData displayedShop = _current.Shop;
                 StageOfferPopupModel model = _models.Build();
@@ -416,7 +416,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
         /// </summary>
         private void CloseAndRefresh()
         {
-            _awaitingExit = false;
             if (IsOpen) _lifetime.CloseThen(true, FinishCloseAndRefresh);
             else FinishCloseAndRefresh();
         }
@@ -430,7 +429,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
 
         private void ShowResultError(StageOfferErrorKind kind)
         {
-            if (IsOpen && _displayActive) _screen.ShowError(_texts.GetForStage(_stageKey).ErrorOf(kind));
+            // 실패 안내는 화면마다 따로 두지 않고 공용 안내창 하나로 냅니다.
+            if (IsOpen && _displayActive) _notice.Show(_texts.GetForStage(_stageKey).ErrorOf(kind));
         }
     }
 }

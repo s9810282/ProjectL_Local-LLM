@@ -28,8 +28,8 @@ namespace ProjectL.Tool.Editor
         private const string NoticePanelName = "NoticePannel";
         private const string TextBoxSpritePath = "Assets/ProjectL/Sprites/TextBox/Box.png";
         private const string CombatScenePath = "Assets/Scenes/Combat.unity";
-        // 전역 UI(GlobalUICanvas 정렬 5·99) 위에서 클릭을 막는 정렬이다(설계 §15.4.3, TutorialViewUI가 100 이상을 검사).
-        private const int SortingOrder = 110;
+        // 기본 UI·설정 버튼 위에서 클릭을 막고, 열린 설정창(99) 아래에 표시하는 정렬이다.
+        private const int SortingOrder = 98;
 
         [MenuItem("ProjectL/Tutorial/튜토리얼 UI 프리팹 만들고 Combat 씬에 두기")]
         public static void CreateAndPlace()
@@ -42,7 +42,7 @@ namespace ProjectL.Tool.Editor
             if (created)
                 prefab = CreatePrefab();
             else
-                prefab = EnsureFocusBorder(prefab);
+                prefab = EnsurePresentationWidgets(prefab);
 
             int placed = PlaceInCombatScene(prefab);
             Debug.Log($"[TutorialUISetup] 프리팹 {(created ? "만듦" : "이미 있음")}: {PrefabPath}, Combat 씬 인스턴스 {(placed > 0 ? "추가함" : "이미 있음")}.");
@@ -107,6 +107,8 @@ namespace ProjectL.Tool.Editor
                     data.FindProperty("blocker").objectReferenceValue = blocker;
                     data.FindProperty("explanationRoot").objectReferenceValue = explanation;
                     data.FindProperty("explanationText").objectReferenceValue = MessageText(explanation);
+                    data.FindProperty("firstExampleImage").objectReferenceValue = CreateExampleImage(explanation.transform, "First Trait Example");
+                    data.FindProperty("secondExampleImage").objectReferenceValue = CreateExampleImage(explanation.transform, "Second Trait Example");
                     data.FindProperty("practiceRoot").objectReferenceValue = practice;
                     data.FindProperty("practiceText").objectReferenceValue = MessageText(practice);
                     data.FindProperty("blockedRoot").objectReferenceValue = blocked;
@@ -155,8 +157,20 @@ namespace ProjectL.Tool.Editor
             return graphic;
         }
 
-        // 기존 프리팹은 점선 참조가 없을 때만 보완합니다. 문구·크기·스타일 등 수동 조정값은 유지합니다.
-        private static GameObject EnsureFocusBorder(GameObject prefab)
+        private static Image CreateExampleImage(Transform explanation, string name)
+        {
+            GameObject child = Child(explanation, name, explanation.gameObject.layer);
+            var rect = (RectTransform)child.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
+            Image image = child.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            child.SetActive(false);
+            return image;
+        }
+
+        // 표시 참조가 빠진 기존 프리팹을 보완합니다. 수동으로 조정한 값은 유지합니다.
+        private static GameObject EnsurePresentationWidgets(GameObject prefab)
         {
             GameObject contents = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
@@ -167,7 +181,11 @@ namespace ProjectL.Tool.Editor
                 using var data = new SerializedObject(screens[0]);
                 SerializedProperty reference = data.FindProperty("focusBorder");
                 SerializedProperty targetReference = data.FindProperty("targetBorder");
-                if (reference.objectReferenceValue != null && targetReference.objectReferenceValue != null) return prefab;
+                SerializedProperty firstExample = data.FindProperty("firstExampleImage");
+                SerializedProperty secondExample = data.FindProperty("secondExampleImage");
+                if (reference.objectReferenceValue != null && targetReference.objectReferenceValue != null
+                    && firstExample.objectReferenceValue != null && secondExample.objectReferenceValue != null)
+                    return prefab;
                 var explanation = data.FindProperty("explanationRoot").objectReferenceValue as GameObject;
                 if (explanation == null)
                     throw new InvalidOperationException("[TutorialUISetup] UIId.Tutorial의 explanationRoot 참조가 없습니다.");
@@ -183,6 +201,11 @@ namespace ProjectL.Tool.Editor
                     targetReference.objectReferenceValue = existing != null ? existing
                         : CreateTargetBorder(screens[0].transform, explanation.transform);
                 }
+                if (firstExample.objectReferenceValue == null)
+                    firstExample.objectReferenceValue = CreateExampleImage(explanation.transform, "First Trait Example");
+                if (secondExample.objectReferenceValue == null)
+                    secondExample.objectReferenceValue = CreateExampleImage(explanation.transform, "Second Trait Example");
+
                 var focus = (TutorialFocusBorderGraphic)reference.objectReferenceValue;
                 var target = (TutorialTargetBorderGraphic)targetReference.objectReferenceValue;
                 MoveBefore(focus.transform, explanation.transform);
@@ -190,7 +213,7 @@ namespace ProjectL.Tool.Editor
                 data.ApplyModifiedPropertiesWithoutUndo();
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath, out bool success);
                 if (!success || saved == null)
-                    throw new InvalidOperationException("[TutorialUISetup] UIId.Tutorial의 점선 연결을 저장하지 못했습니다.");
+                    throw new InvalidOperationException("[TutorialUISetup] UIId.Tutorial의 표시 참조를 저장하지 못했습니다.");
                 return saved;
             }
             finally { PrefabUtility.UnloadPrefabContents(contents); }

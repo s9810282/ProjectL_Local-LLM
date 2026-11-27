@@ -32,6 +32,7 @@ namespace ProjectL.Tests.CoreIntegration
             var database = new CoreIntegrationTestData(ConfiguredMovementBattle.Config) { PlayerActiveSkills = new SkillTable() };
             using var game = new PlayerSkillRuntimeFixture(database);
             var roster = game.Core.Characters;
+            CoreIntegrationTestData.GrantPlayerSkillUpgradeChance(game.Buffers);
             var before = roster.ReadPlayerSkillUpgradeAvailability();
             var branch = PlayerSkillUpgradeKey.Bloom;
             Assert.That(before.CanApply, Is.True);
@@ -43,6 +44,8 @@ namespace ProjectL.Tests.CoreIntegration
                 Is.EqualTo(PlayerSkillUpgradeFailureReason.InvalidMain));
             Assert.That(roster.ReadPlayerSkillUpgradeAvailability().RosterRevision, Is.EqualTo(before.RosterRevision));
 
+            // 쓸 수 있는 기회가 남으면 노드 진입이 막힌다. 이 시험은 전투 국면의 거절만 보므로 기회를 지우고 들어간다.
+            CoreIntegrationTestData.ClearPlayerSkillUpgradeChance(game.Buffers);
             game.Enter(2);
             game.AssertBlockedByBattle();
             game.DeployMain();
@@ -63,6 +66,7 @@ namespace ProjectL.Tests.CoreIntegration
                     new CellCoord(1, 0), Rotation4.R0, new CellCoord(0, 1), Rotation4.R180, null,
                     playerDeploymentCells: new[] { CellCoord.Zero, new CellCoord(1, 0) })));
             using var game = new PlayerSkillRuntimeFixture(database);
+            CoreIntegrationTestData.GrantPlayerSkillUpgradeChance(game.Buffers);
             var before = game.Core.Characters.ReadPlayerSkillUpgradeAvailability();
             var applied = game.Core.Characters.TryApplyPlayerSkillUpgrade(before.RunId, before.RosterRevision,
                 before.MainId, PlayerSkillUpgradeKey.Condemnation);

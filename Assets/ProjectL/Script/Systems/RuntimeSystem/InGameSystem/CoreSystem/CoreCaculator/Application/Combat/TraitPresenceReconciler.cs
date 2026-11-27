@@ -2,6 +2,7 @@ using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -31,7 +32,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static List<TraitShieldGrant> UnmanagedShields(IReadOnlyList<TraitShieldGrant> shields)
         {
             var result = new List<TraitShieldGrant>();
-            for (int i = 0; i < shields.Count; i++) if (!IsPresenceManagedShield(shields[i].Origin)) result.Add(shields[i]);
+            for (int i = 0; i < shields.Count; i++) if (!TraitShieldGrant.IsPresenceManagedShield(shields[i].Origin)) result.Add(shields[i]);
             return result;
         }
 
@@ -143,14 +144,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 ? Array.Empty<EffectOriginKey>()
                 : TauntTargeting.Sources(input, projected, recipient, profileReads).Select(source => TraitEffectOrigin.Create(source.EntityId, TraitKey.Taunt));
 
-        private static bool IsPresenceManagedShield(EffectOriginKey origin) =>
-            origin.Kind == EffectOwnerKind.Trait && origin.OwnerInstanceId > 0 &&
-            (origin.DefinitionKey == (int)TraitKey.SoloAction || origin.DefinitionKey == (int)TraitKey.Cohesion) &&
-            origin == TraitEffectOrigin.Create(new EntityId(origin.OwnerInstanceId), (TraitKey)origin.DefinitionKey);
-
         internal static bool RequiresOrderedDamage(IEnumerable<CharacterCombatFacts> characters) =>
             characters.Any(c => !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field &&
-                (c.StatusEffects.Entries.Any(s => s is ShieldStatus) || c.Stats.TraitStatuses.ToArray().Any(t =>
+                (c.StatusEffects.Entries.Any(s => s is ShieldStatus or BarrierChargeStatus) || c.Stats.TraitStatuses.ToArray().Any(t =>
                     t.Key == TraitKey.SoloAction || t.Key == TraitKey.Cohesion || t.Key == TraitKey.Entrenchment ||
                     t.Key == TraitKey.Sacrifice || t.Key == TraitKey.Taunt)));
 
@@ -377,7 +373,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             var receipts = new List<MovementEffectReceipt>();
             var swapOrigin = TraitEffectOrigin.Create(movement.ActorId, TraitKey.PositionSwap);
-            bool Tracked(ShieldStatus s) => IsPresenceManagedShield(s.Origin.Value) || s.Origin == swapOrigin;
+            bool Tracked(ShieldStatus s) => TraitShieldGrant.IsPresenceManagedShield(s.Origin.Value) || s.Origin == swapOrigin;
             foreach (var previous in before)
             {
                 var next = after.Single(c => c.EntityId == previous.EntityId);
@@ -401,25 +397,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             return receipts;
         }
 
-        internal static bool NormalizeMovementUndo(CombatCommandInput input, IDictionary<EntityId, CharacterCombatFacts> projected,
-            IReadOnlyList<MovementEffectReceipt> receipts)
+        internal static bool NormalizeMovementUndo(CombatCommandInput input, IDictionary<EntityId, CharacterCombatFacts> projected)
         {
             var changes = Calculate(input, projected.Values.ToArray()).Characters;
             foreach (var change in changes)
             {
-                if (!change.Expected.Health.Equals(change.Final.Health)) return false;
-                var before = change.Expected.StatusEffects.Entries.OfType<ShieldStatus>().ToDictionary(s => s.Origin.Value);
-                var after = change.Final.StatusEffects.Entries.OfType<ShieldStatus>().ToDictionary(s => s.Origin.Value);
-                foreach (var origin in before.Keys.Union(after.Keys))
-                {
-                    before.TryGetValue(origin, out var old);
-                    after.TryGetValue(origin, out var next);
-                    if (old == null ? next == null : old.SameValues(next)) continue;
-                    if (old == null || next == null || old.RemainingBudget != next.RemainingBudget ||
-                        old.LastResetControllerTurnCount != next.LastResetControllerTurnCount ||
-                        !receipts.OfType<MovementShieldReceipt>().Any(r => r.RecipientId == change.Final.EntityId && r.Origin == origin && r.PreviousStatus != null))
-                        return false;
-                }
+                if (!MovementUndoResult.IsPlacementEffectChange(change.Expected, change.Final)) return false;
                 projected[change.Final.EntityId] = change.Final;
             }
             return true;

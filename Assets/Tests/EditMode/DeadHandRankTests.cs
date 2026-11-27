@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Enhancements;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Shop;
@@ -42,7 +43,7 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void TrainingAdvancesAnOptedInEqualRankIncludingActiveDeadHand()
+        public void TrainingExcludesDeadHandAndStillOffersOtherEqualRanks()
         {
             var deadHand = Definition(100, 100, true);
             var vanguard = new TraitGrowthDefinition(new VanguardTraitSpec(1, 1), null, "", "", "", "",
@@ -52,14 +53,14 @@ namespace ProjectL.Tests.Core
             var visit = new TrainingVisitDefinition(new TrainingPrices(10, 20), catalog, new[] { profile.Definition });
             var record = TraitGrowthFixtures.Owned(profile);
 
+            Assert.That(TrainingRules.Choices(visit, new[] { record }, 20).Select(choice => choice.TraitKey),
+                Is.EqualTo(new[] { vanguard.Key }));
             var purchased = TrainingRules.Plan(visit, record, vanguard.Key, 1, 20);
             Assert.That(purchased.Succeeded, Is.True);
             Assert.That(purchased.Final.Growth.Purchases[vanguard.Key], Is.EqualTo(1));
             Assert.That(purchased.FinalBalance, Is.EqualTo(10));
             var trained = TrainingRules.Plan(visit, record, deadHand.Key, 1, 20);
-            Assert.That(trained.Succeeded, Is.True);
-            Assert.That(trained.Final.Growth.Purchases[deadHand.Key], Is.EqualTo(1));
-            Assert.That(trained.FinalBalance, Is.EqualTo(10));
+            Assert.That(trained.FailureReason, Is.EqualTo(ShopFailureReason.TraitNotTrainable));
         }
 
         private static TraitGrowthDefinition Definition(int rank2, int rank3, bool allowUnchanged) =>

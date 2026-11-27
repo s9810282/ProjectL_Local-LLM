@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support
 {
@@ -11,6 +14,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly HashSet<int> _started = new();
         private readonly HashSet<int> _shaken = new();
         private readonly HashSet<int> _sourceTextStarted = new();
+        private readonly HashSet<(EntityId Source, long AttackGroup)> _bombardmentLabels = new();
         private readonly HashSet<CombatTraitStateEvent> _consumed = new();
         internal void Begin(CombatTraitFeedbackPlan plan)
         {
@@ -42,12 +46,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>All에서 상태 수신자가 아닌 발동 유닛의 텍스트는 첫 대응 상태 뒤 한 번만 시작합니다.</summary>
         internal bool TryBeginSourceText(CombatTraitFeedbackPlan.Occurrence occurrence) => _sourceTextStarted.Add(occurrence.Id);
 
+        internal bool TryShowSourceLabel(TraitActivationSnapshot trait)
+        {
+            // 일점 포격의 피해 증가는 대상마다 기록되지만 공격자 머리 위 이름은 한 공격에 한 번만 표시합니다.
+            if (trait.TraitKey != TraitKey.FocusedBombardment || trait.TraitActivationKind != TraitActivationKind.DamageModified ||
+                trait.ResultOrigin is not { AttackGroup: > 0 } origin)
+                return true;
+            return _bombardmentLabels.Add((trait.SourceUnitId, origin.AttackGroup));
+        }
+
         internal void Clear()
         {
             _plan = null;
             _started.Clear();
             _shaken.Clear();
             _sourceTextStarted.Clear();
+            _bombardmentLabels.Clear();
             _consumed.Clear();
         }
     }

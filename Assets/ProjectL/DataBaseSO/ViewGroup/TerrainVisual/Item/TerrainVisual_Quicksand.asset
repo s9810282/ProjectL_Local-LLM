@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e8a5486f6904e14ade447e5b6ae229c, type: 3}
+  m_Name: TerrainVisual_Quicksand
+  m_EditorClassIdentifier: 
+  kind: 12
+  visualMode: 0
+  displayName: "\uBAA8\uB798\uC9C0\uC625"
+  description: "\uD134\uC774 \uB05D\uB0A0 \uB54C \uC774 \uCE78 \uC704\uC758 \uC720\uB2DB\uC740
+    <color=#FF6262>\uB2E4\uB978 \uBAA8\uB798\uC9C0\uC625\uC73C\uB85C \uBE68\uB824
+    \uB098\uAC11\uB2C8\uB2E4.</color> \uADF8 \uCE78\uC5D0 \uC720\uB2DB\uC774 \uC788\uC73C\uBA74
+    \uC11C\uB85C \uC790\uB9AC\uB97C \uBC14\uAFC9\uB2C8\uB2E4."
+  icon: {fileID: 0}
+  prefab: {fileID: 4349431977736976849, guid: 64f55d1d4979ee08a966c294f61fa53d, type: 3}
+  localOffset: {x: 0, y: -0.5, z: 0}
+  localScale: {x: 1.4285715, y: 1.4285715, z: 1.4285715}
+  surfaceHeight: 0
+  weakGroundDropPerEntry: 0.1
+  tornadoPresentation: {fileID: 0}
+  quicksandPresentation: {fileID: 11400000, guid: c33b470aebac5789cfe922c157935fed, type: 2}
+  oneSidePrefab: {fileID: 0}
+  twoSidePrefab: {fileID: 0}
+  twoSideOppositePrefab: {fileID: 0}
+  threeSidePrefab: {fileID: 0}
+  fourSidePrefab: {fileID: 0}
+  chapterLooks: []

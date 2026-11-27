@@ -43,6 +43,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
     internal sealed class TutorialViewSystem :
         ITutorialViewExecution,
         ISystemInitData<IHasViewQuery>,
+        ITutorialPracticeView,
         ISystemPostBindService,
         ISystemInitialize,
         ISystemTick,
@@ -77,6 +78,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         private bool _isShutdown;
         private int _contextId;
         private int _lastContextId;
+        private long _attachedBattleId;
 
         // 마지막 정리 결과(설계 §8.3). 정리 결과가 없는 세션의 마감은 자원 반환이 한 번이라도 실패했는지로 정한다.
         // 반환 실패는 오류 경계로 런타임을 멈추므로 그 뒤에 새 세션이 시작되지 않는다.
@@ -141,6 +143,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 new TutorialViewInputLease(global.InputServiceCommand.InputLayerServices,
                     global.InputServiceCommand.InputLayerOverrides, new TutorialViewEventSystemSelection()),
                 new TutorialViewUIDisplay(buffers.CharacterReadSink, buffers.CombatStateReadSink,
+                    buffers.CombatResultHistoryReadSink, buffers.CombatViewReadSink,
                     buffers.TutorialStateReadSink, _readInputWindow));
         }
 
@@ -197,8 +200,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
 
             _store.Initialize(infos, rules);
             // 순서와 그 이유의 원본은 SceneNodeOrder다.
-            _loadingRegister.RegisterSceneEnterLoaded(SceneIndices.Combat, new LodingNode(SceneNodeOrder.TutorialAttach, Attach));
-            _loadingRegister.RegisterSceneExitLoaded(SceneIndices.Combat, new LodingNode(SceneNodeOrder.TutorialDetach, Detach));
+            foreach (int sceneIndex in SceneIndices.CombatScenes)
+            {
+                _loadingRegister.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.TutorialAttach, Attach));
+                _loadingRegister.RegisterSceneExitLoaded(sceneIndex, new LodingNode(SceneNodeOrder.TutorialDetach, Detach));
+            }
             // "다음"은 튜토리얼 Layer를 빌린 동안에만 라우팅되므로 런타임 동안 연결해 둔다.
             _inputSlot?.Bind(_inputAdapter);
             _isInitialized = true;
@@ -218,6 +224,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             if (_loading.IsLoading)
                 return;
 
+            if (_contextId != 0 && _combat.HasBattle && _attachedBattleId != _combat.BattleInstanceId)
+            {
+                // 전투 재시작은 씬을 바꾸지 않으므로 기존 씬 연결의 정리·시작 경로를 다시 밟습니다.
+                Detach();
+                Attach();
+            }
+            if (_faults.IsFaulted)
+                return;
             if (_contextId != 0)
                 _display.RefreshLayout();
             if (!_runner.IsIdle)
@@ -280,6 +294,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             // 씬의 튜토리얼 화면을 잡는다(설계 §10). 없으면 설정 오류라 연결하지 않는다.
             _display.Attach();
             _contextId = ++_lastContextId;
+            _attachedBattleId = _combat.BattleInstanceId;
             _store.SetContext(_contextId, TutorialUnavailableReason.None);
 
             // 개발 재생의 선택 기능이다. 정상적인 자동 시작 생략이며, 화면 연결·정리 계약은 유지한다.
@@ -289,7 +304,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 return;
             }
 
-            TutorialViewTargetMiss miss = TutorialViewTarget.Find(_combat, _current, _stages, _definitions, _state,
+            TutorialViewTargetMiss miss = TutorialViewTarget.Find(_combat, _current, _stages, _definitions,
                 out int tutorialKey);
             if (miss != TutorialViewTargetMiss.None)
             {
@@ -323,6 +338,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             if (_contextId != 0)
             {
                 _contextId = 0;
+                _attachedBattleId = 0;
                 _store.SetContext(0, TutorialUnavailableReason.NoContext);
             }
 
@@ -392,6 +408,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 throw;
             }
         }
+
+        bool ITutorialPracticeView.HasMetViewGoal(TutorialSessionSnapshot session, TutorialPracticeGoal goal) =>
+            _display is ITutorialPracticeView view && view.HasMetViewGoal(session, goal);
 
         public void BeginPresentation(int sessionId, int stepRevision, int tutorialKey, int stepKey,
             TutorialViewPresentationKind kind)

@@ -14,6 +14,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     internal sealed class FieldGridMapper
     {
         private readonly Transform _fieldRoot;
+        // 선로 설치 시에만 채우며, 이동·호버 판정과 독립된 경고 표지 높이입니다.
+        private readonly Dictionary<CellCoord, float> _railTops = new();
         private readonly float _cellWidth;
         private readonly float _cellLength;
         private float? _terrainCellScale;
@@ -170,6 +172,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 height = Mathf.Max(height, Surface.HeightAt(cells[i]));
             return height;
         }
+
+        /// <summary>경고 표지는 격자·타일 표면·설치된 선로 중 가장 높은 곳에 놓습니다.</summary>
+        internal Vector3 CellWarningToWorld(CellCoord cell)
+        {
+            _railTops.TryGetValue(cell, out float railTop);
+            float height = Mathf.Max(railTop, Mathf.Max(Surface.HeightAt(cell), Surface.OverlayHeightAt(cell)));
+            return LocalToWorld(CellCenterToLocal(cell) + Vector3.up * height);
+        }
+
+        internal void SetRailTop(CellCoord cell, float height) => _railTops[cell] = height;
+
+        internal void ClearRailTops() => _railTops.Clear();
 
         /// <summary>필드 로컬 높이를 월드 변위(필드 위 방향, 필드 배율 반영)로 바꿉니다.</summary>
         internal Vector3 SurfaceOffset(float height) => _fieldRoot.TransformVector(Vector3.up * height);

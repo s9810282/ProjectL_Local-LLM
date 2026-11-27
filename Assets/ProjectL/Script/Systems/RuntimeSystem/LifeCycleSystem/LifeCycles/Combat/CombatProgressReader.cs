@@ -94,7 +94,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
                 isAbandonRequested: _view.IsAbandonRequested,
                 runOutcome: _run.Outcome,
                 isEntryPresentationPending: _view.IsEntryPresentationPending,
-                preparation: _advance.ReadPreparationState());
+                preparation: _advance.ReadPreparationState(),
+                hasPendingDefeat: _state.PendingDefeat != null);
         }
 
         public bool TryReadSelection(out int chapterKey, out StageSelectionData stage)

@@ -24,6 +24,15 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Railway.Item
         [Tooltip("선로 바닥입니다. 비워 두면 바닥 타일 없이 선로만 표시합니다.")]
         [SerializeField] private GameObject railTilePrefab;
 
+        [Header("열차 접근 경고")]
+        [SerializeField] private GameObject warningMarkPrefab;
+        [Tooltip("선로 한 줄을 감싸는 경고 테두리 재질입니다. 가운데 느낌표는 Warning Mark Prefab을 씁니다.")]
+        [SerializeField] private Material warningOutlineMaterial;
+        [SerializeField, TextArea] private string warningDescription = "곧 열차가 지나갑니다. 선로 위의 유닛은 즉사하니 선로 밖으로 이동하세요.";
+        public GameObject WarningMarkPrefab => warningMarkPrefab;
+        public Material WarningOutlineMaterial => warningOutlineMaterial;
+        public string WarningDescription => warningDescription;
+
         [Header("Static Height")]
         [Tooltip("선로 바닥 피벗의 필드 기준 높이입니다.")]
         [SerializeField] private float railTileYOffset = 0.002f;

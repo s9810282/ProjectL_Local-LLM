@@ -14,14 +14,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
     internal sealed class StageMapViewSceneServices
     {
         internal StageMapViewSceneServices(StageMapViewData mapData, IStageNodeVisualTableQuery nodeVisuals,
-            IStageMapBackgroundTableQuery backgrounds, IColorSystemService colors, ISelectOutlineSystemService outlines,
+            IColorSystemService colors, ISelectOutlineSystemService outlines,
             ICameraCatalogService cameras, Func<GameObject> readMainModel)
         {
             MapData = mapData ?? throw new ArgumentNullException(nameof(mapData));
             if (nodeVisuals == null) throw new ArgumentNullException(nameof(nodeVisuals));
             FindVisual = node => nodeVisuals.TryGetNodeVisual(node.StageKey, node.StageType, node.MapRole,
                 out StageNodeVisualData visual) ? visual : null;
-            Backgrounds = backgrounds ?? throw new ArgumentNullException(nameof(backgrounds));
             Colors = colors ?? throw new ArgumentNullException(nameof(colors));
             Outlines = outlines ?? throw new ArgumentNullException(nameof(outlines));
             Cameras = cameras ?? throw new ArgumentNullException(nameof(cameras));
@@ -30,7 +29,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 
         internal StageMapViewData MapData { get; }
         internal Func<StageProgressData, StageNodeVisualData> FindVisual { get; }
-        internal IStageMapBackgroundTableQuery Backgrounds { get; }
         internal IColorSystemService Colors { get; }
         internal ISelectOutlineSystemService Outlines { get; }
         internal ICameraCatalogService Cameras { get; }

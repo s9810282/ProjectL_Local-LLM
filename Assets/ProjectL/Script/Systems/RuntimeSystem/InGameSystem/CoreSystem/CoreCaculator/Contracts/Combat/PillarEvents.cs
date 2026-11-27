@@ -47,14 +47,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         }
     }
 
-    /// <summary>낙하에 귀속된 벽 생성 또는 같은 ID의 낭떠러지 메우기만 표현한다.</summary>
+    /// <summary>잔해 벽 생성·낭떠러지 메우기와 그 잔해에 덮인 분기공의 최종 상태를 함께 기록한다.</summary>
     public sealed class CombatPillarTerrainEvent : CombatEvent
     {
         public CombatPillarFallEvent Fall { get; }
         public StaticTerrainFact Expected { get; }
         public StaticTerrainFact Final { get; }
+        public IReadOnlyList<StaticTerrainFact> CoveredFumaroles { get; }
 
         public CombatPillarTerrainEvent(CombatPillarFallEvent fall, StaticTerrainFact expected, StaticTerrainFact final)
+            : this(fall, expected, final, null) { }
+
+        internal CombatPillarTerrainEvent(CombatPillarFallEvent fall, StaticTerrainFact expected, StaticTerrainFact final,
+            IReadOnlyList<StaticTerrainFact> fumaroles)
             : base(CombatEventKind.PillarTerrainChanged)
         {
             Fall = fall ?? throw new ArgumentNullException(nameof(fall));
@@ -66,6 +71,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         !final.KnownTo.Contains(Owner.Player) || !final.KnownTo.Contains(Owner.Enemy)
                     : !expected.IsPillarFillSuccessor(final)))
                 throw new ArgumentException("기둥 지형 변경은 영향 칸의 공개 벽 생성 또는 낭떠러지 메우기여야 합니다.");
+            if (fumaroles == null || fumaroles.Count == 0)
+            {
+                CoveredFumaroles = Array.Empty<StaticTerrainFact>();
+                return;
+            }
+            var covered = new StaticTerrainFact[fumaroles.Count];
+            for (int i = 0; i < covered.Length; i++)
+            {
+                var source = fumaroles[i];
+                if (source == null || source.Cell != final.Cell)
+                    throw new ArgumentException("분기공은 잔해와 같은 칸에 있어야 합니다.", nameof(fumaroles));
+                covered[i] = source.CoverFumarole();
+            }
+            CoveredFumaroles = Array.AsReadOnly(covered);
         }
     }
 }

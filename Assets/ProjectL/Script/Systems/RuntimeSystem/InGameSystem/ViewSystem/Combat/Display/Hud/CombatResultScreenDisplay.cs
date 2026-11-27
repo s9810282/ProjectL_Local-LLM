@@ -1,5 +1,7 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support;
@@ -37,6 +39,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 if (!confirm())
                     return;
                 _bgm.ApplyAfterCompletion();
+            });
+        }
+
+        internal void ShowPendingDefeat(PendingBattleDefeat defeat, Func<DefeatChoice, bool> choose)
+        {
+            if (defeat == null) throw new ArgumentNullException(nameof(defeat));
+            if (choose == null) throw new ArgumentNullException(nameof(choose));
+            _bgm.PlayResult(defeat.Outcome);
+            _completion.PresentPendingDefeat(defeat, choice =>
+            {
+                if (!choose(choice)) return false;
+                if (choice == DefeatChoice.EndRun)
+                    _bgm.ApplyAfterCompletion();
+                return true;
             });
         }
 

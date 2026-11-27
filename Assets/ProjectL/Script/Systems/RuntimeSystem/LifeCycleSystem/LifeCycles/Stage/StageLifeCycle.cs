@@ -1,9 +1,11 @@
 using ProjectL.Systems.ServiceKeys.Runtime;
 using System;
+using System.Collections.Generic;
 using ProjectL.Framework.Composition;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRegister;
@@ -42,6 +44,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
         private IJobRegisterSystem _jobRegister;
         private IJobRunner _jobRunner;
         private ICharacterBufferReadSink _roster;
+        private ICurrentProgressBufferReadSink _current;
         private IRunProgressBufferReadSink _run;
         private ICombatEntryService _combatEntry;
         private ILifeCycleManager _manager;
@@ -72,6 +75,11 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
 
         protected override int SceneIndex => SceneIndices.Stage;
 
+        protected override IEnumerable<int> ScenesToBind => SceneIndices.StageScenes;
+
+        protected override int ResolveSceneIndex() =>
+            SceneIndices.StageForChapter(_current.HasMap ? _current.CurrentMapKey : 0);
+
         protected override void OnBindServices(ISystemServiceStoreReader resolver)
         {
             var global = resolver.GetService(SystemGroupsService.Global);
@@ -79,6 +87,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
             var buffers = resolver.GetService(BufferSystemKey.Buffer);
             BindServices(jobs.JobRegister, jobs.JobRunner, buffers.CharacterReadSink);
             _run = buffers.RunProgressReadSink;
+            _current = buffers.CurrentProgressReadSink;
 
             var lifeCycles = resolver.GetService(SystemGroupsService.LifeCycle);
             _combatEntry = lifeCycles.CombatEntry;
@@ -98,8 +107,9 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
         protected override void OnInitialize()
         {
             _isShutdown = false;
-            _loadingRegister.RegisterSceneExitLoaded(SceneIndex,
-                new LodingNode(ExitPreparationPriority, PrepareForSceneExit));
+            foreach (int sceneIndex in ScenesToBind)
+                _loadingRegister.RegisterSceneExitLoaded(sceneIndex,
+                    new LodingNode(ExitPreparationPriority, PrepareForSceneExit));
         }
 
         protected override void OnEnter()
@@ -124,8 +134,22 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
                     _manager.Change(LifeCycleKeys.Lobby);
                 return;
             }
+            if (IsInOtherChapterScene)
+            {
+                // 씬 이탈·진입 콜백이 지금 방문을 정리하고 그 챕터로 다시 들어갑니다(진입 Job이 같은 챕터 재진입을 겁니다).
+                _loading.Load(ResolveSceneIndex());
+                return;
+            }
             _jobRegister.Register(JobRootType.Stage, JobType.Next);
         }
+
+        /// <summary>
+        /// Stage에 머무는 동안 챕터가 바뀌어(개발 F3 다음 챕터 이동) 지금 씬이 그 챕터의 씬이 아닌지입니다.
+        /// 챕터 → 씬 규칙은 <see cref="ResolveSceneIndex"/> 하나를 씁니다. 진행 중인 맵 명령·진입 확인이 없을 때만 다시 들어갑니다.
+        /// </summary>
+        private bool IsInOtherChapterScene =>
+            !_loading.IsLoading && !_progress.HasPendingCheck && !_progress.HasPendingMapRequest &&
+            _current.HasMap && ResolveSceneIndex() != _loading.CurrentSceneIndex;
 
         protected override void OnExit() => StopAndCancelEntry();
 
@@ -145,6 +169,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage
             _jobRunner = null;
             _roster = null;
             _run = null;
+            _current = null;
         }
 
         private void PrepareForSceneExit()

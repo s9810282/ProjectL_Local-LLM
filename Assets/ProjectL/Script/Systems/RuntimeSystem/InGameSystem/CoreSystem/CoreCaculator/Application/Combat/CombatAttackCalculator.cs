@@ -1,5 +1,3 @@
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
 using System.Collections.Generic;
@@ -39,11 +37,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         /// <summary>반응 공격도 같은 계산을 끝까지 진행하며 대상이 없으면 null과 표시 범위를 돌려준다.</summary>
         internal static CombatCommandTransition Reaction(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
-            CharacterCombatFacts attacker, AttackAim aim, out IReadOnlyList<CellCoord> emptyAreaCells)
+            CharacterCombatFacts attacker, AttackAim aim, out IReadOnlyList<CellCoord> emptyAreaCells,
+            HashSet<CellCoord> reservations = null)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (attacker == null) throw new ArgumentNullException(nameof(attacker));
-            using var work = new CombatAttackCalculation(input, rules, false, attacker, aim);
+            using var work = new CombatAttackCalculation(input, rules, false, attacker, aim, reservations: reservations);
             while (!work.IsComplete) work.Step();
             emptyAreaCells = work.EmptyAreaCells;
             return work.Transition;
@@ -51,7 +50,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal static IEnumerable<string> Run(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
             bool publicPreview, CharacterCombatFacts reactionActor, AttackAim? reactionAim,
-            Action<CombatCommandTransition, AttackPreview, IReadOnlyList<CellCoord>> completed, Owner? previewObserver = null)
+            Action<CombatCommandTransition, AttackPreview, IReadOnlyList<CellCoord>> completed, Owner? previewObserver = null,
+            HashSet<CellCoord> reservations = null, Action<Items.RopeTieAssessment> assessRopeTie = null)
         {
             if (reactionActor == null) MovementEnvironmentCalculator.RequireRules(rules);
             yield return "Rules";
@@ -104,7 +104,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 yield break;
             }
             foreach (var phase in ExecuteSteps(input, rules, originalActor, profile, aim, environment, walls,
-                elevation, evaluation, new CombatEffectEngine(), publicPreview, reaction, completed, observer))
+                elevation, evaluation, new CombatEffectEngine(), publicPreview, reaction, completed, observer, reservations, assessRopeTie))
                 yield return phase;
         }
 
@@ -123,7 +123,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             CharacterCombatFacts originalActor, CombatAttackProfile profile, AttackAim aim, MovementEnvironmentFacts environment,
             WallGeometry walls, AttackElevation elevation, AttackSelectionEvaluation evaluation, CombatEffectEngine engine,
             bool publicPreview, bool reaction, Action<CombatCommandTransition, AttackPreview, IReadOnlyList<CellCoord>> completed,
-            Owner observer)
+            Owner observer, HashSet<CellCoord> reservations, Action<Items.RopeTieAssessment> assessRopeTie)
         {
             var direction = evaluation.Sweep?.Facing ?? CombatCommandCalculator.AttackRotation(aim, originalActor.Anchor.Value);
             // S2~S4: 명령 투영, 공통 피해와 전달을 준비한다.
@@ -137,6 +137,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
                 world = construction.Result;
             }
+            world.GimmickReservations = reservations;
             var actor = originalActor;
             world.Characters[actor.EntityId] = actor;
             var bindings = CombatCommandEffects.Capture(actor, profile);
@@ -176,7 +177,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     observation.Step();
                     yield return "HunterObservation";
                 }
-                HunterApplication.Reconcile(observation.Result, world.Characters, arrival.ChooseRandom, world.Events);
+                HunterApplication.Reconcile(observation.Result, world.Characters, arrival, world.Events);
                 yield return "HunterReconcile";
             }
             AttackPullSnapshot pullMovement = null;
@@ -205,7 +206,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         AttackSelectionEvaluation continuation = null;
                         foreach (var phase in CombatAttackQueries.ContinuationSelectionSteps(current, actor, profile,
                             evaluation.Pull.TargetId, arrival.Environment, walls, currentElevation,
-                            value => continuation = value)) yield return phase;
+                            value => continuation = value, expectedPart: evaluation.Selection.SelectedPart)) yield return phase;
                         world.BlockedContacts.AddRange(continuation.BlockedContacts);
                         attackStarted = continuation.FailureReason == AttackFailureReason.None && !arrival.Terminal;
                         if (attackStarted)
@@ -249,7 +250,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         deliveryObservation.Step();
                         yield return "SweepDeliveryObservation";
                     }
-                    var selection = DeadHandAttackCalculator.AfterMovement(evaluation.Selection, world);
+                    var selection = DeadHandAttackCalculator.AfterMovement(evaluation.Selection, deliveryObservation.Result);
                     foreach (var phase in PrepareDeliverySteps(plan, world, deliveryObservation.Result, selection, elevation,
                         rebuilt => plan = rebuilt, sweepMovement)) yield return phase;
                     actor = world.Characters[originalActor.EntityId];
@@ -268,11 +269,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 SettleActionUse(plan, world);
             };
             foreach (var phase in AttackDeliveryExecutor.ExecuteSteps(plan, world, ledger, deliveredVictims,
-                value => arrival = value, arrival, settleActionUse, attackStarted))
+                value => arrival = value, arrival, settleActionUse, attackStarted, assessRopeTie: assessRopeTie))
                 yield return phase;
-
-            if (attackStarted && !reaction) ApplyAttackCompletedItem(plan, world, arrival);
-            yield return "CompleteItem";
 
             var settlement = reaction
                 ? new UnitActionUseSettlementSnapshot(actor.EntityId, actor.ActionUse, actor.ActionUse)
@@ -335,7 +333,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Action<CommandAttackPlan> completed, AttackSweepSnapshot sweep = null)
         {
             var actor = world.Characters[originalPlan.Actor.EntityId];
-            int damage = CommonAttackDamage(currentInput, actor, originalPlan.Profile, originalPlan.DamageKind, world.Events, originalPlan.TraitScope);
+            int damage = selection.UsesDeadHand && originalPlan.CapturedEnemyIds.Count == 0
+                ? CombatEffectiveStatsCalculator.AttackPower(actor)
+                : CommonAttackDamage(currentInput, actor, originalPlan.Profile, originalPlan.DamageKind, world.Events, originalPlan.TraitScope);
             yield return "DeliveryCommonDamage";
             ResolvedAttackDelivery delivery = null;
             foreach (var phase in CombatAttackDelivery.ResolveSteps(currentInput, originalPlan.TraitScope.ForDamage(actor),
@@ -356,24 +356,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             yield return "AttackDeliveryPrepared";
         }
 
-        private static void ApplyAttackCompletedItem(CommandAttackPlan plan, CommandAttackProjection world, MovementProjection arrival)
-        {
-            var holder = world.Characters[plan.Actor.EntityId];
-            var definition = CombatItemResolver.EquippedDefinition(plan.Input.ItemDefinitions, holder);
-            if (definition == null) return;
-            var decision = CombatItemResolver.AfterOrdinaryAttack(definition, new ItemAttackContext(holder,
-                plan.Actor.Anchor.Value, world.ItemDirectHits.Values.ToArray(), world.Characters.Values.ToArray(),
-                arrival.ItemRandomState));
-            arrival.ItemRandomState = decision.FinalRandomState ?? arrival.ItemRandomState;
-            if (!decision.Activated) return;
-            var target = world.Characters[decision.TargetId.Value];
-            var changes = ItemCharacterChanges.ApplyDecision(holder, target, decision, out bool added);
-            foreach (var change in changes) world.Characters[change.Final.EntityId] = change.Final;
-            ItemCharacterChanges.AppendDecisionEvent(world.Events, definition, holder.EntityId, decision,
-                ItemEventStage.AttackCompleted, null,
-                CombatEffectiveStatsCalculator.ItemReduction(target, world.Characters[target.EntityId], decision.TemporaryEffect.Stat), added);
-        }
-
         /// <summary>실행과 AI 목표 판정이 같은 관통 제한을 사용한다. AP·피해 적용·도착 효과는 계산하지 않는다.</summary>
         internal static int CommonAttackDamage(CombatCommandInput input, CharacterCombatFacts actor,
             CombatAttackProfile profile, CombatDamageKind damageKind, List<CombatEvent> events = null, AttackTraitScope traitScope = null)
@@ -382,10 +364,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             actor = traitScope?.ForDamage(actor) ?? actor;
             var engine = new CombatEffectEngine();
             var bindings = CombatCommandEffects.Capture(actor, profile);
-            int damage = engine.EvaluateAttackDamage(bindings, new AttackDamageEffectContext(
-                new SoulEffectCalculator(input.Artifacts).EvaluateAttackPower(actor,
-                    actor.OwnedId.HasValue ? input.SoulCounts[actor.OwnedId.Value] : 0, input.Characters, events))).EffectiveDamage;
-            damage = CombatDebuffCalculator.EvaluateAttackPower(damage, actor.Debuffs);
+            int power = new SoulEffectCalculator(input.Artifacts).EvaluateAttackPower(actor,
+                actor.OwnedId.HasValue ? input.SoulCounts[actor.OwnedId.Value] : 0, input.Characters, events);
+            int damage = engine.EvaluateAttackDamage(bindings, new AttackDamageEffectContext(power)).EffectiveDamage;
+            damage = CombatEffectiveStatsCalculator.ApplyAttackModifiers(power, actor.StatusEffects, checked(damage - power));
             var sweep = engine.EvaluateAttackSweep(bindings, new AttackSweepEffectContext(damageKind)).Contribution;
             return sweep.HasValue ? CategoryMatchupDamageCalculator.Apply(damage, sweep.Value.DamagePercent, 100) : damage;
         }

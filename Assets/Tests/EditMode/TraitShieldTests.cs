@@ -13,6 +13,21 @@ namespace ProjectL.Tests.Core
 {
     public sealed class TraitShieldTests
     {
+        [TestCase(3, 1, 3)]
+        [TestCase(7, 2, 14)]
+        public void CohesionDefense_UsesResolvedProfileAndProjectedLivingAllies(int defense, int radius, int expected)
+        {
+            var input = TraitCombatFixtures.Equip(Cohesion(), EntityKey.Unit_Akimbo, new CohesionTraitSpec(defense, 11, radius, 3));
+            var source = Character(input, 1);
+            var ally = Character(input, 10);
+            var reads = new CombatProfileReadSet();
+            Assert.That(CombatEffectiveStatsCalculator.CohesionDefenseBonus(input, source, input.Characters, reads), Is.EqualTo(expected));
+            var deadAlly = input.Characters.Select(c => c.EntityId == ally.EntityId ? CombatCommandCalculator.Hurt(c, c.Health.CurrentHealth) : c).ToArray();
+            Assert.That(CombatEffectiveStatsCalculator.CohesionDefenseBonus(input, source, deadAlly, reads), Is.EqualTo(expected - defense));
+            Assert.That(reads.Entries.Keys, Is.EqualTo(new[] { source.EntityId }));
+            Assert.That(reads.Entries[source.EntityId], Is.SameAs(input.Profiles.Single(p => p.Definition.Key == source.CharacterKey)));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void ControllerStart_IsolationIncludesOpposingUnits(bool player)

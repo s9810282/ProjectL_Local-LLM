@@ -3,12 +3,20 @@ using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using System.Linq;
+using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase;
 using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase.InGameTable;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Enhancements;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
 {
     internal static class TraitGrowthDefinitionAdapter
     {
+        internal static TraitGrowthCatalog ReadCatalog(IInGameQuery query)
+        {
+            var tables = query as IHasTraitGrowthTables;
+            return Build(tables?.CategoryTraitProgressions, tables?.TraitGrowthDefinitions,
+                query.CategoryConfigTableQuery.Config.DefaultTraits);
+        }
+
         internal static TraitGrowthCatalog Build(ICategoryTraitProgressionTableQuery categories, ITraitGrowthDefinitionTableQuery definitions,
             IReadOnlyDictionary<CategoryKey, TraitKey> defaultTraits = null)
         {

@@ -320,6 +320,52 @@ LC0~LC3은 [Core 전달 문서 §13.12](../handoffs/2026-09-24-view-core-data-bo
   - 문서 넷(로비 설계·계획·안내, 스테이지 맵 설계)
   - `BOOM.prefab`·`ArtifactBoardInitializeJob.cs`는 이 작업이 아니다.
 
+### 3.24 LS 시설 피벗 기준 서는 자리 (2026-11-23, LS-a·LS-b 완료, 사용자 검토, 컴파일·재생 기록 없음)
+
+- 설계는 [로비 설계 §18](../specs/2026-10-11-lobby-design-Hojin.md#18-시설-피벗-기준-서는-자리-ls1ls6-2026-11-23-초안)이다. 사용자 결정은 "권장안으로", 시작은 방 피벗, 시작에서 세 시설 모두 한 번, Q-LS1 A(시설 ↔ 시설은 시작 자리를 거쳐 두 번, 2026-11-23 사용자)다.
+- 같은 날 한 2×2 배치판 값(설계 §17.5)은 LS-a의 에셋 다시 쓰기로 대신한다. 바닥 칸 걷기(§17.1~§17.4)는 그대로 둔다.
+- 새 시험·MSBuild 없음. 컴파일·재생은 사용자 Unity 확인이다.
+
+**LS-a 코드·에셋(한 커밋)**
+
+| T | 파일 | 할 일 |
+|---|---|---|
+| T1 | `LobbyBoardData.cs`·`LobbyBoardDataSO.cs` | 칸 값(`boardColumns`·`boardRows`·`cellSize`·`boardCenter`·`startCell`, 시설 줄 `cell`)과 `Contains`·"도착 칸 서로 다름" 검사 삭제. 시설 줄에 `stopDistance`(유한, 0 이상). `Start`는 방향만(`StartFacing`). 종류마다 한 줄·방향 정의 값 검사는 그대로 |
+| T2 | `LobbyVisualSet.cs` | 만든 방 인스턴스 Transform `Room` |
+| T3 | `LobbyBoard.cs` | 생성 인자 `(layout, worldRoot, room, facilities)`. 시작 = 방 피벗 + `startFacing`, 서는 자리 = 시설 피벗 XZ − 방향 × `stopDistance`, 높이 = 방 피벗 높이. 칸 API 삭제. 유한 검사는 그대로 |
+| T4 | `LobbyViewHopPath.cs` | 시작 자리면 한 번, 아니면 시작 자리를 거쳐 두 번. 생성 인자 그대로 |
+| T5 | `LobbyViewScene.cs` | `LobbyBoard` 생성 줄 인자 둘 |
+| T6 | `LobbyBoard_Default.asset` | 칸 줄 삭제, `startFacing` R0, 금고 R270·2.5 / 문 R0·2.6 / 탁자 R90·5.2 |
+| T7 | `LobbyMotionData.cs` | 요약·검사 문구의 "한 칸" → "한 번"(값 무변경) |
+
+- 계획에서 정한 것(확인 대상)
+  - TP-LS1 "시작 자리에 있나" = 출발 위치와 시작 위치의 수평 거리 제곱 ≤ 1e-6. 서 있는 곳은 늘 시작이나 서는 자리라 넉넉하다(설계 §18.2).
+  - TP-LS2 시설 찾기는 연결 때 종류별 한 번. 생성한 방에 그 종류가 없으면 원인 종류를 담은 `InvalidOperationException`(DB가 원본 프리팹을 검사했지만 이 한 줄은 서는 자리 계산에 필요한 조회 실패다).
+  - TP-LS3 방향은 `WorldRoot` 회전 × `Rotation4` Y 회전의 앞쪽을 수평으로 쓴다(`WorldRoot`는 축척 1·Y 회전만, `LobbySceneLayout` 검사).
+  - TP-LS4 SO 기본값은 T6 값과 같게 둔다. 직렬화 이름은 새로(`stopDistance`), 옛 칸 이름은 옮기지 않는다(뜻이 달라서).
+
+**LS-a 실행 기록(2026-11-23, 컴파일 미확인, 새 시험 없음, Ua 대기)**
+
+- T1~T7을 계획대로 넣었다. 바꾼 코드: `LobbyBoardData`·`LobbyBoardDataSO`(통째로 다시 씀)·`LobbyBoard`(통째로 다시 씀)·`LobbyViewHopPath`·`LobbyViewScene`·`LobbyVisualSet`, 주석만: `LobbyPieceMover`·`LobbyViewInput`·`LobbyMotionData`·`LobbyMotionDataSO`·`LobbyModelDataSO`·`LobbyFacilityKinds`. 에셋 `LobbyBoard_Default`. 새 파일 없음.
+- 계획과 다른 점: T4의 "수평 길이 0인 구간 건너뛰기"는 넣지 않았다. 시작 자리를 거치는 걸음은 출발이 시작 자리가 아닐 때만 생겨 길이가 0일 수 없고, 마지막 걸음은 받은 도착 위치를 그대로 맞춰야 해서(§15.9 메모 4) 늘 넣는다. 서는 자리가 시작 자리와 똑같은 경우에만 제자리에서 한 번 뛰는데, 지금 값으로는 생기지 않는다.
+- 대조: 칸 API(`CellAt`·`PositionOf`·`IsAlongBoardZ`·`Contains`)를 부르는 곳 0, `Assets/Tests` 참조 0, 생성 호출은 `LobbyBoardDataSO`·`LobbyViewScene` 한 곳씩.
+- 작업 중 `Lobby.prefab`이 작업 트리에서 바뀐 것으로 보이지만(줄 끝만, 내용 차이 0) 이 작업이 아니다(Unity가 다시 저장한 것으로 보임).
+
+**LS-b 문서·검토**
+
+- 로비 설계 §5.3·§15·§17.5 머리에 "§18이 대신함", §18.9 구현 메모. 로비 안내 §3.2·§4.1·§8.1. 이 절 실행 기록.
+- 묶음 끝 검토(새 에이전트 하나).
+
+**LS-b 실행 기록(2026-11-23)**
+
+- 로비 설계: §2.2 `LobbyBoard` 줄·§4 표 배치판 줄·§5.8 원본 표 두 줄 고침, §5.3·§15·§17.5 머리에 "§18이 대신함", §18.9 구현 메모.
+- 로비 안내: §1.1·§1.2·§2 표, §3.1 클릭 영역 줄, §3.2, §4(서는 자리·이동 느낌) 다시 씀, §8.1 확인 1·2·7, §8.3 오류 줄.
+- 묶음 끝 검토는 사용자가 직접 했다("검토는 내가 했어"). 새 에이전트 검토는 하지 않았다.
+- 남은 것: 사용자 커밋. 코드와 `LobbyBoard_Default.asset`은 한 커밋이어야 한다(옛 칸 직렬화 줄은 Unity가 무시하지만, 새 `stopDistance`가 없으면 모든 시설이 피벗 위에 선다).
+
+**확인 목록**은 설계 §18.8이다.
+
+
 ## 4 공유 메모와 다른 작업자 파일
 
 ### 4.1 공유 메모

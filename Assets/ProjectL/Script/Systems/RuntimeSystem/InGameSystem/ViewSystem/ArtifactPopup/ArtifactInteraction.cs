@@ -14,29 +14,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         internal Rotation4 Rotation { get; private set; }
         internal uint Revision { get; private set; }
         internal bool HasCandidate { get; private set; }
-        private CellCoord _grabOffset;
         private bool _previewDirty;
 
-        internal void BeginPool(int artifactId)
+        internal void BeginPool(int artifactId, Rotation4 rotation)
         {
             Cancel();
             IsDragging = true;
             ArtifactId = artifactId;
+            Rotation = rotation;
         }
 
-        internal void BeginPlaced(int artifactId, int instanceId, CellCoord anchor, Rotation4 rotation, CellCoord grabbedCell)
+        internal void BeginPlaced(int artifactId, int instanceId, Rotation4 rotation)
         {
-            BeginPool(artifactId);
+            BeginPool(artifactId, rotation);
             IsPlaced = true;
             InstanceId = instanceId;
-            Rotation = rotation;
-            _grabOffset = grabbedCell - anchor;
         }
 
-        internal void SetCandidate(CellCoord pointerCell, bool usable)
+        internal void SetCandidate(CellCoord anchor, bool usable)
         {
             if (!IsDragging) return;
-            CellCoord anchor = pointerCell - _grabOffset;
             if (HasCandidate == usable && (!usable || Anchor == anchor)) return;
             HasCandidate = usable;
             Anchor = anchor;
@@ -46,7 +43,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         internal void Rotate(int steps)
         {
             if (!IsDragging) return;
-            // 회전은 Anchor 기준입니다. 모양 회전·충돌 계산은 Core가 수행합니다.
+            // 포인터의 피벗을 기준으로 후보 앵커를 다시 구하고, 점유·충돌 판정은 Core 답을 사용합니다.
             Rotation = (Rotation4)(((int)Rotation + steps % 4 + 4) % 4);
             InvalidateCandidate();
         }
@@ -85,7 +82,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             IsDragging = false;
             IsPlaced = false;
             ArtifactId = InstanceId = 0;
-            Anchor = _grabOffset = CellCoord.Zero;
+            Anchor = CellCoord.Zero;
             Rotation = Rotation4.R0;
             HasCandidate = _previewDirty = false;
             Revision++;

@@ -25,7 +25,8 @@ Shader "Hidden/ProjectL/EffectOcclusionOutline"
         {
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
-            float3 averagedNormalOS : TEXCOORD3;
+            float4 tangentOS : TANGENT;
+            float4 averagedNormalOS : TEXCOORD3;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
         struct Varyings
@@ -39,7 +40,7 @@ Shader "Hidden/ProjectL/EffectOcclusionOutline"
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
             output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-            float3 normalOS = _UseBakedNormals > 0.5 ? ProjectLOutlineNormalOS(input.averagedNormalOS, input.normalOS) : input.normalOS;
+            float3 normalOS = _UseBakedNormals > 0.5 ? ProjectLDecodeOutlineNormalOS(input.averagedNormalOS, input.normalOS, input.tangentOS) : input.normalOS;
             float3 normal = TransformObjectToWorldNormal(normalOS);
             float4 directionCS = mul(UNITY_MATRIX_VP, float4(normal, 0));
             // 원근 나눗셈에 따른 방향 변화도 반영한다. 두께에 비례하는 텍셀 반복 검사는 없다.

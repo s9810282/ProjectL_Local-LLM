@@ -150,6 +150,7 @@ namespace ProjectL.Tests.Core
 
             public StageGimmickKey Key => StageGimmickKey.Haboob;
             public bool RunsAt(StageGimmickBoundaryPhase phase) => phase == StageGimmickBoundaryPhase.Scheduled;
+            public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
             public StageGimmickState Initialize(CombatCommandState initialState, StageGimmickSpec definition,
                 StageGimmickId id, ref uint randomState) => throw new NotSupportedException();
 

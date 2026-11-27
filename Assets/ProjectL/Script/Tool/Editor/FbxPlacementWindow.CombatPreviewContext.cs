@@ -34,6 +34,7 @@ namespace ProjectL.Tool.Editor
             {
                 EditorGUILayout.LabelField("전투 스테이지", $"{_combatStageContext.StageKey} · {_combatStageContext.Mode}");
                 EditorGUILayout.LabelField("StageRoot", _combatStageContext.RootName);
+                _combatStageContext.DrawChapter();
                 EditorGUILayout.LabelField("필드", $"{_combatStageContext.Field.Columns} × {_combatStageContext.Field.Rows}");
                 EditorGUILayout.LabelField("칸 간격", $"{_combatStageContext.FieldView.CellWidth:0.###} × {_combatStageContext.FieldView.CellLength:0.###}");
             }

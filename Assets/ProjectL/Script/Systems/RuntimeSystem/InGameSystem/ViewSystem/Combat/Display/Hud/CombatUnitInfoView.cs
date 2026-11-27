@@ -1,6 +1,8 @@
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selection;
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
@@ -14,7 +16,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 {
     /// <summary>
     /// 등록된 UnitInfo 내부의 초상·전투 수치·행동 가능 상태·특성·상태 아이콘을 표시합니다.
-    /// 특성 칸에는 아이콘만 그리고, 이름·설명은 특성 칸 호버 때 공용 Hover 패널에 띄웁니다.
+    /// 특성 칸에 아이콘·등급·이름을 표시하고, 호버 때 공용 Hover 패널에 설명을 띄웁니다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CombatUnitInfoView : UIWidgetBase
@@ -28,17 +30,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 #endif
 
         [SerializeField] private TMP_Text nameText;
+        [Tooltip("유닛 이름 옆 Lv. 글자의 크기입니다. 이름 글자 크기에 대한 백분율입니다.")]
+        [SerializeField, Range(40, 100)] private int levelFontPercent = 65;
         [SerializeField] private TMP_Text structureInfoText;
-        [SerializeField] private TMP_Text levelText;
-        [SerializeField] private GameObject levelRoot;
-        [SerializeField] private GameObject categoryRoot;
-        [SerializeField] private Image categoryIcon;
-        [SerializeField] private TMP_Text categoryText;
-        [SerializeField] private ScrollRect abilityScroll;
-        [SerializeField] private AbilitySection unitAbilities;
-        [SerializeField] private AbilitySection categoryAbilities;
-        [SerializeField] private AbilitySection growthAbilities;
+        [SerializeField] private UnitAbilitySlot featuredAbility;
+        [SerializeField] private RectTransform traitArea;
+        [SerializeField] private UnitAbilitySlot[] traitSlots;
         [SerializeField] private Image unitIcon;
+        [SerializeField] private GameObject equippedItemSlot;
+        [SerializeField] private Image equippedItemIcon;
+        [SerializeField] private ItemEffectHoverBinding equippedItemHover;
+        [SerializeField, Range(0f, 1f)] private float consumedItemOpacity = 0.5f;
         [SerializeField] private Image healthFill;
         [SerializeField] private Image healthSubFill;
         [Tooltip("HP/SubFill 뒤에서 현재 HP와 보호막의 합계까지 채우는 보호막입니다.")]
@@ -50,6 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         [SerializeField] private TMP_Text healthText;
         [SerializeField] private TMP_Text currentHealthText;
         [SerializeField] private TMP_Text attackPowerText;
+        [SerializeField] private GameObject defenseValueRoot;
         [SerializeField] private TMP_Text defenseText;
         [SerializeField] private Image moveAvailability;
         [SerializeField] private Image attackAvailability;
@@ -71,10 +74,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private float _statusWidth;
         private int _statusCount;
 
-        private readonly List<UnitAbilitySlot> _abilitySlots = new();
         private readonly List<UIInputBinding> _abilityBindings = new();
-        private AbilityInputReceiver _abilityReceiver;
         private IUITextPresentation _hoverText;
+        private IItemDescriptionReadSink _itemDescriptions;
+        private ConsumableItemVisualData _shownItem;
+        private UISecondaryClickBinding _itemUnequipInput;
         private Canvas _canvas;
         private int _hoveredAbility = -1;
         private bool _abilityHoverShown;
@@ -89,14 +93,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private bool _hasHealth;
         private int _currentHealth, _maxHealth, _currentShield;
         private double HealthBarDenominator => Math.Max(_maxHealth, (double)_currentHealth + _currentShield);
+        // 보호막 글자 색의 원본은 shieldFill의 색입니다. 색이 바뀔 때만 서식 문자열을 다시 만듭니다.
+        private string _shieldHealthFormat;
+        private Color _shieldFormatColor;
 
         internal void ValidateReferences()
         {
-            if (levelRoot == null || categoryRoot == null || !IsChild(levelRoot.transform) || !IsChild(categoryRoot.transform) ||
-                levelText == null || categoryIcon == null || categoryText == null ||
-                !levelText.transform.IsChildOf(levelRoot.transform) ||
-                !categoryIcon.transform.IsChildOf(categoryRoot.transform) || !categoryText.transform.IsChildOf(categoryRoot.transform))
-                throw ConfigurationError("levelRoot·categoryRoot와 그 내부의 레벨·병과 참조가 필요합니다.");
+            if (equippedItemHover != null) equippedItemHover.Validate(transform);
+            if (featuredAbility == null)
+                throw ConfigurationError("featuredAbility에 초상 아래 특성·스킬 슬롯을 연결해야 합니다.");
+            featuredAbility.Validate(transform, nameof(featuredAbility), requireName: true);
             if (currentHealthText == null || healthText == currentHealthText)
                 throw ConfigurationError("healthText(MaxHP)와 구분된 currentHealthText(CurrHP) 참조가 필요합니다.");
             if (unitIcon == null || healthFill == null || healthSubFill == null || shieldFill == null || healthText == null || attackPowerText == null ||
@@ -136,26 +142,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 throw ConfigurationError("statusIconTemplate에 호버 입력용 Button이 필요합니다.");
             if (!(transform is RectTransform))
                 throw ConfigurationError("화면에 RectTransform이 필요합니다.");
-            if ((nameText != null && !IsChild(nameText.transform)) || !IsChild(levelText.transform) || !IsChild(categoryIcon.transform) ||
-                !IsChild(categoryText.transform))
-                throw ConfigurationError("이름·레벨·카테고리는 화면 내부에 있어야 합니다.");
-            if (abilityScroll == null || !IsChild(abilityScroll.transform) || abilityScroll.content == null ||
-                !abilityScroll.content.IsChildOf(abilityScroll.transform) || abilityScroll.content == abilityScroll.transform ||
-                unitAbilities == null || categoryAbilities == null || growthAbilities == null)
-                throw ConfigurationError("UnitInfo 내부의 abilityScroll·content와 유닛·병종·추가 특성 영역 참조가 필요합니다.");
-            if (!abilityScroll.enabled || !abilityScroll.horizontal || abilityScroll.vertical || abilityScroll.viewport == null ||
-                !abilityScroll.content.IsChildOf(abilityScroll.viewport) ||
-                !abilityScroll.viewport.TryGetComponent(out RectMask2D mask) || !mask.enabled ||
-                !abilityScroll.content.TryGetComponent(out HorizontalLayoutGroup layout) || !layout.enabled ||
-                !abilityScroll.content.TryGetComponent(out ContentSizeFitter fitter) || !fitter.enabled ||
-                fitter.horizontalFit != ContentSizeFitter.FitMode.PreferredSize)
-                throw ConfigurationError("abilityScroll에는 가로 스크롤·뷰포트 마스크·가로 자동 배치가 필요합니다.");
-            unitAbilities.Validate(this, nameof(unitAbilities), requireLevel: true);
-            categoryAbilities.Validate(this, nameof(categoryAbilities), allowIndependentPlacement: true);
-            growthAbilities.Validate(this, nameof(growthAbilities), requireLevel: true);
-            if (unitAbilities.Root == categoryAbilities.Root || unitAbilities.Root == growthAbilities.Root ||
-                categoryAbilities.Root == growthAbilities.Root)
-                throw ConfigurationError("유닛·병종·추가 특성은 서로 다른 영역에 연결해야 합니다.");
+            if (nameText != null && !IsChild(nameText.transform))
+                throw ConfigurationError("nameText에 UnitInfo 내부의 이름 텍스트를 연결해야 합니다.");
+            if (traitArea == null || !IsChild(traitArea))
+                throw ConfigurationError("traitArea에 UnitInfo 내부의 특성 영역을 연결해야 합니다.");
+            if (traitSlots == null || traitSlots.Length == 0)
+                throw ConfigurationError("traitSlots에 TraitArea의 특성 카드들을 왼쪽부터 연결해야 합니다.");
+            for (int i = 0; i < traitSlots.Length; i++)
+            {
+                string field = $"traitSlots[{i}]";
+                if (traitSlots[i] == null)
+                    throw ConfigurationError($"{field}에 특성 카드를 연결해야 합니다.");
+                traitSlots[i].Validate(traitArea, field);
+            }
         }
 
         internal void Prepare()
@@ -170,18 +169,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _statusLayoutRect = (RectTransform)statusLayout.transform;
             _statusReceiver = new StatusInputReceiver(this);
             AddStatusIcon(statusIconTemplate);
-            _abilityReceiver = new AbilityInputReceiver(this);
+            var abilityReceiver = new AbilityInputReceiver(this);
+            for (int i = 0; i < traitSlots.Length; i++)
+                _abilityBindings.Add(UIInputBinding.Attach(traitSlots[i].Button, abilityReceiver, i, hasHover: true));
+            _abilityBindings.Add(UIInputBinding.Attach(featuredAbility.Button, abilityReceiver, traitSlots.Length, hasHover: true));
             _prepared = true;
             Clear();
         }
 
-        /// <summary>특성 설명을 띄울 공용 Hover 패널 서비스입니다. 연결 전의 호버는 정상 대기라 아무것도 띄우지 않습니다.</summary>
-        internal void BindHoverText(IUITextPresentation text)
+        /// <summary>특성·아이템 호버 패널과 가방에서 사용하는 아이템 효과 문구를 연결합니다.</summary>
+        internal void BindHoverText(IUITextPresentation text, IItemDescriptionReadSink itemDescriptions)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
+            if (itemDescriptions == null) throw new ArgumentNullException(nameof(itemDescriptions));
             // 다른 서비스로 바뀌면 이전 서비스에 띄운 패널을 먼저 닫습니다.
             if (!ReferenceEquals(_hoverText, text)) ResetAbilityHover();
             _hoverText = text;
+            _itemDescriptions = itemDescriptions;
+            if (equippedItemHover != null)
+            {
+                equippedItemHover.Bind(text);
+                RefreshItemHover();
+            }
         }
 
         private void AddStatusIcon(Image icon)
@@ -192,45 +201,56 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _statusBindings.Add(UIInputBinding.Attach(icon.GetComponent<Button>(), _statusReceiver, index, hasHover: true));
         }
 
-        private void AddAbilitySlot(UnitAbilitySlot slot)
+        private void RenderAbilities(CharacterInfoSection character)
         {
-            _abilityBindings.Add(UIInputBinding.Attach(slot.Button, _abilityReceiver, _abilitySlots.Count, hasHover: true));
-            _abilitySlots.Add(slot);
-        }
+            UnitCardTraitContent? featured = character?.FeaturedAbility;
+            featuredAbility.Render(featured.GetValueOrDefault(), featured.HasValue);
+            featuredAbility.Button.interactable = !string.IsNullOrEmpty(featured?.Description);
 
-        private void RenderAbilities(UnitCardTraitContent[] contents)
-        {
-            unitAbilities.Render(this, contents, TraitOrigin.Unit);
-            categoryAbilities.Render(this, contents, TraitOrigin.Category);
-            growthAbilities.Render(this, contents, TraitOrigin.Growth);
+            bool visible = character != null;
+            UnitCardTraitContent[] contents = character?.Traits ?? Array.Empty<UnitCardTraitContent>();
+            bool hasBossPatternRows = character?.HasBossPatternRows == true;
+            traitArea.gameObject.SetActive(visible);
+            int nextGrowthIndex = 0;
+            for (int i = 0; i < traitSlots.Length; i++)
+            {
+                int index = i;
+                // 보스는 특성 칸에서 전용 패턴도 보여 줍니다. 일반 유닛은 첫 칸을 고유 특성에 예약합니다.
+                if (!hasBossPatternRows)
+                {
+                    if (i == 0)
+                    {
+                        index = Array.FindIndex(contents, static trait => trait.IsInSection(TraitOrigin.Unit));
+                    }
+                    else
+                    {
+                        index = Array.FindIndex(contents, nextGrowthIndex, static trait => trait.IsInSection(TraitOrigin.Growth));
+                        nextGrowthIndex = index >= 0 ? index + 1 : contents.Length;
+                    }
+                }
+                bool hasTrait = index >= 0 && index < contents.Length;
+                traitSlots[i].Render(hasTrait ? contents[index] : default, hasTrait, showLocked: visible && !hasTrait);
+            }
             RefreshAbilityHover();
-        }
-
-        internal void Show(string unitName, int? level, Sprite category, string categoryName, UnitCardTraitContent[] abilities,
-            bool showCharacterDetails = true)
-        {
-            if (abilities == null) throw new ArgumentNullException(nameof(abilities));
-            Prepare();
-            SetCharacterDetailsVisible(showCharacterDetails);
-            _hasContent = true;
-            if (nameText != null) nameText.text = unitName;
-            levelText.text = level?.ToString() ?? "-";
-            categoryIcon.sprite = category;
-            categoryIcon.enabled = category != null;
-            categoryText.text = categoryName;
-            RenderAbilities(showCharacterDetails ? abilities : Array.Empty<UnitCardTraitContent>());
         }
 
         /// <summary>공통 내용과 선택적인 캐릭터 그룹을 한 곳에서 적용합니다.</summary>
         internal void ShowInspection(CombatInspectionInfo info)
         {
             if (info == null) throw new ArgumentNullException(nameof(info));
+            Prepare();
+            _hasContent = true;
             var character = info.Character;
             bool hasCharacter = character != null;
-            Show(info.Name, character?.Level, character?.Category, character?.CategoryName ?? string.Empty,
-                character?.Traits ?? Array.Empty<UnitCardTraitContent>(), showCharacterDetails: hasCharacter);
+            if (nameText != null)
+                nameText.text = character?.Level is int level
+                    ? $"{info.Name} <size={levelFontPercent}%>Lv. {level}</size>"
+                    : info.Name;
+            (defenseValueRoot != null ? defenseValueRoot : defenseText.gameObject).SetActive(hasCharacter);
+            RenderAbilities(character);
             ShowCombat(info.Icon, info.Health, info.MaxHealth, character?.Attack ?? info.StructureAttackPower ?? 0, character?.Defense ?? 0,
                 character?.Statuses ?? Array.Empty<UnitHUDStatus>(), info.Shield);
+            ShowItem(character?.Item, character?.ItemConsumed == true);
             attackPowerText.gameObject.SetActive(true);
             moveAvailability.gameObject.SetActive(hasCharacter);
             attackAvailability.gameObject.SetActive(hasCharacter);
@@ -243,11 +263,42 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
-        private void SetCharacterDetailsVisible(bool visible)
+        internal void BindItemInput(IUISecondaryClickReceiver receiver)
         {
-            levelRoot.SetActive(visible);
-            categoryRoot.SetActive(visible);
-            defenseText.gameObject.SetActive(visible);
+            if (equippedItemSlot != null)
+                _itemUnequipInput = UISecondaryClickBinding.Attach(equippedItemSlot, receiver, 0);
+        }
+
+        private void ShowItem(ConsumableItemVisualData item, bool consumed)
+        {
+            if (equippedItemSlot == null) return;
+            Sprite icon = item?.Icon;
+            if (_itemUnequipInput != null) _itemUnequipInput.enabled = item != null && !consumed;
+            if (equippedItemIcon != null)
+            {
+                equippedItemIcon.sprite = icon;
+                equippedItemIcon.enabled = icon != null;
+                Color color = equippedItemIcon.color;
+                color.a = consumed ? consumedItemOpacity : 1f;
+                equippedItemIcon.color = color;
+            }
+            // HP 갱신이나 같은 아이템의 소모로 이미 열려 있는 설명을 닫지 않습니다.
+            if (!ReferenceEquals(_shownItem, item))
+            {
+                _shownItem = item;
+                RefreshItemHover();
+            }
+            // 전용 그림이 없는 장착 아이템도 프레임에서 효과를 읽거나 해제할 수 있습니다.
+            equippedItemSlot.SetActive(equippedItemIcon != null && item != null && (icon != null || !consumed));
+        }
+
+        private void RefreshItemHover()
+        {
+            if (equippedItemHover == null) return;
+            bool available = _shownItem != null && _itemDescriptions != null && equippedItemIcon != null;
+            equippedItemHover.SetCanHover(available);
+            if (available)
+                equippedItemHover.SetContent(_shownItem.DisplayName, _itemDescriptions.GetEffectText(_shownItem.ItemKey));
         }
 
         internal void Clear()
@@ -258,15 +309,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (structureInfoText != null) structureInfoText.gameObject.SetActive(false);
             _hasContent = false;
             if (nameText != null) nameText.text = string.Empty;
-            levelText.text = "-";
-            categoryIcon.sprite = null;
-            categoryIcon.enabled = false;
-            categoryText.text = string.Empty;
-            RenderAbilities(Array.Empty<UnitCardTraitContent>());
-            abilityScroll.StopMovement();
-            abilityScroll.content.anchoredPosition = Vector2.zero;
+            RenderAbilities(null);
             unitIcon.sprite = null;
             unitIcon.enabled = false;
+            ShowItem(null, false);
             _hasHealth = false;
             _currentHealth = _maxHealth = _currentShield = 0;
             _healthAnimation.Snap(0f);
@@ -292,10 +338,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             unitIcon.sprite = portrait;
             unitIcon.enabled = portrait != null;
             SetHealth(health, maxHealth, shield);
-            healthText.text = $"/ {maxHealth}";
+            // 보호막이 있으면 최대 HP 뒤에 +보호막을 보호막 바와 같은 색으로 붙입니다(예: 30 / 30+5).
+            // SetText 숫자 인자는 새 문자열을 만들지 않습니다. 표시 값은 바와 같은 _currentShield입니다.
+            if (_currentShield > 0) healthText.SetText(ShieldHealthFormat(), maxHealth, _currentShield);
+            else healthText.SetText("/ {0}", maxHealth);
             currentHealthText.text = health.ToString();
-            attackPowerText.text = $"공격력 {attackPower}";
-            defenseText.text = $"방어력 {defense}";
+            // 배경에 공격·방어 아이콘이 그려져 있어 숫자만 씁니다.
+            attackPowerText.text = attackPower.ToString();
+            defenseText.text = defense.ToString();
             // 목록은 호출자가 재사용하므로 표시 시점의 값을 보관합니다. 다른 효과로 교체되면 호버를 해제합니다.
             if (_hoveredStatus >= 0 && (_hoveredStatus >= statuses.Count ||
                 _statusContent[_hoveredStatus].Key != statuses[_hoveredStatus].Key)) ResetStatusHover();
@@ -314,6 +364,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             statusLayout.gameObject.SetActive(statuses.Count > 0);
             ResizeStatusLayout();
             if (_hoveredStatus >= 0) ShowStatusTooltip();
+        }
+
+        // "/ {0}<color=#RRGGBB>+{1}</color>" 서식입니다. 색은 보호막 바(shieldFill)에서 읽어 둘이 늘 같습니다.
+        private string ShieldHealthFormat()
+        {
+            Color color = shieldFill.color;
+            if (_shieldHealthFormat == null || color != _shieldFormatColor)
+            {
+                _shieldFormatColor = color;
+                _shieldHealthFormat = "/ {0}<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">+{1}</color>";
+            }
+            return _shieldHealthFormat;
         }
 
         private void SetHealth(int health, int maxHealth, int shield)
@@ -358,6 +420,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         internal void ResetHover()
         {
+            if (equippedItemHover != null) equippedItemHover.ClearHover();
             ResetStatusHover();
             ResetAbilityHover();
         }
@@ -392,15 +455,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             using var profileUIUnitInfoAbilityHoverEnterSample = _profileUIUnitInfoAbilityHoverEnter.Auto();
 #endif
 
-            if (_hoverText == null || !isActiveAndEnabled || !_hasContent || slot < 0 || slot >= _abilitySlots.Count ||
-                !_abilitySlots[slot].Button.gameObject.activeInHierarchy) return;
+            if (_hoverText == null || !isActiveAndEnabled || !_hasContent || slot < 0 || slot > traitSlots.Length) return;
+            Button button = GetAbilitySlot(slot).Button;
+            if (!button.gameObject.activeInHierarchy || !button.IsInteractable()) return;
             _hoveredAbility = slot;
             ShowAbilityHover();
         }
 
+        private UnitAbilitySlot GetAbilitySlot(int slot) => slot == traitSlots.Length ? featuredAbility : traitSlots[slot];
+
         private void ShowAbilityHover()
         {
-            UnitCardTraitContent ability = _abilitySlots[_hoveredAbility].Content;
+            UnitAbilitySlot slot = GetAbilitySlot(_hoveredAbility);
+            UnitCardTraitContent ability = slot.Content;
             string abilityName = ability.Name;
             string description = ability.Description;
             if (string.IsNullOrEmpty(abilityName) && string.IsNullOrEmpty(description))
@@ -414,7 +481,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _abilityHoverVersion = _hoverText.HoverHideVersion;
             _abilityHoverName = abilityName;
             _abilityHoverDescription = description;
-            _abilityHoverPoint = AbilityHoverPoint((RectTransform)_abilitySlots[_hoveredAbility].Button.transform);
+            _abilityHoverPoint = AbilityHoverPoint((RectTransform)slot.Button.transform);
             _hoverText.MoveHover(_abilityHoverPoint);
         }
 
@@ -422,8 +489,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private void RefreshAbilityHover()
         {
             if (_hoveredAbility < 0) return;
-            UnitAbilitySlot slot = _abilitySlots[_hoveredAbility];
-            if (!slot.Button.gameObject.activeInHierarchy)
+            UnitAbilitySlot slot = GetAbilitySlot(_hoveredAbility);
+            if (!slot.Button.gameObject.activeInHierarchy || !slot.Button.IsInteractable())
             {
                 ResetAbilityHover();
                 return;
@@ -446,7 +513,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private void MoveAbilityHover()
         {
-            Vector2 point = AbilityHoverPoint((RectTransform)_abilitySlots[_hoveredAbility].Button.transform);
+            Vector2 point = AbilityHoverPoint((RectTransform)GetAbilitySlot(_hoveredAbility).Button.transform);
             if (point == _abilityHoverPoint) return;
             _abilityHoverPoint = point;
             _hoverText.MoveHover(point);
@@ -512,66 +579,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _hoveredStatus = -1;
             if (statusTooltipPanel != null) statusTooltipPanel.gameObject.SetActive(false);
             foreach (UIInputBinding binding in _statusBindings) binding.OnHoverExit();
-        }
-
-        /// <summary>한 출처의 아이콘과 입력을 재사용합니다. 입력 번호는 각 슬롯이 생성될 때 고정합니다.</summary>
-        [Serializable]
-        private sealed class AbilitySection
-        {
-            [SerializeField] private RectTransform root;
-            [SerializeField] private UnitAbilitySlot template;
-            private readonly List<UnitAbilitySlot> _slots = new();
-
-            internal RectTransform Root => root;
-
-            internal void Validate(CombatUnitInfoView owner, string field, bool allowIndependentPlacement = false,
-                bool requireLevel = false)
-            {
-                if (root == null || !owner.IsChild(root))
-                    throw owner.ConfigurationError($"{field}.root는 UnitInfo 내부에 연결해야 합니다.");
-                if (template == null)
-                    throw owner.ConfigurationError($"{field}.template 참조가 필요합니다.");
-
-                Transform scroll = owner.abilityScroll.transform;
-                bool inScrollList = root.parent == owner.abilityScroll.content;
-                // 병종 고유 특성은 Core에서 최대 한 개를 제공하므로 스크롤과 분리해서 배치할 수 있습니다.
-                bool independent = allowIndependentPlacement && !root.IsChildOf(scroll) && !scroll.IsChildOf(root);
-                if (!inScrollList && !independent)
-                    throw owner.ConfigurationError(allowIndependentPlacement
-                        ? $"{field}.root는 스크롤 콘텐츠의 직계 자식이거나 스크롤과 분리된 UnitInfo 내부 영역이어야 합니다."
-                        : $"{field}.root는 스크롤 콘텐츠의 직계 자식이어야 합니다.");
-
-                template.Validate(root, field + ".template", requireLevel: requireLevel);
-                Transform button = template.Button.transform;
-                if (!(button is RectTransform))
-                    throw owner.ConfigurationError($"{field}.template 버튼에는 RectTransform이 필요합니다.");
-                if (inScrollList && (button.parent.parent != root ||
-                    !button.parent.TryGetComponent(out HorizontalLayoutGroup layout) || !layout.enabled))
-                    throw owner.ConfigurationError($"{field}.template 버튼은 영역 내부의 가로 목록에 연결해야 합니다.");
-            }
-
-            internal void Render(CombatUnitInfoView owner, UnitCardTraitContent[] contents, TraitOrigin origin)
-            {
-                if (_slots.Count == 0)
-                {
-                    owner.AddAbilitySlot(template);
-                    _slots.Add(template);
-                }
-                int count = 0;
-                foreach (UnitCardTraitContent content in contents)
-                {
-                    if (content.Origin != origin) continue;
-                    if (count == _slots.Count)
-                    {
-                        UnitAbilitySlot slot = template.Clone(template.Button.transform.parent);
-                        owner.AddAbilitySlot(slot);
-                        _slots.Add(slot);
-                    }
-                    _slots[count++].Render(content, true);
-                }
-                for (int i = count; i < _slots.Count; i++) _slots[i].Render(default, false);
-                root.gameObject.SetActive(count > 0);
-            }
         }
 
         /// <summary>특성 칸의 호버 입력을 받습니다.</summary>

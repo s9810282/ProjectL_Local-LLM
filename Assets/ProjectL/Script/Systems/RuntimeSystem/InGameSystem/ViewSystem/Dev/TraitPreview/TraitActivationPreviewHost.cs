@@ -18,6 +18,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit
 using ProjectL.Systems.ServiceKeys.Runtime;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPreview.Scenario;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
+using ProjectL.Tool.Runtime;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPreview
@@ -38,6 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPrevie
         [SerializeField] private CombatSceneCameraBinding sceneCamera;
         private FrameworkRuntime _runtime;
         private StageViewPropPresenter _backdrop;
+        private GameObject _backdropInstance;
         private EffectScope _scope;
         private GameObject _pointerInput;
         private TraitPreviewSession _session;
@@ -139,8 +141,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPrevie
                     throw new InvalidOperationException("특성 확인 공용 카메라는 같은 씬의 필드·배경 밖에 배치해야 합니다.");
                 _stageViewKey = input.stageViewKey;
                 _faults = new RuntimeFaultBoundary(Fail);
-                _backdrop = new StageViewPropPresenter(tables.StageProps, field.CellsRoot, tables.Field);
-                _backdrop.Show(_stageViewKey, new Vector2Int(8, 8));
+                _backdrop = new StageViewPropPresenter(field.CellsRoot, tables.Field);
+                if (_stageViewKey > 0 && tables.StageProps.TryGetStageViewProp(_stageViewKey, out var background))
+                {
+                    GameObject prefab = background.GameObject;
+                    if (prefab == null)
+                        throw new InvalidOperationException($"스테이지 {_stageViewKey}의 미리보기용 프리팹이 필요합니다.");
+                    _backdropInstance = background.Map != null
+                        ? MapAssembler.Instantiate(background.Map, field.CellsRoot)
+                        : Instantiate(prefab, field.CellsRoot, false);
+                    Transform backdrop = _backdropInstance.transform;
+                    backdrop.SetLocalPositionAndRotation(background.PositionOffset, Quaternion.Euler(background.RotationOffset));
+                    var tiles = background.MapTiles;
+                    if (tiles != null)
+                    {
+                        FieldCellSpacing spacing = FieldCellSpacing.FromGridOutline(tables.Field);
+                        backdrop.localScale = CombatMapAuthoringMetrics.Scale(spacing.Width, spacing.Length,
+                            prefab.transform.localScale, prefab.name);
+                    }
+                    else
+                    {
+                        backdrop.localScale = Vector3.Scale(prefab.transform.localScale, background.ScaleOffset);
+                    }
+                    CombatBackdropCameras.Suppress(_backdropInstance.transform);
+                    // 미리보기 씬은 챕터를 선택하지 않습니다.
+                    _backdrop.BindScene(_backdropInstance, _stageViewKey, tiles, background.RockfallTunnelExplosionEnabled,
+                        chapterKey: 0, boardSize: new Vector2Int(8, 8));
+                }
                 _runtime = FrameworkRuntimeFactory.Create(faultBoundary: _faults);
                 _runtime.BindScene();
                 ThrowIfFaulted();
@@ -236,10 +263,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPrevie
             }, ref errors);
             CleanupErrors.Try(() => _runtime?.Shutdown(), ref errors);
             CleanupErrors.Try(() => _backdrop?.Release(), ref errors);
+            CleanupErrors.Try(() =>
+            {
+                if (_backdropInstance == null) return;
+                if (Application.isPlaying) Destroy(_backdropInstance);
+                else DestroyImmediate(_backdropInstance);
+            }, ref errors);
             _session = null;
             _runtime = null;
             _scope = null;
             _backdrop = null;
+            _backdropInstance = null;
             if (errors != null)
                 Debug.LogException(new AggregateException("특성 확인 환경 종료 실패", errors));
         }
@@ -297,7 +331,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPrevie
                 var data = (ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item.TraitVisualData)so.GetData();
                 if (!data.TryGetFirstActivation(input.kind, out var row))
                     return $"{data.Key} / {input.kind}: 줄 없음 — 큐·유닛 행동 없음. 추가 공격 자체는 결과에 따라 재생됩니다.";
-                return FeedbackInfo(input.traitAsset, (int)input.kind) + "\n" + $"{data.Key} / {input.kind} / {input.context}\n큐: {(row.Cues.IsEmpty ? "없음" : "있음")}, " + $"유닛 행동: {row.UnitActions.Count}개, " + $"추가 공격 표시: {(row.AttackPresentation == null ? "유닛 기본" : "덮어쓰기 요청 (fallback 경고는 Console)")}";
+                return FeedbackInfo(input.traitAsset, (int)input.kind) + "\n" + $"{data.Key} / {input.kind} / {input.context}\n큐: {(row.Cues.IsEmpty ? "없음" : "있음")}, " + $"유닛 행동: {row.UnitActions.Count}개, 추가 공격 표시: 발동 유닛 자신의 공격 표시";
             }
             catch (Exception error)
             {

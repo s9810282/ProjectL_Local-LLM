@@ -747,12 +747,14 @@ public sealed class AudioManager : MonoBehaviour
                Play(player, slotName);
     }
 
-    public bool Play(FmodEventPlayer target, int slotIndex)
+    public bool Play(FmodEventPlayer target, int slotIndex) => Play(target, slotIndex, null);
+
+    public bool Play(FmodEventPlayer target, int slotIndex, GameObject emitter)
     {
         if (!TryGetPlayer(target, out FmodEventPlayer player))
             return false;
 
-        return player.TryPlay(slotIndex);
+        return player.TryPlay(slotIndex, emitter);
     }
 
     public bool Play(FmodEventPlayer target, string slotName)

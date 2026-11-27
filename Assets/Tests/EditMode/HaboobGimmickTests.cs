@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
@@ -113,7 +114,7 @@ namespace ProjectL.Tests.Core
                     true, Array.Empty<Owner>())).ToArray());
             var blocked = state.With(environment: terrain, environmentProgress: new EnvironmentProgressFacts(1, 17, 42));
             var cell = new CellCoord(1, 0);
-            var structure = new StructureCombatFacts(new EntityId(99), new StructureSpec(EntityKey.Structure_Headquarters,
+            var structure = new StructureCombatFacts(new EntityId(99), new StructureSpec(EntityKey.Structure_Pillar,
                 1, 1, new[] { CellCoord.Zero }, 10, false, 0), new HealthStateSnapshot(10, 10), cell, Rotation4.R0, new[] { cell });
             blocked = blocked.With(structures: new[] { structure });
             var initialized = StageGimmickComposition.Initialize(blocked, new StageGimmickSpec[] { new HaboobGimmickSpec() });
@@ -122,6 +123,84 @@ namespace ProjectL.Tests.Core
 
         internal static CombatCommandState Prepare(int width = 8, int height = 8, HaboobGimmickSpec spec = null) =>
             StageGimmickComposition.Initialize(Base(width, height), new StageGimmickSpec[] { spec ?? new HaboobGimmickSpec() });
+
+        private static CombatCommandState WithHeadquarters(int width, int height = 1, CellCoord? anchor = null)
+        {
+            var offsets = new[] { CellCoord.Zero, CellCoord.Right };
+            var origin = anchor ?? CellCoord.Right;
+            var headquarters = new StructureCombatFacts(new EntityId(99),
+                new StructureSpec(EntityKey.Structure_Headquarters, 2, 1, offsets, 10, false, 0),
+                new HealthStateSnapshot(10, 10), origin, Rotation4.R0, new[] { origin, origin + CellCoord.Right });
+            return Base(width, height).With(structures: new[] { headquarters });
+        }
+
+        [Test]
+        public void RandomPlacementUsesOnlySafeFootprintBesideHeadquarters()
+        {
+            var spec = new HaboobGimmickSpec(1, 1, new[] { CellCoord.Zero, CellCoord.Right });
+            var state = WithHeadquarters(5);
+            var placed = StageGimmickComposition.Initialize(state, new[] { spec });
+            var cloud = (HaboobGimmickState)placed.Gimmicks.Entries.Single();
+            Assert.That(cloud.Cells, Is.EquivalentTo(new[] { new CellCoord(3, 0), new CellCoord(4, 0) }));
+            Assert.That(placed.EnvironmentProgress.RandomState, Is.EqualTo(state.EnvironmentProgress.RandomState));
+        }
+
+        [Test]
+        public void RelocationAndForecastKeepOnlySafeArea()
+        {
+            var spec = new HaboobGimmickSpec(1, 1, new[] { CellCoord.Zero, CellCoord.Right }, new CellCoord(3, 0));
+            var placed = StageGimmickComposition.Initialize(WithHeadquarters(5), new[] { spec });
+            var input = Input(spec, placed);
+            var result = CombatGimmickCalculator.TryAdvance(At(input, 1), new StageGimmickBoundary(Owner.Player, 1));
+            var cloud = (HaboobGimmickState)result.FinalState.Gimmicks.Entries.Single();
+            Assert.That(cloud.Cells, Is.EquivalentTo(new[] { new CellCoord(3, 0), new CellCoord(4, 0) }));
+            Assert.That(result.Events.OfType<CombatHaboobEvent>().Single().Step, Is.EqualTo(HaboobGimmickStep.Relocation));
+            Assert.That(result.FinalState.EnvironmentProgress.RandomState, Is.EqualTo(placed.EnvironmentProgress.RandomState));
+            using var forecast = new HaboobGimmickRule().EnumerateForecast(input, spec, cloud.Id, 1);
+            var forecastCells = new List<CellCoord?>();
+            while (forecast.MoveNext())
+                if (forecast.Current is HazardCellFact fact && fact.BoundaryCount == 1)
+                    forecastCells.Add(fact.Cell);
+            Assert.That(forecastCells, Is.EquivalentTo(cloud.Cells));
+        }
+
+        [Test]
+        public void ForecastReadSetTracksHeadquartersThatBlocksRelocation()
+        {
+            var spec = new HaboobGimmickSpec(1, 1, new[] { CellCoord.Zero, CellCoord.Right }, new CellCoord(3, 0));
+            var placed = StageGimmickComposition.Initialize(WithHeadquarters(5), new[] { spec });
+            var input = Input(spec, placed);
+            var before = StageHazardForecast.ReadSet.Capture(input);
+            var removed = CombatCommandTestData.With(input, state: placed.With(structures: Array.Empty<StructureCombatFacts>()));
+            Assert.That(before.Matches(StageHazardForecast.ReadSet.Capture(input)), Is.True);
+            Assert.That(before.Difference(StageHazardForecast.ReadSet.Capture(removed)), Is.EqualTo("rule:Haboob"));
+        }
+
+        [Test]
+        public void PlayerCanAimAtAndHitHeadquartersAfterCloudMoves()
+        {
+            var target = new CellCoord(4, 3);
+            var board = WithHeadquarters(8, 8, target).With(environmentProgress: new EnvironmentProgressFacts(1, 1, 7));
+            var column = Enumerable.Range(0, 8).Select(y => new CellCoord(0, y)).ToArray();
+            var spec = new HaboobGimmickSpec(1, 1, column, CellCoord.Right);
+            var placed = StageGimmickComposition.Initialize(board, new[] { spec });
+            var moved = CombatGimmickCalculator.TryAdvance(At(Input(spec, placed), 1), new StageGimmickBoundary(Owner.Player, 1));
+            var attack = CombatCommandTestData.With(CombatCommandTestData.Input(empty: true), state: moved.FinalState);
+            var range = CombatCommandCalculator.GetAttackRange(attack);
+            Assert.That(range.AttackAims.ToArray().Any(aim => aim.Cell == target), Is.True);
+            var rules = Array.Empty<IMovementTileRule>();
+            Assert.That(CombatCommandCalculator.Preview(attack, rules).CanAttack, Is.True);
+            var result = CombatCommandCalculator.Calculate(attack, rules);
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(result.FinalState.Structures.Single().Health.CurrentHealth, Is.LessThan(10));
+        }
+
+        [Test]
+        public void RandomStartWithoutSafeAreaRejectsInvalidBoard()
+        {
+            var spec = new HaboobGimmickSpec(footprintOffsets: new[] { CellCoord.Zero, CellCoord.Right });
+            Assert.Throws<InvalidOperationException>(() => StageGimmickComposition.Initialize(WithHeadquarters(3), new[] { spec }));
+        }
 
         private static CombatCommandState Base(int width, int height) =>
             new CombatCommandState(width, height, CombatFlowPhase.PlayerInput,

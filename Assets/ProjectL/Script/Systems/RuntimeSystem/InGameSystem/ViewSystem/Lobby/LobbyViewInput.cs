@@ -33,7 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         internal void Create(LobbyInputTargets targets, ILobbyFacilityActions actions, Func<bool> isBlocked)
         {
             if (targets == null) throw new ArgumentNullException(nameof(targets));
-            // 도착 칸까지 한 칸씩 뜁니다(로비 설계 §15). 위치는 월드 좌표입니다.
+            // 시작 자리에서 한 번, 시설 사이는 시작 자리를 거쳐 두 번 뜁니다(로비 설계 §18). 위치는 월드 좌표입니다.
             var motion = new ChessPieceMotion(_services.Delay, targets.MovementRoot,
                 new LobbyViewHopPath(targets.Board, _services.Motion));
             var mover = new LobbyPieceMover(targets.Board, motion, _services.Audio);

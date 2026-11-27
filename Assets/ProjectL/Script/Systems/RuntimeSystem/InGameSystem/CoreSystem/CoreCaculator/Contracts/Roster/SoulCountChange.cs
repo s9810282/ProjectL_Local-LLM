@@ -11,12 +11,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int FinalCount { get; }
 
         public SoulCountChange(CharacterInstanceId id, int expectedCount, int finalCount)
+            : this(id, expectedCount, finalCount, false) { }
+
+        internal static SoulCountChange RestoreCollection(CharacterInstanceId id, int expectedCount, int restoredCount) =>
+            new SoulCountChange(id, expectedCount, restoredCount, true);
+
+        private SoulCountChange(CharacterInstanceId id, int expectedCount, int finalCount, bool restoring)
         {
             if (id.IsEmpty)
                 throw new ArgumentException("보유 ID는 비어 있을 수 없습니다.", nameof(id));
             if (expectedCount < 0)
                 throw new ArgumentOutOfRangeException(nameof(expectedCount));
-            if (finalCount < expectedCount)
+            if (finalCount < 0 || (restoring ? finalCount >= expectedCount : finalCount < expectedCount))
                 throw new ArgumentOutOfRangeException(nameof(finalCount));
             Id = id;
             ExpectedCount = expectedCount;

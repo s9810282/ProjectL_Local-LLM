@@ -17,5 +17,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         /// <summary>보인 사건을 정한 시간만큼 머물게 한 뒤 완료합니다. 간격 시작과 달리 레인 전제를 보지 않습니다.</summary>
         void HoldShown(CombatEvent e, Action completed, float seconds);
+
+        /// <summary>
+        /// 남은 간격(초)입니다. 간격 동안 모든 걸음 레인이 멈추므로, 지금 시작한 걸음이 실제로 움직이기까지의 시간입니다(같은 간격을 함께 기다리는 묶음 걸음도 같음,
+        /// 쓸기 방향 공격 설계 §9.7). 간격이 없으면 0입니다.
+        /// </summary>
+        float RemainingGap { get; }
     }
 }

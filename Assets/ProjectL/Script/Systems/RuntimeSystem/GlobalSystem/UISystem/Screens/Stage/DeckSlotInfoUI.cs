@@ -1,31 +1,27 @@
 using System;
+using ProjectL.Framework.SystemBase;
+using ProjectL.Systems.DataBaseSystem;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck;
+using ProjectL.Systems.ServiceKeys.Runtime;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
     /// <summary>덱 공용 상세창의 등록·입력·포커스 수명을 맡습니다. 표시 기능은 내부 위젯에 전달합니다.</summary>
     [DisallowMultipleComponent]
-    public sealed class DeckSlotInfoUI : UIBase, IUIInputReceiver
+    public sealed class DeckSlotInfoUI : UIBase, IUIInputReceiver, IUnitInfoCloseReceiver
     {
-        private const int CloseSlot = 0;
-        private const int PreviousSlot = 1;
-        private const int NextSlot = 2;
-
-        [SerializeField] private Button closeButton;
-        [SerializeField] private Button changeButton;
-        [SerializeField] private Button leftButton;
-        [SerializeField] private Button rightButton;
-        [SerializeField] private DeckSlotInfoStats stats = new();
-        [SerializeField] private DeckSlotInfoExperience experience = new();
-        [SerializeField] private DeckSlotInfoAbilities abilities = new();
-        [SerializeField] private DeckSlotInfoRanges ranges = new();
+        [SerializeField] private UnitInfoPanelView panelView;
         private IDeckSlotInfoReceiver _input;
+        private IPlayerSkillVisualTableQuery _skillVisuals;
+        private IPlayerSkillUpgradeAvailabilityRead _roster;
         private bool _prepared;
         private bool _opened;
         private GameObject _previousSelection;
@@ -34,32 +30,25 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public override UIId ID => UIId.DeckSlotInfo;
         public override UIId ParentID => UIId.DeckEdit;
 
-        internal void Validate()
+        public override void GetUIData(IServiceModule query)
         {
-            DeckSlotInfoReferences.RequireChild(closeButton, transform, nameof(closeButton));
-            DeckSlotInfoReferences.RequireChild(changeButton, transform, nameof(changeButton));
-            if (closeButton == changeButton || closeButton.targetGraphic == null ||
-                !closeButton.targetGraphic.raycastTarget ||
-                !closeButton.targetGraphic.transform.IsChildOf(closeButton.transform))
-                throw DeckSlotInfoReferences.Error(transform, "closeButton은 독립적인 버튼이며 내부의 Raycast Target Graphic이 필요합니다.");
-            ValidateNavigationButton(leftButton, nameof(leftButton));
-            ValidateNavigationButton(rightButton, nameof(rightButton));
-            if (leftButton == rightButton)
-                throw DeckSlotInfoReferences.Error(transform, "leftButton과 rightButton은 각각 별도의 버튼이어야 합니다.");
-            if (stats == null || experience == null || abilities == null || ranges == null)
-                throw DeckSlotInfoReferences.Error(transform, "stats·experience·abilities·ranges 표시 위젯이 필요합니다.");
-            stats.Validate(transform);
-            experience.Validate(transform);
-            abilities.Validate(transform);
-            ranges.Validate(transform);
+            base.GetUIData(query);
+            _skillVisuals = (query as IHasViewQuery)?.ViewQuery.PlayerSkillVisualTableQuery ??
+                throw DeckSlotInfoReferences.Error(transform, "액티브 스킬 표시를 위한 View DB가 필요합니다.");
+            DeckSlotInfoReferences.RequireChild(panelView, transform, nameof(panelView));
+            panelView.BindVisuals(query);
         }
 
-        private void ValidateNavigationButton(Button button, string fieldName)
+        public override void BindUIService(ISystemServiceStoreReader resolver)
         {
-            DeckSlotInfoReferences.RequireChild(button, transform, fieldName);
-            if (button == closeButton || button == changeButton || button.targetGraphic == null ||
-                !button.targetGraphic.raycastTarget || !button.targetGraphic.transform.IsChildOf(button.transform))
-                throw DeckSlotInfoReferences.Error(transform, $"{fieldName}은 독립적인 버튼이며 내부의 Raycast Target Graphic이 필요합니다.");
+            base.BindUIService(resolver);
+            _roster = resolver.GetService(SystemGroupsService.InGame).CoreGroup.Characters;
+        }
+
+        internal void Validate()
+        {
+            DeckSlotInfoReferences.RequireChild(panelView, transform, nameof(panelView));
+            panelView.ValidateReferences();
         }
 
         internal void BindInput(IDeckSlotInfoReceiver input)
@@ -69,18 +58,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _input = input;
         }
 
-        internal void Render(DeckEditCardModel card, string displayName, Sprite portrait, ITraitVisualTableQuery traits)
+        internal void Render(DeckEditCardModel card, string displayName, Sprite portrait, ITraitVisualTableQuery traits,
+            RunId runId, long rosterRevision)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
             Prepare();
             // 필수 특성 데이터를 먼저 변환하여 오류가 나면 일부 수치만 갱신하지 않습니다.
             UnitCardTraitContent[] contents = card.Stats == null ? Array.Empty<UnitCardTraitContent>() :
                 UnitCardTraitContent.Create(traits, card.Stats.TraitKeys.Span, card.DescriptionSource);
-            stats.Render(card, displayName, portrait);
-            experience.Render(card.DescriptionSource?.Experience);
-            abilities.Render(contents);
-            abilities.ResetForSelection();
-            ranges.Render(card.Stats?.MoveMethod, card.Stats?.MoveRange, card.DescriptionSource?.AttackPattern);
+            if (card.IsMain && card.DescriptionSource != null)
+                contents = UnitCardTraitContent.WithOwnedPlayerSkill(contents, _skillVisuals, _roster, card.OwnedId,
+                    runId, rosterRevision);
+            var content = new UnitInfoContent(card.Category,
+                string.IsNullOrWhiteSpace(displayName) ? card.CharacterKey.ToString() : displayName, portrait,
+                card.Level, card.Stats?.MaxHealth, card.Stats?.AttackPower, card.Stats?.PhysicalDefense,
+                card.Stats?.MoveRange, card.Stats?.AttackRange, contents, card.Stats?.MoveMethod);
+            panelView.Render(content, card.DescriptionSource?.Experience, card.DescriptionSource?.AttackPattern);
         }
 
         public override void Open()
@@ -92,20 +85,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 _previousSelection = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             _opened = true;
             base.Open();
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(closeButton.gameObject);
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(panelView.CloseButton.gameObject);
         }
 
         private void Prepare()
         {
             if (_prepared) return;
             Validate();
-            experience.RenderPending();
-            // Phase 2B에서 편성 상태별 문구·교체/닫기 입력을 연결합니다.
-            changeButton.gameObject.SetActive(false);
-            UIInputBinding.Attach(closeButton, this, CloseSlot);
-            UIInputBinding.Attach(leftButton, this, PreviousSlot);
-            UIInputBinding.Attach(rightButton, this, NextSlot);
-            abilities.BindInput();
+            panelView.Bind(this, this, showNavigation: true);
             _prepared = true;
         }
 
@@ -115,13 +102,20 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (!isActiveAndEnabled || !_opened || _input == null) return;
             switch (slot)
             {
-                case CloseSlot: _input.CloseSlotInfo(); break;
-                case PreviousSlot: _input.MoveSlotInfo(-1); break;
-                case NextSlot: _input.MoveSlotInfo(1); break;
+                case UnitInfoPanelView.CloseSlot: CloseUnitInfo(); break;
+                case UnitInfoPanelView.PreviousSlot: _input.MoveSlotInfo(-1); break;
+                case UnitInfoPanelView.NextSlot: _input.MoveSlotInfo(1); break;
             }
         }
         void IUIInputReceiver.HoverEnter(int slot) { }
         void IUIInputReceiver.HoverExit(int slot) { }
+
+        private void CloseUnitInfo()
+        {
+            if (isActiveAndEnabled && _opened) _input?.CloseSlotInfo();
+        }
+
+        void IUnitInfoCloseReceiver.CloseUnitInfo() => CloseUnitInfo();
 
         protected override void OnUIHidden()
         {

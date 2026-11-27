@@ -81,6 +81,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 Pose at = CombatCuePoints.Apply(origin, effect.PositionOffset, effect.RotationOffset, additionalWorldOffset);
                 CombatEffectHandle handle = _effects.Play(effect.Effect, at, CombatEffectPlacement.Following(want.Key.Body).AsHeld());
                 _live.Add(want.Key, new Live(handle, effect, additionalWorldOffset, want.RestartOn));
+                if (handle.IsLive)
+                    want.OnShown?.Invoke();
             }
             _gone.Clear();
             foreach (KeyValuePair<CombatPersistentEffectKey, Live> pair in _live)

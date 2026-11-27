@@ -254,7 +254,9 @@ public class FmodEventPlayer : MonoBehaviour
     }
 
     /// <summary>실제 EventInstance 시작 성공 여부를 반환하는 재생 API.</summary>
-    public bool TryPlay(int slotIndex)
+    public bool TryPlay(int slotIndex) => TryPlay(slotIndex, null);
+
+    internal bool TryPlay(int slotIndex, GameObject emitter)
     {
         TryLoadCatalogBanks();
 
@@ -279,10 +281,10 @@ public class FmodEventPlayer : MonoBehaviour
         switch (slot.playbackMode)
         {
             case FmodPlaybackMode.SingleInstance:
-                return PlaySingleInstance(slotIndex, slot, runtime);
+                return PlaySingleInstance(slotIndex, slot, runtime, emitter);
 
             case FmodPlaybackMode.MultiInstance:
-                return PlayMultiInstance(slotIndex, slot, runtime);
+                return PlayMultiInstance(slotIndex, slot, runtime, emitter);
 
             default:
                 Debug.LogWarning(
@@ -950,7 +952,7 @@ public class FmodEventPlayer : MonoBehaviour
         return TryGetSlotConfig(slotIndex, out FmodEventSlot slot) ? GetSelectedEventEntry(slot) : null;
     }
 
-    private bool PlaySingleInstance(int slotIndex, FmodEventSlot slot, FmodEventSlotRuntime runtime)
+    private bool PlaySingleInstance(int slotIndex, FmodEventSlot slot, FmodEventSlotRuntime runtime, GameObject emitter)
     {
         bool hasValidHandle = runtime.singleInstance.isValid();
         bool isPlaying = hasValidHandle && IsHandlePlaying(runtime.singleInstance);
@@ -974,7 +976,7 @@ public class FmodEventPlayer : MonoBehaviour
         FmodParameterPresetRuntime presetRuntime = CreatePresetRuntime(
             slot,
             slot.currentPresetIndex);
-        AttachIfNeeded(slot, instance);
+        AttachIfNeeded(slot, instance, emitter);
         ApplyAllOverridesToHandle(slot, instance);
         ApplyCurrentPresetValuesToHandle(slot, presetRuntime, instance);
         ApplyPauseStateToHandle(instance);
@@ -991,7 +993,7 @@ public class FmodEventPlayer : MonoBehaviour
         return true;
     }
 
-    private bool PlayMultiInstance(int slotIndex, FmodEventSlot slot, FmodEventSlotRuntime runtime)
+    private bool PlayMultiInstance(int slotIndex, FmodEventSlot slot, FmodEventSlotRuntime runtime, GameObject emitter)
     {
         CleanupReleasedInstances(slotIndex);
 
@@ -1007,7 +1009,7 @@ public class FmodEventPlayer : MonoBehaviour
         FmodParameterPresetRuntime presetRuntime = CreatePresetRuntime(
             slot,
             slot.currentPresetIndex);
-        AttachIfNeeded(slot, instance);
+        AttachIfNeeded(slot, instance, emitter);
         ApplyAllOverridesToHandle(slot, instance);
         ApplyCurrentPresetValuesToHandle(slot, presetRuntime, instance);
         ApplyPauseStateToHandle(instance);
@@ -1359,9 +1361,9 @@ public class FmodEventPlayer : MonoBehaviour
         }
     }
 
-    private void AttachIfNeeded(FmodEventSlot slot, EventInstance instance)
+    private void AttachIfNeeded(FmodEventSlot slot, EventInstance instance, GameObject emitter)
     {
-        if (!slot.attachToGameObject || !instance.isValid())
+        if ((!slot.attachToGameObject && emitter == null) || !instance.isValid())
             return;
 
         // A catalog entry mirrors FMOD EventDescription.is3D(). FMOD 2D
@@ -1371,7 +1373,7 @@ public class FmodEventPlayer : MonoBehaviour
         if (selectedEvent != null && !selectedEvent.is3D)
             return;
 
-        RuntimeManager.AttachInstanceToGameObject(instance, gameObject);
+        RuntimeManager.AttachInstanceToGameObject(instance, emitter != null ? emitter : gameObject);
     }
 
     private void CleanupReleasedInstances(int slotIndex)

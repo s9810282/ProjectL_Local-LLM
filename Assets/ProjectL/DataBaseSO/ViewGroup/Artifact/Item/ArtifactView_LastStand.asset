@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28b01127f0825d147a2895e54bd7aa9d, type: 3}
+  m_Name: ArtifactView_LastStand
+  m_EditorClassIdentifier: 
+  artifactViewData:
+    artifactId: 1004
+    displayName: "\uCD5C\uD6C4\uC758 \uC800\uD56D"
+    description: "\uD544\uB4DC\uC5D0 \uC0DD\uC874\uD55C \uC801\uC774 \uC544\uAD70\uBCF4\uB2E4
+      \uB9CE\uC73C\uBA74, \n\uC778\uC6D0 \uCC28\uC774 1\uBA85\uB2F9 \uC544\uAD70\uC758
+      \uACF5\uACA9\uB825\uC774 {\uC778\uC6D0\uCC28\uB2F9\uACF5\uACA9\uB825} \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    icon: {fileID: 1150323448, guid: cbbeb50a872b0f94188dee0eb46c5ae5, type: 3}
+    prefab: {fileID: 5026022142822981192, guid: 00da6113d261e5e4da9aa3b9b29bb64e, type: 3}
+    initialPlacementRotation: 0
+    presentation: {fileID: 0}

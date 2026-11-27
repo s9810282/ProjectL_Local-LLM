@@ -15,6 +15,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
@@ -27,6 +28,10 @@ namespace ProjectL.Tests.Core
     {
         private const string ReferenceDirectory = "docs/superpowers/reports/2026-11-12-combat-health-execution-evidence";
         internal const string ReferenceRelativePath = ReferenceDirectory + "/phase-2-preview-reference.json";
+        // 정산에 독립적인 공개 값이 추가되면 정산 전체를 직렬화해 기존 기준과의 차이를 드러낸다.
+        private static readonly bool SoulSettlementHasOnlyTransitionMembers = typeof(SoulActionChanges)
+            .GetMembers(BindingFlags.Public | BindingFlags.Instance).Where(member => member is PropertyInfo or FieldInfo)
+            .All(member => member.Name is nameof(SoulActionChanges.Characters) or nameof(SoulActionChanges.Field) or nameof(SoulActionChanges.ConsumedSoulIds));
 
         [Test]
         public void FrozenPreviewAndActualSemanticsMatch() =>
@@ -279,12 +284,39 @@ namespace ProjectL.Tests.Core
             foreach (var property in properties)
             {
                 object propertyValue = property.GetValue(value);
+                // 영혼 정산의 세 값은 전이에도 공개되어 각각 동결 비교한다. 같은 사실을 가리킬 때만 중복 기록을 생략한다.
+                if (value is CombatCommandTransition transition && property.Name == nameof(CombatCommandTransition.SoulSettlement) && SoulSettlementHasOnlyTransitionMembers &&
+                    propertyValue is SoulActionChanges settlement && ReferenceEquals(settlement.Characters, transition.Characters) &&
+                    ReferenceEquals(settlement.Field, transition.Field) && ReferenceEquals(settlement.ConsumedSoulIds, transition.ConsumedSoulIds))
+                    continue;
                 // 추가된 선택적 사실의 기본값은 기존 동결 기록과 같은 형태로 씁니다. 지정한 값은 그대로 비교합니다.
                 if (value is TargetingMethodSpec && property.Name == nameof(TargetingMethodSpec.Width) && (int)propertyValue == 0 ||
+                    value is CharacterStageRecord && property.Name == nameof(CharacterStageRecord.MovementRecoveryReceived) && (int)propertyValue == 0 ||
+                    value is CharacterItemState && property.Name is (nameof(CharacterItemState.WaterBucketOpposingTurnEnds) or
+                        nameof(CharacterItemState.MoneyBagKillGoldAtEquip)) &&
+                        (int)propertyValue == 0 ||
+                    value is CombatItemEvent && property.Name == nameof(CombatItemEvent.DamageOrigin) && propertyValue == null ||
+                    value is CombatRewardSettlement && property.Name == nameof(CombatRewardSettlement.ItemBonusGold) &&
+                        (int)propertyValue == 0 ||
+                    value is BattleRewardReceipt && property.Name == nameof(BattleRewardReceipt.ItemBonusGold) && (int)propertyValue == 0 ||
+                    value is DefenseIncreaseEffectSnapshot { StageAmount: 0 } &&
+                        property.Name is (nameof(DefenseIncreaseEffectSnapshot.StageAmount) or nameof(DefenseIncreaseEffectSnapshot.PositionAmount)) ||
                     value is CombatCommandInput && property.Name == nameof(CombatCommandInput.SweepSide) && propertyValue == null ||
                     value is CombatCommandInput && property.Name is (nameof(CombatCommandInput.PlayerSkillRequest) or
                         nameof(CombatCommandInput.PlayerSkillSource)) && propertyValue == null ||
                     value is CombatCommandState && property.Name == nameof(CombatCommandState.PlayerSkill) && propertyValue == null ||
+                    value is StaticTerrainFact && property.Name == nameof(StaticTerrainFact.EndOccupancy) && propertyValue == null ||
+                    value is CombatCommandState && property.Name == nameof(CombatCommandState.TailBossPattern) && propertyValue == null ||
+                    value is CombatCommandState && property.Name == nameof(CombatCommandState.SoundWave) &&
+                        ReferenceEquals(propertyValue, SoundWaveReservation.Empty) ||
+                    value is CombatCommandState && property.Name == nameof(CombatCommandState.Stage1Pattern) &&
+                        ReferenceEquals(propertyValue, Stage1PatternState.Empty) ||
+                    value is UnitBehaviorSpec && property.Name == nameof(UnitBehaviorSpec.IsDebuffImmune) && !(bool)propertyValue ||
+                    propertyValue is AttackContactPart.Body && (value is AttackResult or AttackPreview or
+                        AttackHitContactSnapshot or PiercingShotEncounter) ||
+                    value is AttackHitContactSnapshot { Part: AttackContactPart.Body } ordinary &&
+                        property.Name == nameof(AttackHitContactSnapshot.Cells) && ordinary.Cells.Count <= 1 ||
+                    value is CombatBattleFacts && property.Name == nameof(CombatBattleFacts.TailBossPatternSpec) && propertyValue == null ||
                     value is CombatCommandState && property.Name == nameof(CombatCommandState.LastPlatformBoundaryCount) && (long)propertyValue == 0 ||
                     value is NexusReinforcementState { IsEnabled: false, LastSpawnEnemyTurn: 0 } &&
                         property.Name == nameof(NexusReinforcementState.LastSpawnEnemyTurn) ||
@@ -299,6 +331,7 @@ namespace ProjectL.Tests.Core
                         property.Name == nameof(ObstacleContentProfile.FallLength) && (int)propertyValue == 0 ||
                     value is CombatObstacleReactionEvent && property.Name == nameof(CombatObstacleReactionEvent.SuppressSupplyRewards) &&
                         !(bool)propertyValue ||
+                    value is StructureCombatFacts && property.Name == nameof(StructureCombatFacts.IsStage1Debris) && !(bool)propertyValue ||
                     value is StructureCombatFacts structure && structure.ObstacleDurability == null &&
                         property.Name is (nameof(StructureCombatFacts.ObstacleDurability) or nameof(StructureCombatFacts.IsDestroyed)))
                     continue;

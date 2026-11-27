@@ -112,6 +112,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
             }
         }
 
+        /// <summary>
+        /// 열린 팝업이 쥔 입력 수명의 허용 Layer만 바꿉니다(비전투 팝업 접기·펴기). 열린 상태가 아니거나 UI 호출 중이면 false입니다.
+        /// 닫기·외부 재열림은 생성 때의 Layer로 다시 시작하므로, 바꾼 Layer는 이번 열림 동안만 유효합니다.
+        /// </summary>
+        internal bool ChangeInputLayer(InputLayer layer)
+        {
+            if (_state != State.Open || !CanContinue || IsUiBusy || _token == null) return false;
+            return _input.ChangeLayer(_token, layer);
+        }
+
         internal void Tick()
         {
             if (IsUiBusy) return;
@@ -124,6 +134,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
             if (_state == State.HiddenExternally)
             {
                 FinishClose();
+                // UISystem 밖에서(부모 Canvas 끔 등) 숨겨진 화면은 UISystem의 열린 목록·이력에 남아, 다음 뒤로가기가
+                // 이미 숨은 화면을 닫느라 한 번 헛돕니다. 닫힘이 확정된 경우에만 한 번 닫아 맞춥니다. 이미 닫힌 화면의
+                // Hide는 열림 알림을 내지 않으므로(쓰는 화면 여섯 확인) 다시 이 갈래로 돌아오지 않습니다(로비 리팩토링 3차 설계 LR3-6).
+                // 전제: 화면이 UISystem에 아직 등록돼 있어야 합니다. 씬 이탈 노드가 씬을 내리기 전에 이 Scope를 폐기하므로 지금은 늘 성립합니다.
+                if (IsCurrent && !IsUiBusy && _state == State.Closed && !_screen.IsOpen) CloseScreen();
             }
             else if (_state == State.OpenedExternally)
             {
@@ -250,6 +265,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
                 }
                 else
                 {
+                    // 이미 닫힌 상태의 닫힘 알림은 바꿀 것이 없습니다. 위 Tick의 UISystem 맞춤 닫기가 되돌아와
+                    // 외부 숨김으로 다시 넘어가지 않게 막습니다(로비 리팩토링 3차 계획 TP-5).
+                    if (_state == State.Closed) return;
                     bool explicitClose = _state == State.Closing;
                     HideController(explicitClose);
                     if (!CanContinue) return;

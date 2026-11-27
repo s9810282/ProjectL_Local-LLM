@@ -22,5 +22,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Co
         void ShowBlockedAttackTrajectory(EntityId attackerId, CellCoord target, IReadOnlyList<AttackBlockedContact> contacts);
 
         void ClearAttackTrajectory();
+
+        /// <summary>
+        /// 그 공격자의 궤적 출발 칸을 덮어씁니다(고스트 공격 설계 GA4 b.7). 고스트 자리 공격이면 아직 이동하지 않은 공격자를 그 칸에서 쏘는 것으로 긋습니다.
+        /// 칸이 null이면 덮어쓰기를 지웁니다(실제 유닛 위치).
+        /// </summary>
+        void SetAttackOrigin(EntityId attackerId, CellCoord? cell);
     }
 }

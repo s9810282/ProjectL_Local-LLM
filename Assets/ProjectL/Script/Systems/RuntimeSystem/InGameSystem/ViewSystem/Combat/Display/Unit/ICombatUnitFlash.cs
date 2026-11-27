@@ -3,7 +3,7 @@ using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit
 {
     /// <summary>
-    /// 유닛 하나의 피격 플래시 층 대여입니다(조각·조립 설계 BP9). 유닛마다 하나이고, 이동 반투명 층과는 표시의 외형 소유자가 합쳐 씁니다.
+    /// 유닛 하나의 피격 플래시 층 대여입니다(조각·조립 설계 BP9). 유닛마다 하나이고, 이동 숨김 층과는 표시의 외형 소유자가 합쳐 씁니다.
     /// </summary>
     /// <remarks>
     /// 구현은 ID·대여 수명을 확인하고, 다음 대여를 이전 <see cref="RestoreFlash"/>가 수정하지 못하게 합니다.

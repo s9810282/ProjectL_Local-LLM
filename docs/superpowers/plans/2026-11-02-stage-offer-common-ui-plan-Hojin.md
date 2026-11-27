@@ -121,3 +121,12 @@
 ### SO-e 문서 (11-02, 훈련소 TU-d와 합침)
 
 - 기록은 [훈련소 계획](2026-11-02-stage-training-view-plan-Hojin.md) §3 TU-d.
+
+### 증강 프리팹 통합 (2026-11-19 사용자 요청)
+
+- 범위: `TraitUI` 전용 디자인을 `TraitGrowthUI` 하나로 합친다. 동작·공통 카드·두루마리 부품·Core는 변경하지 않는다.
+- Unity 에디터에서 `TraitGrowthUI.prefab` 안의 `TraitUI` 인스턴스만 Unpack하고 일반 자식 이름을 `Layout`으로 바꿨다. 기존 배치와 Override는 통합 프리팹에 보존하고 공통 카드·두루마리의 중첩 프리팹 연결은 유지했다. 다른 에셋의 원본 GUID 참조가 없는 것을 확인한 뒤 `TraitUI.prefab`과 `.meta`를 제거했다.
+- 루트 GUID, 화면 스크립트와 RectTransform의 fileID, 내부 `layout` 참조를 유지했다. `StageSelect.unity`에는 통합 전부터 대상이 없던 활성 상태 Override 두 개만 제거했다.
+- 규약: `UIId.TraitGrowth`·부모 없음·Parallel·UIBase 등록·UISystem 개폐·Scope 수명·UIInputBinding을 유지한다. 서비스 생성/등록/Export/조회 경로는 변경하지 않는다(FW-001/002/008). 일반 자식 레이아웃을 별도 UI로 등록하지 않는다.
+- SSOT·SOLID·독립성: 디자인 원본은 통합 프리팹 하나다. 화면 수명과 레이아웃 표시의 기존 책임·인터페이스를 유지하고 새 상태·서비스·상속 계약을 추가하지 않는다. 성장 화면의 외형 변경은 이 프리팹에서 끝나며 상점·회복 구현을 수정할 필요가 없다.
+- 확인: 에디터 저장 후 배치 유지 확인. 통합 전 내부 객체 89개 식별자 보존, 프리팹 내부 참조 및 씬 대상 비교, 옛 GUID 참조 검색, diff 정적 검사. 새 시험·MSBuild·Play 실행 없음. **컴파일 미확인**, 성장 선택·다음 제안·마지막 선택 후 닫기는 사용자 Unity 확인 대기.

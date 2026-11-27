@@ -27,7 +27,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// </para>
     /// <para>
     /// 흔들림 겹침 규칙(설계 K8, 결정 Q-K8 B)도 이 창구 한 곳에 있습니다. 흔들림은 Cinemachine에서 더해지므로, 진행 중인 흔들림이 있으면
-    /// 그보다 센 흔들림만 보냅니다. 그래서 같은 순간의 여러 피격, 기차 연쇄 사망, 포효 박치기와 그 대상들의 피격이 하나로 모이고, 센 사건은 막히지 않습니다.
+    /// 그보다 센 흔들림만 보냅니다. 그래서 같은 순간의 여러 피격, 기차 연쇄 사망, 포효 공격과 그 대상들의 피격이 하나로 모이고, 센 사건은 막히지 않습니다.
     /// </para>
     /// </remarks>
     internal sealed class CombatCameraWindow

@@ -62,7 +62,48 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         LavaChainContact = 62,
         ThornBombAttached = 63,
         ThornBombDetonated = 64,
-        ThornBombDiscarded = 65
+        ThornBombDiscarded = 65,
+        LavaEruptionAdvanced = 66,
+        LavaEruptionLaunch = 67,
+        LavaEruptionActivated = 68,
+        TailBossPatternStateChanged = 69,
+        TerrainShatter = 70,
+        TerrainShatterLanding = 71,
+        TerrainShatterCliff = 72,
+        TerrainShatterWarning = 73,
+        TerrainShatterHit = 74,
+        TailSweep = 75,
+        TailSweepHit = 76,
+        TailSweepPush = 77,
+        WhiteFlameAdvanced = 78,
+        SoundWaveWarning = 79,
+        SoundWaveImpact = 80,
+        SoundWaveSettled = 81,
+        Stage1Stomp = 82,
+        Stage1DebrisRemoved = 83,
+        Stage1RoarWarning = 84,
+        Stage1RoarImpact = 85,
+        Stage1RoarSettled = 86,
+        BarrierChargeConsumed = 87,
+        FumaroleResolved = 88,
+        QuicksandResolved = 89,
+        QuicksandArrivalSettled = 90
+    }
+
+    /// <summary>꼬리 보스 상태 전이와 그보다 먼저 기록된 근거 사건이다.</summary>
+    public sealed class CombatTailBossPatternStateEvent : CombatEvent
+    {
+        public TailBossPatternState Expected { get; }
+        public TailBossPatternState Final { get; }
+        public CombatEvent Cause { get; }
+
+        public CombatTailBossPatternStateEvent(TailBossPatternState expected, TailBossPatternState final, CombatEvent cause)
+            : base(CombatEventKind.TailBossPatternStateChanged)
+        {
+            Expected = expected ?? throw new ArgumentNullException(nameof(expected));
+            Final = final ?? throw new ArgumentNullException(nameof(final));
+            Cause = cause ?? throw new ArgumentNullException(nameof(cause));
+        }
     }
 
     /// <summary>스킬의 일차 공격 발생입니다. 후속 체력·강제 이동 사건과 같은 결과 인스턴스를 공유합니다.</summary>
@@ -151,6 +192,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public TornadoContactOrigin TornadoContact { get; }
         public CombatDamageCause DamageCause { get; }
         public CombatMovementCause MovementCause { get; }
+
+        internal bool IsArrival => Kind is CombatEventKind.Moved or CombatEventKind.Relocated or CombatEventKind.Placed &&
+            Expected.Anchor != Final.Anchor && Final.Area == CharacterRuntimeArea.Field;
+
+        internal static CombatCharacterEvent LatestArrival(IReadOnlyList<CombatEvent> events, EntityId unit)
+        {
+            for (int i = events.Count - 1; i >= 0; i--)
+                if (events[i] is CombatCharacterEvent arrival && arrival.IsArrival && arrival.Final.EntityId == unit)
+                    return arrival;
+            return null;
+        }
+
         public CombatCharacterEvent(CombatEventKind kind, CharacterCombatFacts expected, CharacterCombatFacts final,
             IReadOnlyList<CombatDamageOrigin> damageOrigins = null, long? tornadoSourceId = null, CombatDamageCause damageCause = CombatDamageCause.NumericDamage)
             : this(kind, expected, final, damageOrigins, tornadoSourceId, damageCause, null)
@@ -324,14 +377,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
     public sealed class CombatEffectsEvent : CombatEvent
     {
+        internal CombatEnvironmentRandomEvent TargetSelectionDraw { get; }
         public IReadOnlyList<TraitActivationSnapshot> Traits { get; }
         public IReadOnlyList<CategoryActivationSnapshot> Categories { get; }
         public CombatEffectsEvent(IReadOnlyList<TraitActivationSnapshot> traits, IReadOnlyList<CategoryActivationSnapshot> categories)
-            : base(CombatEventKind.EffectsActivated)
+            : this(traits, categories, null) { }
+
+        internal CombatEffectsEvent(IReadOnlyList<TraitActivationSnapshot> traits, IReadOnlyList<CategoryActivationSnapshot> categories,
+            CombatEnvironmentRandomEvent targetSelectionDraw) : base(CombatEventKind.EffectsActivated)
         {
             if (traits == null) throw new ArgumentNullException(nameof(traits));
             if (traits.Any(t => t == null || t.Interception != null)) throw new ArgumentException("가로채기 반응은 공격 결과에만 둡니다.", nameof(traits));
             Traits = Array.AsReadOnly(traits.ToArray()); Categories = Array.AsReadOnly(categories.ToArray());
+            TargetSelectionDraw = targetSelectionDraw;
         }
     }
 
@@ -344,7 +402,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public CombatSoulEvent(SoulFieldChange field, EntityId collectorId = default, SoulActionChanges collection = null)
             : base(collection == null ? CombatEventKind.SoulFieldSettled : CombatEventKind.SoulsCollected)
         {
-            Field = field ?? throw new ArgumentNullException(nameof(field)); CollectorId = collectorId;
+            Field = field ?? throw new ArgumentNullException(nameof(field));
+            CollectorId = collectorId;
+            if (collection != null && !ReferenceEquals(field, collection.Field) && (!field.Expected.SameValues(collection.Field.Expected) ||
+                !field.Final.SameValues(collection.Field.Final)))
+                throw new ArgumentException("영혼 수집 사건과 수집 정산의 필드가 다릅니다.", nameof(collection));
             Characters = collection?.Characters;
             ConsumedIds = collection?.ConsumedSoulIds ?? Array.Empty<long>();
         }

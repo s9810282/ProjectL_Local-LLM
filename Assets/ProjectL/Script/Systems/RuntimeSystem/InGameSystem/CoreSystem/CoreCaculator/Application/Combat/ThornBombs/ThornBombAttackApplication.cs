@@ -16,16 +16,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal Owner SourceOwner { get; }
         internal EntityId TargetId { get; }
         internal CellCoord AttachmentLocalCell { get; }
+        internal long? TailExposureSequence { get; }
         internal int DamagePercent { get; }
 
         internal ThornBombAttachmentCandidate(EntityId sourceId, Owner sourceOwner, EntityId targetId,
-            CellCoord attachmentLocalCell, int damagePercent)
+            CellCoord attachmentLocalCell, int damagePercent, long? tailExposureSequence)
         {
             SourceId = sourceId;
             SourceOwner = sourceOwner;
             TargetId = targetId;
             AttachmentLocalCell = attachmentLocalCell;
             DamagePercent = damagePercent;
+            TailExposureSequence = tailExposureSequence;
         }
     }
 
@@ -44,13 +46,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (!center.HasValue) return null;
             var binding = bindings.SingleOrDefault(b => b.Rule is IEffectThornBombRule);
             if (binding == null) return null;
-            var target = characters.FirstOrDefault(c => c.EntityId != source.EntityId && !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field &&
+            var pattern = input.State.TailBossPattern;
+            var tailOwner = pattern == null ? null : characters.FirstOrDefault(c => c.EntityId == pattern.BossId);
+            bool onTail = TailBossGeometry.TryGetExposedTail(pattern, tailOwner, out var tail) && tail == center.Value;
+            var target = onTail ? tailOwner : characters.FirstOrDefault(c => c.EntityId != source.EntityId && !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field &&
                 c.OccupiedCells.Contains(center.Value));
             if (target == null) return null;
             var rule = (IEffectThornBombRule)binding.Rule;
             return new ThornBombAttachmentCandidate(source.EntityId, source.Owner, target.EntityId,
-                ThornBombResolution.CaptureLocalCell(input, target, center.Value),
-                rule.GetDamagePercent(new EffectRuleInput(binding.Origin, binding.ExpectedState)));
+                onTail ? CellCoord.Zero : ThornBombResolution.CaptureLocalCell(input, target, center.Value),
+                rule.GetDamagePercent(new EffectRuleInput(binding.Origin, binding.ExpectedState)), onTail ? pattern.ExposureSequence : null);
         }
 
         internal static IEnumerable<string> CompleteAttachmentSteps(CommandAttackPlan plan, MovementProjection projection,
@@ -74,7 +79,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (source.Health.IsDead) source = ThornBombResolution.PreDeathFact(projection, source.EntityId) ?? source;
             var bomb = new ThornBombSnapshot(bombs.NextBombId(), attachment.SourceId, attachment.SourceOwner, attachment.TargetId,
                 attachment.AttachmentLocalCell, CombatEffectiveStatsCalculator.AttackPower(source), attachment.DamagePercent,
-                ThornBombRules.CalculateDueSequence(projection.Turn.ControllerTurnSequence));
+                ThornBombRules.CalculateDueSequence(projection.Turn.ControllerTurnSequence), attachment.TailExposureSequence);
             bombs.Attach(bomb);
             projection.Events.Add(new CombatThornBombAttachedEvent(bomb));
             yield return "ThornBombAttached";

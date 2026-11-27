@@ -100,7 +100,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 {
                     var death = PreDeathFact(projection, bomb.TargetId) ??
                         throw new InvalidOperationException("부착 대상의 실제 사망 위치 증거가 없습니다.");
-                    _deathCells.Add(bomb.BombId, ResolveCell(projection.Input, death, bomb.AttachmentLocalCell));
+                    _deathCells.Add(bomb.BombId, ResolveCell(projection.Input, death, bomb));
                 }
                 TrySchedule(bomb.TargetId, ThornBombTrigger.TargetDeath);
             }
@@ -117,7 +117,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal CellCoord Center(MovementProjection projection, ThornBombSnapshot bomb) =>
             _deathCells.TryGetValue(bomb.BombId, out var cell) ? cell :
-                ResolveCell(projection.Input, projection.Character(bomb.TargetId), bomb.AttachmentLocalCell);
+                ResolveCell(projection.Input, projection.Character(bomb.TargetId), bomb);
 
         internal IEnumerable<string> ResolveSteps(MovementProjection projection, IReadOnlyList<IMovementTileRule> rules)
         {
@@ -167,13 +167,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             throw new InvalidOperationException("공격 중심이 부착 대상의 점유 칸에 없습니다.");
         }
 
-        private static CellCoord ResolveCell(CombatCommandInput input, CharacterCombatFacts target, CellCoord localCell)
+        internal static CellCoord ResolveCell(CombatCommandInput input, CharacterCombatFacts target, ThornBombSnapshot bomb)
         {
+            if (bomb.TailExposureSequence.HasValue)
+                return TailAttachmentCell(input.State.TailBossPattern, target, bomb);
+            var localCell = bomb.AttachmentLocalCell;
             var footprint = Footprint(input, target);
             for (int i = 0; i < footprint.CellCount; i++)
                 if (footprint.GetLocalCell(i) == localCell)
                     return footprint.GetOccupiedCell(i, target.Anchor.Value, target.Rotation.Value);
             throw new InvalidOperationException("부착한 로컬 칸이 대상의 모양에 없습니다.");
+        }
+
+        internal static CellCoord TailAttachmentCell(TailBossPatternState pattern, CharacterCombatFacts target, ThornBombSnapshot bomb)
+        {
+            return pattern?.ExposureSequence == bomb.TailExposureSequence &&
+                TailBossGeometry.TryGetExposedTail(pattern, target, out var tail) ? tail : target.Anchor.Value;
         }
 
         private static TileFootprint Footprint(CombatCommandInput input, CharacterCombatFacts target)

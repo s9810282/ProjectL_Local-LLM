@@ -48,3 +48,11 @@
 
 - FBX·클립 파일 자체, 컨트롤러, 프리팹의 다른 컴포넌트는 바꾸지 않았습니다(카우보이 PullBack의 자리값 `ClipEvent` 하나만 지움 — 사용자 결정).
 - Factory·서비스 연결 줄 변경 없음.
+
+## 6. 추가(2026-11-18): 이름표 `ClipEvent4`·`ClipEvent5`와 스킬·특성 전용 클립 (미전달)
+
+근거는 [특수 공격 동작 설계](../specs/2026-11-18-combat-special-attack-motion-design.md)(SA1~SA7)·[계획](../plans/2026-11-18-combat-special-attack-motion-plan.md) §4입니다. 컴파일 미확인, 커밋은 사용자.
+
+- 본 단계 몸 클립의 선택 이름표가 `ClipEvent2`~`ClipEvent5` 넷이 됐습니다(새 `ClipEvent4`·`ClipEvent5`, `CombatAnimationEvents`의 메서드 둘). 규칙은 §3 그대로입니다 — 하나씩만, 시작과 끝 사이면 순서 자유, 앞·뒤 단계와 부속에는 찍지 않음.
+- 스킬·특성 전용 공격 클립(예: 아킴보 `Akimbo_SkillAttack`·`Akimbo_KillChain`)도 **같은 규칙**입니다. 특히 `ClipEvent`는 하나만 둡니다 — 지금 `Akimbo_SkillAttack`에는 `ClipEvent`가 0초·1초 둘이라 Play 시작 때 클립 묶음 생성이 멈춥니다(사용자 에셋, 고치지 않음).
+- 이 클립들은 유닛 클립 묶음의 새 칸 `specialAttacks`(조건 = 스킬 키·특성 키)에 넣고, 공격 칸과 같은 동작 모양(앞·본·뒤 단계, 탑승물·부속, Events, 배율, 블렌드)입니다. 원거리 클립이면 Events 줄마다 Event Points 번호에서 한 발입니다.

@@ -21,13 +21,14 @@ namespace ProjectL.Tests.Core
         private static readonly IReadOnlyList<IMovementTileRule> Rules = Array.AsReadOnly(
             new IMovementTileRule[] { new EnvironmentDamageTests.DamageRule(), new FixtureRule() });
 
+        // 2026-11-26 소울 드롭 지나가기: 경로 중간 칸의 영혼도 먹게 바뀌어, 먹지 않는 영혼을 경로 밖 칸 (2,2)로 옮겼다(확인 내용은 그대로).
         [Test]
-        public void Soul_CollectedOnlyAtActualDestination_BeforePositionModifier()
+        public void Soul_OffPathStays_DestinationSoulCollectedBeforePositionModifier()
         {
             var input = MovementTestData.SafeRoute(                new CellCoord(1, 1),new CellCoord(2, 1),new CellCoord(3, 1));
             var actor = CombatCommandTestData.With(input.Characters[0], hp: 95);
             input = CombatCommandTestData.With(input, input.Characters.Select(c => c.EntityId == actor.EntityId ? actor : c).ToArray(),
-                souls: Souls(new CellCoord(2, 1), new CellCoord(3, 1)));
+                souls: Souls(new CellCoord(2, 2), new CellCoord(3, 1)));
             input = WithTiles(input, new DestinationTileModifierFact(7, new CellCoord(3, 1), true, new[] { Owner.Player }, 0, 5));
             var preview = CombatMovementCalculator.Preview(input, Rules);
             var result = CombatCommandCalculator.Calculate(input, Rules);

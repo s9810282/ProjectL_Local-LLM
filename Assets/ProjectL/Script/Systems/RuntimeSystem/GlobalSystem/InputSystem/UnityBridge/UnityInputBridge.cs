@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.DataBaseSystem;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.InputSettings.Item;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Configuration;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Data;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
@@ -34,6 +35,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
 
         private InputActionAsset _runtimeActions;
         private UnityInputLayerRuntime _layerRuntime;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private DevelopmentShortcutConflicts _shortcutConflicts;
+#endif
 
         private bool _isDataInitialized;
         private bool _isSubscribed;
@@ -64,10 +68,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
             if (_isDataInitialized)
                 throw new InvalidOperationException("UnityInputBridge InitData has already been called.");
 
-            InputActionAsset source = ResolveActions(data);
-
-            // 바인딩 등록은 Unity 자원이 필요 없으므로 복제 전에 끝내 둡니다.
-            InputConfiguration configuration = InputConfiguration.Create(_controllers);
+            InputSettingsData settings = ResolveSettings(data);
+            InputActionAsset source = settings.Actions
+                ?? throw new InvalidOperationException("[UnityInputBridge] Input action asset is required.");
 
             _runtimeActions = UnityEngine.Object.Instantiate(source);
             _runtimeActions.name = $"{source.name} (Runtime)";
@@ -75,9 +78,18 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
 
             try
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                InputConfiguration configuration = ConfigureShortcuts(settings, out var shortcuts);
+#else
+                InputConfiguration configuration = InputConfiguration.Create(_controllers);
+#endif
                 InputConfigurationValidator.ValidateOrThrow(_runtimeActions, _layers, configuration);
                 CacheValueKinds(configuration);
                 _keys?.Initialize(_runtimeActions);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (shortcuts.Count > 0)
+                    _shortcutConflicts = new DevelopmentShortcutConflicts(_runtimeActions, _layers, shortcuts);
+#endif
                 _layerRuntime = new UnityInputLayerRuntime(_runtimeActions, _layers);
                 _router.Configure(_layerRuntime, configuration);
             }
@@ -197,6 +209,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
             if (_valueKinds.TryGetValue(context.action, out InputValueKind valueKind) == false)
                 return;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_shortcutConflicts?.IsBlocked(_layerRuntime.CurrentLayer, context.action) == true)
+                return;
+#endif
+
             InputValueData value = InputActionValueReader.ReadValue(context, phase, valueKind);
 
             _router.Submit(
@@ -211,18 +228,35 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
 
         #region Internal
 
-        private static InputActionAsset ResolveActions(IHasViewQuery data)
+        private static InputSettingsData ResolveSettings(IHasViewQuery data)
         {
             var viewQuery = data.ViewQuery
                 ?? throw new InvalidOperationException("[UnityInputBridge] ViewQuery is required.");
             var table = viewQuery.InputSettingsTableQuery
                 ?? throw new InvalidOperationException("[UnityInputBridge] Input settings table is required.");
-            var settings = table.Config
+            return table.Config
                 ?? throw new InvalidOperationException("[UnityInputBridge] Input settings item is required.");
-
-            return settings.Actions
-                ?? throw new InvalidOperationException("[UnityInputBridge] Input action asset is required.");
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private InputConfiguration ConfigureShortcuts(InputSettingsData settings, out List<InputAction> shortcuts)
+        {
+            shortcuts = new List<InputAction>();
+            var enabledControllers = new List<IInputController>(_controllers.Length);
+            foreach (IInputController controller in _controllers)
+            {
+                if (controller is DevelopmentShortcut shortcut)
+                {
+                    InputAction action = shortcut.AddAction(_runtimeActions, settings);
+                    if (action == null) continue;
+                    shortcuts.Add(action);
+                }
+                enabledControllers.Add(controller);
+            }
+            // 활성화한 개발 입력만 일반 경로와 함께 한 번 등록합니다.
+            return InputConfiguration.Create(enabledControllers.ToArray());
+        }
+#endif
 
         private void CacheValueKinds(InputConfiguration configuration)
         {
@@ -252,6 +286,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
 
         private void ReleaseRuntimeActions()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _shortcutConflicts?.Dispose();
+            _shortcutConflicts = null;
+#endif
             _keys?.Dispose();
             if (_runtimeActions == null)
                 return;

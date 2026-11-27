@@ -7,7 +7,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
     /// 전투 가방의 표시 계약입니다(가방 설계 P1·P2). 전투 표시가 그리기 때 재고 스냅숏을 넘기고, 가방은 받은 값을 그리기만 합니다.
     /// </summary>
     /// <remarks>
-    /// 가방은 Buffer를 읽지 않고 재고를 계산하지 않습니다. 보이는지(배치 국면)는 조정자가 따로 정합니다.
+    /// 가방은 재고 Buffer를 직접 읽거나 재고를 계산하지 않습니다. 효과 문구만 전용 읽기 계약으로 받습니다.
+    /// 보이는지(배치 국면)는 조정자가 따로 정합니다.
     /// </remarks>
     internal interface ICombatPackDisplay
     {

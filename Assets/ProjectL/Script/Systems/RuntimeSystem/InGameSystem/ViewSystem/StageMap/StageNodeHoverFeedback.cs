@@ -33,12 +33,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             _info.HoverChanged(chapterKey, nodeId);
         }
 
-        /// <summary>최초 호버 전에도 실제로 표시된 챕터를 사용합니다. 같은 챕터를 다시 그려도 캐시는 비웁니다.</summary>
-        internal void SetDisplayedChapter(int chapterKey)
-        {
-            _chapterKey = chapterKey;
-            _availability.Invalidate();
-        }
+        /// <summary>최초 호버 전에도 실제로 표시된 챕터를 사용합니다. 진입 가능 노드는 Buffer 게시값이라 따로 비울 캐시가 없습니다.</summary>
+        internal void SetDisplayedChapter(int chapterKey) => _chapterKey = chapterKey;
 
         public void HoverMoved(float screenX, float screenY) => _info.HoverMoved(screenX, screenY);
 

@@ -15,11 +15,28 @@ MonoBehaviour:
   traitVisualData:
     key: 480
     displayName: "\uCD9C\uD608"
+    growthName: "\uCD9C\uD608"
+    growthDescription: "\uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uCD9C\uD608\uC744
+      \uCD5C\uB300 5\uC911\uCCA9\uAE4C\uC9C0 \uC313\uC2B5\uB2C8\uB2E4.\n\uC911\uCCA9\uB2F9
+      \uCD9C\uD608 \uD53C\uD574\uB294 {\uC911\uCCA9\uB2F9\uCD9C\uD608\uD53C\uD574}\uC785\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 342609137, guid: 34a41fc9678cf9f4aaf44345a4d0b155, type: 3}
-    description: "\uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uCD9C\uD608\uC744 \uC313\uC2B5\uB2C8\uB2E4(\uCD5C\uB300
-      5\uC911\uCCA9)."
-    defenseReductionDescription: 
+    description: "\uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uCD9C\uD608\uC744 \uCD5C\uB300
+      5\uC911\uCCA9\uAE4C\uC9C0 \uC313\uC2B5\uB2C8\uB2E4.\n\uC911\uCCA9\uB2F9 \uCD9C\uD608
+      \uD53C\uD574\uB294 {\uC911\uCCA9\uB2F9\uCD9C\uD608\uD53C\uD574}\uC785\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: 
+    rankDescriptionFormat: "\uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uCD9C\uD608\uC744
+      \uC313\uC2B5\uB2C8\uB2E4.\n\uC911\uCCA9\uB2F9 \uCD9C\uD608 \uD53C\uD574\uB294
+      {0}\uC785\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
     rankEffectFormat: 
     activations: []
     alwaysEffects: []

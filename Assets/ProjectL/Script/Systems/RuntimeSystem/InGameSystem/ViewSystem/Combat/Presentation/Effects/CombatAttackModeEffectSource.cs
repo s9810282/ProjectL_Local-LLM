@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 
@@ -19,12 +20,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     internal sealed class CombatAttackModeEffectSource : ICombatPersistentEffectSource
     {
         private readonly ITraitVisualTableQuery _traits;
+        private readonly Action _playKillMark;
         private EntityId _actor;
         private EntityId[] _targets = Array.Empty<EntityId>();
 
-        internal CombatAttackModeEffectSource(ITraitVisualTableQuery traits)
+        internal CombatAttackModeEffectSource(ITraitVisualTableQuery traits, Action playKillMark)
         {
             _traits = traits ?? throw new ArgumentNullException(nameof(traits));
+            _playKillMark = playKillMark ?? throw new ArgumentNullException(nameof(playKillMark));
         }
 
         /// <summary>행위자와 대상을 바꿉니다. 바뀌었으면 true입니다(부르는 쪽이 그때만 다시 맞춤).</summary>
@@ -74,7 +77,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                         if (FindAlive(shown, _targets[i]) == null)
                             continue;
                         wants.Add(new CombatPersistentEffectWant(
-                            CombatPersistentEffectKey.OfTrait(_targets[i], trait.Key, _actor, a), always[a].Effect));
+                            CombatPersistentEffectKey.OfTrait(_targets[i], trait.Key, _actor, a), always[a].Effect,
+                            onShown: trait.Key == TraitKey.FinishingShot ? _playKillMark : null));
                     }
                 }
             }

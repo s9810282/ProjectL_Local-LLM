@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
@@ -31,6 +33,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
 #endif
 
         private readonly ICharacterBufferReadSink _characters;
+        private readonly IUnitVisualTableQuery _unitVisuals;
+        private readonly List<UIConfirmationPortrait> _idlePortraits = new();
         private readonly IUIConfirmationPresentation _presentation;
         private readonly Func<bool> _canEndTurn;
         private readonly Func<bool> _asksConfirmation;
@@ -41,10 +45,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// <param name="canEndTurn">지금 턴 종료를 제출할 수 있는지입니다. 요청·확정·열린 채 두기 판단이 함께 씁니다.</param>
         /// <param name="asksConfirmation">이 요청에 확인을 물어도 되는지입니다(튜토리얼 입력 제한 중에는 묻지 않음).</param>
         /// <param name="endTurn">턴 종료 입력을 기존 경로(Router)로 넘깁니다.</param>
-        internal CombatEndTurnConfirmation(ICharacterBufferReadSink characters, IUIConfirmationPresentation presentation,
+        internal CombatEndTurnConfirmation(ICharacterBufferReadSink characters, IUnitVisualTableQuery unitVisuals, IUIConfirmationPresentation presentation,
             Func<bool> canEndTurn, Func<bool> asksConfirmation, Action endTurn, Action cancelInputs, RuntimeFaultBoundary faults)
         {
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+            _unitVisuals = unitVisuals ?? throw new ArgumentNullException(nameof(unitVisuals));
             // 운영은 늘 넘깁니다(입력 재료 묶음이 null을 거절). 쓰는 곳마다 다시 보지 않도록 생성 때 막습니다(배치 확인창과 같음, 평가 C5-02).
             _presentation = presentation ?? throw new ArgumentNullException(nameof(presentation));
             _canEndTurn = canEndTurn ?? throw new ArgumentNullException(nameof(canEndTurn));
@@ -56,19 +61,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
 
         internal bool IsOpen => _presentation.IsConfirmationOpen(this);
 
-        /// <summary>필드에 살아 있는 아군 중 이번 턴에 아직 아무 행동도 하지 않은 유닛의 수입니다.</summary>
-        private int CountIdleUnits()
+        /// <summary>필드에 살아 있는 미행동 아군을 한 번 읽어 안내 인원수와 초상화를 일치시킵니다.</summary>
+        private int CollectIdlePortraits()
         {
-            int count = 0;
+            _idlePortraits.Clear();
             var characters = _characters.Characters;
             for (int i = 0; i < characters.Count; i++)
             {
                 CharacterData character = characters[i];
-                if (character.Owner == Owner.Player && character.Area == CharacterRuntimeArea.Field && !character.Health.IsDead
-                    && character.ActionUse == UnitActionUse.Available)
-                    count++;
+                if (character.Owner != Owner.Player || character.Area != CharacterRuntimeArea.Field || character.Health.IsDead
+                    || character.ActionUse != UnitActionUse.Available)
+                    continue;
+
+                _unitVisuals.TryGetUnitVisual(character.CharacterKey, out var visual);
+                string name = string.IsNullOrWhiteSpace(visual?.DisplayName) ? character.CharacterKey.ToString() : visual.DisplayName;
+                _idlePortraits.Add(new UIConfirmationPortrait(visual?.InfoIcon, name));
             }
-            return count;
+            return _idlePortraits.Count;
         }
 
         /// <summary>
@@ -82,7 +91,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
 #endif
 
             if (IsOpen) return;
-            int idle = _canEndTurn() && _asksConfirmation() ? CountIdleUnits() : 0;
+            int idle = _canEndTurn() && _asksConfirmation() ? CollectIdlePortraits() : 0;
             if (idle == 0)
             {
                 _endTurn();
@@ -90,7 +99,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
             }
             _cancelInputs();
             if (_canEndTurn())
-                _presentation.ShowConfirmation($"아직 행동하지 않은 유닛이 {idle}명 있습니다. 턴을 종료할까요?", this);
+                _presentation.ShowConfirmation($"아직 행동하지 않은 유닛이 {idle}명 있습니다.\n턴을 종료할까요?", this, _idlePortraits);
         }
 
         public void Respond(bool accepted)

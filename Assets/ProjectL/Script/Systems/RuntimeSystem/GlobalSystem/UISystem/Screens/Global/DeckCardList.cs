@@ -15,6 +15,12 @@ using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 {
+    /// <summary>덱 카드 패널을 아래로 내려야 하는 화면(예: 전투 유닛 정보창)이 구현합니다. 패널이 매 프레임 묻기만 합니다.</summary>
+    internal interface IDeckCardLoweringSource
+    {
+        bool LowersDeckCards { get; }
+    }
+
     /// <summary>덱 카드 네 장(0번 = 메인)을 소유합니다. 배치 여부와 무관하게 덱(전투 중에는 참가 목록)을 표시합니다.</summary>
     [DisallowMultipleComponent]
     public sealed class DeckCardList : UIGroup, IUIInputReceiver, IDeckCardHoverReceiver
@@ -24,6 +30,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private const float RestY = 30f;
         private const float DragY = -215f;
         private const float SlideDuration = 0.2f;
+        [Tooltip("유닛 정보창이 열려 있는 동안 덱 카드 패널이 내려가는 Y 위치입니다. 기본값은 배치 드래그 때와 같습니다.")]
+        [SerializeField] private float infoOpenY = DragY;
         [SerializeField] private CombatCardInfoUI infoPanel;
         [SerializeField] private DeckCardFanLayout fanLayout = new();
         [SerializeField] private DeckCardEntrance entrance = new();
@@ -42,6 +50,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private bool _prepared;
         private int _hoverSlot = -1;
         private ICombatDeckHoverInput _assignedHoverInput;
+        private IDeckCardLoweringSource _lowering;
         private ICombatDeckHoverInput HoverInput => _assignedHoverInput ?? _combat?.DeckHover;
 
         void IDeckCardHoverReceiver.EnterCard(int slot)
@@ -80,6 +89,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
 
         public DeckCardList() => Policy = UIOpenPolicy.Parallel;
+        internal UnitCardUI MainCard => _cards.Count == 0 ? null : _cards[MainSlot];
+        internal CombatCardInfoUI InfoPanel => infoPanel;
+
         public override UIId ID => UIId.UnitCard;
         public override UIId ParentID => UIId.Deck;
 
@@ -145,16 +157,17 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             fanLayout.Tick(Time.unscaledDeltaTime);
         }
 
-        /// <summary>덱·필드 공통 배치 입력 상태에 맞춰 패널을 움직입니다.</summary>
+        /// <summary>덱·필드 공통 배치 입력 상태와 유닛 정보창 표시에 맞춰 패널을 움직입니다. 드래그가 우선입니다.</summary>
         internal void AnimateSlide(float deltaTime)
         {
             bool dragging = Placement?.IsDragging == true;
             if (_placementDragging != dragging)
             {
                 _placementDragging = dragging;
-                SlideTo(dragging ? DragY : RestY);
                 SyncHover();
             }
+            float target = dragging ? DragY : _lowering?.LowersDeckCards == true ? infoOpenY : RestY;
+            if (target != _slideTargetY) SlideTo(target);
             if (_slideElapsed >= SlideDuration) return;
             _slideElapsed = Mathf.Min(_slideElapsed + deltaTime, SlideDuration);
             SetPanelY(Mathf.Lerp(_slideFromY, _slideTargetY,
@@ -338,5 +351,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         }
 
         internal void BindPlacementInput(ICombatDeckPlacementInput input) => _assignedPlacementInput = input;
+
+        /// <summary>패널을 내릴지 알려 줄 화면을 연결합니다. 같은 씬 수명의 객체만 연결합니다. null이면 내리지 않습니다.</summary>
+        internal void BindLoweringSource(IDeckCardLoweringSource source) => _lowering = source;
     }
 }

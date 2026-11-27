@@ -9,7 +9,8 @@ namespace ProjectL.Tool.Editor
     internal sealed class FbxCombatStageContext
     {
         private FbxCombatStageContext(int stageKey, string mode, string rootName,
-            CombatStageSoField field, CombatStageSoFieldView fieldView, string problem)
+            CombatStageSoField field, CombatStageSoFieldView fieldView, string problem,
+            int chapterKey = 0, string tileSetLabel = null, string tileSetProblem = null)
         {
             StageKey = stageKey;
             Mode = mode;
@@ -17,6 +18,9 @@ namespace ProjectL.Tool.Editor
             Field = field;
             FieldView = fieldView;
             Problem = problem;
+            ChapterKey = chapterKey;
+            TileSetLabel = tileSetLabel;
+            TileSetProblem = tileSetProblem;
         }
 
         internal int StageKey { get; }
@@ -26,6 +30,27 @@ namespace ProjectL.Tool.Editor
         internal CombatStageSoFieldView FieldView { get; }
         internal string Problem { get; }
         internal bool IsReady => Problem == null;
+
+        /// <summary>전투 Root의 챕터(맵 키)입니다.</summary>
+        internal int ChapterKey { get; }
+
+        /// <summary>바닥 타일 방식이면 ViewStage가 고른 타일 세트의 이름과 챕터("(없음)" 포함), 아니면 null입니다. 맥락을 읽을 때 한 번 만듭니다.</summary>
+        internal string TileSetLabel { get; }
+
+        /// <summary>
+        /// 타일 세트가 이 챕터 것이 아니면 그 문구입니다(타일 맞춤 설계 TA6). 게임은 전투 진입 때 멈추지만 작업실은 배경 맞춤을 막지 않고
+        /// 알리기만 합니다(타일 크기는 챕터와 무관해서). 고치는 곳은 SO 모드(전투 스테이지 편집)입니다.
+        /// </summary>
+        internal string TileSetProblem { get; }
+
+        /// <summary>작업실 두 곳(배경 편집 씬 루트·FBX 배치 창 전투 미리보기)이 같은 줄을 그립니다.</summary>
+        internal void DrawChapter()
+        {
+            EditorGUILayout.LabelField("챕터", ChapterKey.ToString());
+            if (TileSetLabel != null) EditorGUILayout.LabelField("타일 세트", TileSetLabel);
+            if (TileSetProblem != null)
+                EditorGUILayout.HelpBox(TileSetProblem + " 고르는 곳은 전투 스테이지 편집(SO 모드)의 '바닥 타일'입니다.", MessageType.Warning);
+        }
 
         internal static FbxCombatStageContext Read(Object source, GameObject openPrefab)
         {
@@ -46,10 +71,22 @@ namespace ProjectL.Tool.Editor
 
                 var stage = CombatStageSoAssets.ReadStageField(prop.StageKey);
                 CombatStageSoFieldView fieldView = CombatStageSoAssets.ReadRegisteredFieldView();
-                string problem = prop.Mode == "PrefabWithTiles" && fieldView.Approximate
+                bool tiles = CombatStageSoBackground.UsesTiles(prop.Mode);
+                string problem = tiles && fieldView.Approximate
                     ? "바닥 타일 방식에는 GridOutline의 실제 칸 간격이 필요합니다. StageFieldViewDataSO 표시 방식을 확인하세요."
                     : null;
-                return new FbxCombatStageContext(prop.StageKey, prop.Mode, stage.Root.name, stage.Field, fieldView, problem);
+                int chapterKey = CombatStageSoAssets.RootMapKey(stage.Root);
+                string tileSetLabel = null, tileSetProblem = null;
+                if (tiles)
+                {
+                    string tileSet = CombatStageSoAssets.ReadStagePreviewView(source).tiles.tileSetGuid;
+                    tileSetLabel = string.IsNullOrEmpty(tileSet)
+                        ? "(없음)"
+                        : $"{CombatStageSoAssets.NameOf(tileSet)} (챕터 {CombatStageSoAssets.TileSetChapterKey(CombatStageSoAssets.Load(tileSet))})";
+                    tileSetProblem = CombatStageSoAssets.TileSetChapterProblem(tileSet, chapterKey);
+                }
+                return new FbxCombatStageContext(prop.StageKey, prop.Mode, stage.Root.name, stage.Field, fieldView, problem,
+                    chapterKey, tileSetLabel, tileSetProblem);
             }
             catch (Exception exception) when (!(exception is ExitGUIException))
             {

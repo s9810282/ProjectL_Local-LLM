@@ -46,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (!_rows.TryGetValue(key, out CombatActivationRow row))
             {
                 if (_sources.TryGetActivation(trait, kind, direction, out TraitActivationVisual activation))
-                    row = new CombatActivationRow(activation.Cues, activation.AttackPresentation, activation.UnitActions,
+                    row = new CombatActivationRow(activation.Cues, activation.UnitActions,
                         activation.CueTiming, activation.BodyText, _sources.TraitName(trait), activation.PositionSwap, activation.DeathBlink);
                 else
                     row = direction == CombatActivationDirection.Any ? default : Of(trait, kind, CombatActivationDirection.Any);
@@ -57,17 +57,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     }
 
     /// <summary>
-    /// 발동 연출 줄 하나의 값입니다: 큐, 추가 공격 표시 덮어쓰기, 유닛 행동, 선택적 위치 교환 시간 연출, 선택적 터지기 전 깜빡임입니다.
-    /// 기본값은 "줄 없음"입니다.
+    /// 발동 연출 줄 하나의 값입니다: 큐, 유닛 행동, 선택적 위치 교환 시간 연출, 선택적 터지기 전 깜빡임입니다.
+    /// 추가 공격은 발동 유닛 자신의 공격 표시로 쳐서 줄에 공격 표시가 없습니다(포효 설계 RA7). 기본값은 "줄 없음"입니다.
     /// </summary>
     internal readonly struct CombatActivationRow
     {
-        internal CombatActivationRow(CombatEventCues cues, CombatAttackPresentationData presentation, IReadOnlyList<CombatUnitActionData> actions,
+        internal CombatActivationRow(CombatEventCues cues, IReadOnlyList<CombatUnitActionData> actions,
             CombatActivationCueTiming timing = default, CombatBodyTextData text = null, string name = null,
             CombatPositionSwapVisualData positionSwap = null, CombatDeathBlinkVisualData deathBlink = null)
         {
             Cues = cues ?? throw new ArgumentNullException(nameof(cues));
-            Presentation = presentation;
             Actions = actions ?? throw new ArgumentNullException(nameof(actions));
             Timing = timing;
             Text = text;
@@ -85,7 +84,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         internal bool Exists => Cues != null;
         internal CombatEventCues Cues { get; }
-        internal CombatAttackPresentationData Presentation { get; }
         internal IReadOnlyList<CombatUnitActionData> Actions { get; }
         internal CombatPositionSwapVisualData PositionSwap { get; }
     }

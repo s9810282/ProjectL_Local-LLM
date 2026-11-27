@@ -33,7 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         /// <param name="pickPool">보유 목록 슬롯을 고를지입니다. 누름만 고르고, 보드 호버는 슬롯을 다시 재지 않습니다(N-83).</param>
         internal ArtifactPointerHit Resolve(Vector2 point, bool pickPool = true)
         {
-            if (_screen.IsBlockingArea(point)) return new ArtifactPointerHit(true, false, false, 0, false, false, default, null);
+            if (_screen.IsBlockingArea(point)) return new ArtifactPointerHit(true, false, 0, null);
             int artifactId = 0;
             bool pool = pickPool && _screen.TryPickPool(point, out artifactId);
             bool returning = _screen.IsReturnArea(point);
@@ -52,19 +52,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                     if (placed != null) break;
                 }
             }
-            return new ArtifactPointerHit(false, returning, pool, artifactId, mapped, onBoard, cell, placed);
+            return new ArtifactPointerHit(false, pool, artifactId, placed);
         }
 
-        /// <summary>
-        /// 끄는 동안의 후보 칸만 구하는 좁은 판정입니다. 보유 슬롯 고르기와 배치물 훑기를 하지 않습니다(N-35).
-        /// 가림·반환 영역이면 칸이 없습니다(전체 판정과 같은 규칙).
-        /// </summary>
-        internal bool TryMapCandidate(Vector2 point, out CellCoord cell)
+        /// <summary>모델 피벗을 투영하고, 점유 칸 중심이 가장 가까운 배치 앵커를 구합니다.</summary>
+        internal bool TryMapDragCandidate(Vector2 point, Vector2 pivotOffset, out Vector3? pivot,
+            out CellCoord anchor, out bool onBoard, out bool returning)
         {
-            cell = default;
             RecordCamera();
-            if (_screen.IsBlockingArea(point) || _screen.IsReturnArea(point)) return false;
-            return MapCell(point, _board.Current, out cell);
+            pivot = null;
+            anchor = default;
+            onBoard = false;
+            bool blocked = _screen.IsBlockingArea(point);
+            returning = !blocked && _screen.IsReturnArea(point);
+            ArtifactBufferSnapshot board = _board.Current;
+            if (!board.IsInitialized || !_lastPixelRect.Contains(point) ||
+                !_mapper.TryProjectModelPivot(_camera.ScreenPointToRay(point), out Vector3 position))
+                return false;
+
+            // 보유 목록 위에서도 모델 피벗은 따라갑니다. 배치 후보만 가림·반환 영역에서 비웁니다.
+            pivot = position;
+            if (blocked || returning) return false;
+
+            int width = board.BoardWidth;
+            int height = board.BoardHeight;
+            onBoard = ArtifactBoardMapper.Contains(_mapper.CellAt(position, width, height), width, height);
+            anchor = _mapper.CellAt(position, width, height, pivotOffset);
+            return true;
         }
 
         /// <summary>마지막 칸 판정 뒤 출력 카메라 자세·투영·화면 영역이 바뀌었는지입니다.</summary>
@@ -88,28 +102,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         }
     }
 
-    /// <summary>화면 판정 결과입니다. 보드 밖의 매핑 칸도 Core 프리뷰 요청에 전달할 수 있습니다.</summary>
+    /// <summary>포인터가 고른 보유 슬롯 또는 배치물입니다.</summary>
     internal readonly struct ArtifactPointerHit
     {
         internal bool IsBlocked { get; }
-        internal bool IsReturnArea { get; }
         internal bool HasPoolItem { get; }
         internal int PoolArtifactId { get; }
-        internal bool HasCell { get; }
-        internal bool IsOnBoard { get; }
-        internal CellCoord Cell { get; }
         internal ArtifactData PlacedItem { get; }
 
-        internal ArtifactPointerHit(bool blocked, bool returning, bool pool, int poolId,
-            bool mapped, bool onBoard, CellCoord cell, ArtifactData placed)
+        internal ArtifactPointerHit(bool blocked, bool pool, int poolId, ArtifactData placed)
         {
             IsBlocked = blocked;
-            IsReturnArea = returning;
             HasPoolItem = pool;
             PoolArtifactId = poolId;
-            HasCell = mapped;
-            IsOnBoard = onBoard;
-            Cell = cell;
             PlacedItem = placed;
         }
     }

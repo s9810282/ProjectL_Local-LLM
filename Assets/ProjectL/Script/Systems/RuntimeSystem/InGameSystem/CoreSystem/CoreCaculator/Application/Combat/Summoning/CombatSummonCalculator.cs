@@ -41,7 +41,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 input.Characters.Any(c => c.EntityId == r.SummonedId && !c.Health.IsDead &&
                     (c.Area == CharacterRuntimeArea.Field || c.Area == CharacterRuntimeArea.EnemyWaiting)));
 
-        /// <summary>소환자 주변 8칸 중 보드 안·미점유·자발 진입 가능 칸이다. Y, X 순으로 고정 정렬한다(G2).</summary>
+        /// <summary>소환자 주변 8칸 중 보드 안·미점유(기믹 확정 점유 포함)·자발 진입 가능 칸이다. Y, X 순으로 고정 정렬한다(G2).</summary>
         internal static IReadOnlyList<CellCoord> Candidates(CombatCommandInput input, CellCoord origin) =>
             Candidates(input.State, input.Characters, input.State.Environment, input.EnvironmentBindings, origin);
 
@@ -50,16 +50,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             MovementEnvironmentFacts environment, EnvironmentSemanticBindings bindings, CellCoord origin)
         {
             var occupied = characters.Where(c => !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field)
-                .SelectMany(c => c.OccupiedCells)
-                .Concat(state.Structures.Where(s => !s.Health.IsDead).SelectMany(s => s.OccupiedCells)).ToHashSet();
+                .SelectMany(c => c.OccupiedCells).ToHashSet();
+            // 구조물·꼬리·기믹 확정 점유(용암 사슬 머리 등)·막힌 지형은 배치와 같은 공통 물리 조건이다. 게시 검사와 같은 규칙이다.
+            var tail = TailOccupancy.Cell(state, characters);
             var cells = new List<CellCoord>();
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     if (dx == 0 && dy == 0) continue;
                     var cell = new CellCoord(checked(origin.X + dx), checked(origin.Y + dy));
-                    if (state.IsInside(cell) && !occupied.Contains(cell) &&
-                        !EnvironmentTerrainRules.BlocksVoluntaryEntry(environment, bindings, cell))
+                    if (!occupied.Contains(cell) &&
+                        UnitPlacementCells.IsPhysicallyOpen(state, state.Structures, state.Gimmicks, tail, environment, bindings, cell))
                         cells.Add(cell);
                 }
             return cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();

@@ -16,6 +16,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     {
         public int DamageBeforeMatchup { get; }
         public int MatchupNumerator { get; }
+        /// <summary>서로 다른 배율이 적용된 타격 합계이면 0이다. 각 접촉의 배율은 개별 내역에서 읽는다.</summary>
         public int MatchupDenominator { get; }
         public int DamageAfterMatchup { get; }
         public int DamageAfterPhysicalDefense { get; }
@@ -35,6 +36,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             DamageAfterPhysicalDefense = damageAfterPhysicalDefense;
             IncomingReduction = incomingReduction;
             FinalDamage = finalDamage;
+        }
+
+        // 서로 다른 배율의 합에는 배율이 없다. 각 접촉의 실제 배율은 그대로 남긴다.
+        internal PlayerSkillDamageBreakdown Add(PlayerSkillDamageBreakdown next) => new(this, next);
+
+        private PlayerSkillDamageBreakdown(PlayerSkillDamageBreakdown first, PlayerSkillDamageBreakdown next)
+        {
+            bool same = first.MatchupDenominator > 0 && next.MatchupDenominator > 0 &&
+                (long)first.MatchupNumerator * next.MatchupDenominator == (long)next.MatchupNumerator * first.MatchupDenominator;
+            MatchupNumerator = same ? first.MatchupNumerator : 0;
+            MatchupDenominator = same ? first.MatchupDenominator : 0;
+            checked
+            {
+                DamageBeforeMatchup = first.DamageBeforeMatchup + next.DamageBeforeMatchup;
+                DamageAfterMatchup = first.DamageAfterMatchup + next.DamageAfterMatchup;
+                DamageAfterPhysicalDefense = first.DamageAfterPhysicalDefense + next.DamageAfterPhysicalDefense;
+                IncomingReduction = first.IncomingReduction + next.IncomingReduction;
+                FinalDamage = first.FinalDamage + next.FinalDamage;
+            }
         }
     }
 
@@ -83,8 +103,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 ? new Dictionary<EntityId, PlayerSkillDamageBreakdown>() : new Dictionary<EntityId, PlayerSkillDamageBreakdown>(damageByRecipient));
             ImpactCells = new ReadOnlyDictionary<int, CellCoord>(impactCells == null
                 ? new Dictionary<int, CellCoord>() : new Dictionary<int, CellCoord>(impactCells));
-            if (ImpactCells.Any(pair => !IncomingDirections.ContainsKey(pair.Key) || !ProjectilePath.Contains(pair.Value)))
-                throw new ArgumentException("투사체 접촉 칸은 같은 접촉의 방향과 실제 경로에 속해야 합니다.", nameof(impactCells));
             if (Hits.Any(hit => hit.TargetId.IsEmpty) || Hits.Select(hit => hit.TargetId).Distinct().Count() != Hits.Count ||
                 Hits.SelectMany(hit => hit.Contacts ?? Array.Empty<AttackHitContactSnapshot>()).Any(contact =>
                     contact.Origin.AttackGroup != attackGroup || contact.Origin.CreditedCharacterId != actorId))
@@ -94,8 +112,49 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 throw new ArgumentException("스킬의 넉백·효과 근거는 유효한 발생마다 한 번만 기록해야 합니다.");
             if (DamageByRecipient.Keys.Any(id => !Hits.Any(hit => hit.TargetId == id)))
                 throw new ArgumentException("피해 계산 내역은 실제 수신자에게 연결해야 합니다.", nameof(damageByRecipient));
-            if (IncomingDirections.Any(pair => pair.Key < 0 || Math.Abs((long)pair.Value.X) + Math.Abs((long)pair.Value.Y) != 1))
-                throw new ArgumentException("투사체 접촉에는 유효한 순번과 한 칸 상하좌우 방향이 필요합니다.", nameof(incomingDirections));
+            ValidateProjectileContacts();
+        }
+
+        private void ValidateProjectileContacts()
+        {
+            if (ProjectilePath.Count == 0 && IncomingDirections.Count == 0 && ImpactCells.Count == 0) return;
+            var contacts = Hits.SelectMany(hit => hit.Contacts ?? Array.Empty<AttackHitContactSnapshot>())
+                .OrderBy(contact => contact.DeliveryIndex).ToArray();
+            if (contacts.Length != ImpactCells.Count || contacts.Length != IncomingDirections.Count)
+                throw new ArgumentException("투사체 접촉마다 충돌 칸과 진입 방향이 하나씩 필요합니다.");
+            if (contacts.Length == 0) return;
+            var origin = contacts[0].Origin.PhysicalCell ?? throw new ArgumentException("투사체의 출발 칸이 필요합니다.");
+
+            // 실제 마탄 경로는 첫 이동 칸부터 기록한다. 출발 칸이 명시된 경로에서도 출발 자체는 접촉이 아니다.
+            var firstVisit = new Dictionary<CellCoord, int>();
+            var previous = origin;
+            for (int i = ProjectilePath.Count > 0 && ProjectilePath[0] == origin ? 1 : 0; i < ProjectilePath.Count; i++)
+            {
+                var cell = ProjectilePath[i];
+                if (Math.Abs((long)cell.X - previous.X) + Math.Abs((long)cell.Y - previous.Y) != 1)
+                    throw new ArgumentException("투사체 경로는 출발점에서 상하좌우 한 칸씩 이어져야 합니다.");
+                firstVisit.TryAdd(cell, i);
+                previous = cell;
+            }
+
+            int previousImpact = -1;
+            for (int index = 0; index < contacts.Length; index++)
+            {
+                var contact = contacts[index];
+                if (contact.DeliveryIndex != index || contact.Origin.PhysicalCell != origin ||
+                    !ImpactCells.TryGetValue(index, out var impact) || !IncomingDirections.TryGetValue(index, out var direction))
+                    throw new ArgumentException("투사체 접촉의 순번과 출발점이 발사 기록과 다릅니다.");
+                // 여러 칸짜리 부위나 경로의 재방문에서도 처음 닿은 칸이 이 부위의 충돌 지점이다.
+                int first = ProjectilePath.Count;
+                foreach (var cell in contact.Cells)
+                    if (firstVisit.TryGetValue(cell, out int visit) && visit < first) first = visit;
+                if (first == ProjectilePath.Count || first < previousImpact || ProjectilePath[first] != impact)
+                    throw new ArgumentException("투사체의 충돌 순서 또는 칸이 해당 부위의 첫 접촉과 다릅니다.");
+                var from = first == 0 ? origin : ProjectilePath[first - 1];
+                if (impact - from != direction)
+                    throw new ArgumentException("투사체의 진입 방향이 충돌 칸 직전의 경로와 다릅니다.");
+                previousImpact = first;
+            }
         }
     }
 

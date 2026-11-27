@@ -31,6 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
                 DeadHandTraitData t => new DeadHandTraitSpec(t.DamagePercent),
                 ImpactBoltTraitData t => new ImpactBoltTraitSpec(t.DistanceCells),
                 ThornBombTraitData t => new ThornBombTraitSpec(t.DamagePercent),
+                SoundWaveTraitData t => new SoundWaveTraitSpec(t.Damage, t.DistanceCells),
                 CrashImpactTraitData t => new CrashImpactTraitSpec(t.DistanceCells, t.WallDamagePercent, t.UnitDamagePercent),
                 VanguardTraitData t => new VanguardTraitSpec(t.AttackBonus, t.DurationControllerTurnEnds),
                 CleanSweepTraitData t => new CleanSweepTraitSpec(t.AttackBonusPerAllyAttack, t.DurationControllerTurnEnds),

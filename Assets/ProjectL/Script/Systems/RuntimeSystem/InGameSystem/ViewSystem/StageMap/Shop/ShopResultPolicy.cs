@@ -32,6 +32,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                 case ShopFailureReason.PurchaseAlreadyUsed:
                 case ShopFailureReason.SoldOut:
                 case ShopFailureReason.DeckCountOverflow:
+                // 용병: 중복 고용·갈래 한도. 팝업을 유지하고 다시 그려 막힌 카드를 Core 사실대로 잠급니다.
+                case ShopFailureReason.OwnershipLimitReached:
                     return ShopResultCategory.NormalRejection;
                 case ShopFailureReason.TargetNotOwned:
                 // 훈련: 그린 뒤 보유·등급이 바뀌었습니다. 닫고 지금 Buffer 상태로 다시 그립니다.
@@ -62,6 +64,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
                     return StageOfferErrorKind.SoldOut;
                 case ShopFailureReason.DeckCountOverflow:
                     return StageOfferErrorKind.DeckFull;
+                case ShopFailureReason.OwnershipLimitReached:
+                    return StageOfferErrorKind.OwnershipLimit;
                 default:
                     return StageOfferErrorKind.StateChanged;
             }

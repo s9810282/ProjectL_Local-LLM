@@ -15,11 +15,13 @@ namespace ProjectL.Tests.Core
 {
     public sealed class CombatChangeEvidenceTests
     {
-        [Test]
-        public void ItemHealingRequiresActualRecoveryCompanion()
+        [TestCase(ItemEventStage.AfterDamage)]
+        [TestCase(ItemEventStage.AttackCompleted)]
+        public void ItemHealingRequiresActualRecoveryCompanion(ItemEventStage stage)
         {
-            var item = new CombatItemEvent(1, new EntityId(1), new EntityId(1), ItemEventStage.AfterDamage,
-                ItemEventReason.Activated, 5, 1, null, CombatDamageKind.EnvironmentDamage, ItemActivationKind.Healing);
+            var item = new CombatItemEvent(1, new EntityId(1), new EntityId(1), stage,
+                ItemEventReason.Activated, 5, 1, null,
+                stage == ItemEventStage.AfterDamage ? CombatDamageKind.EnvironmentDamage : null, ItemActivationKind.Healing);
             Assert.Throws<InvalidOperationException>(() => CombatChangeEvidenceReader.ReadEventShapes(new[] { item }));
             var actor = CombatCommandTestData.Input(empty: true).Characters[0];
             var events = new CombatEvent[] { item, new CombatCharacterEvent(CombatEventKind.HealthChanged,
@@ -34,6 +36,23 @@ namespace ProjectL.Tests.Core
                 ItemEventReason.Activated, 0, 1, null, CombatDamageKind.OrdinaryAttack, ItemActivationKind.TemporaryEffect);
             Assert.That(CombatChangeEvidenceReader.ReadEventShapes(new[] { item })[0].AffectedEntityIds,
                 Is.EquivalentTo(new[] { new EntityId(1), new EntityId(2) }));
+        }
+
+        [Test]
+        public void RopeRequiresTheSelectedTargetsNewItemOriginBind()
+        {
+            var holder = new EntityId(1);
+            var target = CombatCommandTestData.Character(2, EntityKey.Unit_Demon, new CellCoord(4, 3), Owner.Enemy);
+            var origin = new EffectOriginKey(EffectOwnerKind.Item, holder.Value, 3, nameof(ItemEventStage.AttackCompleted));
+            var status = new ActionRestrictionStatus(StatusEffectKey.Bind, origin, 1);
+            var grant = new CombatTraitStateEvent(target, target.WithStatusEffects(new StatusEffectSet(new[] { status })));
+            CombatItemEvent Declared(int turns) => new(3, holder, target.EntityId, ItemEventStage.AttackCompleted,
+                ItemEventReason.Activated, turns, 3, null, activationKind: ItemActivationKind.Bind);
+            var item = Declared(1);
+            var evidence = CombatChangeEvidenceReader.ReadEventShapes(new CombatEvent[] { grant, item });
+            Assert.That(evidence.Last().AffectedEntityIds, Is.EquivalentTo(new[] { holder, target.EntityId }));
+            Assert.Throws<InvalidOperationException>(() => CombatChangeEvidenceReader.ReadEventShapes(new[] { item }));
+            Assert.Throws<InvalidOperationException>(() => CombatChangeEvidenceReader.ReadEventShapes(new CombatEvent[] { grant, Declared(2) }));
         }
 
         [Test]

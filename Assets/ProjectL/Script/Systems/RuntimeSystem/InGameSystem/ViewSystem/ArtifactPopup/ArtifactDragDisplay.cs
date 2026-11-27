@@ -9,20 +9,28 @@ using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 {
-    /// <summary>드래그 모델과 Core 프리뷰 셀의 표현만 담당합니다. 후보 변경 때만 갱신합니다.</summary>
-    internal sealed class ArtifactDragDisplay
+    /// <summary>포인터를 따라가는 드래그 모델과 Core가 확인한 점유 칸을 표시합니다.</summary>
+    /// <remarks>
+    /// 드래그 모델의 Idle은 집기(<see cref="Begin"/>)~놓기(<see cref="Hide"/>)에 묶습니다(아티팩트 Drop·Idle 설계 §4).
+    /// 모델은 응답을 기다리는 동안에도 포인터를 따라갑니다.
+    /// </remarks>
+    internal sealed class ArtifactDragDisplay : IDisposable
     {
+        // 배치 가능 표시는 가시심장처럼 칸 중심과 받침대 중심이 조금 다른 모델에서도 받침대 안에 들어갑니다.
+        private const float ValidPreviewCellRatio = .85f;
+        private const float InvalidPreviewCellRatio = .9f;
+
         private readonly Transform _root;
-        private readonly Transform _storage;
         private readonly ArtifactPopupConfigData _config;
         private readonly ArtifactBoardMapper _mapper;
-        private readonly Dictionary<GameObject, CustomPool<GameObject>> _pools = new();
+        // 프리팹마다 하나씩 미리 만드는 드래그 모델 풀입니다(지금 동작 그대로). 재생 부품의 수명도 이 풀이 맡습니다(계획 TP-14).
+        private readonly ArtifactModelPool _models;
         private readonly List<UnityEngine.UI.Image> _cells = new();
         private readonly CustomPool<UnityEngine.UI.Image> _cellPool;
         private readonly RectTransform _canvas;
-        private CustomPool<GameObject> _activePool;
         private GameObject _model;
         private GameObject _prefab;
+        private ArtifactModelPlayback _playback;
         // 앞에서부터 켜 둔 미리보기 칸 수입니다. 칸 이미지는 반환하지 않고 다시 씁니다(로비 리팩토링 2차 설계 N-37).
         private int _shownCells;
 
@@ -31,9 +39,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         {
             // GameObject를 만들기 전에 인자를 먼저 검사합니다(로비 리팩토링 2차 설계 N-70).
             _root = root != null ? root : throw new ArgumentNullException(nameof(root));
-            _storage = storage != null ? storage : throw new ArgumentNullException(nameof(storage));
+            if (storage == null) throw new ArgumentNullException(nameof(storage));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+            _models = new ArtifactModelPool(storage, 1);
             var canvasObject = new GameObject("ArtifactPreviewCells", typeof(RectTransform), typeof(Canvas));
             _canvas = canvasObject.GetComponent<RectTransform>();
             _canvas.SetParent(root, false);
@@ -54,45 +63,48 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         internal void Prepare(GameObject prefab, int cellCount)
         {
             // 프리팹을 잡는 생성 함수는 풀이 없을 때만 만듭니다. 이미 있으면 보드 갱신마다 클로저를 할당하지 않습니다(R2-e Codex 검수).
-            if (prefab == null) throw new ArgumentNullException(nameof(prefab));
-            if (!_pools.ContainsKey(prefab))
-                _pools.Add(prefab, CreatePool(prefab));
+            _models.Prepare(prefab);
             // 신규 항목 모양의 최대 셀 수만큼 미리 만들어 둡니다. 이동 중에는 다시 씁니다.
             EnsureCells(cellCount);
         }
 
-        private CustomPool<GameObject> CreatePool(GameObject prefab) =>
-            new(new PoolContext<GameObject>(() =>
-            {
-                GameObject model = UnityEngine.Object.Instantiate(prefab, _storage, false);
-                model.SetActive(false);
-                return model;
-            }, 1));
-
-        internal void Begin(GameObject prefab)
+        /// <param name="presentation">그 아티팩트의 연출입니다(없으면 null). <c>idle.playWhileDragging</c>이 켜져 있으면 Idle을 0초부터 재생합니다.</param>
+        internal void Begin(GameObject prefab, ArtifactPresentationData presentation)
         {
             Hide();
-            // 모델 프리팹은 외형 표의 필수 칸이라 null이면 Prepare가 예외입니다(로비 재평가 R-M-03).
-            Prepare(prefab, 0);
+            // 모델 프리팹은 외형 표의 필수 칸이라 null이면 풀이 예외입니다(로비 재평가 R-M-03).
             _prefab = prefab;
-            _activePool = _pools[prefab];
-            _model = _activePool.Get();
-            _model.transform.SetParent(_root, false);
+            _model = _models.Rent(prefab, presentation, _root);
             _model.SetActive(false);
+            _playback = _models.PlaybackOf(_model);
+            if (presentation != null && presentation.PlaysIdleWhileDragging) _playback?.PlayIdle();
         }
 
-        internal void Show(ArtifactPlacementPreview preview, Rotation4 rotation, int width, int height)
+        /// <summary>드래그 모델의 재생을 진행합니다(Idle 반복). 표시 중일 때 팝업 Tick이 매 프레임 부릅니다.</summary>
+        internal void Tick() => _playback?.Tick();
+
+        internal void MovePivot(Vector3? localPosition, Rotation4 rotation)
+        {
+            if (_model == null) return;
+            if (localPosition is Vector3 position)
+                ArtifactBoardMapper.ApplyModelPose(_model.transform, _prefab, position, rotation);
+            if (_model.activeSelf != localPosition.HasValue)
+                _model.SetActive(localPosition.HasValue);
+        }
+
+        internal void Show(ArtifactPlacementPreview preview, int width, int height)
         {
             if (preview?.Shape == null)
             {
-                ClearCells();
-                if (_model != null) _model.SetActive(false);
+                ClearPreview();
                 return;
             }
             var shape = preview.Shape.Cells;
-            Color color = preview.FailureReason == ArtifactActionFailureReason.None
-                ? _config.PreviewValidColor : _config.PreviewInvalidColor;
-            // 있는 칸 이미지를 위치·색만 바꿔 다시 쓰고, 남는 칸만 끕니다. 인덱스로 돌아 열거자를 만들지 않습니다(N-37·N-38).
+            bool isValid = preview.FailureReason == ArtifactActionFailureReason.None;
+            Color color = isValid ? _config.PreviewValidColor : _config.PreviewInvalidColor;
+            float cellRatio = isValid ? ValidPreviewCellRatio : InvalidPreviewCellRatio;
+            Vector2 cellSize = Vector2.one * (_config.CellSpacing * cellRatio);
+            // 기존 칸 이미지를 다시 쓰고, 남는 칸만 끕니다(N-37·N-38).
             EnsureCells(shape.Count);
             for (int i = 0; i < shape.Count; i++)
             {
@@ -100,37 +112,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 Vector3 position = _mapper.CellPosition(cell.X, cell.Y, width, height, .03f);
                 UnityEngine.UI.Image image = _cells[i];
                 image.color = color;
-                image.rectTransform.localPosition = new Vector3(position.x, position.z, -position.y);
+                RectTransform rect = image.rectTransform;
+                rect.sizeDelta = cellSize;
+                rect.localPosition = new Vector3(position.x, position.z, -position.y);
                 if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
             }
             for (int i = shape.Count; i < _shownCells; i++)
                 _cells[i].gameObject.SetActive(false);
             _shownCells = shape.Count;
             SetCanvasActive(_shownCells > 0);
-            if (_model == null || shape.Count == 0) return;
-            // 놓은 뒤 배치 표시와 같은 자세 식 하나를 씁니다(로비 리팩토링 2차 설계 M-09).
-            _mapper.ApplyModelPose(_model.transform, _prefab, shape, preview.Anchor, rotation, width, height);
-            _model.SetActive(true);
         }
 
-        internal void ClearPreview()
-        {
-            ClearCells();
-            if (_model != null) _model.SetActive(false);
-        }
+        internal void ClearPreview() => ClearCells();
 
         internal void Hide()
         {
             ClearPreview();
             GameObject model = _model;
             _model = null;
-            if (model != null)
-            {
-                model.transform.SetParent(_storage, false);
-                _activePool.Return(model);
-            }
-            _activePool = null;
+            _playback = null;
             _prefab = null;
+            // 재생 멈춤·기본 자세·저장소로 돌려놓기는 풀의 반환이 맡습니다.
+            if (!ReferenceEquals(model, null)) _models.Return(model);
+        }
+
+        /// <summary>드래그 모델 풀이 만든 그래프를 없앱니다. 팝업 뷰가 파괴될 때(로비 씬 종료) 한 번 부릅니다.</summary>
+        public void Dispose()
+        {
+            _model = null;
+            _playback = null;
+            _prefab = null;
+            _models.Dispose();
         }
 
         private void EnsureCells(int count)
@@ -138,8 +150,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             while (_cells.Count < count)
             {
                 UnityEngine.UI.Image image = _cellPool.Get();
-                // 칸 크기는 설정 값 하나라 만들 때 한 번만 넣습니다(N-37).
-                image.rectTransform.sizeDelta = Vector2.one * (_config.CellSpacing * .9f);
                 image.gameObject.SetActive(false);
                 _cells.Add(image);
             }

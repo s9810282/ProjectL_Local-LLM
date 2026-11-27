@@ -23,6 +23,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         {
             if (change == null) throw new System.ArgumentNullException(nameof(change));
             _guards.EnsureRunInProgress();
+            _guards.EnsureNoPendingDefeat();
             // 기대값이 현재 재고와 다르면 저장소 준비 단계가 거부하므로 부분 설치가 없다.
             _items.Install(_items.Prepare(change));
         }

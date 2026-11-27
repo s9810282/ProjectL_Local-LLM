@@ -14,6 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 10
-    displayName: "무장 해제"
-    icon: {fileID: 0}
-    descriptionTemplate: "공격할 수 없습니다."
+    displayName: "\uBB34\uC7A5 \uD574\uC81C"
+    icon: {fileID: 242306551, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uACF5\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

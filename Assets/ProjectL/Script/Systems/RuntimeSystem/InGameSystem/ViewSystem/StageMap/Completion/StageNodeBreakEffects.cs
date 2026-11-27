@@ -13,6 +13,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Comple
     internal sealed class StageNodeBreakEffects
     {
         private readonly IEffectSystemServices _effects;
+        private readonly StageNodeBreakParticles _particles = new();
         private EffectScope _scope;
         private Transform _anchor;
         private Transform _sceneOwner;
@@ -64,7 +65,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Comple
                 }
                 // 활성화 콜백 안에서 취소됐어도 Play의 내부 등록이 끝난 뒤 반환합니다.
                 // Play 실패는 아래 catch에서 원래 오류와 정리 오류를 함께 보존합니다.
-                if (_endRequested) End(generation);
+                if (_endRequested)
+                {
+                    End(generation);
+                }
+                else
+                {
+                    if (_anchor.childCount != 1)
+                        throw new InvalidOperationException("[StageNodeBreakEffects] 받침 아래 파괴 효과 루트가 정확히 하나 필요합니다.");
+                    _particles.Capture(_anchor.GetChild(0));
+                }
                 return generation;
             }
             catch (Exception error)
@@ -83,11 +93,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Comple
             if (_playing) return StageNodeBreakStatus.Playing;
             if (_sceneOwner == null || _anchor == null)
                 throw new InvalidOperationException("[StageNodeBreakEffects] 반환 전에 씬 소유자 또는 파괴 받침이 사라졌습니다.");
-            // 루트 반환이 모든 파편의 종료 뒤라는 Variant 계약을 사용하며 시간을 복제하지 않습니다.
-            return _anchor.childCount == 0 ? StageNodeBreakStatus.Completed : StageNodeBreakStatus.Playing;
+            // 자연 반환 또는 실제 파편/연기의 종료입니다. 남은 제어 입자의 반환은 호출자의 End가 맡습니다.
+            return _anchor.childCount == 0 || _particles.IsComplete
+                ? StageNodeBreakStatus.Completed : StageNodeBreakStatus.Playing;
         }
 
-        /// <summary>자연 종료에도 호출합니다. 재진입 취소는 유예하고, 풀 반환 확인 후 받침을 정리합니다.</summary>
+        /// <summary>표시/자연 종료에도 호출합니다. 재진입 취소는 유예하고, 풀 반환 확인 후 받침을 정리합니다.</summary>
         internal void End(long generation)
         {
             if (generation <= 0 || generation != _generation || _ending) return;
@@ -96,6 +107,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Comple
             _ending = true;
             try
             {
+                _particles.Clear();
                 _scope.StopAll();
                 if (_anchor == null)
                     throw new InvalidOperationException("[StageNodeBreakEffects] 반환 전에 파괴 받침이 사라졌습니다.");

@@ -37,10 +37,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
             internal const string Cancel = "Cancel";
             internal const string EndTurn = "EndTurn";
             internal const string AttackMode = "AttackMode";
-            /// <summary>이동 되돌리기입니다(Q, 옛 복귀 이름을 그대로 씀, 스킬 View 설계 Q-SK1).</summary>
+            /// <summary>이동 되돌리기입니다(R, 옛 복귀 이름을 그대로 씀, 스킬 View 설계 Q-SK1·2026-11-23 기본 키 Q → R).</summary>
             internal const string Return = "Return";
             internal const string CycleUnitCategory = "CycleUnitCategory";
-            /// <summary>플레이어 액티브 스킬 모드 진입·끝입니다(R, 스킬 View 설계 Q-AS1·SK6).</summary>
+            /// <summary>플레이어 액티브 스킬 모드 진입·끝입니다(F, 스킬 View 설계 Q-AS1·SK6·2026-11-23 기본 키 R → F).</summary>
             internal const string Skill = "Skill";
         }
 
@@ -52,7 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
             internal const string Pan = "Pan";
             /// <summary>휠입니다(PassThrough Axis, <c>&lt;Mouse&gt;/scroll/y</c>). 위로 굴리면 양수입니다.</summary>
             internal const string Zoom = "Zoom";
-            /// <summary>회전입니다(Value Axis, Z = −1·C = +1 1D 묶음, 카메라 회전 설계 CR5). 키를 떼면 0, 둘 다 누르면 0입니다.</summary>
+            /// <summary>회전입니다(Value Axis, Q = −1·E = +1 1D 묶음, 카메라 회전 설계 CR5·2026-11-23 기본 키 Z·C → Q·E). 키를 떼면 0, 둘 다 누르면 0입니다.</summary>
             internal const string Rotate = "Rotate";
             /// <summary>가운데 버튼 끌기 회전의 누름입니다(Button, <c>&lt;Mouse&gt;/middleButton</c>, 카메라 회전 설계 CR8). 끈 양은 포인터 위치로 셉니다.</summary>
             internal const string RotateDrag = "RotateDrag";

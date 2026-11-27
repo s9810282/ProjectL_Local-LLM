@@ -10,16 +10,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     {
         public int MaxHealthPerLevel { get; }
         public int AttackPerLevel { get; }
+        public int DefensePerLevel { get; }
 
-        public CategoryLevelGrowth(int maxHealthPerLevel, int attackPerLevel)
+        public CategoryLevelGrowth(int maxHealthPerLevel, int attackPerLevel, int defensePerLevel = 0)
         {
             if (maxHealthPerLevel < 0)
                 throw new ArgumentOutOfRangeException(nameof(maxHealthPerLevel));
             if (attackPerLevel < 0)
                 throw new ArgumentOutOfRangeException(nameof(attackPerLevel));
+            if (defensePerLevel < 0)
+                throw new ArgumentOutOfRangeException(nameof(defensePerLevel));
 
             MaxHealthPerLevel = maxHealthPerLevel;
             AttackPerLevel = attackPerLevel;
+            DefensePerLevel = defensePerLevel;
         }
     }
 }

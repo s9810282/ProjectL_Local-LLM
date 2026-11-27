@@ -1,7 +1,7 @@
 # 로비 설계
 
 - 작성자: 호진(이호진)
-- 상태: 로비 View 구현 완료(LV1~LV5·LV8A, 모델·배치 View DB, 카메라 이전, Job·Plan 재구성, 역할별 SO, Lobby.prefab 시설 연결 LB-1). 사용자 Unity 확인은 역할별 SO 후속(2026-10-25)까지 받았고, LB-1(2026-10-26 커밋 `8ee9984e`)은 Unity 확인 기록이 없다. LV6·LV7·LV8B·LV9는 미착수, Core 계약 LC0~LC3은 미합의, 설정 UI의 로비 인수는 미착수다. 칸마다 뛰는 이동(§15)은 구현 완료(2026-10-29)다. 시설 호버 글자 빛남(§16)은 코드·에셋 완료(2026-11-02, 컴파일·재생 미확인)다.
+- 상태: 로비 View 구현 완료(LV1~LV5·LV8A, 모델·배치 View DB, 카메라 이전, Job·Plan 재구성, 역할별 SO, Lobby.prefab 시설 연결 LB-1). 사용자 Unity 확인은 역할별 SO 후속(2026-10-25)까지 받았고, LB-1(2026-10-26 커밋 `8ee9984e`)은 Unity 확인 기록이 없다. LV6·LV7·LV8B·LV9는 미착수, Core 계약 LC0~LC3은 미합의, 설정 UI의 로비 인수는 미착수다. 칸마다 뛰는 이동(§15)은 구현 완료(2026-10-29)다. 시설 호버 글자 빛남(§16)은 코드·에셋 완료(2026-11-02, 컴파일·재생 미확인)다. 따로 깔던 바닥 프리팹 걷기(§17)는 코드·에셋 완료(2026-11-23, 컴파일·재생 미확인)다. 시설 피벗 기준 서는 자리(§18)는 Q-LS1 A로 코드·에셋·문서 완료(2026-11-23, 사용자 검토, 컴파일·재생 기록 없음)다.
 - 범위: `Lobby.unity`의 로비 View(System·Scope·카메라·입력·시설·덱 팝업·아티팩트 팝업 연결·출발·Run 종료 뒤 복귀), 로비 실행 계층(LifeCycle·Plan·Job), 로비 View DB(SO 다섯). 아티팩트 팝업 내부, 글로벌 UI 구현, Core 규칙은 다루지 않는다(§1.3).
 - 계획: [로비 계획](../plans/2026-10-11-lobby-plan-Hojin.md) — 진행 결과·확인 상태·남은 일.
 - 안내: [로비 안내](../viewDocs/lobby-guide-Hojin.md) — 기획자·아티스트용 저작·연결 방법.
@@ -17,7 +17,7 @@
 |---|---|---|---|
 | 1 | 배경 | 화면 UI | `LobbyBackgroundCanvas`. 입력을 가로채지 않는다 |
 | 2 | 메인 캐릭터 | 3D 체스 말 | 모델 SO의 캐릭터 프리팹(Akimbo)을 복제한다. 실제 선택 캐릭터 연결은 미착수(LV6) |
-| 3 | 바닥 | 3D | 모델 SO의 바닥 프리팹. 바닥 클릭 기능은 없다 |
+| 3 | 바닥 | 3D | 방 모델(`Lobby.prefab`)의 바닥. 따로 깔던 바닥 프리팹은 2026-11-23 걷었다(§17). 바닥 클릭 기능은 없다 |
 | 4 | 아티팩트 | 3D 시설(금고) | 도착 뒤 아티팩트 편집 팝업. 편집 진입점은 로비 하나다 |
 | 5 | 스테이지 입장 | 3D 시설(문) | 도착 뒤 출발 요청 → 새 Run → StageSelect |
 | 6 | 덱 빌드 | 3D 시설(탁자) | 도착 뒤 덱 팝업. 지금은 빈 목록과 준비 안내만 보인다(LV7 미착수) |
@@ -69,10 +69,10 @@
 | `LobbySceneRoot` | 씬 | 저작 참조 셋(`lobbyCamera`·`ui`·`worldRoot`)과 그 검증 | 서비스 조회, 게임 상태 계산 |
 | `LobbyViewSystem` | View 모듈 | InitData(View Query), 서비스 연결, Enter 100·Exit -100 등록, SceneRoot 검색 1회, 출력 Camera 받기, Scope 생성·게시·폐기, Tick·StopInput·Shutdown | 씬 객체의 기능 |
 | `LobbyViewScope` | 씬 연결 한 번 | 하위 객체 조립·소유·Tick·폐기, 현재 호스트 판정(`IsCurrent`·`IsSuperseded`·`CanWork`), 시설 차단 | 서비스·씬 검색 |
-| `LobbyVisualSet` | Scope | 방·바닥 복제와 정리, 방 시설 목록 제공 | 캐릭터, 씬의 다른 자식 |
+| `LobbyVisualSet` | Scope | 방 복제와 정리, 방 시설 목록 제공 | 캐릭터, 씬의 다른 자식 |
 | `LobbyRoomBinding` | Scope | 방 원본 구성 검증, 생성한 방에서 시설 셋 수집 | 입력 연결 |
 | `LobbyFacilityView` | 방 프리팹 | 시설 종류(`kind`)와 같은 객체의 BoxCollider | 입력·UI·이동 실행 |
-| `LobbyBoard` | Scope | 배치판 SO로 시작 자세 하나·시설별 도착 자세 셋 계산. 종류 → 칸 대응의 유일한 자리 | SO·씬에 되쓰기 |
+| `LobbyBoard` | Scope | 방·시설 피벗과 배치판 SO로 시작 자세 하나·시설별 서는 자리 셋 계산. 서는 자리 식의 유일한 자리(§18) | SO·씬에 되쓰기 |
 | `LobbyCharacterVisual` | Scope | `WorldRoot` 아래 이동 루트·보정 루트·캐릭터 복제본 생성과 정리 | 이동 |
 | `LobbyInputController`·수신 슬롯 | 입력 | 장치 값을 포인터·선택·취소 호출로 바꿈 | 시설 판단 |
 | `LobbyFacilityPicker` | Scope | 출력 Camera Ray와 시설 Collider 셋 대응 | 규칙 판정 |
@@ -99,7 +99,6 @@ Lobby.unity
 ├─ LobbySceneRoot                 lobbyCamera · ui · worldRoot
 │  └─ LobbyRoot                   WorldRoot. 칸 좌표 기준, 생성물 부모, 아티팩트 팝업이 숨기는 공간
 │     ├─ Lobby(Clone)             [런타임] 모델 SO roomPrefab — 방 + 시설 셋(Artifact·StartStage·Deck)
-│     ├─ LobbyFloor(Clone)        [런타임] 모델 SO floorPrefab
 │     └─ LobbyCharacterRoot       [런타임] 시작 자세·이동
 │        └─ LobbyCharacterVisual  [런타임] 표시 보정
 │           └─ Akimbo(Clone)      [런타임] 모델 SO characterPrefab
@@ -112,7 +111,7 @@ Lobby.unity
    └─ ArtifactPopupPanel          ArtifactPopupUI
 ```
 
-정확한 계층은 `Lobby.unity`가 원본이다. `WorldRoot`의 씬 이름은 2026-10-26 `8ee9984e`부터 `LobbyRoot`다(그 전 이름은 `LobbyWorld`). 편집 상태의 씬에는 방·바닥·캐릭터가 보이지 않는다. Play의 Attach 때 생성된다.
+정확한 계층은 `Lobby.unity`가 원본이다. `WorldRoot`의 씬 이름은 2026-10-26 `8ee9984e`부터 `LobbyRoot`다(그 전 이름은 `LobbyWorld`). 편집 상태의 씬에는 방·캐릭터가 보이지 않는다. Play의 Attach 때 생성된다.
 
 ### 2.4 시설 클릭에서 Core까지
 
@@ -169,7 +168,7 @@ Lobby.unity
 배치 DB 설계에서 정한 규칙(배치 P1~P7): P1 칸 → 위치 식(§5.3), P2 방향 규칙, P3 새 칸의 초기값은 그때 화면 값으로 저장, P4 이동 값 조건은 `ChessPieceMotionRules` 하나, P5 칸 검사 범위(점유·인접·타일 대조 없음), P6 캐릭터 루트 크기 1·표시 루트 identity 검사(캐릭터 부모 런타임 생성으로 대상 없음), P7 표시 보정은 균일 크기만.
 
 바뀐 것:
-- 격자 크기: 8×6(LVM1G) → 7×5(2026-10-12) → 11×9(2026-10-13) → 4×4, 간격 4.25/3.85(2026-10-20 방 모델) — 지금 값은 §5.3.
+- 격자 크기: 8×6(LVM1G) → 7×5(2026-10-12) → 11×9(2026-10-13) → 4×4, 간격 4.25/3.85(2026-10-20 방 모델) → 2×2, 간격 8.5/6.055(2026-11-23, §17.5) — 지금 값은 §5.3.
 - 위치 원본: 씬 `LobbySceneRoot`·`LobbyFacilityView`의 칸 값(LVM1G) → 씬 Anchor Transform(6부 A1, 2026-10-24) → 배치판 SO의 칸(Q-L, 2026-10-25). 시설 칸·점유·인접 검사는 A1에서 없앴고 되살리지 않았다.
 - 도착 정면: 시설 칸 중심을 바라봄(2026-10-13) → `ArrivalAnchor.forward`(2026-10-20) → 배치판 SO의 칸별 방향(2026-10-25).
 - 코드 기본값 맞춤 D4(2026-10-24) → A1에서 격자 필드 자체를 지워 대상 없음.
@@ -252,8 +251,8 @@ Job·Plan P1~P10(2026-10-23 확정, P1·P3은 사용자 지시로 고침):
 
 | 역할 | SO → Data | 필드 | 소비자 | 검사 |
 |---|---|---|---|---|
-| 모델 | `LobbyModelDataSO` → `LobbyModelData(roomPrefab, floorPrefab, characterPrefab)` | `roomPrefab`·`floorPrefab`·`characterPrefab` | `LobbyVisualSet`·`LobbyCharacterVisual` | 방·바닥 필수, 프리팹 구조(§5.4·§5.5), 캐릭터는 활성·비씬 원본(`ValidateCharacterPrefab`) |
-| 배치판·정착 칸 | `LobbyBoardDataSO` → `LobbyBoardData(columns, rows, cellSize, center, start, artifact, stageEntry, deck)` | `boardColumns`·`boardRows`·`cellSize`·`boardCenter`·`startCell`/`startFacing`·`artifactArrival`·`stageEntryArrival`·`deckArrival` | `LobbyBoard` | 행·열 1 이상, 칸 크기 유한 양수, 중심 유한, 모든 칸 범위 안, `Rotation4` 정의 값, 시설 도착 칸 셋 서로 다름(시작 칸과는 같아도 됨) |
+| 모델 | `LobbyModelDataSO` → `LobbyModelData(roomPrefab, characterPrefab)` | `roomPrefab`·`characterPrefab` | `LobbyVisualSet`·`LobbyCharacterVisual` | 방 필수(바닥은 방 모델에 있음, §17), 프리팹 구조(§5.4·§5.5), 캐릭터는 활성·비씬 원본(`ValidateCharacterPrefab`) |
+| 배치판·서는 자리 | `LobbyBoardDataSO` → `LobbyBoardData(startFacing, arrivals)` | `startFacing`·`facilityArrivals`(종류·`facing`·`stopDistance`) | `LobbyBoard` | `Rotation4` 정의 값, 시설 종류마다 정확히 한 줄, 멈출 거리 유한·0 이상(2026-11-23 §18, 옛 칸 값 걷음) |
 | 이동 연출 | `LobbyMotionDataSO` → `LobbyMotionData` | `hopHeight`·`hopSeconds`·`turnSeconds` | `LobbyViewHopPath` | `LobbyMotionData.Validate`(높이 유한·0 이상, 한 칸 시간 유한 양수, 회전 시간 유한·0 이상) |
 | 캐릭터 표시 보정 | `LobbyCharacterPresentationDataSO` → `LobbyCharacterPresentationData` | `characterOffset`·`characterYaw`·`characterScale` | `LobbyCharacterVisual` | 위치·Y 회전 유한, 균일 크기 유한 양수 |
 | 시설 호버 빛남(§16) | `LobbyFacilityHoverDataSO` → `LobbyFacilityHoverData` | `textColor`·`glowColor`·`glowSize`·`glowSoftness`·`glowMaterial` | `LobbyFacilityHighlight` | `LobbyFacilityHoverData.Validate`(색 0~1, 크기·부드러움 0~1, 머티리얼 Underlay 켬), `ValidateLabels`(방 글자와 같은 셰이더) |
@@ -282,23 +281,25 @@ DatabaseCatalogSO → ViewGroup → LobbyVisualDataTable
 
 ### 5.3 배치판 칸과 방향
 
-- 위치: `local = boardCenter + ((col - (boardColumns - 1) / 2f) × cellSize.x, 0, (row - (boardRows - 1) / 2f) × cellSize.y)`, `world = WorldRoot.TransformPoint(local)`. 열 → X, 행 → Z이고 바닥 타일 이름 `FloorTile_<열>_<행>`과 같은 순서다. 가운데 계산은 실수 나눗셈이다.
-- 정착 높이는 `boardCenter.y` 하나다(타일 윗면 0.05와 다른 0.1).
+> 2026-11-23 §18이 대신한다. 칸·배치판 규격은 없어지고 시작은 방 피벗, 서는 자리는 시설 피벗 − 방향 × 멈출 거리다. 아래는 옛 칸 규칙 기록이다.
+
+- 위치: `local = boardCenter + ((col - (boardColumns - 1) / 2f) × cellSize.x, 0, (row - (boardRows - 1) / 2f) × cellSize.y)`, `world = WorldRoot.TransformPoint(local)`. 열 → X, 행 → Z다(옛 바닥 타일 이름 `FloorTile_<열>_<행>`과 같은 순서였다). 가운데 계산은 실수 나눗셈이다.
+- 정착 높이는 `boardCenter.y` 하나다(옛 흰 타일 윗면 0.05에 맞춘 0.1. 2026-11-23 바닥 프리팹을 걷은 뒤 방 바닥에 맞는지는 Unity 확인 대상, §17).
 - 방향: `Rotation4` × 90°를 배치판 로컬 Y축 회전으로 쓴다. R0 = +Z, R90 = +X, R180 = -Z, R270 = -X(위에서 시계 방향). `WorldRoot` 회전도 적용한다.
 - `WorldRoot`는 같은 씬, 월드 축척 1, Y축 회전만 허용한다(`LobbySceneLayout` 검사).
 - `LobbyBoard`는 연결 때 자세 넷(시작 1, 도착 3)을 계산해 보관한다. 클릭마다 계산·할당이 없다.
 
-지금 값(원본은 `LobbyBoard_Default.asset`, 2026-10-27 대조):
+지금 값(원본은 `LobbyBoard_Default.asset`, 2026-11-23 대조 — §17.5에서 2×2로 바꿈):
 
 | 항목 | 값 |
 |---|---|
-| 배치판 | 4×4, `cellSize` (4.25, 3.85), `boardCenter` (0, 0.1, -0.98) |
-| 시작 | (1,2) R0 |
-| 아티팩트(금고) 도착 | (0,2) R270 |
-| 스테이지 입장(문) 도착 | (1,3) R0 |
-| 덱(탁자) 도착 | (2,2) R90 |
+| 배치판 | 2×2, `cellSize` (8.5, 6.055), `boardCenter` (-2.125, 0.1, 3.9725) |
+| 시작 | (0,1) R0 |
+| 아티팩트(금고) 도착 | (0,0) R270 |
+| 스테이지 입장(문) 도착 | (1,1) R0 |
+| 덱(탁자) 도착 | (1,0) R90 |
 
-바닥 모델(모델 SO)과 칸 규격(배치판 SO)은 다른 SO다. 타일과 규격을 자동 대조하지 않는다(이름·Mesh에 기댄 검사는 깨지기 쉽다). 바닥을 바꾸면 사람이 함께 맞춘다. 칸 검사는 화면 저작 오류 검사이며 Core의 배치·이동 판정을 대신하지 않는다.
+바닥(방 모델)과 칸 규격(배치판 SO)은 따로다. 칸은 화면에 그려지지 않고(§17), 방 바닥과 규격을 자동 대조하지 않는다(이름·Mesh에 기댄 검사는 깨지기 쉽다). 방을 바꾸면 사람이 함께 맞춘다. 칸 검사는 화면 저작 오류 검사이며 Core의 배치·이동 판정을 대신하지 않는다.
 
 ### 5.4 방과 시설
 
@@ -312,20 +313,22 @@ Lobby.prefab (저작 위치·회전·축척 유지, 지금 Y 270° · 축척 3)
 - 운영 방은 `Assets/ProjectL/Prefabs/Lobby/Visuals/Lobby.prefab`(GUID `70cbd2cc01d789e4e98518a1e3241ef3`)이다. 옛 `LobbyRoom.prefab` 래퍼는 운영에서 참조하지 않으며 지우지 않았다.
 - `LobbyFacilityView`의 직렬화 필드는 `kind`와 `label`(그 시설의 안내 글자, 2026-11-02 §16) 둘이다. 클릭 영역 `SelectionCollider`는 같은 객체의 BoxCollider이고, 시설을 고를 때(누름·뗌·호버)만 읽는다. 이름으로 찾지 않는다. `ValidateRoom`은 글자가 방 안의 활성 `TextMeshProUGUI`이고 두 시설이 같은 글자를 쓰지 않는지도 본다.
 - **(2026-10-29 검사 후속 정리 R-e, TP-R13)** 시설 표지 `LobbyFacilityView`·`LobbyFacilityKind`는 DB 폴더 `DataBaseSystem/Data/View/Table/LobbyVisual/Item/`에 있다(GUID 그대로, `MovedFrom`). 방 원본 검사는 DB 생성 때 `LobbyVisualPrefabRules.ValidateRoom`이 한 번 한다. 비활성 자식까지 보고, 종류마다 하나·같은 객체의 활성 BoxCollider 하나·유한한 양의 크기·종류 중복·누락·시설끼리 중첩을 거부한다. View(`LobbyRoomBinding`)는 생성한 **그 인스턴스**에서 시설을 모으기만 하고 다시 검사하지 않는다. 원본의 Collider를 런타임 Picker에 넘기지 않는다. 기록은 [검사 후속 정리 계획 §6.8.1](../plans/2026-10-26-lobby-stage-review-cleanup-plan-Hojin.md#681-r-e-실행-기록-10-29-외부-빌드-오류-0경고는-바꾸지-않은-파일-셋뿐-unity-미확인-새-시험-없음)이다.
-- 방은 저작한 루트 위치·회전·축척을 그대로 복제한다(유한한 변환, 모든 축 양수). 허용 컴포넌트는 정적 모델 넷(§5.5) + `LobbyFacilityView`와 그 객체의 BoxCollider다. 2026-11-02 사용자 지시로 방의 시설 안내 UI 구성(`RectTransform`·`Canvas`·`CanvasRenderer`·`CanvasScaler`·`GraphicRaycaster`·`TextMeshProUGUI`)도 허용한다. 허용 목록 밖의 MonoBehaviour·Rigidbody·카메라는 거부한다. 이 추가 허용은 로비 방에만 적용하며 바닥·다른 View 표에는 적용하지 않는다.
+- 방은 저작한 루트 위치·회전·축척을 그대로 복제한다(유한한 변환, 모든 축 양수). 허용 컴포넌트는 정적 모델 넷(§5.5) + `LobbyFacilityView`와 그 객체의 BoxCollider다. 2026-11-02 사용자 지시로 방의 시설 안내 UI 구성(`RectTransform`·`Canvas`·`CanvasRenderer`·`CanvasScaler`·`GraphicRaycaster`·`TextMeshProUGUI`)도 허용한다. 허용 목록 밖의 MonoBehaviour·Rigidbody·카메라는 거부한다. 이 추가 허용은 로비 방에만 적용하며 다른 View 표에는 적용하지 않는다.
 - 클릭 위치·크기는 시설 자식의 Transform과 BoxCollider Center/Size가 원본이다. DB나 씬에 사본을 두지 않는다. 클릭 영역을 옮겨도 도착 칸은 바뀌지 않는다.
 
-### 5.5 바닥·정적 모델 규칙
+### 5.5 방 정적 모델 규칙
 
-로비 검사 원본은 `LobbyVisualPrefabRules`(`Validate`·`ValidateRoom`) 하나다. 다른 View 표와 같은 뜻의 검사(프리팹 에셋·활성 루트·identity 루트·정적 메시)는 공용 `ViewPrefabRules`를 부른다(2026-10-29 R-e DM2).
+2026-11-23 바닥 프리팹을 걷으며(§17) 바닥 전용 입구 `Validate`와 identity 루트 조건도 걷었다. 지금 검사 대상은 방 하나다.
+
+로비 검사 원본은 `LobbyVisualPrefabRules.ValidateRoom` 하나다. 다른 View 표와 같은 뜻의 검사(프리팹 에셋·활성 루트·정적 메시)는 공용 `ViewPrefabRules`를 부른다(2026-10-29 R-e DM2).
 
 1. null·씬 인스턴스는 거부한다.
-2. 바닥 루트는 활성·위치 0·회전 identity·축척 1이다(방만 저작 변환 허용). 자식 값은 유한하고 축척 축은 양수다. 축·크기 보정은 래퍼 프리팹의 자식에서 한다.
-3. 기본 허용 컴포넌트는 `Transform`·`MeshFilter`·`MeshRenderer`·`LODGroup`이다. Missing Script·Collider·Rigidbody·Camera·Canvas·Audio·Light·임의 MonoBehaviour는 거부한다. 방에만 §5.4의 시설·안내 UI 추가 허용을 적용한다. 활성 MeshRenderer와 유효한 Mesh·Material이 하나 이상 필요하다.
+2. 방 루트는 활성이고 저작한 위치·회전·축척을 그대로 쓴다. 모든 노드 값은 유한하고 축척 축은 양수다. 축·크기 보정은 래퍼 프리팹의 자식에서 한다.
+3. 기본 허용 컴포넌트는 `Transform`·`MeshFilter`·`MeshRenderer`·`LODGroup`이다. Missing Script·Collider·Rigidbody·Camera·Canvas·Audio·Light·임의 MonoBehaviour는 거부한다. §5.4의 시설·안내 UI는 추가로 허용한다. 활성 MeshRenderer와 유효한 Mesh·Material이 하나 이상 필요하다.
 4. Layer는 검사하지 않는다. 프리팹에 저작한 Layer를 그대로 쓰고, View가 Layer를 바꾸거나 더하지 않는다(2026-11-02 사용자 "Default로만 되게 하지 말고 다른 Layer들도", 예: 시설 안내 글자 `UIRender`(29)).
 5. 빈 모델을 성공 처리하거나 임시 큐브를 자동 생성하지 않는다. Framework가 모든 프리팹에 이 제한을 요구하는 것은 아니다(로비 View 정책).
 
-D2(2026-10-29 R-e로 바뀜): 모델 구조 검사는 DB 생성 때 한 번이다(옛 캐시 `_structureValidated`는 걷었다). View는 방·바닥 프리팹을 다시 순회하지 않는다. 그래서 같은 Play 안에서 Prefab Mode로 고친 구조는 다시 검사하지 않는다 — 프리팹이나 SO를 고친 뒤에는 새 Play로 확인한다.
+D2(2026-10-29 R-e로 바뀜): 모델 구조 검사는 DB 생성 때 한 번이다(옛 캐시 `_structureValidated`는 걷었다). View는 방 프리팹을 다시 순회하지 않는다. 그래서 같은 Play 안에서 Prefab Mode로 고친 구조는 다시 검사하지 않는다 — 프리팹이나 SO를 고친 뒤에는 새 Play로 확인한다.
 
 ### 5.6 캐릭터
 
@@ -344,7 +347,7 @@ WorldRoot
 
 ### 5.7 생성 수명
 
-- `LobbyVisualSet.Create(WorldRoot, LobbyModelData)`가 방 → 바닥 순서로 `WorldRoot` 직속에 복제하고 이 연결이 만든 복제본만 소유한다. 부분 실패면 이미 만든 것만 비활성화·정리하고 예외를 넘긴다. 씬 자식을 일괄 삭제하거나 이름으로 생성물을 찾지 않는다.
+- `LobbyVisualSet.Create(WorldRoot, LobbyModelData)`가 방을 `WorldRoot` 직속에 복제하고 이 연결이 만든 복제본만 소유한다. 부분 실패면 이미 만든 것만 비활성화·정리하고 예외를 넘긴다. 씬 자식을 일괄 삭제하거나 이름으로 생성물을 찾지 않는다.
 - `Dispose`는 소유 목록을 먼저 끊어 재호출에 안전하고, 비활성화 뒤 파괴한다(Play는 `Destroy`, EditMode는 `DestroyImmediate`). 같은 프레임 재연결에서도 이전 소유자는 자기 복제본만 정리한다.
 - 공유 프리팹·Mesh·Material을 고치거나 복제·파괴하지 않는다.
 - 진입당 루트 몇 개라 GameObject 풀은 두지 않는다(Framework 지침 §16~19). Tick·포인터·이동 중 DB 조회·Instantiate·Material 복제가 없다. 성능 실측은 하지 않았다.
@@ -353,12 +356,12 @@ WorldRoot
 
 | 사실 | 단일 원본 |
 |---|---|
-| 방·바닥·캐릭터 프리팹 선택 | 모델 SO |
+| 방·캐릭터 프리팹 선택 | 모델 SO |
 | 방 외형·시설 종류·클릭 영역 | `Lobby.prefab` |
-| 바닥 외형 | `LobbyFloor.prefab` |
-| 배치판 규격·시작/도착 칸·방향 | 배치판 SO |
+| 바닥 외형 | `Lobby.prefab`(방 모델, §17) |
+| 시작 방향·시설별 방향·멈출 거리 | 배치판 SO |
 | 뛰기 높이·한 칸 시간·회전 시간 | 이동 SO |
-| 칸 ↔ 위치 식 | `LobbyBoard` |
+| 서는 자리 식(방·시설 피벗 기준, §18) | `LobbyBoard` |
 | 캐릭터 표시 보정 | 표시 보정 SO |
 | 칸 좌표 기준·생성물 부모 | 씬 `WorldRoot`(`LobbyRoot`) |
 | 카메라 구도 | 씬 `LobbyCamera` |
@@ -722,6 +725,8 @@ Framework 골격은 `LifeCycle → (Flow) → JobRegister(루트, 종류) → Pl
 
 ## 15 칸마다 뛰는 이동 (HM1~HM6, 2026-10-29 초안)
 
+> 2026-11-23 §18이 칸 경로(HM1)를 대신한다. 지금은 시작 자리에서 한 번, 시설 사이는 시작 자리를 거쳐 두 번 뛴다. 뛰는 모양(포물선·한 번 시간·회전)과 경로 모양 분리(`ChessPiecePath`)는 이 절 그대로다.
+
 상태: 구현 완료(2026-10-29, HM-a·HM-b Unity 확인 문제 없음 — 사용자). 결정은 Q-HM1~Q-HM3 모두 A(사용자 "모두 A")다. 진행 결과는 [로비 계획 §3.23](../plans/2026-10-11-lobby-plan-Hojin.md#323-hm-칸마다-뛰는-이동), 구현 메모는 §15.9다.
 
 ### 15.1 요청과 지금
@@ -738,6 +743,8 @@ Framework 골격은 `LifeCycle → (Flow) → JobRegister(루트, 종류) → Pl
   - 원본은 `Combat/Presentation/Movement/CombatHopStepStyle`·`CombatStepHeight`(용근님 영역)다.
 
 ### 15.2 지금 배치판에서 생기는 이동
+
+> 2026-11-23 배치판을 2×2로 바꿔(§17.5) 아래 칸 번호·경로는 옛 4×4 기준이다. 지금 경로는 §17.5다.
 
 시작 (1,2) R0, 금고 (0,2) R270, 문 (1,3) R0, 탁자 (2,2) R90이다(§5.3). 캐릭터는 마지막 시설 앞에 남으므로 시설끼리 옮겨 다니는 경로도 생긴다.
 
@@ -959,3 +966,148 @@ Framework 골격은 `LifeCycle → (Flow) → JobRegister(루트, 종류) → Pl
 - 바꿈: `LobbyFacilityView`(`label`), `LobbyVisualPrefabRules`(글자 검사), `LobbyVisualTable`(역할), `LobbyVisualDataTableSO`(주석), `LobbyInteraction`(호버), `LobbyViewInput`·`LobbyViewServices`·`LobbyViewSystem`(연결), `LobbyVisualDataTable.asset`(한 줄), `Lobby.prefab`(시설 셋의 `label`).
 - 코드와 에셋은 한 커밋이다. SO 에셋이 없으면 DB 생성이 "FacilityHover 역할 SO가 정확히 하나 필요"로 멈추고, `label`이 비면 방 검사가 멈춘다.
 - 옛 `LobbyRoom.prefab`(운영에서 안 씀)의 시설에는 `label`이 없다. 모델 SO가 고르지 않아 검사되지 않는다(지우지 않음).
+
+## 17 따로 깔던 바닥 프리팹 걷기 (2026-11-23)
+
+### 17.1 요청과 결정
+
+- 요청(사용자): 로비에 보이는 `LobbyFloor`(흰 타일 16장) 없이 지금처럼 한 칸씩 이동할 수 있는가 → 된다고 답한 뒤 "칸 삭제로 진행"(B = 비워 두면 안 만드는 선택 칸은 고르지 않음).
+- 근거: 칸은 배치판 SO 값으로 `LobbyBoard`가 계산하고(§5.3), 한 칸씩 뛰는 경로(§15)도 그 칸만 쓴다. 바닥 프리팹은 Collider가 없고 시설 고르기는 시설 BoxCollider만 본다. 바닥을 쓰는 곳은 `LobbyVisualSet`의 복제 한 줄뿐이었다. 2026-11-23 민형님 방 모델 교체(`efa536089`)로 방 모델이 자기 바닥을 가진다.
+- 이 변경 전에는 바닥 칸이 필수라 SO에서 비우면 DB 생성(`LobbyModelData.Validate`)에서 부트가 멈췄다.
+
+### 17.2 바꾼 것
+
+- `LobbyModelDataSO`: `floorPrefab` 칸 삭제. `LobbyModelData`: `FloorPrefab`·생성 인자·검사 줄 삭제.
+- `LobbyVisualPrefabRules`: 바닥만 쓰던 `Validate`(정적 모델 입구) 삭제. 남은 호출자가 방 하나라 `ValidateReference`의 identity 루트 갈래(`allowAuthoredRootTransform`)와 `ValidateStructure`의 허용 판단 null 기본값을 걷었다. 방 검사 결과는 같다.
+- `LobbyVisualSet`: 바닥 복제 줄 삭제(방만 만듦).
+- 에셋 `LobbyModel_Default.asset`: `floorPrefab` 줄 삭제. 코드와 한 커밋이 아니어도 DB 생성은 막히지 않는다(남은 직렬화 줄은 Unity가 무시). 같은 커밋을 권한다.
+- 문서: 이 설계의 현재 구조 절(§1.1 요소 표·§2.2·§2.3·§5.2 표·§5.3·§5.4·§5.5·§5.7·§5.8)과 [로비 안내](../viewDocs/lobby-guide-Hojin.md) §1·§3·§4.1·§7·§8.
+
+### 17.3 그대로 둔 것
+
+- `Prefabs/Lobby/Visuals/LobbyFloor.prefab`은 참조가 없어졌지만 지우지 않았다(참조 없는 에셋 삭제 금지). 이 프리팹의 재질은 공용 `Cartoon_Default.mat`이라 그대로 쓰인다. 이름이 비슷한 `Cartoon_LobbyFloor.mat`은 이 바닥과 무관하고, 참조 없는 옛 `LobbyAll.prefab`만 가리킨다(이번 변경 전부터, 보고만).
+- 아티팩트 팝업의 바닥(`ArtifactPopupView.floorPrefab`)은 다른 화면의 것이라 그대로다.
+- 이동 값(`LobbyMotion_Default`)은 바꾸지 않았다. 배치판 값은 같은 날 §17.5에서 2×2로 바꿨다. 정착 높이 0.1은 옛 흰 타일에 맞춘 값 그대로다.
+
+### 17.4 확인할 것 (사용자 Unity 재생, 새 시험 없음)
+
+1. 로비 진입 때 콘솔 오류가 없고 흰 타일이 보이지 않는다.
+2. 캐릭터 발이 방 바닥에 닿는다. 뜨거나 묻히면 `LobbyBoard_Default.boardCenter.y`만 고친다.
+3. 금고·문·탁자를 누르면 지금처럼 한 칸씩 뛰어 도착 칸에서 기능이 열린다. 타일이 없어 한 번 뛰는 거리가 커 보이는지 본다.
+4. 아티팩트 팝업을 열고 닫으면 방·캐릭터가 숨었다 돌아온다.
+
+### 17.5 배치판 2×2로 줄이기 (2026-11-23)
+
+> 같은 날 §18이 대신했다(에셋 값은 §18 값으로 다시 씀). 아래는 기록이다.
+
+- 요청(사용자): 바닥 위에 그린 그림처럼 4칸 정도만 이동하면 충분하다. 옛 4×4에서는 문 도착 칸 (1,3)이 문 앞보다 약 4.8 뒤, 옆으로 약 2.8 떨어져 있었다(프리팹 값으로 계산한 추정).
+- 클릭 BoxCollider와의 거리로 서는 자리를 정하는 안은 쓰지 않았다. 클릭 박스가 2×2×2 × 방 배율 3이라 물체보다 훨씬 크고(아티팩트 도착 칸은 이미 박스 안), 클릭 영역과 서는 자리는 다른 사실이다(§5.4).
+- 코드는 바꾸지 않았다. `LobbyBoard_Default` 값만 바꿨다. 칸 경로(§15)는 칸 수와 무관하다.
+
+| 항목 | 값 | `LobbyRoot` 기준 칸 가운데(x, z) |
+|---|---|---|
+| 배치판 | 2×2, `cellSize` (8.5, 6.055), `boardCenter` (-2.125, 0.1, 3.9725) | — |
+| 아티팩트(금고) | (0,0) R270 | (-6.375, 0.945) — 옛 도착 칸과 같은 자리 |
+| 덱(탁자) | (1,0) R90 | (2.125, 0.945) — 옛 도착 칸과 같은 자리 |
+| 스테이지 입장(문) | (1,1) R0 | (2.125, 7.0) — 문 기준점 (0.66, 9.57)에서 약 2.6 앞, 옆으로 약 1.5 |
+| 시작 | (0,1) R0 | (-6.375, 7.0) — 남는 칸(금고와 문 사이 안쪽 모서리) |
+
+- 정한 것(확인 대상): 금고·탁자는 맞다고 한 옛 자리를 그대로 두고 열 간격을 그 둘에서 정했다. 문 칸 앞뒤 위치(z 7.0)는 문 앞에 서도록 고른 값이고, 옆 1.5 어긋남은 탁자 자리를 지키느라 남겼다. 시작 칸은 남는 칸이다.
+- 경로: 금고 ↔ 탁자는 한 걸음. 탁자 ↔ 문도 한 걸음. 금고 ↔ 문은 탁자 칸을 거쳐 두 걸음. 시작 → 금고·문은 한 걸음, 시작 → 탁자는 금고 칸을 거쳐 두 걸음. 거쳐 가는 칸은 늘 도착 칸이라 방 모델을 뚫지 않는다(로비 안내 확인 항목 5).
+- 한 걸음 거리가 옛 4.25 → 8.5로 두 배다. 이동 값(`hopSeconds` 0.35, `hopHeight` 1)은 그대로라 빠르고 낮게 뛰어 보일 수 있다. 어색하면 `LobbyMotion_Default`만 고친다.
+
+확인할 것(사용자 Unity 재생):
+
+1. 로비에 들어오면 금고와 문 사이 안쪽에서 시작한다(어색하면 `startCell`·`startFacing`만 고침).
+2. 문을 누르면 문 바로 앞에 선다. 옆으로 어긋나 보이면 `cellSize.x`·`boardCenter.x`를 함께 고친다(탁자 자리도 같이 움직임).
+3. 금고·탁자 도착 자리는 전과 같다.
+4. 한 걸음이 너무 빠르거나 낮아 보이면 이동 SO를 고친다.
+
+## 18 시설 피벗 기준 서는 자리 (LS1~LS6, 2026-11-23 초안)
+
+### 18.1 요청과 결정
+
+- 요청(사용자, 2026-11-23)
+  - 문 쪽 도착 자리가 문에서 멀다. 칸에 맞추지 말고 시설(BoxCollider가 붙은 오브젝트)의 피벗을 기준으로 거리를 재서 한두 번 뛰게 한다. 칸으로 맞추면 가운데에 있어야 할 메인 캐릭터의 시작 위치가 계속 바뀐다.
+  - 로비에 들어올 때 메인 캐릭터는 Lobby(방 프리팹)의 피벗 위치에 생긴다.
+  - 시작 위치에서 세 시설 모두 한 번씩만 뛴다.
+- 결정: 사용자 "권장안으로 해주세요"(서는 자리 = 시설 피벗 − 방향 × 멈출 거리), Q-LS1 A "시작 거쳐 두 번"(2026-11-23).
+- 이 절은 §15의 칸 경로(HM1)·§5.3의 칸 규격·§17.5의 2×2 값을 대신한다. 뛰는 모양(포물선 높이·한 번 시간·회전)은 §15 그대로다.
+
+### 18.2 규칙
+
+| ID | 사실 | 규칙 | 원본 |
+|---|---|---|---|
+| LS1 | 시작 자세 | 위치 = 이 연결에서 만든 방 인스턴스(`Lobby(Clone)`)의 피벗. 방향 = `startFacing`(`WorldRoot` 기준 `Rotation4`) | 방 프리팹 배치 + 배치판 SO |
+| LS2 | 서는 자리 | 시설 오브젝트(`LobbyFacilityView`) 피벗의 XZ에서, 그 시설 줄의 `facing` 방향 반대로 `stopDistance`만큼 떨어진 점. 높이 = 방 피벗 높이. 도착 뒤 방향 = `facing` | 방 프리팹 시설 위치 + 배치판 SO |
+| LS3 | 시작 → 시설 | 늘 한 번 뜀 | `LobbyViewHopPath` |
+| LS4 | 시설 → 다른 시설 | Q-LS1 결정을 따름(권장 A: 시작 자리를 거쳐 두 번) | `LobbyViewHopPath` |
+| LS5 | 계산 시점 | 시작 자세·서는 자리 셋은 씬 연결 때 한 번(`LobbyBoard`), 경로는 클릭마다 `Plan` 한 번. `Evaluate`는 할당 없음(§15 TP-HM10 그대로) | — |
+| LS6 | 클릭 영역과의 관계 | BoxCollider의 크기·Center는 쓰지 않는다. 클릭 영역을 키워도 서는 자리는 그대로다(§5.4 원칙 유지). 시설 오브젝트를 옮기면 서는 자리도 따라간다 | — |
+
+- 회전: 뛰기 전 진행 방향으로 돌고, 도착 뒤 `facing`으로 돈다. 같은 방향(0.1° 이하)이면 돌지 않는다(§15 그대로).
+- 서는 자리가 시작 자리와 같으면(수평 거리 0) 그 시설은 뛰지 않고 방향만 돈다(`ChessPieceMotion`의 같은 위치 처리 그대로).
+- 이동 중 취소되면 `ChessPieceMotion`이 출발 자리로 되돌리므로, 캐릭터가 서 있는 곳은 늘 시작 자리나 서는 자리 셋 중 하나다.
+
+### 18.3 정할 것
+
+**Q-LS1 시설 → 다른 시설 경로**
+
+- **A(권장) 시작 자리를 거쳐 두 번**: 출발 시설 → 시작 자리 → 도착 시설. "시작에서 한 번"이 값과 상관없이 늘 지켜지고, 거쳐 가는 곳이 방 가운데(시작 자리)라 가구를 넘지 않는다. 새 값이 없다.
+- B 곧게, 거리에 따라 횟수: 횟수 = 올림(거리 ÷ 한 번 최대 거리). 이동 SO에 최대 거리 하나를 더한다. 시작에서 한 번이 되려면 최대 거리 ≥ 가장 먼 시설(지금 문 약 7.0)이어야 하고, 시설을 옮기면 조용히 두 번이 될 수 있다.
+
+### 18.4 바뀌는 것 (Q-LS1 A 기준)
+
+| 위치 | 바꿈 |
+|---|---|
+| `LobbyBoardDataSO`·`LobbyBoardData` | 지움: `boardColumns`·`boardRows`·`cellSize`·`boardCenter`·`startCell`, 시설 줄의 `cell`, `Contains`, "도착 칸 서로 다름" 검사. 남김: `startFacing`, 시설 줄 `kind`·`facing`. 더함: 시설 줄 `stopDistance`(유한, 0 이상). 종류마다 정확히 한 줄 검사는 그대로 |
+| `LobbyVisualSet` | 만든 방 인스턴스의 Transform을 냄(`Room`) |
+| `LobbyBoard` | 생성 인자에 방·시설 목록을 받아 시작 자세와 서는 자리 셋을 계산. 칸 계산(`PositionOf`·`CellAt`·`IsAlongBoardZ`·`CellTolerance`) 삭제. 시설 목록에 종류가 빠지면 예외 |
+| `LobbyViewHopPath` | 칸 경로 → 시작 자리를 거치는 한두 번 뛰기. 칸 대신 `LobbyBoard.Start`를 씀 |
+| `LobbyViewScene` | `LobbyBoard` 생성 인자에 `visuals.Room`·`visuals.Facilities` |
+| 에셋 `LobbyBoard_Default` | `startFacing` R0, 금고 R270·2.5, 문 R0·2.6, 탁자 R90·5.2(값은 프리팹으로 계산한 추정, §18.6) |
+| 이동 SO·`LobbyPieceMover`·`LobbyViewInput`·`LobbyInputTargets` | 무변경(`LobbyViewInput`은 경로 생성 인자가 같으면 무변경) |
+| 문서 | 이 설계 §5.3·§15·§17.5 머리에 대신함 표시, 로비 안내 §3.2·§4.1·§8 |
+
+### 18.5 설계에서 정한 것 (확인 대상)
+
+- P1 이름 `LobbyBoard`·`LobbyBoardData(SO)`·표 역할 `Board`는 그대로 둔다. 칸은 없어지지만 이름을 바꾸면 SO `MovedFrom`·표 역할·서비스 입구가 함께 바뀌어 변경 범위가 커진다. 요약 주석만 "서는 자리"로 고친다.
+- P2 피벗 = 시설 오브젝트의 Transform 위치다(사용자 표현). BoxCollider의 Center 오프셋은 쓰지 않는다.
+- P3 모든 자리의 높이 = 방 피벗 높이다. 옛 `boardCenter.y`(0.1)는 없어진다. 발 높이는 표시 보정 SO `characterOffset.y`로 맞춘다.
+- P4 한 번 뛰는 시간은 거리와 상관없이 `hopSeconds` 그대로다(짧은 걸음과 긴 걸음의 시간이 같음).
+- P5 서는 자리가 방 안·가구 밖인지 자동 검사하지 않는다(옛 칸 검사도 판 안까지만 봤음). Play로 확인한다.
+- P6 방향 `facing`은 `WorldRoot` 기준 그대로다(R0 = +Z). 방 프리팹의 저작 회전(Y 270°)과 무관하다.
+
+### 18.6 지금 값으로 본 결과 (프리팹 값으로 계산한 추정, `WorldRoot` 기준)
+
+| 자리 | 위치(x, z) | 시작에서 |
+|---|---|---|
+| 시작(방 피벗) | (0, 0) | — |
+| 금고 서는 자리 | 피벗 (−8.88, 0) − (−X)×2.5 = (−6.38, 0) | 6.4, 한 번 |
+| 탁자 서는 자리 | 피벗 (7.29, 1.77) − (+X)×5.2 = (2.09, 1.77) | 2.7, 한 번 |
+| 문 서는 자리 | 피벗 (0.66, 9.57) − (+Z)×2.6 = (0.66, 6.97) | 7.0, 한 번 |
+
+- 금고·탁자 자리는 사용자가 맞다고 한 옛 자리와 거의 같고, 문은 정면 가운데에 선다.
+- 한 번 걸음 거리가 2.7~7.0이라, 시간이 같으면 먼 걸음이 빨라 보일 수 있다(P4). 어색하면 이동 SO만 고친다.
+
+### 18.7 원칙 점검
+
+- SSOT: 서는 자리의 원본은 시설 위치(방 프리팹) + 방향·멈출 거리(배치판 SO) 한 곳씩이고, 식은 `LobbyBoard` 하나다. 칸 규격과 시작 칸이 없어져 "칸 ↔ 방 모델" 손 맞춤이 사라진다.
+- 기능 독립성: 방 모델을 바꾸면 시작·서는 자리가 따라온다(값 손질 없음). 클릭 영역 변경은 서는 자리에 영향이 없다. 경로 모양 변경은 `LobbyViewHopPath` 하나다.
+- SOLID·FW: 등록·서비스·Factory 무변경. `LobbyBoard`는 "연결 때 자세 계산", 경로는 "자세 → 구간"으로 책임이 그대로다.
+- 성능: 연결 때 자세 넷, 클릭 때 구간 2~4개. 매 프레임 계산 추가 없음.
+
+### 18.8 확인할 것 (사용자 Unity 재생, 새 시험 없음)
+
+1. 로비에 들어오면 방 피벗(방 가운데쯤)에 서 있다. 발이 뜨거나 묻히면 `characterOffset.y`를 고친다.
+2. 금고·문·탁자 모두 시작 자리에서 한 번에 뛰어 시설을 보고 선다. 문은 문 정면에 선다.
+3. 시설에서 다른 시설로 갈 때 시작 자리를 거쳐 두 번 뛴다(Q-LS1 A).
+4. 멀거나 가까우면 `LobbyBoard_Default`의 그 시설 `stopDistance`만 고친다.
+5. 아티팩트 팝업을 열고 닫으면 방·캐릭터가 숨었다 돌아온다. 로비에 다시 들어오면 시작 자리에 선다.
+
+### 18.9 구현 메모 (2026-11-23)
+
+- LS-a 코드·에셋, LS-b 문서를 했다. 기록은 [로비 계획 §3.24](../plans/2026-10-11-lobby-plan-Hojin.md). 컴파일·재생은 사용자 Unity 확인이고 새 시험은 없다.
+- 계획과 다른 점: 길이 0인 걸음 건너뛰기는 넣지 않았다. 시작 자리를 거치는 걸음은 출발이 시작 자리가 아닐 때만 생기고, 마지막 걸음은 받은 도착 위치를 그대로 맞춘다(§15.9 메모 4). 서는 자리가 시작 자리와 똑같을 때만 제자리에서 한 번 뛴다(지금 값으로는 생기지 않음).
+- 이름 `LobbyBoard`·`LobbyBoardData(SO)`·표 역할 `Board`는 P1대로 두었다.
+- 묶음 끝 검토는 사용자가 직접 했다(2026-11-23 사용자 "검토는 내가 했어"). 새 에이전트 검토는 하지 않았다.

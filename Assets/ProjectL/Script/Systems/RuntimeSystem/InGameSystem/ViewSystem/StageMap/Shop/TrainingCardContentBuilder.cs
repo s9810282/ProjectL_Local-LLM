@@ -4,6 +4,7 @@ using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
@@ -12,7 +13,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
 {
     /// <summary>
-    /// 훈련소의 유닛 카드와 특성 카드 값을 만듭니다. 등급·가격·특성 이름과 설명은 Core 값을 옮기고, 그림·낱말은 View 표에서 읽습니다.
+    /// 훈련소의 유닛 카드와 특성 카드 값을 만듭니다. 등급·가격은 제안에서, 이름·설명·외형은 View 표에서 읽습니다.
     /// </summary>
     internal sealed class TrainingCardContentBuilder
     {
@@ -47,15 +48,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Shop
 
         /// <param name="purchased">이 카드가 이번 방문에 산 특성인지입니다.</param>
         /// <param name="locked">이번 방문의 구매가 끝나 더 고를 수 없는지입니다.</param>
-        internal StageOfferCardContent Trait(TrainingChoiceSnapshot offer, bool purchased, bool locked, StageOfferTextData text)
+        internal StageOfferCardContent Trait(TrainingChoiceSnapshot offer, TraitSpec settings, bool purchased, bool locked, StageOfferTextData text)
         {
             if (offer == null) throw new ArgumentNullException(nameof(offer));
             if (text == null) throw new ArgumentNullException(nameof(text));
             // 외형 행이 없으면 멈춥니다(증강 Q-TG4 A와 같은 규칙). 훈련 대상 특성마다 외형 행이 필요합니다.
             if (!_traits.TryGetTraitVisual(offer.TraitKey, out var visual))
                 throw new InvalidOperationException($"[ShopPopup] 특성 외형 행이 없습니다: {offer.TraitKey}");
-            return new StageOfferCardContent(visual.Icon, offer.Name, text.FormatPrice(offer.Price),
-                text.FormatLine(StageOfferLineKind.TrainingDetails, TrainingTraitValueFormatter.Format(visual, offer, text), offer.Description),
+            string description = TrainingRankDescription.Format(visual, offer.CurrentValues, settings, text);
+            return new StageOfferCardContent(visual.Icon, visual.GrowthName ?? offer.Name, text.FormatPrice(offer.Price),
+                text.FormatLine(StageOfferLineKind.TrainingDetails, TrainingTraitValueFormatter.Format(visual, offer, text), description),
                 purchased ? text.CompletedButtonText : text.SelectButtonText, !locked, purchased,
                 text.FormatLine(StageOfferLineKind.TrainingRank, offer.CurrentRank, offer.NextRank));
         }

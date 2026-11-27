@@ -19,7 +19,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         EnterCombat = 4, Move = 5, Attack = 6, EndPlayerTurn = 7, StartControllerTurn = 13, CompleteEnemyTurn = 14, EquipItem = 10, UnequipItem = 11, ReplaceItem = 12, UndoMove = 15,
         UsePlayerSkill = 16,
         /// <summary>장애물 계산 API가 만드는 기폭 전이의 내부 처리 종류다.</summary>
-        DetonatePowderBarrel = 17
+        DetonatePowderBarrel = 17,
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        DevelopmentVictory = 18,
+#endif
     }
 
     /// <summary>Systems가 Buffer 원본을 읽어 한 명령 동안만 제공하는 불변 입력이다.</summary>
@@ -63,6 +66,56 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public IReadOnlyList<ObstacleContentProfile> ObstacleContents { get; }
         public PlayerSkillRequest PlayerSkillRequest { get; }
         public PlayerSkillSourceStamp? PlayerSkillSource { get; }
+
+        internal CombatAttackProfile RequiredProfile(CharacterCombatFacts character)
+        {
+            return FindProfile(character, out bool missingOwnedProfile) ??
+                throw new InvalidOperationException(missingOwnedProfile
+                    ? "특성이 성장한 개체의 전용 프로필이 없습니다."
+                    : "명시적으로 연결한 지정 방식과 유닛 정의가 필요합니다.");
+        }
+
+        internal CombatAttackProfile FindProfile(CharacterCombatFacts character) => FindProfile(character, out _);
+
+        private CombatAttackProfile FindProfile(CharacterCombatFacts character, out bool missingOwnedProfile)
+        {
+            missingOwnedProfile = false;
+            var profiles = Profiles;
+            if (character.OwnedId.HasValue)
+            {
+                CombatAttackProfile exact = null;
+                for (int i = 0; i < profiles.Count; i++)
+                {
+                    var p = profiles[i];
+                    if (p.OwnedId != character.OwnedId || p.Definition.Key != character.CharacterKey) continue;
+                    if (exact != null) throw new InvalidOperationException("Sequence contains more than one matching element");
+                    exact = p;
+                }
+                if (exact != null) return exact;
+                var owned = Owned;
+                OwnedCharacterRecord record = null;
+                for (int i = 0; i < owned.Count; i++)
+                {
+                    if (owned[i].Id != character.OwnedId.Value) continue;
+                    if (record != null) throw new InvalidOperationException("Sequence contains more than one matching element");
+                    record = owned[i];
+                }
+                if (record?.Growth.IsEmpty == false)
+                {
+                    missingOwnedProfile = true;
+                    return null;
+                }
+            }
+            CombatAttackProfile shared = null;
+            for (int i = 0; i < profiles.Count; i++)
+            {
+                var p = profiles[i];
+                if (p.OwnedId.HasValue || p.Definition.Key != character.CharacterKey) continue;
+                if (shared != null) throw new InvalidOperationException("Sequence contains more than one matching element");
+                shared = p;
+            }
+            return shared;
+        }
 
         public CombatCommandInput(int number, CombatCommandKind kind, EntityId actorId, AttackAim aim,
             CombatCommandState state, IReadOnlyList<CharacterCombatFacts> characters,

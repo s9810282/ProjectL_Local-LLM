@@ -23,16 +23,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                     (found ??= new List<TraitTrailFact>()).Add(t);
             return Select(found, false);
         }
-        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment)
+        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment,
+            IReadOnlyList<CellCoord> cells = null)
         {
             List<TraitTrailFact> found = null;
             var tiles = environment.Tiles;
-            var cells = recipient.OccupiedCells;
+            var occupied = cells ?? recipient.OccupiedCells;
             for (int i = 0; i < tiles.Count; i++)
             {
                 if (!(tiles[i] is TraitTrailFact t)) continue;
-                for (int c = 0; c < cells.Count; c++)
-                    if (cells[c] == t.Cell) { (found ??= new List<TraitTrailFact>()).Add(t); break; }
+                for (int c = 0; c < occupied.Count; c++)
+                    if (occupied[c] == t.Cell) { (found ??= new List<TraitTrailFact>()).Add(t); break; }
             }
             return Select(found, true);
         }
@@ -62,9 +63,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         internal static int UnfilteredRangeReductionAt(CellCoord cell, MovementEnvironmentFacts environment) =>
             SelectRangeSourcesAt(cell, environment, null).FirstOrDefault()?.AttackRangeReduction ?? 0;
 
-        internal bool Reduces(TraitTrailFact trail, CharacterCombatFacts recipient, CombatDamageKind kind) => trail != null && trail.Active &&
+        internal bool Reduces(TraitTrailFact trail, CharacterCombatFacts recipient, CombatDamageKind kind,
+            IReadOnlyList<CellCoord> cells = null) => trail != null && trail.Active &&
             trail.Key == TraitKey.DustScreen && recipient != null && !recipient.Health.IsDead && recipient.Area == CharacterRuntimeArea.Field &&
-            recipient.OccupiedCells.Contains(trail.Cell) &&
+            (cells ?? recipient.OccupiedCells).Contains(trail.Cell) &&
             CombatDamageKinds.IsAttack(kind);
 
         internal TraitTrailFact Create(DustScreenTraitDefinition definition, EffectOriginKey origin, Owner side, CellCoord cell, long id) =>

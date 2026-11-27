@@ -87,10 +87,11 @@
 
 ### 6.4 개발 진입 보스 스테이지 덮어쓰기 (2026-10-15, 사용자 결정 "개발용 스테이지 덮어쓰기")
 
-- **방식:** Dev Node Id(시작 노드와 이어진 노드)로 평소처럼 진입하되, 전투 정의만 현재 맵의 보스 전투 스테이지에서 읽는다. Core 변경 없음.
+- **방식:** Dev Node Id(시작 노드와 이어진 노드)로 진입하고, 현재 맵의 보스 스테이지에서 전투 정의를 읽는다.
 - **코드:** 새 `ViewSystem/Dev/DevBossStageBattleSource.cs`(+ .meta, 에디터·개발 빌드 전용). 운영 DB 소스 `DatabaseBattleInitializationSource`를 감싸 재사용하고, 보스 스테이지는 Buffer 현재 맵 노드 중 `StageType.Combat`·`MapRole.Boss` 하나로 고른다(키·이름 분기 없음). 프레임워크가 외부 소스를 모듈로 묶지 않으므로 `GameBootstrap`이 `PostBindService` 뒤 `Bind`로 한 번 연결한다(`RuntimeServices` 어댑터).
 - `GameBootstrap`: §6.3의 `DevNodeSelection`·`ResolveDevNodeId`를 지우고 `DevBattleStage`(Node/Boss)로 바꿨다. Database + Boss일 때만 보스 소스를 쓰고, Fixture + Boss는 경고 후 Fixture 전투. EditorPrefs 키는 `DevBattleStage`, 설정 창 "Dev Battle Stage" 선택과 안내, 테스트 설정 목록 갱신.
-- **한계:** 맵 진행은 진입한 노드로 처리되므로 보스 승리 뒤의 챕터 완료·Run 종료 흐름은 이 경로로 확인하지 못한다. 배경 프랍은 진입 노드 스테이지 것이다(View가 현재 선택의 StageKey로 고름).
+- **한계:** 맵 진행은 진입한 노드로 처리되므로 보스 승리 뒤의 챕터 완료·Run 종료 흐름은 이 경로로 확인하지 못한다.
+- **2026-11-23 표시 보완** — Play From Boot의 1장 Boss 직행은 실제로 읽은 보스 스테이지에서 배경 프랍과 바닥 타일을 가져온다. 지형·오브젝트 외형 회전도 같은 키를 쓴다. Unity 재생 확인 대기.
 - **MSBuild:** Systems·Tests.Framework·Assembly-CSharp-Editor 오류 0(새 파일은 targets로 포함). Unity 재생 확인 대기.
 - **재적용(2026-10-15):** 재생에서 보스가 나오지 않아 확인하니 `GameBootstrap.cs`만 커밋 상태(`9befd3d9`)로 되돌아가 있었다(Claude가 되돌린 것 아님, 에디터·IDE의 변경 버리기로 추정). 같은 변경을 다시 넣고 MSBuild 오류 0 확인.
 - **사용자 재생 확인(2026-10-15):** Database + 보스 스테이지 개발 진입에서 보스가 나오는 것을 확인("잘 나오는거 확인했고"). Phase 1 실 에셋 시험(`BossUnitAuthoringTests`·`BossStageAuthoringTests`·`CombatUnitReactionAssetTests`·`DataBaseAssetTests`) 결과는 따로 받지 않았다.

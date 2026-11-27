@@ -218,7 +218,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             // 처리 전 요청은 Buffer 한 곳에서 판단합니다. 연타·중복 클릭으로 요청이 쌓이지 않습니다.
             if (_stopped || !_canEnterNode() || _displayedChapter == 0 || _requests.Commands.Count > 0)
                 return;
-            // 증강 선택이 남아 있으면 노드 명령을 쓰지 않습니다. Core도 PendingTraitGrowth로 거절하지만 화면이 먼저 막습니다.
+            // 증강이나 액티브 스킬 강화가 남으면 출전 연출과 노드 진입 요청을 모두 보류합니다.
             if (_blocksEntry())
                 return;
             if (_interceptEntry(_displayedChapter, nodeId)) return;

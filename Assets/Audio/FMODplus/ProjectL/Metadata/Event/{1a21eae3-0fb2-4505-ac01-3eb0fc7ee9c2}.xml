@@ -58,7 +58,7 @@
 			<destination>{61e45444-9f21-4b47-8d02-8bba2e4d0bce}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{ac0f88bc-b237-430b-9cf2-1aa6fd413dbf}</destination>
+			<destination>{7211eab8-21c3-4762-bcdf-16e53f4b1834}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{02908a88-6fec-49d0-9758-443fd3bc6986}" />
@@ -139,7 +139,7 @@
 	</object>
 	<object class="MultiSound" id="{2d63f681-203f-4574-90f1-3aabae4bc95c}">
 		<property name="start">
-			<value>0.625</value>
+			<value>0.78208068271096065</value>
 		</property>
 		<property name="length">
 			<value>0.8564852607709752</value>
@@ -167,7 +167,7 @@
 	</object>
 	<object class="SingleSound" id="{d1bf9674-fbe2-4b40-bbee-13a838351b1c}">
 		<property name="start">
-			<value>0.625</value>
+			<value>0.80000000000000004</value>
 		</property>
 		<property name="length">
 			<value>1.1875283446712017</value>

@@ -46,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             _runStore = runStore ?? throw new System.ArgumentNullException(nameof(runStore));
         }
 
-        internal Prepared Prepare(BattleCompletionChanges changes)
+        internal Prepared Prepare(BattleCompletionChanges changes, bool prepareSoulField = true)
         {
             _guards.EnsureRunInProgress();
             var progress = changes.Progression;
@@ -68,7 +68,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 ? _stageStore.PrepareClear(progress.ChapterKey, progress.NodeId.Value, true) : null;
             MapProgressData? mapClear = progress.ClearMap
                 ? _mapStore.PrepareClear(progress.ChapterKey, true) : (MapProgressData?)null;
-            SoulFieldSnapshot field = changes.Settlement != null
+            SoulFieldSnapshot field = prepareSoulField && changes.Settlement != null
                 ? _combatStore.PrepareSoulField(changes.Settlement.Field) : null;
 
             RunCompletionReceipt run = changes.RunCompletion == null ? null : _runStore.PrepareCompletion(changes.RunCompletion);

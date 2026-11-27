@@ -95,7 +95,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             foreach (CombatEvent item in result.Events)
             {
                 if (CombatEventTypeTable.IsMovement(item) || CombatEventTypeTable.IsActionStart(item) ||
-                    item is CombatThornBombAttachedEvent or CombatThornBombDetonatedEvent)
+                    CombatEventTypeTable.EndsStepContacts(item))
                 {
                     group = null;
                     step = null;

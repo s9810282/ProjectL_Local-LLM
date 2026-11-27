@@ -6,16 +6,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     /// <summary>
     /// 전투 카메라 조작(이동·회전·줌) 입력입니다(카메라 조작 설계 CC5, 카메라 회전 설계 CR4). 씬 공용 카메라 바인딩이 참조합니다.
     /// 운영과 특성 확인 환경이 같은 설정을 함께 씁니다. 자세 줌을 켜면 시작 크기·양 끝점의 위치·회전까지 여기서 지정합니다.
+    /// 재생 중 이 SO를 고치면 전투 카메라에 바로 반영됩니다. 그 신호는 이 SO가 내지 않고 DB SO 실시간 반영의 공통 판 번호가 냅니다(계획 Tc.2, Q-LR7 B).
     /// </summary>
     [CreateAssetMenu(fileName = "CombatCameraSettings", menuName = "ProjectL/Database/View/Combat Camera Settings")]
     internal sealed class CombatCameraSettingsSO : ScriptableObject
     {
-#if UNITY_EDITOR
-        [NonSerialized] private int _editorRevision;
-        internal int EditorRevision => System.Threading.Volatile.Read(ref _editorRevision);
-        private void OnValidate() => System.Threading.Interlocked.Increment(ref _editorRevision);
-#endif
-
         [Header("이동")]
         [Tooltip("WASD·화살표 이동 속도(초당 월드 단위)입니다. 처음 보기 크기 기준이고, 줌을 바꾸면 화면에서 같은 빠르기가 되게 크기 비율을 곱합니다.")]
         [SerializeField, Min(0f)] private float keyPanSpeed = 10f;
@@ -29,9 +24,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         [SerializeField] private Vector2 panMax = new(6f, 4f);
 
         [Header("회전")]
-        [Tooltip("Z·C 회전의 평균 속도(초당 도)입니다. 90도 회전 시간은 90 ÷ 속도입니다. 0이면 회전을 끕니다. 내려다보는 각은 바뀌지 않습니다.")]
+        [Tooltip("Q·E 회전의 평균 속도(초당 도)입니다. 90도 회전 시간은 90 ÷ 속도입니다. 0이면 회전을 끕니다. 내려다보는 각은 바뀌지 않습니다.")]
         [SerializeField, Min(0f)] private float rotateSpeed = 90f;
-        [Tooltip("Z·C 회전의 가로축은 경과 시간 비율, 세로축은 회전 진행률입니다. (0, 0)과 (1, 1) 사이를 직선 또는 원하는 곡선으로 조절합니다.")]
+        [Tooltip("Q·E 회전의 가로축은 경과 시간 비율, 세로축은 회전 진행률입니다. (0, 0)과 (1, 1) 사이를 직선 또는 원하는 곡선으로 조절합니다.")]
         [SerializeField] private AnimationCurve rotateCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         [Tooltip("가운데 버튼(휠)을 누른 채 좌우로 끌 때, 화면 너비만큼 끌면 도는 각도(도)입니다. 오른쪽으로 끌면 Z와 같은 방향(화면 아래쪽 바닥이 커서를 따라감)이고, 음수면 반대 방향, 0이면 끌기 회전을 끕니다. 0이어도 가운데 버튼을 누르는 동안은 화면 가장자리 이동과 커서 칸 스냅이 멈춥니다.")]
         [SerializeField] private float rotateDragDegrees = 180f;

@@ -142,7 +142,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                     if (version != _generation()) return;
                     if (!reservation.Discarded && reservation.Run == null && _time >= reservation.Due)
                     {
-                        bool blocked = _pieces.HasActionRun || _attacks.HasSource || _attacks.IsPlaying ||
+                        bool blocked = _pieces.HasActionRun || _attacks.HasSource ||
                             reservation.WaitForEntry && !reservation.JoinRequested;
                         if (!blocked)
                         {
@@ -160,7 +160,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                     }
                     if (version != _generation()) return;
                     if (!reservation.Discarded && reservation.JoinRequested && !reservation.Joined && reservation.Run != null &&
-                        !_pieces.HasActionRun && !_attacks.HasSource && !_attacks.IsPlaying)
+                        !_pieces.HasActionRun && !_attacks.HasSource)
                     {
                         _pieces.JoinDeferredAttack(reservation.Run);
                         reservation.Joined = true;

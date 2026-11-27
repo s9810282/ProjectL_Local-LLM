@@ -11,9 +11,16 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9c948482b21d738a8f39179942a0c447, type: 3}
   m_Name: UnitStatusVisual_DefenseIncrease
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 3
-    displayName: "방어력 증가"
-    icon: {fileID: 0}
-    descriptionTemplate: "현재 방어력 기여 +{0}"
+    displayName: "\uBC29\uC5B4\uB825 \uC99D\uAC00"
+    icon: {fileID: -1164493895, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uD604\uC7AC \uBC29\uC5B4\uB825 \uAE30\uC5EC +{0}"
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

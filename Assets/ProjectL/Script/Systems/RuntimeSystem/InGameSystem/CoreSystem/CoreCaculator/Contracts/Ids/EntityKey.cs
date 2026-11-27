@@ -31,5 +31,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         Unit_UndeadRider_Disarm = 87,
         Unit_UndeadHeavy_Entrenchment = 88,
         Structure_Pillar = 28,
+        Unit_Chapter2TailBoss = 29,
+        Structure_Stage1Debris = 30,
+        Unit_DemonAxe = 31,
+        Unit_DemonGauntlet = 32,
+        Unit_DemonScythe = 33,
+        Unit_DemonCannon = 34,
+        Unit_UndeadHeavy_SoloAction = 90,
+        Unit_DemonAxe_Trait = 92,
     }
 }

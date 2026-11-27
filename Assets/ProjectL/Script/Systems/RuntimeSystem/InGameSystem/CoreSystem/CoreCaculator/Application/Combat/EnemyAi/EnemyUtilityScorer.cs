@@ -1,3 +1,5 @@
+using System.Numerics;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
@@ -21,7 +23,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal CellCoord? Endpoint { get; }
         internal StageOutcome ProjectedOutcome { get; }
         internal bool ProjectedTerminal => ProjectedOutcome != StageOutcome.InProgress;
-        internal bool GuaranteedTerminal => IsPrecise && Gaps == CombatAssessmentGap.None && ProjectedTerminal;
+        /// <summary>
+        /// 이번 행동의 공개 투영이 승패를 정하고, 관측할 수 없는 환경 말고는 남은 불확실성이 없다.
+        /// 숨은 환경 공백은 모든 평가에 늘 붙으므로(그 부재를 증명할 계약이 없음) 정밀 평가 입장과 같은 기준으로 빼고 본다.
+        /// 그래야 이번 행동으로 이기는 후보가 치명 필터·순위에서 살아남는다(적 AI 근간 개편 계획 규칙 4-2).
+        /// </summary>
+        internal bool GuaranteedTerminal => IsPrecise && IsObservablyComplete(Gaps) && ProjectedTerminal;
+
+        /// <summary>관측할 수 없는 환경 말고는 평가 공백이 없다. 정밀 평가 입장과 승패 확정이 함께 쓰는 기준이다.</summary>
+        internal static bool IsObservablyComplete(CombatAssessmentGap gaps) =>
+            (gaps & ~CombatAssessmentGap.HiddenEnvironment) == CombatAssessmentGap.None;
         internal CharacterCombatFacts PostActionActor { get; }
         internal long ActorHazardLossPermille { get; }
         internal long PlayerThreatPermille { get; }
@@ -32,6 +43,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal long NextTurnStrike { get; }
         /// <summary>종점에서 플레이어가 다음 기회에 이 유닛을 처치할 수 있다(위협 피해가 남은 체력 이상).</summary>
         internal bool PlayerThreatLethal { get; }
+        internal EnemyThreatField.PlacementThreats PlacementThreats { get; }
+        internal long SelfDestructPosition { get; }
 
         internal EnemyScoreFacts(CombatAssessmentGap gaps, bool precise = false, bool budgetExhausted = false,
             long opponentHpLoss = 0, long alliedHpLoss = 0, int opponentEliminations = 0, int alliedEliminations = 0,
@@ -39,10 +52,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             StageOutcome projectedOutcome = StageOutcome.InProgress, CharacterCombatFacts postActionActor = null,
             long actorHazardLoss = 0, long playerThreat = 0, long engagementProgress = 0, long subsequentAttackBenefit = 0,
             bool? hasUnresolvedAlliedLoss = null, bool additionalForecastBind = false, long nextTurnStrike = 0,
-            bool playerThreatLethal = false)
+            bool playerThreatLethal = false, EnemyThreatField.PlacementThreats placementThreats = null, long selfDestructPosition = 0)
         {
             NextTurnStrike = nextTurnStrike;
             PlayerThreatLethal = playerThreatLethal;
+            PlacementThreats = placementThreats;
+            SelfDestructPosition = selfDestructPosition;
             Gaps = gaps;
             IsPrecise = precise;
             BudgetExhausted = budgetExhausted;
@@ -66,11 +81,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal EnemyScoreFacts WithPosition(CombatAssessmentGap gaps, long hazard, long threat, long progress, long followup,
-            long additionalAlliedLoss = 0, bool additionalForecastBind = false, long nextTurnStrike = 0, bool playerThreatLethal = false) =>
+            long additionalAlliedLoss = 0, bool additionalForecastBind = false, long nextTurnStrike = 0, bool playerThreatLethal = false,
+            EnemyThreatField.PlacementThreats placementThreats = null, long selfDestructPosition = 0) =>
             new EnemyScoreFacts(Gaps | gaps, IsPrecise, BudgetExhausted, OpponentHpLossPermille,
                 checked(AlliedHpLossPermille + additionalAlliedLoss), OpponentEliminations, AlliedEliminations, RestrictionDeltaPermille,
                 PossibleAlliedHpLossPermille, Endpoint, ProjectedOutcome, PostActionActor, hazard, threat, progress, followup,
-                HasUnresolvedAlliedLoss, additionalForecastBind, nextTurnStrike, playerThreatLethal);
+                HasUnresolvedAlliedLoss, additionalForecastBind, nextTurnStrike, playerThreatLethal, placementThreats, selfDestructPosition);
     }
 
     /// <summary>
@@ -110,9 +126,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal long Followup { get; }
         internal long NextTurn { get; }
         internal long Bind { get; }
-        internal long Total => checked(Attack + Hazard + PlayerRisk + Progress + Followup + NextTurn + Bind);
+        internal long SelfDestructPosition { get; }
+        internal long Total => checked(Attack + Hazard + PlayerRisk + Progress + Followup + NextTurn + Bind + SelfDestructPosition);
 
-        internal EnemyScoreTerms(long attack, long hazard, long playerRisk, long progress, long followup, long nextTurn, long bind)
+        internal EnemyScoreTerms(long attack, long hazard, long playerRisk, long progress, long followup, long nextTurn, long bind, long selfDestructPosition = 0)
         {
             Attack = attack;
             Hazard = hazard;
@@ -121,10 +138,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Followup = followup;
             NextTurn = nextTurn;
             Bind = bind;
+            SelfDestructPosition = selfDestructPosition;
         }
 
         public override string ToString() =>
-            $"attack={Attack} hazard={Hazard} playerRisk={PlayerRisk} progress={Progress} followup={Followup} nextTurn={NextTurn} bind={Bind} total={Total}";
+            $"attack={Attack} hazard={Hazard} playerRisk={PlayerRisk} progress={Progress} followup={Followup} nextTurn={NextTurn} bind={Bind} selfDestructPosition={SelfDestructPosition} total={Total}";
     }
 
     internal static class EnemyUtilityScorer
@@ -133,7 +151,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private const long OpposingLossWeight = 1;
         internal const long OpposingEliminationWeight = 2000;
-        private const long AlliedLossWeight = -3;
+        internal const long AlliedLossWeight = -3;
         private const long AlliedEliminationWeight = -4000;
         private const long RestrictionWeight = 1;
         private const long HazardWeight = -4;
@@ -157,11 +175,52 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             System.Math.Clamp(EngagementStepWeight * facts.EngagementProgress, -EngagementPointLimit, EngagementPointLimit),
             EnemyAiTuning.FollowupWeight * System.Math.Max(0L, facts.SubsequentAttackBenefit),
             weights.NextTurnPercent * System.Math.Max(0L, facts.NextTurnStrike) / 100,
-            facts.AdditionalForecastBind ? -RestrictionWeight * RestrictionUnitPermille : 0));
+            facts.AdditionalForecastBind ? -RestrictionWeight * RestrictionUnitPermille : 0, facts.SelfDestructPosition));
 
-        internal static long PlayerRisk(in EnemyScoreFacts facts, in EnemyScoreWeights weights) => facts.PlayerThreatLethal
-            ? weights.DeathTradePermille
-            : checked(weights.ThreatPercent * facts.PlayerThreatPermille / 100);
+        internal static long PlayerRisk(in EnemyScoreFacts facts, in EnemyScoreWeights weights)
+        {
+            var placements = facts.PlacementThreats;
+            if (placements == null) return SingleRisk(facts.PlayerThreatPermille, facts.PlayerThreatLethal, weights);
+            long worst = 0;
+            var mean = new WeightedMean();
+            foreach (var (placement, threat) in placements.Outcomes)
+            {
+                long risk = SingleRisk(threat.EstimatedLossPermille, threat.IsLethal, weights);
+                worst = System.Math.Max(worst, risk);
+                if (placements.Complete) mean.Add(risk, placement);
+            }
+            // 착지 묶음은 칸마다 같은 무게다: 위협이 같은 칸들을 칸 수 × 칸 무게로 한 번에 더한다(설계 TL5).
+            foreach (var group in placements.Groups)
+                foreach (var (threat, count) in group.Buckets)
+                {
+                    long risk = SingleRisk(threat.EstimatedLossPermille, threat.IsLethal, weights);
+                    worst = System.Math.Max(worst, risk);
+                    if (placements.Complete) mean.Add(risk, group.Group.Numerator * count, group.Group.Denominator);
+                }
+            return placements.Complete ? mean.Value : worst;
+        }
+
+        internal struct WeightedMean
+        {
+            private BigInteger _numerator;
+            private BigInteger _denominator;
+            internal long Value => _denominator.IsZero ? 0 : (long)(_numerator / _denominator);
+            internal void Add(long points, FirstPlacementForecast.Placement placement) =>
+                Add(points, placement.Numerator, placement.Denominator);
+
+            internal void Add(long points, BigInteger numerator, BigInteger denominator)
+            {
+                if (points == 0) return;
+                if (_denominator.IsZero) _denominator = 1;
+                var common = BigInteger.GreatestCommonDivisor(_denominator, denominator);
+                var scale = denominator / common;
+                _numerator = _numerator * scale + points * numerator * (_denominator / common);
+                _denominator *= scale;
+            }
+        }
+
+        private static long SingleRisk(long lossPermille, bool lethal, in EnemyScoreWeights weights) =>
+            lethal ? weights.DeathTradePermille : checked(weights.ThreatPercent * lossPermille / 100);
 
         internal static long AttackBenefit(EnemyScoreFacts facts) => checked(
             OpposingLossWeight * facts.OpponentHpLossPermille +
@@ -174,6 +233,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal static long LossPermille(long loss, int remainingHp, int maxHp) =>
             maxHp <= 0 ? 0 : checked(System.Math.Clamp(loss, 0, remainingHp) * 1000L / maxHp);
+
+        /// <summary>점수용 분수 손실을 ‰로 한 번 내려 바꾼다(토네이도 착지 예보 설계 TL4). 남은 체력을 넘는 손실은 남은 체력으로 자른다.</summary>
+        internal static long LossPermille(HazardLoss loss, int remainingHp, int maxHp)
+        {
+            if (maxHp <= 0) return 0;
+            if (loss.CompareTo(HazardLoss.Of(System.Math.Max(0, remainingHp))) >= 0) return LossPermille(remainingHp, remainingHp, maxHp);
+            return checked(loss.Numerator * 1000L / (loss.Denominator * maxHp));
+        }
 
         internal static (int tier, long score) Rank(in EnemyScoreFacts facts) => Rank(facts, EnemyScoreWeights.Default);
 

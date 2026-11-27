@@ -17,17 +17,16 @@ namespace ProjectL.Tool.Editor
         // 창의 soTool은 숫자로 저장되므로 새 도구는 끝에 더합니다(아군 구역, 계획 P-AZT4).
         // TileRotate는 끝에 더했습니다(옛 순번 그대로, 계획 P-TTT9).
         // 새 도구는 끝에 붙입니다(설계 §23.3). 하붑 시작·낙석은 설계 §26입니다.
-        private enum SoTool { Select, EnemyUnit, Structure, Headquarters, Terrain, Obstacle, Object, Rail, Erase, PlayerZone, TileRotate, HaboobStart, Rockfall }
+        private enum SoTool { Select, EnemyUnit, Structure, Headquarters, Terrain, Obstacle, Object, Rail, Erase, PlayerZone, TileRotate, HaboobStart, Rockfall, Platform }
 
         private static readonly string[] EditModes = { "DT", "SO" };
-        private static readonly string[] SoToolLabels = { "선택", "적 유닛", "구조물", "적 본부", "지형", "장애물", "오브젝트", "레일", "지우기", "아군 구역", "타일 회전", "하붑 시작", "낙석" };
+        private static readonly string[] SoToolLabels = { "선택", "적 유닛", "구조물", "적 본부", "지형", "장애물", "오브젝트", "레일", "지우기", "아군 구역", "타일 회전", "하붑 시작", "낙석", "플랫폼" };
         private static readonly string[] SoZoneModes = { "칠하기", "지우기" };
         // 적 배치 구역은 없습니다(Core `5a1bfbe1f`). 칸 바탕은 아군 구역과 나머지(적 배치 가능) 둘입니다(설계 §11 AZ3).
         private static readonly Color PlayerZone = new Color(.17f, .24f, .33f), NeutralZone = new Color(.2f, .22f, .24f);
         private static readonly Color RailColor = new Color(.5f, .4f, .22f), TerrainColor = new Color(.24f, .45f, .3f), ObjectColor = new Color(.62f, .55f, .2f);
         private static readonly Color ObstacleColor = new Color(.45f, .45f, .45f), StructureColor = new Color(.55f, .22f, .25f);
         private static readonly Color EnemyUnitColor = new Color(.8f, .35f, .35f);
-        private static readonly Color SelectedButton = new Color(.5f, .85f, .8f);
         private static readonly Color BoxColor = new Color(.35f, .8f, 1f), GhostValid = new Color(.3f, 1f, .45f), GhostInvalid = new Color(1f, .3f, .3f);
         private static readonly (string Label, Color Color)[] SoLegend =
         {
@@ -106,11 +105,12 @@ namespace ProjectL.Tool.Editor
         private readonly struct SoOccupant
         {
             public readonly string Label;
+            public readonly CombatStageSoLayer Layer;
             public readonly Color Color;
 
-            public SoOccupant(string label, Color color)
+            public SoOccupant(string label, CombatStageSoLayer layer)
             {
-                Label = label; Color = color;
+                Label = label; Layer = layer; Color = LayerColor(layer);
             }
         }
 
@@ -122,7 +122,7 @@ namespace ProjectL.Tool.Editor
             // 이전 판에서 복원된 창은 새 필드가 비어 있을 수 있습니다.
             if (soDocument == null) soDocument = new CombatStageSoDocument();
             EditorGUI.BeginChangeCheck();
-            int mode = GUILayout.Toolbar((int)editMode, EditModes, EditorStyles.toolbarButton, GUILayout.Width(80));
+            int mode = GUILayout.Toolbar((int)editMode, EditModes, editMode == CombatLayoutEditMode.So ? CombatStageSoTheme.CompactButton : EditorStyles.toolbarButton, GUILayout.Width(80));
             if (!EditorGUI.EndChangeCheck()) return;
             if (editMode == CombatLayoutEditMode.So) CancelSoWorkspaceInput();
             else { EndStroke(); GUI.FocusControl(null); }
@@ -133,17 +133,17 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoHeaderButtons()
         {
-            if (GUILayout.Button("목록 새로고침", EditorStyles.toolbarButton)) { RefreshSoCatalog(); GUIUtility.ExitGUI(); }
+            if (GUILayout.Button("목록 새로고침", CombatStageSoTheme.Button)) { RefreshSoCatalog(); GUIUtility.ExitGUI(); }
             using (new EditorGUI.DisabledScope(!soDocument.IsOpen || SoDraftBlocked))
             {
-                if (GUILayout.Button("에셋에서 다시 읽기", EditorStyles.toolbarButton)) { ReloadSoFromAssets(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("에셋에서 다시 읽기", CombatStageSoTheme.Button)) { ReloadSoFromAssets(); GUIUtility.ExitGUI(); }
             }
             using (new EditorGUI.DisabledScope(SoStageCommandUnavailableReason() != null))
             {
-                if (GUILayout.Button("검사", EditorStyles.toolbarButton)) { CheckSoStage(); GUIUtility.ExitGUI(); }
-                if (GUILayout.Button("저장", EditorStyles.toolbarButton)) { SaveSoStage(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("검사", CombatStageSoTheme.CheckButton, GUILayout.MinWidth(64))) { CheckSoStage(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("저장", CombatStageSoTheme.PrimaryButton, GUILayout.MinWidth(64))) { SaveSoStage(); GUIUtility.ExitGUI(); }
             }
-            if (GUILayout.Button("사용법", EditorStyles.toolbarButton)) { ShowSoHelp(CurrentSoHelpTopic()); GUIUtility.ExitGUI(); }
+            if (GUILayout.Button("사용법", CombatStageSoTheme.Button)) { ShowSoHelp(CurrentSoHelpTopic()); GUIUtility.ExitGUI(); }
         }
 
         private void DrawSoHeaderStatus()
@@ -219,6 +219,7 @@ namespace ProjectL.Tool.Editor
 
         private void OnSoUndoRedo()
         {
+            CancelSoStartPlacement();
             ResetSoGimmickShapeViews();
             InvalidateSoCheck(changed: true);
             soModified = soDocument != null && soDocument.IsOpen;
@@ -238,6 +239,7 @@ namespace ProjectL.Tool.Editor
             if (!SoDraftEditable) return;
             CancelSoGimmickShapes();
             Undo.RecordObject(this, label);
+            CancelSoStartPlacement();
             action(); InvalidateSoCheck(changed: true); soModified = true; EditorUtility.SetDirty(this); SaveSoDraft(); Repaint();
         }
 
@@ -262,6 +264,7 @@ namespace ProjectL.Tool.Editor
             try
             {
                 soCatalog = CombatStageSoCatalog.Build();
+                RefreshSoGimmickEntries(soCatalog.Terrains);
                 soCatalogFailed = false;
                 // 예전에 고른 붓이 적이 될 수 없는 유닛(아군 유닛)이면 비웁니다. 그 정의로는 놓지 않습니다.
                 if (soCatalog.EnemyUnits.IndexOf(soUnitBrush) < 0) soUnitBrush = "";
@@ -306,7 +309,12 @@ namespace ProjectL.Tool.Editor
                 soModified = false;
                 _soDraftRestoreOwner = null;
                 ResetSoDraftDocumentView();
-                _soShowStages = false; _soShowCreation = false;
+                _soShowCreation = false;
+                if (GetSoWorkspace() == SoWorkspace.Layout)
+                {
+                    _soInspectorSection = SoInspectorSection.GimmickLibrary;
+                    soDetailsScroll = Vector2.zero;
+                }
                 InvalidateSoCheck(reset: true);
                 if (pair == null) SetSoNotice($"짝 View(스테이지 키 {entry.StageKey})가 없습니다: {entry.Root.name}", MessageType.Warning);
                 else if (soDocument.HasLegacyPlacements) SetSoNotice($"숨김 호환 벽·지형이 있습니다. SO 모드는 이 값을 편집하지 않고 그대로 둡니다: {entry.Root.name}", MessageType.Warning);
@@ -364,6 +372,8 @@ namespace ProjectL.Tool.Editor
             // 아군 배치 구역 칸도 봅니다(설계 §11 AZ7). 최종 판정은 SO 검사(GetData → Core PlayerDeploymentZone)이고 여기는 칸을 바로 보이려는 것입니다.
             foreach (var cell in soDocument.playerDeploymentCells.Where(cell => !grid.Contains(cell)).Distinct())
                 problems.Add(new CombatStageSoIssue($"맵 밖 아군 구역 칸 ({cell.x}, {cell.y})", cell));
+            // 이동 플랫폼의 판 안·처음 칸 겹침입니다(값 규칙은 저장 검사가 Core 계약으로).
+            AddSoPlatformProblems(problems, grid);
             return problems;
         }
 
@@ -479,77 +489,155 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoSidebar()
         {
-            DrawSoGimmickLinks();
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                showSoPalette = EditorGUILayout.Foldout(showSoPalette, "정의 목록", true, EditorStyles.foldoutHeader);
+                showSoPalette = EditorGUILayout.Foldout(showSoPalette, "배치할 항목", true, EditorStyles.foldoutHeader);
                 if (!showSoPalette) return;
-                EditorGUILayout.LabelField("누르면 그 정의를 놓는 도구가 됩니다.", EditorStyles.miniLabel);
-                DrawSoPalette("적 유닛", soCatalog.EnemyUnits, SoTool.EnemyUnit, ref soUnitBrush);
-                DrawSoPlayerUnits();
-                DrawSoPalette("구조물", soCatalog.Structures, SoTool.Structure, ref soStructureBrush);
-                DrawSoPalette("지형", soCatalog.Terrains, SoTool.Terrain, ref soTerrainBrush);
-                DrawSoPalette("장애물", soCatalog.Obstacles, SoTool.Obstacle, ref soObstacleBrush);
-                DrawSoPalette("오브젝트", soCatalog.Objects, SoTool.Object, ref soObjectBrush);
+
+                if (_soLastPaletteTool != soTool)
+                {
+                    _soLastPaletteTool = soTool;
+                    SoPaletteCategory? active = SoPaletteCategoryFor(soTool);
+                    if (active.HasValue && active.Value != _soPaletteCategory) SetSoPaletteCategory(active.Value);
+                }
+                DrawSoPaletteChapterPicker();
+                GUILayout.Space(4);
+                int columns = soLeftWidth >= 205f ? 3 : 2;
+                var picked = (SoPaletteCategory)GUILayout.SelectionGrid((int)_soPaletteCategory,
+                    SoPaletteCategoryLabels, columns, CombatStageSoTheme.CompactButton);
+                if (picked != _soPaletteCategory)
+                {
+                    SetSoPaletteCategory(picked);
+                    GUI.FocusControl(null);
+                    Repaint();
+                    GUIUtility.ExitGUI();
+                }
+                if (_soPaletteCategory == SoPaletteCategory.Gimmick)
+                {
+                    using (new EditorGUI.DisabledScope(!soDocument.IsOpen))
+                    {
+                        if (GUILayout.Button("기믹 목록 열기", CombatStageSoTheme.Button))
+                        {
+                            OpenSoInspector(SoInspectorSection.GimmickLibrary);
+                            GUIUtility.ExitGUI();
+                        }
+                    }
+                    DrawSoGimmickLinks();
+                    return;
+                }
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label("검색", GUILayout.Width(29));
+                    EditorGUI.BeginChangeCheck();
+                    _soPaletteSearch = EditorGUILayout.TextField(_soPaletteSearch, EditorStyles.toolbarSearchField, GUILayout.MinWidth(1));
+                    if (EditorGUI.EndChangeCheck()) { Repaint(); GUIUtility.ExitGUI(); }
+                }
+                if (_soPaletteCategory != SoPaletteCategory.Player)
+                    GUILayout.Label("항목을 고른 뒤 지도 칸을 누르거나, 항목을 칸으로 끌어 놓으세요.", EditorStyles.wordWrappedMiniLabel);
+                switch (_soPaletteCategory)
+                {
+                    case SoPaletteCategory.Terrain: DrawSoPalette(soCatalog.Terrains, SoTool.Terrain, ref soTerrainBrush); break;
+                    case SoPaletteCategory.Enemy: DrawSoPalette(soCatalog.EnemyUnits, SoTool.EnemyUnit, ref soUnitBrush); break;
+                    case SoPaletteCategory.Structure: DrawSoPalette(soCatalog.Structures, SoTool.Structure, ref soStructureBrush); break;
+                    case SoPaletteCategory.Obstacle: DrawSoPalette(soCatalog.Obstacles, SoTool.Obstacle, ref soObstacleBrush); break;
+                    case SoPaletteCategory.Object: DrawSoPalette(soCatalog.Objects, SoTool.Object, ref soObjectBrush); break;
+                    case SoPaletteCategory.Player: DrawSoPlayerUnits(); break;
+                }
             }
         }
 
-        private void DrawSoStageList()
+        [NonSerialized] private string _soStageSearch = "";
+        private readonly List<int> _soVisibleStageRows = new List<int>();
+        private static readonly GUIContent SoClearStageSearch = new GUIContent("×", "검색어 지우기");
+
+        private bool SoStageInCurrentList(CombatStageSoEntry stage)
         {
+            if (_soChapterFilter != 0 && stage.MapKey != _soChapterFilter) return false;
+            string query = _soStageSearch.Trim();
+            return query.Length == 0 || stage.Root.name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+                || stage.StageKey.ToString().IndexOf(query, StringComparison.Ordinal) >= 0;
+        }
+
+        private static int DrawSoChapterTabs(int current)
+        {
+            int filter = GUILayout.Toolbar(current, SoChapterFilters, CombatStageSoTheme.CompactButton);
+            if (Event.current.type == EventType.Repaint)
+            {
+                Rect bar = GUILayoutUtility.GetLastRect();
+                float width = bar.width / SoChapterFilters.Length;
+                for (int i = 0; i < SoChapterFilters.Length; i++)
+                {
+                    Rect tab = new Rect(bar.x + i * width, bar.y, width, bar.height);
+                    if (i > 0) EditorGUI.DrawRect(new Rect(tab.x + 3, tab.yMax - 3, tab.width - 6, 2), CombatStageSoTheme.ChapterColor(i));
+                    if (i == filter) CombatStageSoTheme.DrawOutline(tab, CombatStageSoTheme.Used);
+                }
+            }
+            return filter;
+        }
+
+        private void DrawSoStageList(bool fillHeight = false)
+        {
+            int filter = DrawSoChapterTabs(_soChapterFilter);
+            if (filter != _soChapterFilter)
+            {
+                _soChapterFilter = filter;
+                _soStageListScroll = Vector2.zero;
+                ResetSoCreateChapterSelection();
+                GUIUtility.ExitGUI();
+            }
             if (soCatalog.Stages.Count == 0)
             {
                 EditorGUILayout.LabelField("전투 스테이지가 없습니다.", EditorStyles.miniLabel);
                 return;
             }
-            EditorGUILayout.LabelField("누르면 그 스테이지를 엽니다.", EditorStyles.miniLabel);
-            foreach (var stage in soCatalog.Stages)
+            using (new EditorGUILayout.HorizontalScope())
             {
-                Color previous = GUI.backgroundColor;
-                if (stage.RootGuid == soDocument.rootGuid) GUI.backgroundColor = SelectedButton;
-                string state = stage.Registered ? "" : " · 미등록";
-                bool clicked = GUILayout.Button($"{stage.Root.name}\n키 {stage.StageKey} · 맵 {stage.MapKey} · {stage.MapRole}{state}", GUILayout.Height(34));
-                GUI.backgroundColor = previous;
-                if (!clicked) continue;
-                OpenSoStage(stage);
-                GUIUtility.ExitGUI();
+                GUILayout.Label("이름·키", GUILayout.ExpandWidth(false));
+                string next = EditorGUILayout.TextField(_soStageSearch, EditorStyles.toolbarSearchField,
+                    GUILayout.MinWidth(0), GUILayout.Height(22));
+                using (new EditorGUI.DisabledScope(_soStageSearch.Length == 0))
+                {
+                    if (GUILayout.Button(SoClearStageSearch, CombatStageSoTheme.CompactButton, GUILayout.Width(26)))
+                    {
+                        GUI.FocusControl(null);
+                        next = "";
+                    }
+                }
+                if (next != _soStageSearch)
+                {
+                    _soStageSearch = next;
+                    _soStageListScroll = Vector2.zero;
+                    Repaint();
+                    GUIUtility.ExitGUI();
+                }
             }
-        }
-
-        // 틀 스테이지에서 새 셋을 만듭니다(설계 SM4, 계획 P2·P3). 만든 셋은 표에 등록하지 않습니다(설계 SM8).
-        private void DrawSoCreate()
-        {
-            var template = SoTemplate();
-            if (template == null)
+            _soVisibleStageRows.Clear();
+            for (int i = 0; i < soCatalog.Stages.Count; i++)
             {
-                EditorGUILayout.LabelField("틀로 쓸 전투 스테이지가 없습니다.", EditorStyles.miniLabel);
+                if (SoStageInCurrentList(soCatalog.Stages[i])) _soVisibleStageRows.Add(i);
+            }
+            if (_soVisibleStageRows.Count == 0)
+            {
+                string message = string.IsNullOrWhiteSpace(_soStageSearch)
+                    ? $"{SoChapterLabel(_soChapterFilter)}에 전투 스테이지가 없습니다."
+                    : "검색 결과가 없습니다. 검색어나 챕터를 바꿔 보세요.";
+                EditorGUILayout.LabelField(message, EditorStyles.wordWrappedLabel);
                 return;
             }
-            float previousLabelWidth = EditorGUIUtility.labelWidth;
-            EditorGUIUtility.labelWidth = 70;
-            try
+            EnsureSoStageLabels();
+            float height = Mathf.Min(_soVisibleStageRows.Count * 54f + 4f, Mathf.Clamp(position.height * .24f, 100f, 230f));
+            using (var scroll = new EditorGUILayout.ScrollViewScope(_soStageListScroll, fillHeight ? GUILayout.ExpandHeight(true) : GUILayout.Height(height)))
             {
-                int index = soCatalog.Stages.IndexOf(template);
-                EditorGUI.BeginChangeCheck();
-                int next = EditorGUILayout.Popup("틀", index, soCatalog.Stages.Select(stage => $"{stage.Root.name} ({stage.StageKey})").ToArray());
-                if (EditorGUI.EndChangeCheck() && next != index)
+                _soStageListScroll = scroll.scrollPosition;
+                foreach (int i in _soVisibleStageRows)
                 {
-                    template = soCatalog.Stages[next];
-                    soTemplateGuid = template.RootGuid; soNewKey = 0;
+                    var stage = soCatalog.Stages[i];
+                    if (!DrawSoStageRow(i, stage)) continue;
+                    CancelSoWorkspaceInput(keepStartPlacement: true);
+                    OpenSoStage(stage);
+                    GUIUtility.ExitGUI();
                 }
-                if (soNewKey <= 0) soNewKey = ProposeSoKey(template);
-                soNewName = EditorGUILayout.TextField("이름", soNewName);
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    soNewKey = EditorGUILayout.IntField("스테이지 키", soNewKey);
-                    if (GUILayout.Button("제안", GUILayout.Width(40))) soNewKey = ProposeSoKey(template);
-                }
-                string fileName = string.IsNullOrWhiteSpace(soNewName) ? "<이름>" : soNewName.Trim();
-                EditorGUILayout.LabelField($"만들 파일: Stage_{fileName} · Combat_{fileName} · StageViewProp_{fileName}", EditorStyles.wordWrappedMiniLabel);
-                if (GUILayout.Button("배치 비우고 만들기")) { CreateSoStage(template, false); GUIUtility.ExitGUI(); }
-                if (GUILayout.Button("배치까지 복제")) { CreateSoStage(template, true); GUIUtility.ExitGUI(); }
-                EditorGUILayout.LabelField("두 방식 모두 참조·View 값과 낙석·하붑 설정을 틀에서 이어받습니다. '배치 비우고 만들기'도 기믹 설정은 유지합니다. 새 스테이지는 표에 등록되지 않은 채 만들어집니다.", EditorStyles.wordWrappedMiniLabel);
             }
-            finally { EditorGUIUtility.labelWidth = previousLabelWidth; }
         }
 
         // 틀은 고른 스테이지, 없으면 열린 스테이지, 그것도 없으면 등록된 첫 Regular 전투 스테이지입니다(계획 P2).
@@ -560,31 +648,6 @@ namespace ProjectL.Tool.Editor
                 ?? stages.Find(stage => stage.RootGuid == soDocument.rootGuid)
                 ?? stages.Find(stage => stage.Registered && stage.MapRole == "Regular")
                 ?? stages.FirstOrDefault();
-        }
-
-        private int ProposeSoKey(CombatStageSoEntry template) =>
-            CombatStageSoCreation.ProposeStageKey(template.StageKey, new HashSet<int>(soCatalog.RootKeys.Values));
-
-        private void CreateSoStage(CombatStageSoEntry template, bool copyPlacements)
-        {
-            CancelSoGimmickShapes();
-            if (!AllowSoReplace()) return;
-            if (!SoDraftEditable) return;
-            var views = soCatalog.ViewsFor(template.StageKey);
-            var problems = new List<string>();
-            if (views.Count > 1) problems.Add($"틀 스테이지 키 {template.StageKey}의 View가 {views.Count}개입니다. 하나만 남겨 주세요.");
-            Object root = problems.Count > 0 ? null : CombatStageSoCreation.Create(template.Root, template.Combat, views.Count == 1 ? views[0] : null,
-                soNewName, soNewKey, copyPlacements, new HashSet<int>(soCatalog.RootKeys.Values), problems);
-            if (root == null)
-            {
-                SetSoNotice("새 스테이지를 만들지 못했습니다:\n" + string.Join("\n", problems), MessageType.Error);
-                return;
-            }
-            soNewName = ""; soNewKey = 0;
-            RefreshSoCatalog();
-            var entry = soCatalog?.Stages.Find(stage => stage.Root == root);
-            if (entry != null) OpenSoStage(entry, true);
-            SetSoNotice($"새 스테이지를 만들었습니다(표 미등록): {root.name}");
         }
 
         // 표 등록·해제는 저장한 에셋 기준이라, 저장하지 않은 변경이 있으면 먼저 저장을 요청합니다(설계 SM8).
@@ -733,25 +796,58 @@ namespace ProjectL.Tool.Editor
             SetSoNotice($"View를 만들었습니다(표 미등록): {view.name}");
         }
 
-        private void DrawSoPalette(string label, CombatStageSoChoices choices, SoTool tool, ref string brush)
+        private static readonly GUILayoutOption[] SoPaletteRowWidth = { GUILayout.MinWidth(1), GUILayout.ExpandWidth(true) };
+        private readonly GUIContent _soPaletteLabel = new GUIContent();
+        private enum SoPaletteCategory { Terrain, Enemy, Structure, Obstacle, Object, Gimmick, Player }
+        private static readonly string[] SoPaletteCategoryLabels = { "지형", "적 유닛", "구조물", "장애물", "오브젝트", "기믹", "아군 열람" };
+        private SoPaletteCategory _soPaletteCategory;
+        private SoTool? _soLastPaletteTool;
+        private string _soPaletteSearch = "";
+
+        private static SoPaletteCategory? SoPaletteCategoryFor(SoTool tool)
         {
-            EditorGUILayout.LabelField($"{label} ({choices.Count})", EditorStyles.boldLabel);
-            for (int i = 0; i < choices.Count; i++)
+            switch (tool)
             {
-                Color previous = GUI.backgroundColor;
-                if (soTool == tool && choices.Guids[i] == brush) GUI.backgroundColor = SelectedButton;
-                var content = new GUIContent(choices.Labels[i + 1]);
-                Rect rect = GUILayoutUtility.GetRect(content, EditorStyles.miniButton);
-                // 버튼이 끌기 입력을 삼키므로 버튼보다 먼저 봅니다.
-                HandleSoPaletteDrag(rect, tool, choices.Guids[i], content.text);
-                bool clicked = GUI.Button(rect, content, EditorStyles.miniButton);
-                GUI.backgroundColor = previous;
-                if (!clicked) continue;
-                EndStroke();
-                brush = choices.Guids[i]; soTool = tool;
-                ShowSoPlacementProperties();
+                case SoTool.Terrain: return SoPaletteCategory.Terrain;
+                case SoTool.EnemyUnit: return SoPaletteCategory.Enemy;
+                case SoTool.Structure: return SoPaletteCategory.Structure;
+                case SoTool.Obstacle: return SoPaletteCategory.Obstacle;
+                case SoTool.Object: return SoPaletteCategory.Object;
+                case SoTool.Rail: return SoPaletteCategory.Gimmick;
+                default: return IsSoGimmickTool(tool) ? SoPaletteCategory.Gimmick : (SoPaletteCategory?)null;
             }
-            GUILayout.Space(4);
+        }
+
+        private void SetSoPaletteCategory(SoPaletteCategory category)
+        {
+            _soPaletteCategory = category;
+            _soPaletteSearch = "";
+            soSidebarScroll = Vector2.zero;
+        }
+
+        private bool SoPaletteMatches(string name) =>
+            name.IndexOf(_soPaletteSearch, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private void DrawSoPaletteResults(int shown, int total)
+        {
+            if (total == 0) GUILayout.Label("이 종류에 등록된 항목이 없습니다.", EditorStyles.wordWrappedLabel);
+            else if (shown == 0) GUILayout.Label(SoPaletteBrowseChapter == 0 ? "검색 결과가 없습니다." : "이 범위에 표시할 항목이 없습니다. ‘전체’에서도 찾아보세요.", EditorStyles.wordWrappedLabel);
+            else GUILayout.Label($"표시 {shown} / 전체 {total}개", EditorStyles.miniLabel);
+            if (_soPaletteSearch.Length > 0 && GUILayout.Button("검색 지우기", CombatStageSoTheme.CompactButton))
+            {
+                _soPaletteSearch = "";
+                GUI.FocusControl(null);
+                Repaint();
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        private void DrawSoPalette(CombatStageSoChoices choices, SoTool tool, ref string brush)
+        {
+            string picked = DrawSoDefinitionGroups(choices, tool, brush);
+            if (picked == null) return;
+            brush = picked;
+            UseSoPlacementTool(tool, keepPaletteFilter: true);
         }
 
         // 정의 목록에서 맵으로 끌어 놓기입니다(설계 §20). 움직이지 않고 떼면 지금처럼 클릭(붓 고르기)입니다.
@@ -782,6 +878,7 @@ namespace ProjectL.Tool.Editor
             else if (e.type == EventType.MouseDrag && soPalettePressGuid == guid
                      && Vector2.Distance(soPalettePressAt, e.mousePosition) >= SoPaletteDragDistance)
             {
+                CancelSoStartPlacement();
                 soPalettePressGuid = null;
                 // 버튼이 쥔 입력을 풀어 뗄 때 클릭으로 처리되지 않게 합니다.
                 GUIUtility.hotControl = 0;
@@ -808,7 +905,8 @@ namespace ProjectL.Tool.Editor
                 case SoTool.Object: soObjectBrush = drag.Guid; break;
                 // 기믹 항목은 붓이 없고 도구만 바꿉니다(설계 §26.6).
                 case SoTool.HaboobStart:
-                case SoTool.Rockfall: break;
+                case SoTool.Rockfall:
+                case SoTool.Platform: break;
                 default: throw new InvalidOperationException($"정의 목록에서 끌 수 없는 도구입니다: {drag.Tool}");
             }
             soTool = drag.Tool;
@@ -820,87 +918,166 @@ namespace ProjectL.Tool.Editor
         // 아군 유닛은 구분해 보이기만 합니다. 스테이지 데이터에 아군을 미리 놓는 칸이 없어 붓으로 고를 수 없습니다.
         private void DrawSoPlayerUnits()
         {
-            EditorGUILayout.LabelField($"아군 유닛 ({soCatalog.PlayerUnits.Count})", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("스테이지에 미리 놓을 수 없습니다. 전투에서 플레이어가 손패로 놓습니다.", EditorStyles.wordWrappedMiniLabel);
-            using (new EditorGUI.DisabledScope(true))
-                for (int i = 0; i < soCatalog.PlayerUnits.Count; i++)
-                    GUILayout.Label(soCatalog.PlayerUnits.Labels[i + 1], EditorStyles.miniButton);
-            GUILayout.Space(4);
+            GUILayout.Label("아군 유닛은 전투 중 플레이어가 손패에서 배치합니다.", EditorStyles.wordWrappedMiniLabel);
+            DrawSoDefinitionGroups(soCatalog.PlayerUnits, null, null);
         }
 
         #endregion
 
         #region 가운데 맵
 
+        private Vector2 _soMapControlsScroll;
+        private float SoMapControlsWidth => position.width - soLeftWidth - soRightWidth - 48f;
+
+        private enum SoMapPanel { Closed, Tools, Area, Display }
+        private SoMapPanel _soMapPanel;
+
+        private void DrawSoMapPanelButton(SoMapPanel panel, string label)
+        {
+            bool open = _soMapPanel == panel;
+            if (!GUILayout.Button(label, open ? CombatStageSoTheme.SelectedCompactButton : CombatStageSoTheme.CompactButton)) return;
+            _soMapPanel = open ? SoMapPanel.Closed : panel;
+            _soMapControlsScroll = Vector2.zero;
+            Repaint();
+            GUIUtility.ExitGUI();
+        }
+
+        private void OpenSoAreaTools()
+        {
+            SetSoWorkspace(SoWorkspace.Layout);
+            _soMapPanel = SoMapPanel.Area;
+            _soMapControlsScroll = Vector2.zero;
+            Repaint();
+            GUIUtility.ExitGUI();
+        }
+
+        private void DrawSoMapToolPicker()
+        {
+            bool placingStart = _soStartPlacement != null;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                DrawSoQuickTool(SoTool.Select);
+                DrawSoQuickTool(SoTool.Erase);
+                DrawSoMapPanelButton(SoMapPanel.Tools, "전체 도구");
+                EditorGUI.BeginChangeCheck();
+                int view = GUILayout.Toolbar(soMapView, SoViews, CombatStageSoTheme.CompactButton, GUILayout.Width(76));
+                if (EditorGUI.EndChangeCheck()) { SetSoMapView(view); GUIUtility.ExitGUI(); }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (!placingStart) DrawSoMapPanelButton(SoMapPanel.Area, "영역 편집");
+                DrawSoMapPanelButton(SoMapPanel.Display, soRangeMode == 0 ? "지도 표시" : "지도 표시 · 기본 범위");
+                if (!placingStart) DrawSoHelpLink("도구 사용법", soTool == SoTool.TileRotate ? SoHelpTopic.Tiles : SoHelpTopic.Placement);
+                if (SoMapControlsWidth >= 320f) DrawSoMapViewAction();
+            }
+            if (SoMapControlsWidth < 320f) DrawSoMapViewAction();
+        }
+
+        private void DrawSoMapViewAction()
+        {
+            if (soMapView == SoView2D) DrawSoGridFitToggle();
+            else if (GUILayout.Button("시점 초기화", CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) soPreviewNeedsReset = true;
+        }
+
+        private void DrawSoQuickTool(SoTool tool)
+        {
+            bool selected = _soStartPlacement == null && soTool == tool;
+            if (!GUILayout.Button(SoToolLabels[(int)tool], selected ? CombatStageSoTheme.SelectedCompactButton : CombatStageSoTheme.CompactButton)) return;
+            _soMapPanel = SoMapPanel.Closed;
+            UseSoPlacementTool(tool);
+        }
+
+        private void DrawSoActiveTool()
+        {
+            string hint;
+            switch (soTool)
+            {
+                case SoTool.Select: hint = "칸 클릭으로 선택 · 배치 끌기로 이동 · Shift+끌기로 영역 선택"; break;
+                case SoTool.HaboobStart: hint = "구름 가운데로 쓸 칸을 누르세요. 다른 칸을 누르면 시작 위치를 옮깁니다."; break;
+                case SoTool.TileRotate: hint = "바닥 타일 클릭·끌기로 선택 · R / Shift+R로 회전"; break;
+                case SoTool.PlayerZone: hint = "누르거나 끌어 아군 구역 편집 · Shift+끌기로 사각형에 적용"; break;
+                default: hint = SoToolHint(); break;
+            }
+            if (IsPaintTool(soTool) && soTool != SoTool.PlayerZone)
+                hint += soTool == SoTool.Erase ? " · Shift+끌기로 사각형 지우기" : " · Shift+끌기로 사각형 칠하기";
+            EditorGUILayout.LabelField($"{SoToolLabels[(int)soTool]}  ·  {hint}", EditorStyles.wordWrappedLabel);
+            if (soTool == SoTool.PlayerZone)
+                soZoneErase = GUILayout.Toolbar(soZoneErase ? 1 : 0, SoZoneModes, CombatStageSoTheme.CompactButton, GUILayout.Width(120)) == 1;
+            if (soTool == SoTool.HaboobStart) DrawSoHaboobToolBar();
+            if (soTool == SoTool.Rockfall) DrawSoRockfallToolBar();
+            if (soTool == SoTool.Platform) DrawSoPlatformToolBar();
+            if (soTool == SoTool.TileRotate) DrawSoTileToolBar();
+        }
+
         private void DrawSoMap()
         {
             soField = null; soOccupants = null; soTileBand = null;
             if (!soDocument.IsOpen)
             {
-                EditorGUILayout.HelpBox("상단 스테이지 선택 또는 전체 목록에서 전투 스테이지를 고르세요.", MessageType.Info);
+                EditorGUILayout.HelpBox("왼쪽 챕터 목록 또는 상단 ‘전체에서 열기’에서 전투 스테이지를 고르세요.", MessageType.Info);
                 return;
             }
-            // '타일' 보기는 배치 도구 줄 대신 타일 붓 줄을 씁니다(계획 P-UTT2).
-            bool tileView = soMapView == SoViewTiles;
-            if (!tileView)
-            {
-                EditorGUI.BeginChangeCheck();
-                int columns = Mathf.Clamp(Mathf.FloorToInt((position.width - soLeftWidth - soRightWidth - 32) / 85), 3, 5);
-                int selectedTool = GUILayout.SelectionGrid((int)soTool, SoToolLabels, columns);
-                if (EditorGUI.EndChangeCheck())
-                {
-                    CancelSoWorkspaceInput(); soTool = (SoTool)selectedTool;
-                    ShowSoPlacementProperties(); GUIUtility.ExitGUI();
-                }
-            }
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (!tileView)
-                {
-                    EditorGUI.BeginChangeCheck();
-                    int view = GUILayout.Toolbar(soMapView, SoViews, GUILayout.Width(120));
-                    // 같은 전환 경로에서 끌기·포커스를 정리하고 시점·선택은 보존합니다.
-                    if (EditorGUI.EndChangeCheck()) { SetSoMapView(view); GUIUtility.ExitGUI(); }
-                }
-                using (new EditorGUI.DisabledScope(soMapView != SoView3D))
-                    if (GUILayout.Button("시점 초기화", GUILayout.Width(80))) soPreviewNeedsReset = true;
-                GUILayout.FlexibleSpace();
-            }
-            if (!tileView && soTool == SoTool.PlayerZone)
-                soZoneErase = GUILayout.Toolbar(soZoneErase ? 1 : 0, SoZoneModes, GUILayout.Width(120)) == 1;
-            if (!tileView && soTool == SoTool.HaboobStart) DrawSoHaboobToolBar();
-            if (!tileView && soTool == SoTool.Rockfall) DrawSoRockfallToolBar();
-            if (!tileView)
-            {
-                EditorGUILayout.LabelField(SoToolHint(), EditorStyles.wordWrappedMiniLabel);
-                DrawSoHelpLink("이 도구 사용법", soTool == SoTool.TileRotate ? SoHelpTopic.Tiles : SoHelpTopic.Placement);
-            }
+            string fieldError = null;
             try { soField = SoFieldOf(); }
-            catch (Exception exception)
-            {
-                EditorGUILayout.HelpBox(exception.Message, MessageType.Error);
-                return;
-            }
+            catch (Exception exception) { fieldError = exception.Message; }
+            bool tileView = soMapView == SoViewTiles;
+            var grid = tileView ? null : SoGrid();
             if (soField == null)
             {
-                EditorGUILayout.HelpBox("필드 SO가 비어 있어 맵을 그릴 수 없습니다. 스테이지 설정의 '필드·아군 구역'에서 필드를 고르세요.", MessageType.Warning);
+                if (!tileView && _soStartPlacement != null) DrawSoStartPlacementBar(grid);
+                EditorGUILayout.HelpBox(fieldError ?? "지도에 쓸 필드를 고르세요.", MessageType.Error);
+                if (GUILayout.Button("필드·아군 구역 설정 열기", CombatStageSoTheme.Button))
+                {
+                    OpenSoInspector(SoInspectorSection.PlayerZone);
+                    GUIUtility.ExitGUI();
+                }
                 return;
             }
-            if (tileView)
-            {
-                DrawSoTileView();
-                return;
-            }
-            var grid = SoGrid();
+            if (tileView) { DrawSoTileView(); return; }
+
+            DrawSoMapToolPicker();
+            if (_soStartPlacement != null) DrawSoStartPlacementBar(grid);
             soZone = SoZoneOf(soField);
-            DrawSoBoxButtons();
+            soOccupants = BuildSoOccupants(grid, out var outside);
+            // 2D 띠와 속성 패널은 표시 설정을 접어도 같은 타일 대응을 사용합니다.
+            soTileBand = BuildSoTileBand();
+            bool regularTool = _soStartPlacement == null;
+            bool areaOpen = regularTool && _soMapPanel == SoMapPanel.Area;
+            bool displayOpen = _soMapPanel == SoMapPanel.Display;
+            if (regularTool)
+            {
+                DrawSoActiveTool();
+                if (areaOpen || soHasBox || soClip != null && soClip.Count > 0) DrawSoClipboardButtons();
+            }
             var reachCounts = new Dictionary<Vector2Int, int>();
             var splashCells = new HashSet<Vector2Int>();
-            List<string> rangeProblems = DrawSoRange(grid, reachCounts, splashCells);
-            soOccupants = BuildSoOccupants(grid, out var outside);
-            // 2D 띠·고른 칸 줄이 같이 쓰는 타일 대응입니다(설계 §12 UT10, P-UT12). 오른쪽 패널은 맵 다음에 그려 같은 값을 씁니다.
-            soTileBand = BuildSoTileBand();
-            if (soTool == SoTool.TileRotate) DrawSoTileToolBar();
+            List<string> rangeProblems;
+            bool panelOpen = areaOpen || displayOpen || _soMapPanel == SoMapPanel.Tools;
+            // 열린 추가 옵션만 높이를 제한합니다. 닫힌 상태에서는 격자에 남은 공간을 전부 줍니다.
+            using (var panel = panelOpen
+                ? new EditorGUILayout.ScrollViewScope(_soMapControlsScroll, GUILayout.ExpandHeight(false), GUILayout.MaxHeight(position.height * .25f)) : null)
+            {
+                if (panel != null) _soMapControlsScroll = panel.scrollPosition;
+                if (_soMapPanel == SoMapPanel.Tools)
+                {
+                    int columns = Mathf.Clamp(Mathf.FloorToInt(SoMapControlsWidth / 76f), 3, 6);
+                    int current = regularTool ? (int)soTool : -1;
+                    int next = GUILayout.SelectionGrid(current, SoToolLabels, columns, CombatStageSoTheme.CompactButton);
+                    if (next != current) { _soMapPanel = SoMapPanel.Closed; UseSoPlacementTool((SoTool)next); }
+                }
+                if (areaOpen) DrawSoAreaOptions();
+                rangeProblems = DrawSoRange(grid, reachCounts, splashCells, displayOpen);
+                if (displayOpen) DrawSoMapDisplayGuide();
+            }
+            if (soMapView == SoView3D) DrawSoMap3D(grid, reachCounts, splashCells);
+            else DrawSoMap2D(grid, reachCounts, splashCells);
+            if (outside.Count > 0) EditorGUILayout.HelpBox("맵 밖 배치: " + string.Join(", ", outside), MessageType.Warning);
+            DrawSoTileFitMessages(soTileBand?.Fit);
+            if (rangeProblems.Count > 0) EditorGUILayout.HelpBox(string.Join("\n", rangeProblems), MessageType.Warning);
+        }
+
+        private void DrawSoMapDisplayGuide()
+        {
             DrawSoLegend(soZone);
             if (soDocument.haboob.StartCells() != null)
             {
@@ -911,27 +1088,55 @@ namespace ProjectL.Tool.Editor
                 }
             }
             if (soMapView == SoView2D) DrawSoTileBandLegend();
-            if (soMapView == SoView3D) DrawSoMap3D(grid, reachCounts, splashCells);
-            else DrawSoMap2D(grid, reachCounts, splashCells);
-            if (outside.Count > 0) EditorGUILayout.HelpBox("맵 밖 배치: " + string.Join(", ", outside), MessageType.Warning);
-            DrawSoTileFitMessages(soTileBand?.Fit);
             if (soRangeMode != 0)
-            {
                 EditorGUILayout.HelpBox("공격 범위는 특성·버프/디버프에 따른 사거리 보정을 반영하지 않은 기본 범위입니다. 벽·지형·고지대·모래폭풍·유닛 점유·대포 인접 금지는 반영하지 않습니다. 실제 범위는 전투에서 확인하세요. " +
                     "진한 주황 = 사거리, 옅은 주황 = 스플래시로만 닿는 칸, ×n = 닿는 적 수.", MessageType.Info);
-                if (rangeProblems.Count > 0) EditorGUILayout.HelpBox(string.Join("\n", rangeProblems), MessageType.Warning);
-            }
             EditorGUILayout.HelpBox("바로 막는 것은 맵 밖과 같은 층 겹침뿐입니다. 환경 배치는 저장 검사가, 유닛·본부 칸 규칙은 전투 진입(PlacedStage)이 판정합니다.", MessageType.Info);
+        }
+
+        private GUIStyle _soGridLightText, _soGridDarkText, _soGridOverviewText, _soGridAxisText;
+        private readonly GUIContent _soGridCaption = new GUIContent();
+        private const float SoGridDetailSize = 52f;
+        [NonSerialized] private bool _soFitGrid;
+
+        private void DrawSoGridFitToggle()
+        {
+            var label = _soFitGrid ? "칸 확대" : "지도 맞춤";
+            var hint = _soFitGrid ? "52pt 칸으로 돌아가 선택한 위치를 봅니다." : "2D 필드 전체가 보이도록 맞춥니다.";
+            if (!GUILayout.Button(new GUIContent(label, hint), CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) return;
+            CancelSoWorkspaceInput(keepStartPlacement: true);
+            _soFitGrid = !_soFitGrid;
+            if (!_soFitGrid && SoGrid()?.Contains(soSelectedCell) == true) soPendingGridCell = soSelectedCell;
+            Repaint();
+            GUIUtility.ExitGUI();
         }
 
         private void DrawSoMap2D(CombatStageSoGrid grid, Dictionary<Vector2Int, int> reachCounts, HashSet<Vector2Int> splashCells)
         {
-            const float size = 40;
-            using (var scroll = new EditorGUILayout.ScrollViewScope(soGridScroll, GUILayout.ExpandHeight(true)))
+            Rect viewport = GUILayoutUtility.GetRect(1f, 1f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+            float size = SoGridDetailSize;
+            const float axisWidth = 24f, axisHeight = 18f;
+            if (_soFitGrid)
+                size = Mathf.Max(.01f, Mathf.Min(size, (viewport.width - axisWidth) / Mathf.Max(1, soField.Columns),
+                    (viewport.height - axisHeight) / Mathf.Max(1, soField.Rows)));
+            Rect map = new Rect(0, 0, soField.Columns * size, soField.Rows * size);
+            Rect content = map;
+            if (_soFitGrid)
             {
-                soGridScroll = scroll.scrollPosition;
-                Rect map = GUILayoutUtility.GetRect(soField.Columns * size, soField.Rows * size, GUILayout.ExpandWidth(false));
+                content.size = viewport.size;
+                map.center = content.center + new Vector2(axisWidth * .5f, -axisHeight * .5f);
+            }
+            using (var scroll = new GUI.ScrollViewScope(viewport, _soFitGrid ? Vector2.zero : soGridScroll, content))
+            {
+                if (!_soFitGrid) soGridScroll = scroll.scrollPosition;
+                if (_soFitGrid && Event.current.type == EventType.Repaint)
+                    DrawSoGridAxes(map, size, axisWidth, axisHeight);
                 var haboobCells = SoHaboobStartCells();
+                Vector2Int? sharedStart = SoSharedStartCell();
+                // 이동 플랫폼의 경로 칸(옅게)·처음 칸(진하게)입니다. 처음 칸에는 처음 방향 화살표를 씁니다.
+                var platformRoute = new HashSet<Vector2Int>();
+                var platformInitial = new HashSet<Vector2Int>();
+                CollectSoPlatformCells(platformRoute, platformInitial);
                 for (int y = 0; y < soField.Rows; y++)
                 {
                     for (int x = 0; x < soField.Columns; x++)
@@ -944,17 +1149,150 @@ namespace ProjectL.Tool.Editor
                         if (reachCounts.TryGetValue(position, out int hits)) color = Color.Lerp(color, ReachColor, Mathf.Min(.85f, .45f + .12f * (hits - 1)));
                         else if (splashCells.Contains(position)) color = Color.Lerp(color, SplashColor, .35f);
                         if (haboobCells.Contains(position)) color = Color.Lerp(color, HaboobColor, .45f);
+                        bool platformStart = platformInitial.Contains(position);
+                        if (platformStart) color = Color.Lerp(color, PlatformColor, .6f);
+                        else if (platformRoute.Contains(position)) color = Color.Lerp(color, PlatformRouteColor, .3f);
                         if (position == soSelectedCell) color = Color.Lerp(color, Color.white, .4f);
                         EditorGUI.DrawRect(rect, color);
-                        GUI.Label(rect, here == null ? $"{x},{y}" : string.Join("\n", here.Take(3).Select(occupant => occupant.Label)), EditorStyles.whiteMiniLabel);
-                        if (hits > 1) GUI.Label(new Rect(rect.xMax - 20, rect.yMax - 14, 20, 14), $"×{hits}", EditorStyles.whiteMiniLabel);
                         DrawSoTileBandCell(rect, position);
+                        DrawSoGridCaption(rect, position, here, color, hits, position == sharedStart, platformStart);
+                        if (platformStart && rect.width >= 16f) DrawSoPlatformArrow(rect, position);
                     }
                 }
-                DrawSoOverlays(map, size, grid);
+                DrawSoOverlays(map, size, grid, sharedStart);
+                if (Event.current.type == EventType.Repaint && map.Contains(Event.current.mousePosition) &&
+                    SoCellAt(map, size, Event.current.mousePosition) is Vector2Int hovered)
+                {
+                    soOccupants.TryGetValue(hovered, out var occupants);
+                    string tooltip = $"({hovered.x}, {hovered.y})";
+                    if (occupants != null) tooltip += "\n" + string.Join("\n", occupants.Select(occupant => occupant.Label));
+                    if (reachCounts.TryGetValue(hovered, out int hits) && hits > 1) tooltip += $"\n공격 범위 ×{hits}";
+                    string startMarker = SoStartMarkerTooltip(hovered);
+                    if (startMarker.Length > 0) tooltip += "\n" + startMarker;
+                    _soGridCaption.text = string.Empty;
+                    _soGridCaption.tooltip = tooltip;
+                    GUI.Label(SoCellRect(map, size, new RectInt(hovered, Vector2Int.one)), _soGridCaption, GUIStyle.none);
+                    _soGridCaption.tooltip = string.Empty;
+                }
                 HandleSoPointer(map, mouse => SoCellAt(map, size, mouse), mouse => SoClampedCellAt(map, size, mouse), grid);
             }
-            ScrollSoGridToIssue(size);
+            if (_soFitGrid) soPendingGridCell = null;
+            else ScrollSoGridToIssue(size);
+        }
+
+        private void DrawSoGridAxes(Rect map, float size, float axisWidth, float axisHeight)
+        {
+            _soGridAxisText ??= new GUIStyle(EditorStyles.centeredGreyMiniLabel) { alignment = TextAnchor.MiddleCenter };
+            int interval = Mathf.Max(1, Mathf.CeilToInt(24f / size));
+            for (int x = 0; x < soField.Columns; x += interval)
+                GUI.Label(new Rect(map.x + (x + .5f) * size - axisWidth * .5f, map.yMax, axisWidth, axisHeight),
+                    x.ToString(), _soGridAxisText);
+            for (int y = 0; y < soField.Rows; y += interval)
+                GUI.Label(new Rect(map.x - axisWidth, map.yMax - (y + .5f) * size - axisHeight * .5f, axisWidth, axisHeight),
+                    y.ToString(), _soGridAxisText);
+        }
+
+        private void DrawSoGridCaption(Rect rect, Vector2Int cell, List<SoOccupant> occupants, Color background,
+            int hits, bool sharedStart, bool platformStart)
+        {
+            if (Event.current.type != EventType.Repaint || rect.width < 18f) return;
+            if (_soGridLightText == null)
+            {
+                _soGridLightText = new GUIStyle(EditorStyles.whiteMiniLabel)
+                {
+                    alignment = TextAnchor.UpperLeft, padding = new RectOffset(),
+                    fontSize = 12, fixedHeight = 0f, wordWrap = true, clipping = TextClipping.Ellipsis,
+                };
+                _soGridLightText.normal.textColor = Color.white;
+                _soGridDarkText = new GUIStyle(_soGridLightText);
+                _soGridDarkText.normal.textColor = Color.black;
+            }
+            // 합성된 배경의 상대 휘도에서 흰색·검정 중 대비가 더 높은 쪽을 고릅니다.
+            Color linear = background.linear;
+            float luminance = .2126f * linear.r + .7152f * linear.g + .0722f * linear.b;
+            GUIStyle label = luminance > .179f ? _soGridDarkText : _soGridLightText;
+            if (_soFitGrid && rect.width < 42f)
+            {
+                if (sharedStart || platformStart) return;
+                if (hits > 1) _soGridCaption.text = $"×{hits}";
+                else if (occupants == null) return;
+                else
+                {
+                    SoOccupant top = occupants[0];
+                    _soGridCaption.text = top.Label.Length <= 2 ? top.Label : top.Layer switch
+                    {
+                        CombatStageSoLayer.Unit => "적",
+                        CombatStageSoLayer.Structure => "구조물",
+                        CombatStageSoLayer.Object => "물체",
+                        _ => CombatStageSoDocument.LayerName(top.Layer)
+                    };
+                }
+                _soGridOverviewText ??= new GUIStyle(label)
+                {
+                    alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip
+                };
+                _soGridOverviewText.fontSize = Mathf.Clamp(Mathf.FloorToInt((rect.width - 2f) / Mathf.Max(1, _soGridCaption.text.Length)), 8, 11);
+                _soGridOverviewText.normal.textColor = label.normal.textColor;
+                if (soTileBand?.Fit?.IsValid == true) rect.yMax -= Mathf.Min(SoTileBandHeight, rect.height * .25f);
+                GUI.Label(rect, _soGridCaption, _soGridOverviewText);
+                return;
+            }
+            rect.xMin += 2f;
+            rect.xMax -= 1f;
+            rect.yMin += 1f;
+            if (soTileBand?.Fit?.IsValid == true) rect.yMax -= Mathf.Min(SoTileBandHeight, rect.height * .25f);
+            if (sharedStart && occupants == null)
+            {
+                _soGridCaption.text = hits > 1 ? $"{cell.x},{cell.y} ×{hits}" : $"{cell.x},{cell.y}";
+                DrawSoGridNumberLine(rect, _soGridCaption, label, false);
+                return;
+            }
+
+            float line = Mathf.Ceil(label.lineHeight);
+            if (hits > 1)
+            {
+                _soGridCaption.text = $"×{hits}";
+                DrawSoGridNumberLine(rect, _soGridCaption, label, true);
+                rect.yMax -= line;
+            }
+            if (platformStart) rect.xMax -= 16f;
+            if (occupants == null || occupants.Count == 1)
+            {
+                _soGridCaption.text = occupants == null ? $"{cell.x},{cell.y}" : occupants[0].Label;
+                GUI.Label(rect, _soGridCaption, label);
+                return;
+            }
+
+            // 겹친 배치는 한 줄씩 보이고 남은 수를 표시합니다. 전체 이름과 좌표는 칸에 마우스를 올려 확인합니다.
+            int rows = Mathf.Min(3, Mathf.FloorToInt(rect.height / line));
+            rect.height = line;
+            for (int i = 0; i < occupants.Count && i < rows; i++)
+            {
+                _soGridCaption.text = rows > 1 && i == rows - 1 && occupants.Count > rows ? $"+{occupants.Count - i}" : occupants[i].Label;
+                GUI.Label(rect, _soGridCaption, label);
+                rect.y += line;
+            }
+        }
+
+        // 시작 표시가 겹치거나 공격 범위가 겹친 칸은 띠 위 마지막 줄에 숫자를 맞춥니다.
+        private static void DrawSoGridNumberLine(Rect bounds, GUIContent text, GUIStyle style, bool alignRight)
+        {
+            float width = Mathf.Ceil(style.CalcSize(text).x);
+            float height = Mathf.Ceil(style.lineHeight);
+            var line = new Rect(bounds.x, bounds.yMax - height, width, height);
+            if (width <= bounds.width)
+            {
+                if (alignRight) line.x = bounds.xMax - width;
+                GUI.Label(line, text, style);
+                return;
+            }
+            Matrix4x4 previous = GUI.matrix;
+            try
+            {
+                GUIUtility.ScaleAroundPivot(new Vector2(bounds.width / width, 1f), line.position);
+                GUI.Label(line, text, style);
+            }
+            finally { GUI.matrix = previous; }
         }
 
         // 맵 입력은 칸마다가 아니라 맵 영역 하나로 받습니다. 끄는 동안 맵 밖으로 나가도 놓을 때까지 이 창이 받게 hotControl을 잡습니다.
@@ -968,6 +1306,12 @@ namespace ProjectL.Tool.Editor
                 case EventType.MouseDown when e.button == 0 && !e.alt && area.Contains(e.mousePosition) && cellAt(e.mousePosition) is Vector2Int down:
                     // 맵 선택으로 입력 칸 포커스를 해제해야 복사·붙여넣기 등 배치 단축키를 받을 수 있습니다.
                     GUI.FocusControl(null);
+                    if (_soStartPlacement != null)
+                    {
+                        PickSoStartCell(down);
+                        e.Use(); Repaint(); GUIUtility.ExitGUI();
+                        break;
+                    }
                     GUIUtility.hotControl = control;
                     ShowSoPlacementProperties();
                     // '타일 회전' 도구는 칸의 바닥 타일을 고르기만 합니다(설계 §13 TT9). 2D·3D가 이 한 곳을 지납니다.
@@ -1014,18 +1358,21 @@ namespace ProjectL.Tool.Editor
 
         // 공격 범위 조작 줄을 그리고 범위 칸을 채웁니다(추가 설계 AD2, Q-AD2 C·Q-AD3 A). 그리지 못한 이유를 돌려줍니다.
         // 고른 적: 고른 칸의 적 유닛 하나, 방향이 있는 모양이면 전체(합친 모양)·방향 버튼. 모든 적: 배치된 적 전부를 합친 모양으로 겹칩니다.
-        private List<string> DrawSoRange(CombatStageSoGrid grid, Dictionary<Vector2Int, int> reachCounts, HashSet<Vector2Int> splashCells)
+        private List<string> DrawSoRange(CombatStageSoGrid grid, Dictionary<Vector2Int, int> reachCounts, HashSet<Vector2Int> splashCells, bool showOptions)
         {
             var problems = new List<string>();
-            EditorGUI.BeginChangeCheck();
-            _soShowRangeSettings = EditorGUILayout.Foldout(_soShowRangeSettings, "공격 범위(참고용) · " + SoRangeModes[soRangeMode], true);
-            if (EditorGUI.EndChangeCheck()) { Repaint(); GUIUtility.ExitGUI(); }
-            if (_soShowRangeSettings)
+            if (showOptions)
+            {
+                EditorGUI.BeginChangeCheck();
+                _soShowRangeSettings = EditorGUILayout.Foldout(_soShowRangeSettings, "공격 범위(참고용) · " + SoRangeModes[soRangeMode], true);
+                if (EditorGUI.EndChangeCheck()) { Repaint(); GUIUtility.ExitGUI(); }
+            }
+            if (showOptions && _soShowRangeSettings)
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUI.BeginChangeCheck();
-                    int mode = GUILayout.Toolbar(soRangeMode, SoRangeModes);
+                    int mode = GUILayout.Toolbar(soRangeMode, SoRangeModes, CombatStageSoTheme.CompactButton);
                     // 보기 방식이 바뀌면 아래 줄 수가 달라지므로 이번 그리기를 여기서 끝냅니다.
                     if (EditorGUI.EndChangeCheck()) { soRangeMode = mode; GUIUtility.ExitGUI(); }
                 }
@@ -1041,14 +1388,19 @@ namespace ProjectL.Tool.Editor
                 // 고른 방향이 이 유닛 모양에 없으면(다른 유닛에서 고른 값) 합친 모양으로 돌아갑니다.
                 var whole = SoRangeShape(unit.unitGuid, CombatStageSoRange.AllDirections);
                 if (!whole.Directions.Contains(soRangeDirection)) soRangeDirection = CombatStageSoRange.AllDirections;
-                if (_soShowRangeSettings && whole.Directions.Length > 0)
+                if (showOptions && _soShowRangeSettings && whole.Directions.Length > 0)
                 {
-                    using (new EditorGUILayout.HorizontalScope())
+                    int columns = Mathf.Max(1, Mathf.FloorToInt((SoMapControlsWidth - 42f) / 36f));
+                    for (int start = 0; start <= whole.Directions.Length; start += columns)
                     {
-                        GUILayout.Label("방향", GUILayout.Width(100));
-                        DrawSoDirectionButton(CombatStageSoRange.AllDirections);
-                        foreach (int direction in whole.Directions) DrawSoDirectionButton(direction);
-                        GUILayout.FlexibleSpace();
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            GUILayout.Label(start == 0 ? "방향" : "", GUILayout.Width(34));
+                            int end = Mathf.Min(start + columns, whole.Directions.Length + 1);
+                            for (int i = start; i < end; i++)
+                                DrawSoDirectionButton(i == 0 ? CombatStageSoRange.AllDirections : whole.Directions[i - 1]);
+                            GUILayout.FlexibleSpace();
+                        }
                     }
                 }
                 AddSoRange(unit, SoRangeShape(unit.unitGuid, soRangeDirection), grid, reachCounts, splashCells, problems);
@@ -1063,10 +1415,8 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoDirectionButton(int direction)
         {
-            Color previous = GUI.backgroundColor;
-            if (soRangeDirection == direction) GUI.backgroundColor = SelectedButton;
-            if (GUILayout.Button(CombatStageSoRange.DirectionLabel(direction), EditorStyles.miniButton, GUILayout.MinWidth(28))) soRangeDirection = direction;
-            GUI.backgroundColor = previous;
+            var style = soRangeDirection == direction ? CombatStageSoTheme.SelectedCompactButton : CombatStageSoTheme.CompactButton;
+            if (GUILayout.Button(CombatStageSoRange.DirectionLabel(direction), style, GUILayout.MinWidth(28))) soRangeDirection = direction;
         }
 
         private void AddSoRange(CombatStageSoUnit unit, CombatStageSoRangeShape shape, CombatStageSoGrid grid,
@@ -1089,29 +1439,31 @@ namespace ProjectL.Tool.Editor
             return shape;
         }
 
-        // 상자 편집 버튼 줄입니다. 상자 선택이 있으면 상자 안, 없으면 맵 전체가 대칭 대상입니다.
-        private void DrawSoBoxButtons()
+        private void DrawSoClipboardButtons()
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("복사 (Ctrl+C)")) CopySo();
+                if (GUILayout.Button("복사 (Ctrl+C)", CombatStageSoTheme.CompactButton)) { CopySo(); GUIUtility.ExitGUI(); }
                 bool hasClip = soClip != null && soClip.Count > 0;
                 using (new EditorGUI.DisabledScope(!hasClip))
-                    if (GUILayout.Button(hasClip ? $"붙여넣기 (Ctrl+V) · {soClip.Count}개" : "붙여넣기 (Ctrl+V)")) { PasteSo(); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button(hasClip ? $"붙여넣기 (Ctrl+V) · {soClip.Count}개" : "붙여넣기 (Ctrl+V)", CombatStageSoTheme.CompactButton)) { PasteSo(); GUIUtility.ExitGUI(); }
             }
+        }
+
+        // 상자가 없으면 전체가 대칭 대상이므로, 선택이 없어도 영역 편집에서 실행할 수 있습니다.
+        private void DrawSoAreaOptions()
+        {
             EditorGUILayout.LabelField("영역 복사는 배치만 담으며 낙석·하붑 설정과 바닥 타일은 담지 않습니다. 검사 전에도 복사할 수 있습니다. 숫자·글자 입력 중 Ctrl+C/V는 입력 칸에 적용되므로 맵을 눌러 포커스를 옮기세요.", EditorStyles.wordWrappedMiniLabel);
             if (!soHasBox) EditorGUILayout.LabelField("복사할 상자가 없습니다. 선택 도구에서 Shift+끌기로 영역을 고르세요.", EditorStyles.wordWrappedMiniLabel);
             if (soClip == null || soClip.Count == 0) EditorGUILayout.LabelField("붙여넣을 배치가 없습니다. 영역을 먼저 복사하세요.", EditorStyles.wordWrappedMiniLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (GUI.Scope actions = SoPlayerFilter && SoMapControlsWidth < 360f
+                ? new EditorGUILayout.VerticalScope() : new EditorGUILayout.HorizontalScope())
             {
                 string target = soHasBox ? "상자" : "전체";
                 if (SoPlayerFilter) target += " · 표시 배치만";
-                if (GUILayout.Button($"좌우 뒤집기 ({target})")) { FlipSo(); GUIUtility.ExitGUI(); }
-                if (GUILayout.Button($"좌우 대칭 복사 ({target})")) { MirrorCopySo(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button($"좌우 뒤집기 ({target})", CombatStageSoTheme.CompactButton)) { FlipSo(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button($"좌우 대칭 복사 ({target})", CombatStageSoTheme.CompactButton)) { MirrorCopySo(); GUIUtility.ExitGUI(); }
             }
-            // 아군 구역 도구는 도구 설명 줄에 Shift+끌기를 적습니다(막는 칸이 없음).
-            if (IsPaintTool(soTool) && soTool != SoTool.PlayerZone)
-                EditorGUILayout.LabelField("Shift+끌기: 사각형으로 한 번에 칠하기(막힌 칸은 건너뜀)", EditorStyles.miniLabel);
         }
 
         // 끌기·Shift+끌기 사각형으로 칸마다 칠하는 도구입니다.
@@ -1193,7 +1545,7 @@ namespace ProjectL.Tool.Editor
             string definition = BrushOf(soTool);
             if (soTool != SoTool.Erase && string.IsNullOrEmpty(definition) && soTool != SoTool.Rail)
             {
-                SetSoNotice("왼쪽 '정의 목록'에서 놓을 정의를 먼저 고르세요.", MessageType.Warning);
+                SetSoNotice("왼쪽 ‘배치할 항목’에서 지도에 놓을 항목을 먼저 고르세요.", MessageType.Warning);
                 return;
             }
             CombatStageSoLayer? layer = soTool == SoTool.Erase ? (CombatStageSoLayer?)null : LayerOf(soTool);
@@ -1211,10 +1563,15 @@ namespace ProjectL.Tool.Editor
         }
 
         // 상자 선택(추가 계획 P-A2)과 끄는 중인 배치의 고스트(초록 = 놓을 수 있음, 빨강 = 막힘)를 칸 위에 테두리로 그립니다.
-        private void DrawSoOverlays(Rect map, float size, CombatStageSoGrid grid)
+        private void DrawSoOverlays(Rect map, float size, CombatStageSoGrid grid, Vector2Int? sharedStart)
         {
             if (Event.current.type != EventType.Repaint) return;
             foreach (var (cells, color) in SoFrames(grid, true)) DrawSoFrame(map, size, cells, color);
+            DrawSoStartMarkers(grid, map, sharedStart, true, (cell, offset) =>
+            {
+                Rect rect = SoCellRect(map, size, new RectInt(cell, Vector2Int.one));
+                return rect.center + new Vector2(offset.x * rect.width, -offset.y * rect.height);
+            });
         }
 
         // 2D·3D가 같이 쓰는 테두리 목록입니다: 고른 바닥 타일, 상자 선택, 사각형 칠하기 상자, 끄는 배치·묶음의 고스트.
@@ -1272,6 +1629,12 @@ namespace ProjectL.Tool.Editor
             foreach (var pair in reachCounts)
                 fills.Add((new RectInt(pair.Key, Vector2Int.one), new Color(ReachColor.r, ReachColor.g, ReachColor.b, Mathf.Min(.8f, .4f + .12f * (pair.Value - 1)))));
             foreach (var cell in SoHaboobStartCells()) fills.Add((new RectInt(cell, Vector2Int.one), new Color(HaboobColor.r, HaboobColor.g, HaboobColor.b, .45f)));
+            var platformRoute = new HashSet<Vector2Int>();
+            var platformInitial = new HashSet<Vector2Int>();
+            CollectSoPlatformCells(platformRoute, platformInitial);
+            foreach (var cell in platformRoute.Where(cell => !platformInitial.Contains(cell)))
+                fills.Add((new RectInt(cell, Vector2Int.one), new Color(PlatformRouteColor.r, PlatformRouteColor.g, PlatformRouteColor.b, .3f)));
+            foreach (var cell in platformInitial) fills.Add((new RectInt(cell, Vector2Int.one), new Color(PlatformColor.r, PlatformColor.g, PlatformColor.b, .65f)));
             if (soSelectedCell.x >= 0 && soSelectedCell.y >= 0 && soSelectedCell.x < soField.Columns && soSelectedCell.y < soField.Rows)
                 fills.Add((new RectInt(soSelectedCell, Vector2Int.one), new Color(1f, 1f, 1f, .35f)));
             return fills;
@@ -1308,9 +1671,17 @@ namespace ProjectL.Tool.Editor
                 soPreview.Sync(soDocument, grid, soVisuals, space, LayerColor, SoBackgroundMode(soDocument.view), soPlayerOnly, SoShown);
                 // 3D는 판 밖 타일 테두리도 자르지 않고 그립니다(설계 §14 TO4).
                 soPreview.Draw(rect, space, SoFills3D(soDocument, reachCounts, splashCells), SoFrames(grid, false));
+                GUI.BeginClip(rect);
+                try
+                {
+                    DrawSoStartMarkers(grid, new Rect(Vector2.zero, rect.size), SoSharedStartCell(), false, (cell, offset) =>
+                        soPreview.ProjectInClip(rect, space.CellCenter(cell) + new Vector3(offset.x * space.CellWidth,
+                            space.OverlayAt(cell) + .03f, offset.y * space.CellLength)));
+                }
+                finally { GUI.EndClip(); }
             }
             // '타일 회전' 도구는 판 밖 칸도 받아 그 자리의 타일을 고릅니다(설계 §14 TO2). 다른 도구는 판 안만입니다.
-            bool rawCells = soTool == SoTool.TileRotate;
+            bool rawCells = _soStartPlacement == null && soTool == SoTool.TileRotate;
             HandleSoPointer(rect,
                 mouse => soPreview.PickGround(rect, mouse) is Vector3 ground ? (rawCells ? space.RawCellAt(ground) : space.CellAt(ground)) : null,
                 mouse => soPreview.PickGround(rect, mouse) is Vector3 ground ? (rawCells ? space.RawCellAt(ground) : space.ClampedCellAt(ground)) : (Vector2Int?)null,
@@ -1360,7 +1731,8 @@ namespace ProjectL.Tool.Editor
         private Rect SoCellRect(Rect map, float size, RectInt cells) => SoCellRect(map, size, SoArea(cells));
 
         private Rect SoCellRect(Rect map, float size, Rect cells) =>
-            new Rect(map.x + cells.xMin * size, map.y + (soField.Rows - cells.yMax) * size, cells.width * size - 2, cells.height * size - 2);
+            new Rect(map.x + cells.xMin * size, map.y + (soField.Rows - cells.yMax) * size,
+                cells.width * size - Mathf.Min(2f, size * .1f), cells.height * size - Mathf.Min(2f, size * .1f));
 
         private Vector2Int? SoCellAt(Rect map, float size, Vector2 mouse)
         {
@@ -1390,8 +1762,17 @@ namespace ProjectL.Tool.Editor
         // Ctrl+C·Ctrl+V는 에디터가 키 대신 Copy·Paste 명령으로 보내므로 명령으로 받습니다.
         private void HandleSoKeys()
         {
-            if (GetSoWorkspace() == SoWorkspace.Settings || _soShowStages || _soShowCreation || soCatalog == null) return;
+            if (GetSoWorkspace() == SoWorkspace.Settings || _soShowCreation || soCatalog == null) return;
             Event e = Event.current;
+            if (_soStartPlacement != null)
+            {
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && !EditorGUIUtility.editingTextField)
+                {
+                    CancelSoStartPlacement();
+                    e.Use(); Repaint();
+                }
+                return;
+            }
             // '타일' 보기에서는 배치 단축키(복사·붙여넣기·지우기·회전)를 받지 않습니다. 보이지 않는 배치 선택이 바뀌지 않게 합니다.
             if (soMapView == SoViewTiles)
             {
@@ -1587,12 +1968,15 @@ namespace ProjectL.Tool.Editor
                            "선택 도구에서 상자 선택 없이 구름 칸을 고르고 Delete: 배치가 있으면 배치 먼저 삭제, 없으면 시작 위치만 무작위로(하붑 사용 여부 유지). 지우개·상자 Delete는 시작 위치를 비우지 않음";
                 case SoTool.Rockfall:
                     return "낙석 켜기입니다. 클릭한 칸은 낙하 위치가 아닙니다. 낙하 위치는 전투 중 무작위로 정해져 맵에 그리지 않습니다.";
+                case SoTool.Platform:
+                    return "누른 칸에 이동 플랫폼(길이 2, 가로)을 놓습니다. 경로·길이·모양 축·처음 방향은 스테이지 설정 → 기믹 → 이동 플랫폼에서 고칩니다. 지우기도 그 목록에서 합니다.";
                 case SoTool.TileRotate:
                     return "칸 누르기·끌기: 그 칸의 바닥 타일 고르기 · Ctrl: 더하기 · Shift+끌기: 사각형 · Ctrl+A: 2D = 판 위 타일·3D = 타일 맵 전부 · Esc: 비우기 · R / Shift+R: 돌리기 · " +
                            "판 밖 타일은 3D나 '바닥 타일' 작업 영역에서 고릅니다(2D는 판 안만). 타일 Ctrl+C/V는 '바닥 타일 → 선택'에서 사용하세요. 숫자·글자 입력 중에는 맵 단축키가 적용되지 않습니다";
             }
             string brush = BrushOf(soTool);
-            return string.IsNullOrEmpty(brush) ? "왼쪽 '정의 목록'에서 놓을 정의를 고르세요." : $"놓을 정의: {soCatalog.DefinitionLabel(brush)}";
+            return string.IsNullOrEmpty(brush) ? "왼쪽 ‘배치할 항목’에서 지도에 놓을 항목을 고르세요."
+                : $"{soCatalog.DefinitionLabel(brush)} · 지도 칸을 눌러 배치";
         }
 
         private void HandleSoCell(Vector2Int position, bool dragging, CombatStageSoGrid grid)
@@ -1606,11 +1990,12 @@ namespace ProjectL.Tool.Editor
             if (soTool == SoTool.PlayerZone) { PaintSoZone(new[] { position }, false, dragging, grid); return; }
             if (soTool == SoTool.HaboobStart) { PlaceSoHaboobStart(position, grid); return; }
             if (soTool == SoTool.Rockfall) { EnableSoRockfall(); return; }
+            if (soTool == SoTool.Platform) { if (!dragging) PlaceSoPlatform(position, grid); return; }
             CombatStageSoLayer layer = LayerOf(soTool);
             string definition = soTool == SoTool.Headquarters ? soDocument.headquartersGuid : BrushOf(soTool);
             if (NeedsBrush(soTool) && string.IsNullOrEmpty(definition))
             {
-                SetSoNotice("왼쪽 '정의 목록'에서 놓을 정의를 먼저 고르세요.", MessageType.Warning);
+                SetSoNotice("왼쪽 ‘배치할 항목’에서 지도에 놓을 항목을 먼저 고르세요.", MessageType.Warning);
                 return;
             }
             if (soTool == SoTool.Headquarters && !soDocument.HasHeadquarters)
@@ -1710,19 +2095,21 @@ namespace ProjectL.Tool.Editor
             soField == null ? null : new CombatStageSoGrid(soField.Columns, soField.Rows, soCatalog.Footprint, soCatalog.Names.IsQuarterTurn);
 
         // 구역 둘은 맨 앞에 두고, 아군 구역은 어디서 정했는지(칸 목록·필드 줄 수)를 글자로 붙입니다(설계 P-AZ2).
-        private static void DrawSoLegend(CombatStageSoZone zone)
+        private void DrawSoLegend(CombatStageSoZone zone)
         {
-            using (new EditorGUILayout.HorizontalScope())
+            string playerLabel = zone.IsListed ? "아군 구역(칸 지정)" : $"아군 구역(필드 {zone.RowDepth}줄)";
+            var zones = new (string Label, Color Color)[] { (playerLabel, PlayerZone), ("적 배치 가능", NeutralZone) };
+            var entries = zones.Concat(SoLegend).ToArray();
+            int columns = Mathf.Clamp(Mathf.FloorToInt(SoMapControlsWidth / 80f), 2, entries.Length);
+            for (int start = 0; start < entries.Length; start += columns)
             {
-                string playerLabel = zone.IsListed ? "아군 구역(칸 지정)" : $"아군 구역(필드 {zone.RowDepth}줄)";
-                var zones = new (string Label, Color Color)[] { (playerLabel, PlayerZone), ("적 배치 가능", NeutralZone) };
-                foreach (var (label, color) in zones.Concat(SoLegend))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    Rect swatch = GUILayoutUtility.GetRect(12, 12, GUILayout.Width(12), GUILayout.Height(12));
-                    EditorGUI.DrawRect(swatch, color);
-                    GUILayout.Label(label, EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
+                    int end = Mathf.Min(start + columns, entries.Length);
+                    for (int i = start; i < end; i++)
+                        DrawSoSwatch(entries[i].Color, entries[i].Label);
+                    GUILayout.FlexibleSpace();
                 }
-                GUILayout.FlexibleSpace();
             }
         }
 
@@ -1733,7 +2120,7 @@ namespace ProjectL.Tool.Editor
             outside = new List<string>();
             foreach (var placed in soDocument.Placements(grid).OrderByDescending(item => item.Layer))
             {
-                var occupant = new SoOccupant(ShortLabel(placed), LayerColor(placed.Layer));
+                var occupant = new SoOccupant(ShortLabel(placed), placed.Layer);
                 foreach (var cell in placed.Cells)
                 {
                     if (!grid.Contains(cell))
@@ -1917,7 +2304,7 @@ namespace ProjectL.Tool.Editor
                 FollowSoMove(new Vector2Int(x, nextY));
             if (rotates && SoEnum("회전", rotation, soCatalog.Names.rotation, out int nextRotation))
                 TryEditSo(item, new Vector2Int(x, y), nextRotation, soDocument.DefinitionOf(item), "회전 변경", () => soDocument.SetRotation(item, nextRotation));
-            if (rotates && GUILayout.Button("시계 방향 회전 (R)")) RotateSo(item);
+            if (rotates && GUILayout.Button("시계 방향 회전 (R)", CombatStageSoTheme.Button)) RotateSo(item);
         }
 
         private void FollowSoMove(Vector2Int cell)
@@ -1951,7 +2338,7 @@ namespace ProjectL.Tool.Editor
             if (marker.knownTo == null || (names != null && marker.knownTo.Any(index => index < 0 || index >= names.Length)))
             {
                 EditorGUILayout.HelpBox("공개 대상 목록에 잘못된 값이 있습니다. 목록을 비운 뒤 공개 대상을 다시 선택하세요.", MessageType.Error);
-                if (GUILayout.Button("잘못된 공개 대상 목록 비우기"))
+                if (GUILayout.Button("잘못된 공개 대상 목록 비우기", CombatStageSoTheme.Button))
                 {
                     SoChange("공개 대상 목록 복구", () => marker.knownTo = new List<int>());
                     GUIUtility.ExitGUI();
@@ -1963,20 +2350,25 @@ namespace ProjectL.Tool.Editor
                 EditorGUILayout.LabelField("공개 대상", Owners(marker.knownTo));
                 return;
             }
-            using (new EditorGUILayout.HorizontalScope())
+            EditorGUILayout.LabelField("공개 대상", EditorStyles.boldLabel);
+            int columns = soRightWidth < 300f ? 2 : 4;
+            for (int start = 0; start < names.Length; start += columns)
             {
-                EditorGUILayout.PrefixLabel("공개 대상");
-                for (int i = 0; i < names.Length; i++)
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    bool on = marker.knownTo.Contains(i);
-                    bool next = GUILayout.Toggle(on, names[i], EditorStyles.miniButton);
-                    if (next == on) continue;
-                    int owner = i;
-                    SoChange("공개 대상 변경", () =>
+                    int end = Mathf.Min(start + columns, names.Length);
+                    for (int i = start; i < end; i++)
                     {
-                        if (next) marker.knownTo.Add(owner);
-                        else marker.knownTo.Remove(owner);
-                    });
+                        bool on = marker.knownTo.Contains(i);
+                        bool next = GUILayout.Toggle(on, names[i], CombatStageSoTheme.CompactButton);
+                        if (next == on) continue;
+                        int owner = i;
+                        SoChange("공개 대상 변경", () =>
+                        {
+                            if (next) marker.knownTo.Add(owner);
+                            else marker.knownTo.Remove(owner);
+                        });
+                    }
                 }
             }
         }
@@ -2012,7 +2404,7 @@ namespace ProjectL.Tool.Editor
                 EditorGUILayout.LabelField("외형 회전", fixedReason);
                 if (entry == null) return;
                 EditorGUILayout.HelpBox("이 지형에는 외형 회전을 쓸 수 없습니다. 이대로는 저장할 수 없습니다(전투 화면이 멈춤).", MessageType.Warning);
-                if (GUILayout.Button("외형 회전 지우기"))
+                if (GUILayout.Button("외형 회전 지우기", CombatStageSoTheme.Button))
                 {
                     SoChange("외형 회전 지우기", () => rotations.RemoveAll(rotation => rotation.sourceId == marker.sourceId));
                     GUIUtility.ExitGUI();
@@ -2034,7 +2426,7 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoDeleteButton(object item)
         {
-            if (!GUILayout.Button("이 배치 지우기")) return;
+            if (!GUILayout.Button("이 배치 지우기", CombatStageSoTheme.Button)) return;
             SoChange($"{CombatStageSoDocument.LayerName(soDocument.LayerOf(item))} 지우기", () => soDocument.Remove(item));
             GUIUtility.ExitGUI();
         }
@@ -2072,9 +2464,9 @@ namespace ProjectL.Tool.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(view == null || (rootRegistered && viewRegistered)))
-                    if (GUILayout.Button("표에 등록")) { SetSoRegistered(true); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("표에 등록", CombatStageSoTheme.Button)) { SetSoRegistered(true); GUIUtility.ExitGUI(); }
                 using (new EditorGUI.DisabledScope(!rootRegistered && !viewRegistered))
-                    if (GUILayout.Button("표에서 빼기")) { SetSoRegistered(false); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("표에서 빼기", CombatStageSoTheme.Button)) { SetSoRegistered(false); GUIUtility.ExitGUI(); }
             }
             if (soModified) EditorGUILayout.LabelField("등록·빼기 전에 미저장 변경을 먼저 저장하세요.", EditorStyles.wordWrappedMiniLabel);
             if (view == null) EditorGUILayout.LabelField("짝 View가 없어 등록할 수 없습니다. 배경·타일·카메라에서 짝 View를 만드세요.", EditorStyles.wordWrappedMiniLabel);
@@ -2087,20 +2479,22 @@ namespace ProjectL.Tool.Editor
         private void DrawSoGimmicks()
         {
             var document = soDocument;
-            EditorGUILayout.LabelField("레일", EditorStyles.boldLabel);
+            DrawSoGimmickHeading(SoRailEntry);
             if (SoToggle("레일 사용", document.railwayEnabled, out bool railway)) SoChange("레일 사용 변경", () => document.railwayEnabled = railway);
             if (SoInt("레일 첫 발동(진영 종료 횟수)", document.railFirstActivation, out int first)) SoChange("레일 첫 발동 변경", () => document.railFirstActivation = first);
             if (SoInt("레일 반복(진영 종료 횟수)", document.railRepeatInterval, out int repeat)) SoChange("레일 반복 변경", () => document.railRepeatInterval = repeat);
             EditorGUILayout.LabelField("레일 칸", document.railCells.Count.ToString());
             DrawSoRockfall(document);
             DrawSoHaboob(document);
+            DrawSoPlatforms(document);
+            DrawSoChapterGimmickSettings(document);
         }
 
         // 낙석 값입니다(설계 §17 RF3). 꺼도 값은 지우지 않습니다. 값 규칙은 저장 검사가 Core로 판단합니다(RF4).
         private void DrawSoRockfall(CombatStageSoDocument document)
         {
             var rockfall = document.rockfall;
-            DrawSoGimmickHeading("낙석", false);
+            DrawSoGimmickHeading(SoRockfallEntry);
             if (SoToggle("낙석 사용", rockfall.enabled, out bool enabled)) SoChange("낙석 사용 변경", () => rockfall.enabled = enabled);
             DrawSoGimmickShape(false);
             _soRockfallDetails = EditorGUILayout.Foldout(_soRockfallDetails, "세부 설정", true);
@@ -2147,14 +2541,14 @@ namespace ProjectL.Tool.Editor
                     int x = EditorGUILayout.DelayedIntField(offsets[i].x);
                     int y = EditorGUILayout.DelayedIntField(offsets[i].y);
                     if (EditorGUI.EndChangeCheck()) SoChange("낙석 칸 변경", () => offsets[index] = new Vector2Int(x, y));
-                    if (GUILayout.Button("지우기", GUILayout.Width(52)))
+                    if (GUILayout.Button("지우기", CombatStageSoTheme.CompactButton, GUILayout.Width(52)))
                     {
                         SoChange("낙석 칸 지우기", () => offsets.RemoveAt(index));
                         GUIUtility.ExitGUI();
                     }
                 }
             }
-            if (GUILayout.Button("칸 추가"))
+            if (GUILayout.Button("칸 추가", CombatStageSoTheme.Button))
             {
                 int x = 0;
                 while (offsets.Contains(new Vector2Int(x, 0))) x++;
@@ -2177,7 +2571,7 @@ namespace ProjectL.Tool.Editor
             if (zone.IsListed)
             {
                 EditorGUILayout.LabelField($"필드 아군 줄 수 {field.PlayerDepth} (칸 목록이 있어 이 스테이지에서는 쓰이지 않음)", EditorStyles.wordWrappedMiniLabel);
-                if (GUILayout.Button("칸 목록 비우기(필드 줄 수로)")) { ClearSoZoneCells(zone, field); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("칸 목록 비우기(필드 줄 수로)", CombatStageSoTheme.Button)) { ClearSoZoneCells(zone, field); GUIUtility.ExitGUI(); }
             }
             else
             {
@@ -2291,14 +2685,14 @@ namespace ProjectL.Tool.Editor
                 {
                     if (SoAsset($"{i + 1}", document.structureCatalog[i], soCatalog.Structures, out string picked))
                         SoChange("구조물 목록 변경", () => document.structureCatalog[index] = picked);
-                    if (GUILayout.Button("빼기", GUILayout.Width(40)))
+                    if (GUILayout.Button("빼기", CombatStageSoTheme.CompactButton, GUILayout.Width(40)))
                     {
                         SoChange("구조물 목록에서 빼기", () => document.structureCatalog.RemoveAt(index));
                         GUIUtility.ExitGUI();
                     }
                 }
             }
-            if (GUILayout.Button("구조물 목록에 더하기"))
+            if (GUILayout.Button("구조물 목록에 더하기", CombatStageSoTheme.Button))
             {
                 SoChange("구조물 목록에 더하기", () => document.structureCatalog.Add(""));
                 GUIUtility.ExitGUI();
@@ -2311,7 +2705,7 @@ namespace ProjectL.Tool.Editor
         {
             if (SoAsset(label, guid, choices, out string picked)) SoChange(label + " 변경", () => apply(picked));
             int others = soCatalog.OtherUsers(guid, soDocument.combatGuid, soDocument.viewGuid);
-            if (cloneable && others > 0 && GUILayout.Button($"이 스테이지 전용으로 복제 (다른 스테이지 {others}개가 함께 씀)"))
+            if (cloneable && others > 0 && GUILayout.Button($"이 스테이지 전용으로 복제 (다른 스테이지 {others}개가 함께 씀)", CombatStageSoTheme.Button))
             {
                 CloneSoShared(label, guid, apply);
                 GUIUtility.ExitGUI();
@@ -2471,7 +2865,7 @@ namespace ProjectL.Tool.Editor
                 soFieldReserve = EditorGUILayout.IntField("대기 칸", soFieldReserve);
                 // 적 배치 깊이는 묻지 않습니다. Core가 읽지 않아 지금 필드(틀) 값을 그대로 둡니다(설계 P-AZ8).
                 soFieldPlayerDepth = EditorGUILayout.IntField("아군 줄 수(칸 목록이 빌 때)", soFieldPlayerDepth);
-                if (GUILayout.Button("만들고 이 스테이지 필드로 쓰기")) { CreateSoField(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("만들고 이 스테이지 필드로 쓰기", CombatStageSoTheme.Button)) { CreateSoField(); GUIUtility.ExitGUI(); }
             }
         }
 
@@ -2498,7 +2892,7 @@ namespace ProjectL.Tool.Editor
             {
                 EditorGUILayout.HelpBox("짝 View가 없습니다. 저장하려면 View가 필요합니다.", MessageType.Warning);
                 var template = SoTemplate();
-                if (template != null && GUILayout.Button($"틀의 View로 만들기 ({template.Root.name})")) { CreateSoView(template); GUIUtility.ExitGUI(); }
+                if (template != null && GUILayout.Button($"틀의 View로 만들기 ({template.Root.name})", CombatStageSoTheme.Button)) { CreateSoView(template); GUIUtility.ExitGUI(); }
                 return;
             }
             var view = soDocument.view;

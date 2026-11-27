@@ -7,6 +7,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat
 {
@@ -73,13 +74,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var originalIds = original.Characters.Select(c => c.EntityId).ToHashSet();
             var changes = new CharacterChanges(original.Characters.Where(c => !ReferenceEquals(c, characters[c.EntityId]))
                 .Select(c => new CharacterStateChange(c, characters[c.EntityId])).ToArray(),
-                final.SoulCounts.Where(p => p.Value != original.SoulCounts[p.Key]).Select(p => new SoulCountChange(p.Key, original.SoulCounts[p.Key], p.Value)).ToArray(),
+                final.SoulCounts.Where(p => p.Value != original.SoulCounts[p.Key]).Select(p => original.Kind == CombatCommandKind.UndoMove
+                    ? SoulCountChange.RestoreCollection(p.Key, original.SoulCounts[p.Key], p.Value)
+                    : new SoulCountChange(p.Key, original.SoulCounts[p.Key], p.Value)).ToArray(),
                 steps.Any(s => s.Characters.Main != null) ? new MainCharacterPersistentChange(original.MainId, original.Main, final.Main) : null,
                 final.Characters.Where(c => !originalIds.Contains(c.EntityId)).OrderBy(c => c.EntityId).ToArray(),
                 // 보유 기록은 원래 입력 대비 최종 차이 하나로만 게시한다(영혼 수와 같은 방식).
                 original.Owned.Select(o => (Expected: o, Final: final.Owned.Single(f => f.Id == o.Id)))
                     .Where(p => !p.Expected.SameValues(p.Final))
                     .Select(p => new OwnedCharacterChange(p.Expected, p.Final)).ToArray());
+            var undo = MergeUndo(steps);
             return new CombatCommandTransition(steps.SelectMany(s => s.HealthExecutions), steps.SelectMany(s => s.HealthClaims),
                 original, true, "", changes, new SoulFieldChange(original.Souls, final.Souls), final.State,
                 steps.Last().Outcome, steps.Select(s => s.Attack).LastOrDefault(a => a.HasValue),
@@ -94,9 +98,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     new CombatRewardChange(original.GoldBalance ?? throw new InvalidOperationException("합성 보상 원본 잔액이 없습니다."),
                         final.GoldBalance.Value, original.FameBalance ?? 0, final.FameBalance ?? 0),
                 rewardSettlement: MergeRewards(original, steps, final),
-                actionUseSettlement: MergeActionUse(steps), undoMovement: steps.Select(s => s.UndoMovement).SingleOrDefault(u => u != null),
+                actionUseSettlement: undo == null ? MergeActionUse(steps) : undo.Moves[undo.Moves.Count - 1].ActionUseSettlement,
+                undoMovement: undo,
                 movementEffectUses: steps.SelectMany(s => s.MovementEffectUses).ToArray(),
                 playerSkill: steps.Select(s => s.PlayerSkill).SingleOrDefault(skill => skill != null));
+        }
+
+        private static MovementUndoResult MergeUndo(IReadOnlyList<CombatCommandTransition> steps)
+        {
+            if (steps.All(s => s.UndoMovement == null)) return null;
+            var moves = new List<MovementUndoMove>();
+            int offset = 0;
+            foreach (var step in steps)
+            {
+                if (step.UndoMovement == null && step.ActionUseSettlement != null)
+                    throw new InvalidOperationException("이동 취소에 다른 행동 정산을 섞을 수 없습니다.");
+                if (step.UndoMovement != null)
+                {
+                    foreach (var move in step.UndoMovement.Moves)
+                        moves.Add(new MovementUndoMove(move.ActorId, move.MoveCommandNumber, move.Participants,
+                            move.RemovedEffects, checked(offset + move.FirstReturnEventIndex)));
+                }
+                offset = checked(offset + step.Events.Count);
+            }
+            return new MovementUndoResult(moves);
         }
 
         private static ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.UnitActionUseSettlementSnapshot
@@ -121,12 +146,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 {
                     if (delta != 0 || step.RewardChange != null ||
                         step.Events.OfType<CombatExperienceEvent>().Any(e => e.Kind == CombatEventKind.ExperienceApplied) ||
+                        step.Events.OfType<CombatItemEvent>().Any(e => e.Stage == ItemEventStage.VictorySettlement) ||
                         step.Outcome.Outcome == StageOutcome.Victory && step.Input.Battle?.ClearRewards != null)
                         throw new InvalidOperationException("보상 효과가 있는 합성 단계에 정산 근거가 없습니다.");
                     continue;
                 }
                 if (settlement.KillGold != delta)
                     throw new InvalidOperationException("단계의 처치 골드와 누적 기록 변경량이 다릅니다.");
+                if (step.Outcome.Outcome != StageOutcome.Victory &&
+                    (settlement.ItemBonusGold != 0 ||
+                     step.Events.OfType<CombatItemEvent>().Any(e => e.Stage == ItemEventStage.VictorySettlement)))
+                    throw new InvalidOperationException("승리 단계에서만 아이템 보상 골드를 합성할 수 있습니다.");
                 gold = checked(gold + settlement.KillGold);
                 killCount = checked(killCount + settlement.KillCount);
             }
@@ -144,7 +174,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     throw new InvalidOperationException("합성 경험치 내역의 앞뒤가 실제 보유 기록과 다릅니다.");
             }
             return new CombatRewardSettlement(killCount, gold, terminal?.ClearGold ?? 0, terminal?.ClearFame ?? 0,
-                terminal?.HasClearReward ?? false, rows);
+                terminal?.HasClearReward ?? false, rows, terminal?.ItemBonusGold ?? 0);
         }
     }
 }

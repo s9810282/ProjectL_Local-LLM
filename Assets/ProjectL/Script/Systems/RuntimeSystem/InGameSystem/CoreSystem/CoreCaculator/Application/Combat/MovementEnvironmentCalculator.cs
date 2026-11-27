@@ -323,7 +323,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         if (Interrupted()) yield break;
                     }
                     foreach (var heal in effects.Healing)
-                        foreach (var child in projection.ChangeHealthSteps(heal, true, environmentSource: tile)) yield return child;
+                    {
+                        var arrival = projection.Input.Kind == CombatCommandKind.Move ?
+                            CombatCharacterEvent.LatestArrival(projection.Events, arriver) : null;
+                        foreach (var child in projection.ChangeHealthSteps(heal, true, contextEvent: arrival, environmentSource: tile))
+                            yield return child;
+                    }
                 }
             }
         }
@@ -334,7 +339,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (request.Distance == 0) yield break;
             var before = projection.Character(request.TargetId);
             if (before.Health.IsDead || before.Area != CharacterRuntimeArea.Field) yield break;
-            if (before.OccupiedCells.Count != 1) throw new NotSupportedException("다중 셀 강제 이동은 연결되지 않았습니다.");
             using var observation = projection.BeginCurrentInput();
             while (!observation.IsComplete)
             {
@@ -344,6 +348,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var input = observation.Result;
             // 강제 이동 면역은 원인과 관계없이 이동만 막는다(G9).
             if (UnitBehaviorRules.IsForcedMovementImmune(input, before, projection.ProfileReads)) yield break;
+            if (before.OccupiedCells.Count != 1) throw new NotSupportedException("다중 셀 강제 이동은 연결되지 않았습니다.");
             foreach (var phase in ResolveForcedStepsSteps(projection, request.TargetId,
                 ImpactPatternCalculator.GetForwardStep(request.Direction), request.Distance,
                 request.Cause == MovementDisplacementCause.Knockback, null, rules, null))
@@ -363,7 +368,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (projection == null) throw new ArgumentNullException(nameof(projection));
             var before = projection.Character(targetId);
-            if (before.OccupiedCells.Count != 1) throw new NotSupportedException("다중 셀 강제 이동은 연결되지 않았습니다.");
             bool departed = false;
             // 거리 N을 한 칸씩 진행한다. 칸 검사는 기존 조합(넉백 원인일 때만 높은 지대 규칙)을 그대로 쓴다(G8-6).
             ForcedDisplacementPath path = null;
@@ -391,6 +395,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     if (!EnvironmentTerrainRules.CanKnockback(current.State.Environment, current.EnvironmentBindings, from, to)) yield break;
                 }
                 completed(current.State.IsInside(to) &&
+                    TailOccupancy.Cell(current.State, current.Characters) != to &&
                     !GimmickOccupancyRules.Blocks(current.State.Gimmicks, to, projection.GimmickReservations) &&
                     !EnvironmentTerrainRules.IsWallOccupied(current.State.Environment, current.EnvironmentBindings, to) &&
                     !current.Characters.Any(c => c.EntityId != before.EntityId && !c.Health.IsDead && c.OccupiedCells.Contains(to)) &&

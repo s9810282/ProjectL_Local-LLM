@@ -10,12 +10,15 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
 {
     /// <summary>
-    /// 덱 편집 팝업 한 번의 수명입니다. Core 덱 서비스(Read·Evaluate·Confirm)를 부르는 곳은 이 클래스 하나입니다.
+    /// 덱 편집 팝업 한 번의 수명입니다. Core 덱 조회(Read·Evaluate)와 확정(Confirm, 승인 예외)을 부르는 곳은 이 클래스 하나입니다.
     /// 수락된 확정은 다시 부르지 않습니다(런 덱 Core → View 인계 §3). 변경 알림이 없으므로 열 때·다시 평가·평가/확정 결과에서만 다시 읽습니다.
     /// </summary>
-    internal sealed class DeckEditPopupController : IPopupViewController, IDeckEditInput, IDeckCombatInput, IStageMapViewPopup
+    internal sealed class DeckEditPopupController : IPopupViewController, IDeckEditOpenReceiver, IDeckEditInput,
+        IDeckCombatInput, IStageMapViewPopup
     {
-        private readonly IRunDeckService _deck;
+        private readonly IRunDeckQuery _deck;
+        // 확정은 View 직접 쓰기의 유일한 승인 예외입니다(IRunDeckCommand 문서). 이 클래스의 ConfirmDraft만 부릅니다.
+        private readonly IRunDeckCommand _confirm;
         private readonly IDeckEditDisplay _screen;
         private readonly Func<bool> _canOpen;
         private readonly StagePopupViewLifetime _lifetime;
@@ -33,11 +36,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
 
         /// <param name="canOpen">다른 팝업·노드 이동처럼 열기를 막는 맵 쪽 조건입니다. 편집 가능 여부는 Core가 판단합니다.</param>
         /// <param name="departureScreen">출전 버튼·확인창 표시 계약입니다. 출전은 늘 이 화면으로 하므로 필수입니다.</param>
-        internal DeckEditPopupController(IRunDeckService deck, IUISystemService ui, IDeckEditDisplay screen,
+        internal DeckEditPopupController(IRunDeckQuery deck, IRunDeckCommand confirm, IUISystemService ui, IDeckEditDisplay screen,
             IDeckCombatDisplay departureScreen, PopupInputSession input, IPopupViewHost host, Func<bool> canOpen,
             RuntimeFaultBoundary faults, StageMapViewNotice notice)
         {
             _deck = deck ?? throw new ArgumentNullException(nameof(deck));
+            _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
             _screen = screen ?? throw new ArgumentNullException(nameof(screen));
             _canOpen = canOpen ?? throw new ArgumentNullException(nameof(canOpen));
             _ui = ui ?? throw new ArgumentNullException(nameof(ui));
@@ -51,10 +55,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
         bool IStageMapViewPopup.IsOpen => IsOpen;
         // 덱 편집은 Core 결과를 기다리지 않습니다(편집 평가 응답은 열린 동안의 일입니다).
         bool IStageMapViewPopup.IsWaiting => false;
+        bool IStageMapViewPopup.IsMinimized => _lifetime.IsMinimized;
         void IStageMapViewPopup.Start() => Start();
         void IStageMapViewPopup.Tick() => Tick();
 
-        internal void Start() => _lifetime.Start(() => _screen.BindOpenRequest(RequestOpen), Dispose);
+        internal void Start() => _lifetime.Start(ConnectScreen, Dispose);
+
+        private void ConnectScreen() => _screen.BindOpenRequest(this);
 
         internal void Tick() => _lifetime.Tick();
 
@@ -141,7 +148,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
             });
         }
 
-        private void RequestOpen() => Guard(() =>
+        void IDeckEditOpenReceiver.RequestOpen() => Guard(() =>
         {
             if (!_lifetime.CanOpen || !_canOpen()) return;
             _lifetime.Open();
@@ -177,7 +184,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
         {
             if (!_draft.CanConfirm) return false;
             DeckEditRequest request = _draft.CreateRequest();
-            DeckEditResult result = _deck.Confirm(request);
+            DeckEditResult result = _confirm.Confirm(request);
             if (!result.Accepted)
             {
                 _draft.ApplyRejectedConfirm(result);

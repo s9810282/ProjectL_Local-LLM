@@ -44,7 +44,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             bool isItemDragActive,
             bool isTutorialPracticeGoalPending, long queryRevision,
             bool isEntryPresentationPending,
-            CombatInputRouter.PointerTarget pointerTarget)
+            CombatInputRouter.PointerTarget pointerTarget
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            , bool hasUnansweredPreview = false, bool participantsCaptured = false
+#endif
+            )
         {
             PointerTarget = pointerTarget;
             QueryRevision = queryRevision;
@@ -74,7 +78,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             HasUnhandledCommand = hasUnhandledCommand;
             CombatInputRestriction = combatInputRestriction;
             HasCurrentAcceptedEmptyMovementRange = hasCurrentAcceptedEmptyMovementRange;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            HasUnansweredPreview = hasUnansweredPreview;
+            ParticipantsCaptured = participantsCaptured;
+#endif
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool HasUnansweredPreview { get; }
+        internal bool ParticipantsCaptured { get; }
+#endif
 
         /// <summary>Core 조회 사실의 현재 개정 번호입니다. 전투가 없으면 0입니다.</summary>
         internal long QueryRevision { get; }

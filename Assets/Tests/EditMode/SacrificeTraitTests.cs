@@ -474,6 +474,25 @@ namespace ProjectL.Tests.Core
             Assert.That(TraitCombatFixtures.Final(result, 2).Debuffs.Intimidation, Is.Null);
         }
 
+        [Test]
+        public void RedirectedHit_CountsRoarOnOriginalContact()
+        {
+            var input = Input();
+            var victim = input.Characters.Single(c => c.EntityId.Value == 2);
+            input = CombatCommandTestData.With(input,
+                characters: input.Characters.Select(c => c.CharacterKey == victim.CharacterKey
+                    ? c.With(stats: c.Stats.With(traitStatuses: new TraitStatusSnapshot[] { BossRoarTests.Status(0) })) : c).ToArray(),
+                profiles: input.Profiles.Select(p => p.Definition.Key == victim.CharacterKey
+                    ? new CombatAttackProfile(CombatCommandTestData.Spec(victim.CharacterKey, victim.Stats.AttackPower,
+                        victim.Stats.Category.Key, new RoarTraitSpec(5)), p.Method) : p).ToArray());
+            var result = TraitCombatFixtures.Attack(input);
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(Used(TraitCombatFixtures.Final(result, 5)), Is.EqualTo(1));
+            var protectedUnit = TraitCombatFixtures.Final(result, 2);
+            Assert.That(protectedUnit.Health.CurrentHealth, Is.EqualTo(victim.Health.CurrentHealth));
+            Assert.That(RoarHitCounter.HitCount(protectedUnit), Is.EqualTo(1));
+        }
+
         internal static CombatCommandInput Input(bool splash = false, int defense = 0)
         {
             var input = ThornHeartTestData.Input(heart: false, splash: splash, hp: 100);

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Summoning;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -46,6 +47,26 @@ namespace ProjectL.Tests.Core
         {
             var input = WithHead(MovementTestData.SafeRoute(new CellCoord(1, 1), new CellCoord(2, 1)), new CellCoord(2, 1));
             Assert.That(TornadoCalculator.GroupedLandingCandidates(input, input.ActorId), Has.No.Member(new CellCoord(2, 1)));
+        }
+
+        [Test]
+        public void ReinforcementCandidatesExcludeHead()
+        {
+            // 증원도 배치·잔해·착지와 같은 점유 규칙을 따른다. 머리 칸에 생기면 게시 검사가 거절한다.
+            var input = NexusReinforcementTestData.Input(NexusReinforcementTestData.Pool());
+            var open = NexusReinforcementCalculator.Candidates(input);
+            Assert.That(open, Is.Not.Empty);
+            var head = open[0];
+            Assert.That(NexusReinforcementCalculator.Candidates(WithHead(input, head)), Has.No.Member(head));
+        }
+
+        [Test]
+        public void SummonCandidatesExcludeHead()
+        {
+            var input = MovementTestData.SafeRoute(new CellCoord(1, 1), new CellCoord(2, 1));
+            Assert.That(CombatSummonCalculator.Candidates(input, new CellCoord(1, 1)), Has.Member(new CellCoord(2, 1)));
+            Assert.That(CombatSummonCalculator.Candidates(WithHead(input, new CellCoord(2, 1)), new CellCoord(1, 1)),
+                Has.No.Member(new CellCoord(2, 1)));
         }
 
         [Test]

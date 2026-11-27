@@ -26,6 +26,28 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
     public sealed class CombatStageData : StageBaseData
     {
         [Serializable]
+        private sealed class TailBossPatternAuthoring
+        {
+            [SerializeField] private bool configured;
+            [SerializeField, Min(0)] private int centerDamage = 10;
+            [SerializeField, Min(0)] private int surroundingFireDamage = 5;
+            [SerializeField, Min(0)] private int sweepDamage = 8;
+            [SerializeField, Min(1)] private int sweepRadius = 6;
+            [SerializeField, Min(1)] private int sweepPushDistance = 2;
+            [SerializeField] private int[] healthThresholdPercents = { 80, 50, 30, 10 };
+            [Tooltip("Core 좌표의 금지 행입니다. 시뮬레이터의 위쪽 기준 행을 Core 좌표로 변환해 입력합니다.")]
+            [SerializeField] private int[] forbiddenCenterRows = { 0, 1, 2, 7 };
+            [SerializeField] private bool friendlyFire;
+            [SerializeField, Min(0)] private int centerScore = 4;
+            [SerializeField, Min(0)] private int surroundingScore = 1;
+
+            internal TailBossPatternSpec ToSpec() => configured
+                ? new TailBossPatternSpec(centerDamage, surroundingFireDamage, sweepDamage, sweepRadius,
+                    sweepPushDistance, healthThresholdPercents, forbiddenCenterRows, friendlyFire, centerScore, surroundingScore)
+                : null;
+        }
+
+        [Serializable]
         private struct UnitPlacementInput
         {
             [SerializeField] private UnitDataSO unitDefinition;
@@ -98,6 +120,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
         [Tooltip("이 스테이지 적의 레벨입니다. 직접 배치·로드아웃·넥서스 증원에 적용하며 소환체는 레벨 1입니다.")]
         [SerializeField, Min(1)] private int enemyLevel = 1;
         [SerializeField] private NexusReinforcementAuthoring nexusReinforcements = new();
+        [SerializeField] private TailBossPatternAuthoring tailBossPattern = new();
 
         [Header("Structures")]
         [SerializeField] private StructureDataSO[] structureCatalog = new StructureDataSO[0];
@@ -143,6 +166,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
 
         [Header("Lava Chain")]
         [SerializeField] private LavaChainGimmickAuthoring lavaChain = new();
+        [Header("Lava Eruption")]
+        [SerializeField] private LavaEruptionGimmickAuthoring lavaEruption = new();
+
+        [Header("White Flame")]
+        [SerializeField] private WhiteFlameGimmickAuthoring whiteFlame = new();
 
         // 기존 에셋의 직렬화 경로를 유지합니다. 전용 Inspector의 호환용 항목에서만 표시합니다.
         [SerializeField, HideInInspector] private CellInput[] initialWallCells = Array.Empty<CellInput>();
@@ -195,12 +223,15 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
                 initialRandomTornadoPlacements: environmentData.RandomTornadoes,
                 playerDeploymentCells: CellInput.ToCellCoords(playerDeploymentCells),
                 rockfall: rockfall?.ToData(), haboob: haboob?.ToData(), tornado: environmentData.Tornado,
-                nexusReinforcements: nexusReinforcements?.ToSpec(enemyLevel), movingPlatforms: environmentData.Platforms, meteor: meteor?.ToData(), lavaChain: lavaChain?.ToData());
+                nexusReinforcements: nexusReinforcements?.ToSpec(enemyLevel), movingPlatforms: environmentData.Platforms, meteor: meteor?.ToData(), lavaChain: lavaChain?.ToData(),
+                lavaEruption: lavaEruption?.ToData(), tailBossPatternSpec: tailBossPattern?.ToSpec(),
+                whiteFlame: whiteFlame?.ToData());
             if (fieldDefinition != null)
             {
                 var field = (FieldData)fieldDefinition.GetData();
                 CombatStageEnvironmentAuthoringValidation.Validate(detail, field.ColumnCount, field.RowCount);
                 ValidatePlayerDeploymentCells(detail, field.ColumnCount, field.RowCount);
+                detail.TailBossPatternSpec?.ValidateBoardHeight(field.RowCount);
             }
 
             return detail;

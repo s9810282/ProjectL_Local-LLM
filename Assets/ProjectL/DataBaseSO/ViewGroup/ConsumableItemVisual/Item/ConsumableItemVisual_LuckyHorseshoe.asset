@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0673b4fb0ebe160be586f71a90eb2a0f, type: 3}
+  m_Name: ConsumableItemVisual_LuckyHorseshoe
+  m_EditorClassIdentifier: 
+  consumableItemVisualData:
+    itemKey: 6
+    displayName: "\uD589\uC6B4\uC758 \uD3B8\uC790"
+    icon: {fileID: -69474960, guid: 58d1499ea566e0f458a65e1820194c7d, type: 3}
+    description: "\uAE08\uC73C\uB85C \uB9CC\uB4E0 \uD3B8\uC790\uC774\uB2E4. \n\uD589\uC6B4\uC744
+      \uAC00\uC838\uC628\uB2E4\uB294 \uC18C\uBB38\uC774 \uB3CC\uACE0 \uC788\uB2E4."
+    itemSoundPreset: -1
+    activationCues:
+      effects: []
+      shakes: []
+    activationTexts:
+    - effectKind: 1
+      effectText: "\uBC1B\uB294 \uD53C\uD574 -{amount}"
+      color: {r: 0.62, g: 0.9, b: 1, a: 1}

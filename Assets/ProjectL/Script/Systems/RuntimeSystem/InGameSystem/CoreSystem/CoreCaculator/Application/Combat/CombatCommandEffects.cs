@@ -117,7 +117,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal static EffectRuleBinding[] CaptureIncoming(CombatCommandInput input, IReadOnlyList<CharacterCombatFacts> characters,
             CharacterCombatFacts recipient, out IReadOnlyList<TraitTrailFact> selectedDust, MovementEnvironmentFacts environment = null,
-            CombatProfileReadSet profileReads = null)
+            CombatProfileReadSet profileReads = null, IReadOnlyList<CellCoord> receiverCells = null)
         {
             var own = Capture(recipient, CombatCommandCalculator.RequiredProfile(input, recipient, profileReads));
             var bindings = new List<EffectRuleBinding>(own);
@@ -130,7 +130,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 foreach (var b in Capture(c, CombatCommandCalculator.RequiredProfile(input, c, profileReads)))
                     if (b.Rule is EntrenchmentEffectRule) bindings.Add(b);
             }
-            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment);
+            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment, receiverCells);
             var dust = selectedDust.Count > 0 ? selectedDust[0] : null;
             if (dust != null)
             {
@@ -187,8 +187,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 var status = statuses.Single(s => s.Key == spec.TraitKey);
                 var registration = _traitRegistry.GetRequiredRegistration(spec.TraitKey);
-                var definition = registration.TraitDefinitionFactory.BuildDefinition(spec);
                 if (!DeferredCombatFeatures.IsTraitAvailable(spec.TraitKey)) { yield return null; continue; }
+                var definition = registration.TraitDefinitionFactory.BuildDefinition(spec);
                 yield return new EffectRuleBinding(TraitEffectOrigin.Create(character.EntityId, spec.TraitKey),
                     registration.EffectRuleFactory(definition), Capture(status));
             }
@@ -220,6 +220,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             DeadHandTraitStatusSnapshot => new DeadHandEffectStateSnapshot(),
             ImpactBoltTraitStatusSnapshot => new ImpactBoltEffectStateSnapshot(),
             ThornBombTraitStatusSnapshot => StatelessEffectStateSnapshot.Instance,
+            SoundWaveTraitStatusSnapshot => StatelessEffectStateSnapshot.Instance,
             CrashImpactTraitStatusSnapshot => new CrashImpactEffectStateSnapshot(),
             StationaryFireTraitStatusSnapshot s => new StationaryFireEffectStateSnapshot(s.MovedThisOwnTurn),
             AccelerationTraitStatusSnapshot s => new AccelerationEffectStateSnapshot(s.HeldAttackBonus),
@@ -281,7 +282,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static UnitStatsSnapshot With(UnitStatsSnapshot s,
-            TraitStatusSnapshot[] traits = null, CategorySnapshot? category = null,
+            TraitStatusSnapshot[] traits = null, CategorySnapshot category = null,
             MoveMethod? moveMethod = null) => s.With(moveMethod: moveMethod,
             traitStatuses: traits, category: category, effectiveAttackPower: s.EffectiveAttackPower);
         internal static void AppendActivations(CombatEffectPlan plan, List<TraitActivationSnapshot> traits,

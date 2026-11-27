@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 17
-    displayName: "이동력 감소"
-    icon: {fileID: 0}
-    descriptionTemplate: "이동력 {0} 감소. 다음 턴 동안."
+    displayName: "\uC774\uB3D9\uB825 \uAC10\uC18C"
+    icon: {fileID: 1815607715, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uC774\uB3D9\uB825 {0} \uAC10\uC18C. \uB2E4\uC74C \uD134
+      \uB3D9\uC548."
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

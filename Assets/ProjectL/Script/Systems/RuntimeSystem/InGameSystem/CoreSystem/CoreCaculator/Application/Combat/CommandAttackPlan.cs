@@ -59,7 +59,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 꺾이는 투사체가 원래 대상마다 맞힌 구간의 들어온 방향(한 칸 상하좌우)이다. 넉백 방향은 이 값을 공격자 칸 기준 방향보다 먼저 쓴다.
         /// 비어 있으면 지금처럼 공격자 칸에서 정한다. <see cref="ForcedDisplacement"/>와 함께 넣지 않는다(마탄 넉백 방향 설계 2026-11-17).
         /// </summary>
-        internal IReadOnlyDictionary<EntityId, CellCoord> ProjectileIncomingSteps { get; }
+        internal IReadOnlyDictionary<(EntityId Owner, AttackContactPart Part), CellCoord> ProjectileIncomingSteps { get; }
         internal Rotation4 Direction { get; }
         internal bool PublicPreview { get; }
         /// <summary>후속 효과를 끝까지 계산하는지입니다. 공개 정보 제한과 저장소 게시는 각각 별도 경계가 담당합니다.</summary>
@@ -96,7 +96,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             bool? completeConsequences = null, int damagePercent = 100, bool bypassPhysicalDefense = false,
             int? projectileTargetBudget = null, bool projectileFalloff = false,
             AttackDisplacementRequest? forcedDisplacement = null,
-            IReadOnlyDictionary<EntityId, CellCoord> projectileIncomingSteps = null)
+            IReadOnlyDictionary<(EntityId Owner, AttackContactPart Part), CellCoord> projectileIncomingSteps = null)
         {
             Input = input ?? throw new ArgumentNullException(nameof(input));
             DamageInput = damageInput ?? input;
@@ -126,12 +126,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             ProjectileTargetBudget = projectileTargetBudget;
             ProjectileFalloff = projectileFalloff;
             ForcedDisplacement = forcedDisplacement;
-            var incoming = new Dictionary<EntityId, CellCoord>(projectileIncomingSteps ?? new Dictionary<EntityId, CellCoord>());
-            if (incoming.Any(pair => pair.Key.IsEmpty || Math.Abs((long)pair.Value.X) + Math.Abs((long)pair.Value.Y) != 1) ||
+            var incoming = new Dictionary<(EntityId Owner, AttackContactPart Part), CellCoord>(projectileIncomingSteps ?? new Dictionary<(EntityId Owner, AttackContactPart Part), CellCoord>());
+            if (incoming.Any(pair => pair.Key.Owner.IsEmpty || !Enum.IsDefined(typeof(AttackContactPart), pair.Key.Part) || Math.Abs((long)pair.Value.X) + Math.Abs((long)pair.Value.Y) != 1) ||
                 incoming.Count != 0 && forcedDisplacement.HasValue)
                 throw new ArgumentException("투사체 방향은 대상마다 한 칸 상하좌우이며 명시 강제 이동과 함께 넣을 수 없습니다.",
                     nameof(projectileIncomingSteps));
-            ProjectileIncomingSteps = new ReadOnlyDictionary<EntityId, CellCoord>(incoming);
+            ProjectileIncomingSteps = new ReadOnlyDictionary<(EntityId Owner, AttackContactPart Part), CellCoord>(incoming);
             Direction = direction;
             PublicPreview = publicPreview;
             CompleteConsequences = completeConsequences ?? !publicPreview;

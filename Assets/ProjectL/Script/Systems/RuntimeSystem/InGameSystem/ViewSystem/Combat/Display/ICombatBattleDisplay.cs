@@ -1,9 +1,15 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Contracts;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Ordering;
+#if UNITY_EDITOR
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
+#endif
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
 {
@@ -48,6 +54,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
         /// </summary>
         void ShowCompletion(BattleCompletionChanges completion, Func<bool> confirm);
 
+        void ShowPendingDefeat(PendingBattleDefeat defeat, Func<DefeatChoice, bool> choose);
+
         /// <summary>전투 설치: 정적 필드를 구성하고 동적 값을 처음 적용합니다.</summary>
         void Install(in CombatDisplayValues values);
 
@@ -64,12 +72,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
         void Release();
 
         /// <summary>
-        /// 유닛 HUD 아이템 아이콘 우클릭을 보낼 해제 입구를 겁니다(가방 설계 P6). 입력이 표시보다 늦게 만들어지므로 조정자가 입력을 만든 뒤 걸고,
+        /// 선택 유닛 정보창의 장착 아이템 우클릭을 보낼 해제 입구를 겁니다. 입력이 표시보다 늦게 만들어지므로 조정자가 입력을 만든 뒤 걸고,
         /// 입력을 정리할 때 null로 풉니다. 해제 뒤에는 무시합니다.
         /// </summary>
         void BindItemUnequip(Action<EntityId> unequip);
 
         /// <summary>해당 유닛 HUD에 Core 가용성을 표시합니다. 응답이 없으면 표시를 숨깁니다.</summary>
         void SetUnitActionAvailability(EntityId entityId, CombatActionAvailability availability);
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 같은 전투 위에서 다시 세울 때 이어 받을 카메라 시점을 읽습니다(에디터 전용 DB SO 실시간 반영, 계획 TP-9). 연결된 카메라가 없으면 거짓입니다.
+        /// 해제(<see cref="Release"/>)가 시점을 처음으로 되돌리므로 그 전에 읽습니다.
+        /// </summary>
+        bool TryReadCameraView(out CombatCameraViewState view);
+
+        /// <summary>
+        /// 재생 중 View 입력 SO가 바뀐 프레임의 가벼운 다시 적용입니다(에디터 전용 DB SO 실시간 반영, 계획 TP-1 B). 필드 색과 카메라 조작 설정만 바로 맞춥니다.
+        /// <paramref name="field"/>는 지금 필드 설정 표가 든 설정입니다.
+        /// </summary>
+        void ApplyEditedSettings(StageFieldViewData field);
+#endif
     }
 }

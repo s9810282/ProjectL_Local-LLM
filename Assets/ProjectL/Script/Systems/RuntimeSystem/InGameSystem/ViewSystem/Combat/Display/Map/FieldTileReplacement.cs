@@ -95,6 +95,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _scratch.Clear();
         }
 
+        /// <summary>
+        /// 한 칸의 타일을 사건 시점에 다시 켭니다(기둥이 메운 낭떠러지, 기둥·플랫폼 View 설계 PP3). 이 부품이 끈 타일만 켜고, 다음 Apply 전까지 끌 칸 표시도 지웁니다.
+        /// </summary>
+        internal void Unmark(CellCoord cell)
+        {
+            if (_marked == null || cell.X < 0 || cell.X >= _tiles.Columns || cell.Y < 0 || cell.Y >= _tiles.Rows) return;
+            _marked[(cell.Y * _tiles.Columns) + cell.X] = false;
+            if (_tiles.TryGetTile(cell, out Transform tile) && _hidden.Remove(tile) && tile != null)
+                tile.gameObject.SetActive(true);
+        }
+
         /// <summary>이 부품이 끈 타일을 모두 다시 켭니다. 파괴된 타일은 건너뜁니다. 여러 번 불려도 안전합니다.</summary>
         internal void Restore()
         {

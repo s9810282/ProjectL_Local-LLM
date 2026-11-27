@@ -49,7 +49,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         private readonly CombatHoverTracker _hover;
         // 선택·취소 효과음 창구입니다(View 3라운드 W9-2 검토). 필수입니다(평가 C5-02).
         private readonly CombatInputSounds _sounds;
-        private int _dragPreset = CombatSoundPresets.None;
+        private int _dragCancelPreset = CombatSoundPresets.None;
 
         private bool _dragging;
         private EntityId _dragEntity;
@@ -252,7 +252,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             using var profileInteractionPlacementCancelSample = _profileInteractionPlacementCancel.Auto();
 #endif
 
-            if (_dragging) _sounds.Play(UnitEvent.UnitCancel, _dragPreset);
+            if (_dragging) _sounds.Play(UnitEvent.UnitCancel, _dragCancelPreset);
             EndDrag();
         }
 
@@ -325,7 +325,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         {
             _dragging = true;
             _dragEntity = character.EntityId;
-            _dragPreset = _sounds.PresetOf(character);
+            _dragCancelPreset = _sounds.PresetOf(UnitEvent.UnitCancel, character);
             _dragIsMain = isMain;
             _dragFromField = fromField;
             _dragRotation = character.Rotation ?? Rotation4.R0;
@@ -335,7 +335,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _feedback.ShowGhost(character.CharacterKey);
             _feedback.SetGhostPlaceable(true);
             _feedback.HideOriginal(character.EntityId);
-            _sounds.Play(UnitEvent.UnitPick, _dragPreset);
+            _sounds.PlayPick(character.CharacterKey, character.Owner);
         }
 
         private void UpdateDragHover(in CombatInputFacts facts, float screenX, float screenY)

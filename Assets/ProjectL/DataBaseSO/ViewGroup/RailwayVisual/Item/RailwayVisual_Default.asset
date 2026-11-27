@@ -18,6 +18,9 @@ MonoBehaviour:
     trainBodyCount: 80
     railPrefab: {fileID: 2384066323462532329, guid: a073ed600e60b7045952effdbd592b51, type: 3}
     railTilePrefab: {fileID: 0}
+    warningMarkPrefab: {fileID: 6193402875516620471, guid: 85754e8091324c6598440cea04041ab6, type: 3}
+    warningOutlineMaterial: {fileID: 2100000, guid: 7eff7ea3726e474198a7ad9494ec39fc, type: 2}
+    warningDescription: "곧 열차가 지나갑니다. 선로 위의 유닛은 즉사하니 선로 밖으로 이동하세요."
     railTileYOffset: -0.2233546
     railYOffset: 0.045
     railExtensionCells: 10

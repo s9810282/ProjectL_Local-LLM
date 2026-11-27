@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Contracts;
+using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit
 {
@@ -18,6 +19,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     {
         private readonly ICombatUnitTargets _targets;
         private readonly HashSet<EntityId> _healthPreviewTargets = new();
+        private readonly HashSet<EntityId> _heldHealthTargets = new();
+        private readonly HashSet<EntityId> _itemActivationTargets = new();
+        private EntityId _victoryItemHolder;
 
         internal CombatUnitHudFeedback(ICombatUnitTargets targets) =>
             _targets = targets ?? throw new ArgumentNullException(nameof(targets));
@@ -29,6 +33,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return;
             if (_targets.TryGetHud(id, out var target) && target.IsActive)
                 target.ShowDamage(damage);
+        }
+
+        // 승리 정산에 발동한 아이템은 결과창이 문구를 바로 가리지 않도록 유지 시간만 기다립니다.
+        internal bool IsHoldingVictoryItemText => !_victoryItemHolder.IsEmpty &&
+            _targets.TryGetHud(_victoryItemHolder, out var target) && target.IsActive && target.IsHoldingItemActivation;
+
+        internal bool ShowItemActivation(EntityId id, string text, Color color, bool holdResult)
+        {
+            if (!_targets.TryGetHud(id, out var target) || !target.IsActive || !target.ShowItemActivation(text, color))
+                return false;
+
+            _itemActivationTargets.Add(id);
+            if (holdResult)
+                _victoryItemHolder = id;
+            return true;
+        }
+
+        internal void ClearItemActivations()
+        {
+            _victoryItemHolder = EntityId.Empty;
+            foreach (EntityId id in _itemActivationTargets)
+                if (_targets.TryGetHud(id, out var target))
+                    target.ClearItemActivation();
+            _itemActivationTargets.Clear();
         }
 
         /// <summary>Core가 제공한 예상 잔여 체력을 기존 대상에만 표시합니다. 이전 대상은 먼저 복원합니다.</summary>
@@ -81,7 +109,36 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _healthPreviewTargets.Clear();
         }
 
-        /// <summary>풀로 돌아간 표시를 예상 체력 대상에서 뺍니다. 표시 복원은 풀 정리가 담당합니다.</summary>
-        internal void OnReturned(EntityId id) => _healthPreviewTargets.Remove(id);
+        /// <summary>
+        /// 연출이 Core 피해 사건보다 먼저 보인 피해만큼 그 유닛의 체력 표시를 낮춰 둡니다(2026-11-18 사용자 "DeadHand·Akimbo HUD", 먼저 보인 체력).
+        /// 피해 숫자를 사건보다 먼저 내는 곳(연발 탄별 숫자, 죽음의 손 밀림 시작의 피격)이 숫자와 함께 부릅니다. 체력 원본은 그대로 Core 사실이고,
+        /// 사실 체력이 그 값 이하가 되면(그 피해 사건 반영) 표시가 저절로 놓습니다. 재생 취소·결과 끝에는 <see cref="ReleaseHeldHealth"/>가 모두 놓습니다.
+        /// </summary>
+        /// <param name="shield">보일 보호막입니다. null이면 사실의 보호막을 그대로 씁니다.</param>
+        internal void HoldHealth(EntityId id, int health, int? shield = null)
+        {
+            if (!_targets.TryGetHud(id, out var target))
+                return;
+            target.HoldHealth(health, shield);
+            _heldHealthTargets.Add(id);
+        }
+
+        /// <summary>붙잡은 체력 표시를 모두 놓습니다. 사실 그리기 전에 불러 다음 그리기가 사실 값으로 다시 쓰게 합니다.</summary>
+        internal void ReleaseHeldHealth()
+        {
+            foreach (EntityId id in _heldHealthTargets)
+            {
+                if (_targets.TryGetHud(id, out var target))
+                    target.ReleaseHeldHealth();
+            }
+            _heldHealthTargets.Clear();
+        }
+
+        /// <summary>풀로 돌아간 표시를 예상 체력·붙잡은 체력 대상에서 뺍니다. 표시 복원은 풀 정리가 담당합니다.</summary>
+        internal void OnReturned(EntityId id)
+        {
+            _healthPreviewTargets.Remove(id);
+            _heldHealthTargets.Remove(id);
+        }
     }
 }

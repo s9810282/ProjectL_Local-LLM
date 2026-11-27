@@ -8,7 +8,8 @@
 - Combat 씬 DeckUI 인스턴스의 DeckCardList.infoPanel override가 공용 상세를 연결한다. 프리팹을 다른 씬에서 새로 사용하면 해당 씬의 공용 상세를 연결해야 한다. ScrollContentFit.viewport는 Combat Canvas RectTransform으로 연결했다.
 - 현재 체력·적용 공격력/방어력·이동/공격 거리·레벨·병과와 특성을 같은 조회에서 전달한다. DeckEdit의 기본 수치·EXP 대기·특성 표시 위젯을 공유한다. 특성 개수 상한은 없다. 4번째부터는 3번 슬롯을 같은 위치에 복제해 그 뒤에 겹쳐 숨기고 내용을 적용한다. 남는 복제본은 비워 숨기며 다음 표시에서 재사용한다.
 - 상세 위젯의 필수 참조는 등록 전에 검증한다. 목록 닫기·대상 교체/삭제·씬 이탈은 상세 선택도 해제하며, Close·뒤로가기도 UISystem 이력을 따른다. 상세 열기/닫기에 선택 포커스를 보관·복원한다.
-- 손패와 로비 위젯은 SetInfoInputEnabled(false)를 사용한다. 공용 상세의 대상/선택은 카드마다 복제하지 않으며, 표시 데이터는 Buffer 변경 때만 갱신해 같은 카드 입력에서 특성 배열/문구를 다시 만들지 않는다.
+- 손패의 호버 위젯은 정보 버튼을 숨긴다. 공용 상세의 대상은 카드마다 복제하지 않으며 표시 데이터는 Buffer 변경 때 갱신한다.
+- 로비의 메인 교체 카드에서는 InfoButton으로 후보의 시작 정보를 연다. LobbyDeckPanel 안의 LobbyUnitInfoUI가 공용 UnitInfoPanel을 표시하며, 좌우 화살표로 후보를 둘러봐도 메인 선택은 유지된다.
 
 설계·Task·검증 기록: [UnitCardSharedInfo.md](UnitCardSharedInfo.md). Phase 1·2 구현 완료, 컴파일 미확인. Test 코드·MSBuild·Unity 재생은 수행하지 않았다.
 

@@ -128,3 +128,24 @@
 - 쓰지 않게 된 `Display.Map` using과 약한 지반 판정 함수를 지웠습니다. 판정은 형식 표가 새 `Playback/Ordering/CombatTerrainChanges.cs`로 합니다.
 - **결과:** 순간 종류 → 슬롯 대응은 옛 갈래를 줄마다 옮긴 것이라 소리가 같습니다. 슬롯 일곱은 여전히 연결 대기(null)이고, 장애물 슬롯 둘은 지금처럼 납니다.
 - **부탁:** 따로 하실 일은 없습니다. 브랜치에서 §8 갈래를 고치셨다면 병합 때 그 내용을 `Moment` switch의 같은 종류 줄로 옮겨 주세요. 새 사실 사건 소리를 더할 때는 형식 표 줄에 순간을 채우고 `Moment`에 한 줄 더하면 됩니다(이펙트 큐도 같은 순간을 읽습니다).
+
+## 10. 2026-11-18 후속 — 포효 소리가 보스 공격 소리 줄의 시점대로 (포효를 보스 공격으로, 미전달)
+
+- 근거: [포효를 보스 공격으로 설계](../specs/2026-11-17-combat-roar-as-attack-design.md) RA1·RA6, [계획](../plans/2026-11-17-combat-roar-as-attack-plan.md) §7.1.
+- **바뀐 현강님 줄(셋):** `Playback/Handlers/CombatRoarEventHandler.cs`의 소리 창구 필드 `_sound`·생성 인자 `sound`·그 null 검사(10-20 `9e48ce94f2`). 포효 처리기는 이제 소리를 직접 내지 않아 이 셋을 지웠습니다.
+- **지금 소리:** 포효는 360 발동 뒤 보스 공격 클립으로 재생되고, 공격 소리는 다른 공격과 같은 길로 납니다 — 공격 시작의 범위 조립(`CombatAttackStart.TryComposeArea`)이 창구 묶음(`SinksFor` → `UnitSoundsOf(포효 사건)` = 보스 외형 `attackSounds` 줄)을 넣고, 줄마다 그 시점·지연에 냅니다. 옛 "박치기 순간에 시점·지연 없이"는 없어졌습니다.
+- 포효를 시작하지 못하면(보스 표시 꺼짐) 지금처럼 틀의 일반 경로가 사건 소리(`CombatEventAudio.Play`, 줄을 그 순간에 모두)를 냅니다.
+- 공격 재생 `CombatAttackPlayback.cs`의 `using ProjectL.Systems.RuntimeSystem.ErrorHandling;` 한 줄(호진님 10-25)은 정리 함수를 걷으며 지웠습니다(쓰는 곳 없음).
+- **부탁:** 따로 하실 일은 없습니다. 브랜치에서 포효 처리기의 소리 줄을 고치셨다면, 병합 때 그 내용은 보스 외형의 `attackSounds` 줄(번호·시점·지연)로 옮겨 주세요.
+
+## 11. 2026-11-22 후속 — 1장 보스 패턴 소리 (1장 보스 패턴 View SW-a~SW-d·확성기, 미전달)
+
+- 근거: [1장 보스 패턴 View 설계](../specs/2026-11-19-combat-stage1-boss-pattern-view-design.md) SW6·§7.7, [계획](../plans/2026-11-20-combat-stage1-boss-pattern-view-plan.md) §5.1·§5.5·§5.15. 공유 묶음은 [1장 보스 공유](2026-11-22-combat-stage1-boss-pattern-view-share.md).
+- **바뀐 현강님 줄(소리 표 `Playback/Support/CombatEventSounds.cs`):**
+  - 유닛 소리 갈래(`UnitSoundsOf`)의 공격 줄에 `CombatSoundWaveImpactEvent`·`CombatStage1RoarImpactEvent` 두 `case`(커밋 `3a89066b3`). 1장 보스 음파·포효 충격도 보스의 공격이라, 보스 외형 `attackSounds` 줄이 소리를 냅니다(행위자는 사건 형식 표).
+  - 새 함수 둘 `Stage1Stomp()`·`Stage1DebrisBreak()`(맞는 슬롯이 없어 둘 다 임시 `FallStone`). 처음 계획한 잔해 착지 함수(`Stage1DebrisLand`)는 걷었고, 잔해 착지는 낙석과 같은 돌 하나 조립(`CombatRockfallDropComposer`)이 `RockfallImpact`를 돌마다 냅니다.
+- **소리 시점:**
+  - 음파 충격: 보스는 움직이지 않고 확성기가 쏩니다. 보스 공격 소리 줄을 첫 확성기 공격 클립 기준으로 냅니다(시작 = 클립 시작, Event1~5 = 모두 쏘는 순간, End = 클립 끝 — `CombatAttackStart.AddAttackerSounds`).
+  - 포효 충격: 보스 공격 클립 그대로(옛 포효와 같은 범위 공격 조립).
+  - 발구르기: 보스 클립 묶음 발구르기 줄의 첫 이벤트(발 닿는 순간), 줄이 없으면 사건 순간. 잔해 부서짐: 잔해가 치워지는 순간 한 번.
+- **부탁:** 따로 하실 일은 없습니다. 새 슬롯 요청(`Stage1Stomp`·`Stage1DebrisBreak`)은 [사운드 작업자 안내 §6](2026-10-28-combat-sound-guide-for-sound-worker.md#6-슬롯이-아직-없는-소리--만들어-주실-것)에 있습니다. 브랜치에서 소리 표의 공격 갈래를 고치셨다면 병합 때 두 `case`를 같은 갈래에 남겨 주세요.

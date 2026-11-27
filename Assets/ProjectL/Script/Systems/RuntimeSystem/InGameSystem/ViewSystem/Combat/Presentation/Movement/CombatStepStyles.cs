@@ -21,12 +21,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// <param name="voluntary">자발 이동의 모양입니다(설정이 고름).</param>
         /// <param name="forced">밀림의 모양입니다.</param>
         /// <param name="flung">날려 가는 밀림(작렬)의 모양입니다.</param>
-        internal CombatStepStyles(CombatStepStyle voluntary, CombatStepStyle forced, CombatStepStyle flung)
+        /// <param name="launched">용암 분출이 날린 착지의 모양입니다(용암 분출 View 설계 LE4).</param>
+        internal CombatStepStyles(CombatStepStyle voluntary, CombatStepStyle forced, CombatStepStyle flung, CombatStepStyle launched)
         {
             _styles = new CombatStepStyle[TableSize()];
             _styles[(int)CombatMovementKind.Voluntary] = voluntary ?? throw new ArgumentNullException(nameof(voluntary));
             _styles[(int)CombatMovementKind.Forced] = forced ?? throw new ArgumentNullException(nameof(forced));
             _styles[(int)CombatMovementKind.Flung] = flung ?? throw new ArgumentNullException(nameof(flung));
+            _styles[(int)CombatMovementKind.Launched] = launched ?? throw new ArgumentNullException(nameof(launched));
             for (int i = 0; i < Kinds.Length; i++)
             {
                 if (_styles[(int)Kinds[i]] == null)
@@ -50,7 +52,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 CombatStepLook.Hop => new CombatHopStepStyle(look.HopSeconds, look.HopHeight),
                 _ => throw new ArgumentOutOfRangeException(nameof(values), look.Look, "[CombatStepStyles] 모르는 걸음 모양입니다."),
             };
-            return new CombatStepStyles(voluntary, walk, new CombatWalkStepStyle(values.FlungStepSeconds, values.StepClimbHop));
+            // 용암 분출 착지는 출발 → 착지 칸을 한 번에 건너뛰는 높은 호 하나입니다. 값은 용암 분출 표현 표입니다(용암 분출 View 계획 TP-4).
+            return new CombatStepStyles(voluntary, walk, new CombatWalkStepStyle(values.FlungStepSeconds, values.StepClimbHop),
+                new CombatHopStepStyle(values.LaunchHopSeconds, values.LaunchHopHeight));
         }
 
         /// <summary>그 이동 종류의 모양입니다. 걸음을 시작할 때 한 번 부릅니다. 모르는 종류면 예외입니다.</summary>

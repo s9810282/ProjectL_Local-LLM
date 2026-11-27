@@ -15,9 +15,29 @@ MonoBehaviour:
   traitVisualData:
     key: 220
     displayName: "\uC120\uBD09\uC7A5"
+    growthName: "\uC120\uBD09\uC7A5"
+    growthDescription: "\uC544\uAD70 \uC911 \uCCAB \uBC88\uC9F8 \uACF5\uACA9 \uC2DC\n\uB2E4\uB978
+      \uBC30\uCE58\uB41C \uC544\uAD70\uC758 \uACF5\uACA9\uB825\uC744 \n\uC774\uBC88
+      \uD134 \uB3D9\uC548 {\uACF5\uACA9\uB825\uC99D\uAC00\uB7C9} \uC62C\uB9BD\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: a6d28ea9371de884db7537a8b9db9e8a, type: 3}
-    description: "아군 중 첫 번째 공격 시\n다른 배치된 아군의 공격력을 \n이번 턴 동안 {공격력증가량} 올립니다."
-    rankValueFormat: "공격력 {0} → {2} (+{1})"
+    description: "\uC544\uAD70 \uC911 \uCCAB \uBC88\uC9F8 \uACF5\uACA9 \uC2DC\n\uB2E4\uB978
+      \uBC30\uCE58\uB41C \uC544\uAD70\uC758 \uACF5\uACA9\uB825\uC744 \n\uC774\uBC88
+      \uD134 \uB3D9\uC548 {\uACF5\uACA9\uB825\uC99D\uAC00\uB7C9} \uC62C\uB9BD\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: "\uACF5\uACA9\uB825 {0} \u2192 {2} (+{1})"
+    rankDescriptionFormat: "\uC544\uAD70 \uC911 \uCCAB \uBC88\uC9F8 \uACF5\uACA9
+      \uC2DC \uB2E4\uB978 \uBC30\uCE58\uB41C \uC544\uAD70\uC758 \uACF5\uACA9\uB825\uC744
+      \uC774\uBC88 \uD134 \uB3D9\uC548 {0} \uC62C\uB9BD\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 90
       direction: 0
@@ -36,19 +56,57 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 13
+        - effect: 34
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
+      positionSwap:
+        enabled: 0
+        waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

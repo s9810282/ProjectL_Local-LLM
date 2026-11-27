@@ -5,6 +5,9 @@
 - Task·실행 기록 원본: [구현 계획](../plans/2026-10-13-movement-planning-feedback-plan.md)
 - 요청: 이동 모드 진입 시 이동 가능 범위 표시, 경로 설정 중 기존 위치 유닛 반투명과 커서 고스트.
 - **2026-10-19 대신함:** 범위의 수명(D1 표의 "취소" 행, D2 마지막 항목 "Q 지정 수명 안에서만", D3의 요청 순서 중 범위 부분)은 [이동 모드 범위 설계](2026-10-19-combat-move-mode-range-design.md) MR2~MR4가 원본이다. 이동 모드 동안 범위를 계속 보이고, 취소해도 이동 모드면 남긴다.
+- **2026-11-23 대신함(D6):** 경로를 고르는 동안 원본은 흐리지 않고 **모델만 숨긴다**(사용자 "원본 숨기기, 기존 다른 유닛들은 전부 숨기잖아"). 옛 0.65 흐림은 Rider(카우보이)에서 말만 제자리에 남은 것처럼 보였다. 숨김은 `UnitModelAppearance`의 숨김 층(모델 Renderer `forceRenderingOff`, 그림자 포함)이고 GameObject·HUD·체력 라벨·커서·위치·점유는 그대로다(배치 드래그의 원본 숨김과 달리 HUD 비용 미리보기가 남음). `StageFieldViewData.movementOriginalOpacity`와 투명 변형 재질 코드는 걷었다. 숨김 동안 몸 조회(`FieldUnitPresenter.TrackSurfacePresence`·`TrackBodyPointPresence`)는 "같은 표시가 숨었을 뿐"으로 답해 몸에 붙은 유지 이펙트(보호막 등)·가시 폭탄 부착물도 그리지 않고, 숨김이 끝나면 다시 그린다(같은 날 사용자 "고스트에도 X" — 고스트에는 이펙트를 붙이지 않는다). 컴파일 미확인.
+- **2026-11-23 D8 추가:** 이 동작이 이동 드래그 표시 모드 `Default`가 됐고, 원본을 그대로 두고 칸 선택 화살표 이펙트를 띄우는 `SelectArrow` 모드를 더했다(필드 설정 SO에서 고름, 배치 드래그는 늘 고스트). 원본은 D8.
+- **2026-11-27 D9 추가(D6 보충):** `Default` 모드에서 원본 숨김은 그대로 두고, 숨긴 원본 자리(출발지)에 **출발지 고스트**를 띄운다(옛 목적지 고스트와 같은 모습 — 원래 재질 + 색). 커서를 따라가는 목적지 고스트는 투명도를 절반으로(알파 0.5 → 0.75, 더 진하게). 배치 드래그 고스트·`SelectArrow` 모드는 그대로다. 같은 날 목적지 고스트만 반투명 사본 재질로 바꿔 알파가 실제로 비치게 했다(전에는 원래 불투명 재질이라 알파가 무시됨, 출발지 고스트는 원래 재질 그대로). 원본은 D9. 컴파일 미확인.
 - 기준: 현재 작업 트리의 이동 입력·표시 계약. [View 설계 원칙](../handoffs/2026-09-30-combat-view-design-session-handoff.md) §4, [Framework 개발 지침](../framework/Framework%20Development%20Guidelines.md), [FW 계약](../../../Assets/ProjectL/Script/Systems/Documentation/framework-programmer-guide.md).
 
 ## 1. 착수 전 구조와 작업 범위
@@ -82,6 +85,8 @@ Q는 `CombatInputRouter`에서 기존 조준 표시를 정리한 뒤 `CombatPath
 
 ### D6. 원본 모델 반투명과 설정
 
+> 2026-11-23: 이 절의 흐림은 원본 모델 숨김으로 바뀌었다(머리 "대신함(D6)" 줄). 아래 `movementOriginalOpacity` 표 줄은 옛 값이다.
+
 원본은 실제 위치에 그대로 두고 모델 렌더러만 흐리게 한다. GameObject·Collider·HUD·체력 라벨·실제 위치·Core 회전·점유는 변경하지 않는다.
 
 표현 설정의 원본은 기존 `StageFieldViewData`다. 다음 조정값을 추가한다. 수치는 구현 기본안이며 Phase 2 Unity 리뷰에서 화면을 보고 조정할 수 있다.
@@ -109,6 +114,49 @@ Renderer당 ColorHandle은 하나만 소유한다. 기존 소유자를 확인하
 이동 표시 종료는 멱등적이어야 한다. 범위/경로 요청 정리, 강조 해제, 고스트 반환, 원본 복원을 각각 시도하고 한 정리 실패가 나머지를 막지 않게 기존 실패 수집 방식을 적용한다. 해제 뒤 콜백은 표시를 다시 빌리거나 만들지 않는다.
 
 범위·고스트를 위해 `CombatResultPlayback`의 결과 확인, Gate의 명령 대기, 정상 전투 종료의 마지막 결과 소비를 바꾸지 않는다. 포기 대기/승패 종료로 새 입력이 차단되면 편집 표시만 종료한다. 정상 이동 사건 재생은 원본 흐림을 복원한 뒤 기존 경로로 진행한다.
+
+### D8. 이동 드래그 표시 모드 (2026-11-23 추가)
+
+사용자 지시: "현재 모드를 이동 드래그 모드 Default로 명명하고, SelectArrow 모드 새로 만들건데 드래그 시 원본 위치에 유닛은 그대로 있고 기존 GhostMaterial 자리에 SelectTileArrow Effect를 띄우는 모드". 결정(같은 날 사용자): 칸 스냅·칸이 바뀔 때마다 다시 냄, 불가 칸은 그대로 보이되 빨간색으로 덧칠, 값은 필드 설정 SO에, 배치 드래그는 고스트 그대로.
+
+| 모드(`MovementDragMode`) | 원본 | 커서 자리 |
+|---|---|---|
+| `Default` (0, 기본) | 모델만 숨김(D6 "대신함" 줄) — 몸에 붙은 유지 이펙트도 숨음 | 고스트(고스트 재질의 유닛 모델), 커서 점을 가로로 따라가고 높이만 칸 표면 |
+| `SelectArrow` (1) | 그대로(모델·유지 이펙트·HUD 모두 보임) | 커서가 가리키는 칸 가운데 표면 + 보정에 칸 선택 이펙트, 칸이 바뀔 때마다 이전 것을 바로 지우고 새 칸에서 다시 냄 |
+
+- **값(필드 설정 `StageFieldViewData` "Movement Planning" 묶음):** `movementDragMode`(기본 Default — 지금 화면 그대로), `movementSelectEffect`(Render 이펙트 종류, 기본 `SelectTileArrow` = 51), `movementSelectOffset`(월드 단위, 칸 가운데 표면 기준), `movementSelectInvalidOverlay`(불가 칸 덧칠 색, 알파 = 덧칠 세기, 기본 (1, 0.2, 0.2, 0.85)). 검사 원본은 `ValidateMovementDrag` 하나(SelectArrow면 이펙트가 낼 수 있는 종류여야 함). 배치 드래그는 이 값과 상관없이 늘 고스트다.
+- **다시 내는 이유:** 민형님 `SelectTileArrow.prefab`은 월드 공간 + 링 버퍼(Pause Until Replaced) 파티클이라, 받침을 옮기면 이전 화살표 입자가 그 자리에 남는다. 그래서 칸 스냅으로 두고 칸이 바뀔 때만 `RecallImmediately` → `Play`(풀에서 빌림)한다. 매 프레임 비용은 칸 비교 하나, 칸이 바뀔 때 풀 반환·대여 한 번(성능 질문에 대한 답 — 매 프레임 따라가기는 받침 위치 쓰기 하나라 비용 차이는 거의 없지만, 프리팹을 Local 공간으로 바꿔야 해서 고르지 않음).
+- **멈춤·평면 밖·격자 밖:** 멈춤(frozen)이거나 커서를 필드 평면에 투영할 수 없으면 마지막 자리를 유지(고스트와 같은 규칙), 커서가 없거나 격자 밖 칸이면 거둔다. 정지 칸 보이기(`TryShowMovementStop`)는 그 칸에 가능 상태로 낸다.
+- **불가 칸 덧칠:** 그 셰이더(`ProjectL/Effects/Select Tile Ping`)는 파티클 정점 색의 알파만 쓰고 색은 쓰지 않아, 파티클 시작 색이 아니라 재질 값(`_Tint`·`_Edge`)을 그리기 색 덮어쓰기(MaterialPropertyBlock)로 바꾼다(이미 낸 링 버퍼 입자에도 바로 반영). 섞는 규칙은 새 `Presentation/Effects/CombatEffectColorOverlay` 한 곳 — `_Tint`는 덧칠 색 쪽으로, `_Edge`는 덧칠 색 × (원래 테두리/본색 밝기 비율) 쪽으로 덧칠 세기만큼 섞어 테두리가 본색보다 어두운 관계를 지킨다. 화살촉 윗부분의 흰빛(셰이더 상수)은 그대로다. `_Tint`가 없는 재질이면 경고 한 번 뒤 색을 바꾸지 않는다. 바꾸는 때는 상태가 바뀔 때만(매 프레임 아님).
+- **덮어쓰기 수명:** 이펙트 인스턴스는 이펙트 시스템 풀의 것이라, 받침 `CombatEffectFollower`가 덮어쓴 그리기를 기억했다가 거둠·바로 멈춤·다음 빌림·풀로 돌아감·창구 모두 거둠(`StopAll`) 때 지운다(덧칠된 채 풀에서 다시 쓰이지 않게). 손잡이 입구 `CombatEffectHandle.SetOverride`·`ClearOverride`.
+- **조립:** 이동 표시 생성 인자에 이펙트 창구·필드 설정을 더하고, 이펙트 창구를 이동 표시보다 먼저 만든다(`CombatSceneDisplayFactory`, 민형님 공유 §63). Render 이펙트 표에 `EffectType.SelectTileArrow = 51`·항목 `RenderGroup/EffectTable/Items/SelectTileArrow.asset`(풀 최대 4)을 더했다(같은 공유).
+- 새 시험 없음(View 작업 규칙), 컴파일 미확인.
+
+### D9. 출발지 고스트와 목적지 고스트 투명도 (2026-11-27 추가)
+
+사용자 지시: "현재 목적지에 도달하는 고스트의 투명도가 너무 높아. 출발지의 고스트는 아예 없고, 그래서 출발지 고스트의 투명도는 현재 목적지에 도달하는 고스트 수준으로 하고 목적지에 도달하는 고스트는 현재의 절반으로". 읽은 뜻: 목적지 고스트가 너무 투명하니 투명도 절반 = 알파 0.5 → 0.75(더 진하게), 출발지 고스트 알파 = 옛 목적지 고스트 알파 0.5.
+
+| 고스트 | 자리 | 색 | 알파 |
+|---|---|---|---|
+| 출발지 고스트(새) | 경로 시작 칸(행위자가 서 있는 칸) 가운데 표면 + `GhostWorldOffset`, 목적지 고스트와 같은 회전 | `originGhostTint`의 RGB(기본 (0.8, 0.8, 0.8) = 옛 견적 전 목적지 고스트와 같은 모습), Core 견적과 관계없이 늘 같음 | 원래 재질이라 보이지 않음(꽉 찬 모습, 아래 보충) |
+| 목적지 고스트 | 지금 그대로(커서 점 / 정지 칸) | 지금 그대로(견적 전 중립·가능·불가 색의 RGB) | `movementGhostAlpha`(기본 0.75) |
+| 배치 드래그 고스트 | 그대로 | 그대로 | 유효·무효 색의 알파 그대로(0.5) |
+
+- **원본 숨김은 그대로(D6 "대신함" 줄 유지).** 원본을 흐리게 되돌리면 Rider의 말만 남는 옛 문제가 다시 생기므로, 숨긴 원본 자리에 같은 고스트 풀의 인스턴스 하나를 더 세운다. HUD·커서·몸에 붙은 유지 이펙트 규칙은 D6 그대로(유지 이펙트는 고스트에 붙이지 않음).
+- **값(필드 설정 `StageFieldViewData` "Movement Planning" 묶음):** 새 칸 `movementGhostAlpha`(목적지 고스트 알파, [0, 1], 기본 0.75)·`originGhostTint`(출발지 고스트 색, 기본 (0.8, 0.8, 0.8, 0.5)). 둘 다 새 칸이라 기존 에셋(`StageFieldView_Default`)에는 줄이 없고 코드 기본값으로 읽힌다(에셋 값은 고치지 않음 — 다음에 에디터가 저장하면 줄이 생김). `neutralGhostTint`는 RGB만 쓰고 알파는 `movementGhostAlpha`가 정한다. 유효·무효 색(`validGhostTint`·`invalidGhostTint`)은 배치 고스트와 같이 쓰므로 알파를 바꾸지 않고, 이동 고스트만 RGB에 목적지 알파를 얹는다(`PlacementGhost.MovementTint` 한 곳).
+- **출발지 칸 전달:** 표시 계약 `ICombatMovementFeedback.BeginMovementPlanning`에 넷째 인자 `CellCoord origin`(경로 입력 = `_pathOrigin`, 클릭 이동 = 누를 때 사실의 `Origin`). 자리 규칙은 정지 칸 보이기(`TryShowMovementStop`)와 같은 `FieldGridMapper.CellSurfaceToWorld`.
+- **수명:** 출발지 고스트는 목적지 고스트와 함께 편집 시작(`ShowMovement`)에 빌리고 편집 끝(`PlacementGhost.Hide`)에 함께 돌려준다. 미리 만들기(`Prewarm`)는 플레이어 프리팹마다 둘(목적지 + 출발지)로 늘려 첫 드래그 때 새로 만들지 않는다.
+- **SelectArrow 모드:** 원본을 숨기지 않으므로 출발지 고스트도 없다(D8 그대로).
+- 새 시험 없음(View 작업 규칙), 컴파일 미확인.
+
+**같은 날 보충 — 이동 고스트를 반투명 잔상으로(사용자 "고스트 잔상처럼 연하게" → "이동 고스트만"):** 재생해 보니 두 고스트가 꽉 찬 모습이었다. 원인은 고스트 재질 칸(`ghostMaterial`)이 10-29부터 지워진 옛 `CannonEnemy.fbx` 안 재질(회색 불투명 `08 - Default`)을 가리켜 비어 있는 것과 같고, 그래서 고스트가 유닛의 원래 재질(Cartoon, 불투명 모드)을 그대로 써 색의 알파가 무시된 것이다(Cartoon은 `_Surface`가 투명일 때만 알파를 씀). 고스트 재질 칸은 되살리지 않는다(사용자 "안 쓰는 거라면 안 넣어도 돼" — 그 재질도 불투명이었음).
+- **목적지 고스트만** 원래 재질마다 만든 **반투명 사본**으로 바꿔 끼운다(`PlacementGhost.TransparentMaterials` — 알파 섞기·깊이 안 씀·투명 큐, 외곽선·그림자·깊이·노멀·효과 가림 패스 끔, 외곽선 폭 0). 그래서 `movementGhostAlpha`가 실제 투명도가 되고 텍스처는 남는다. 외곽선은 알파 없이 그려지므로 목적지 고스트에서는 지운다.
+- 출발지 고스트는 원래 재질 그대로다(처음엔 둘 다 반투명으로 했다가 같은 날 사용자 "출발지 고스트는 건들리지 말지"). 그래서 `originGhostTint`는 RGB만 보이고 알파는 보이지 않는다(검사는 그대로 [0, 1]).
+- 배치 드래그 고스트도 원래 재질 그대로(불투명)다. 같은 고스트 인스턴스를 쓰므로 빌릴 때·배치 고스트로 띄울 때 원래 재질로 되돌리고, 목적지 고스트로 띄울 때만 사본으로 바꾼다(`GhostInstance.SetTransparent`).
+- 사본은 원본 재질마다 하나, 고스트 인스턴스를 만들 때(전투 설치의 미리 만들기) 만들어 모든 인스턴스가 함께 쓰고 고스트 해제 때 지운다. 드래그 중에는 재질 묶음을 바꿔 끼우기만 한다(새 재질·배열 없음). 원본 재질은 바꾸지 않는다.
+- 지원 셰이더는 반투명 표지(`ProjectLMovementTransparency`)가 있는 프로젝트 셰이더(Cartoon·BaseShader·EntityBaseShader)·URP Lit/Simple Lit/Unlit·Standard다(옛 0.65 흐림의 사본 규칙과 같음). 모르는 셰이더 재질은 원래 재질을 그대로 써 그 부위만 진하게 남고 셰이더마다 경고 한 번(전투는 멈추지 않음 — 표시만 덜 연해짐).
+- **레이어(같은 날 재생 보고 "그냥 보이지가 않는데?"):** URP 렌더러 `PC_Renderer`의 투명 레이어 마스크(`m_TransparentLayerMask` 0xC07C013F, 민형님 `13e4aee7e`)에 유닛 레이어 Entity(6)가 빠져 있어, 투명 큐 사본을 쓰는 목적지 고스트가 아예 그려지지 않았다. 렌더 설정은 바꾸지 않고, 반투명일 동안만 고스트 모델 Renderer를 Unity 기본 레이어 TransparentFX(1 — 투명 마스크에 있고 밤 렌더 카메라 마스크에는 없음)로 옮겼다가 원래 재질로 돌아올 때 원래 레이어로 되돌린다(`GhostInstance.SetTransparent`). 고스트는 충돌체를 꺼 두어 레이어로 집히지 않는다.
+- **깊이 앞 패스(같은 날 재생 보고 "대가리 뚫리는데"):** 반투명 사본은 깊이를 쓰지 않아 몸 안쪽 면(뒤통수·몸통)이 비쳐 머리가 뚫린 것처럼 보였다. 설정 값으로는 못 고친다. 고스트 모델 Renderer마다 같은 메시·뼈대를 쓰는 자식 복제 Renderer(`GhostInstance.CreateDepthShell` — SkinnedMeshRenderer·MeshRenderer만)를 두고, 반투명 사본과 같은 셰이더에 색 섞기만 Zero·One(색 안 바꿈)·깊이 씀·큐 2999인 깊이 사본(`TransparentMaterials.DepthVariantsOf`)을 입혀 반투명일 때만 켠다. 같은 투명 패스에서 큐 순서로 먼저 그려져 앞면 깊이를 깔고, 반투명 몸(큐 3000, ZTest LEqual)은 앞면만 섞인다. 새 셰이더 없음. 한계: 고스트 뒤에 있는 다른 투명 물체(투명 큐 칸 테두리·이펙트 등)는 고스트 실루엣 자리에서 가려진다(고스트 알파가 높아 거의 안 보이는 자리), 한 슬롯이라도 반투명 사본을 못 만드는 Renderer와 그 밖 Renderer 종류는 복제가 없어 안쪽이 비칠 수 있다.
 
 ## 3. 변경 책임과 Phase 경계
 

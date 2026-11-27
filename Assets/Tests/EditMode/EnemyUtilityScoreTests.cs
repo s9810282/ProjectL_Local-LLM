@@ -87,9 +87,10 @@ namespace ProjectL.Tests.Core
 
         [TestCase(StageOutcome.Defeat, CombatAssessmentGap.None, 1)]
         [TestCase(StageOutcome.Victory, CombatAssessmentGap.None, -1)]
-        [TestCase(StageOutcome.Defeat, CombatAssessmentGap.HiddenEnvironment, 0)]
+        [TestCase(StageOutcome.Defeat, CombatAssessmentGap.HiddenEnvironment, 1)]
         [TestCase(StageOutcome.Defeat, CombatAssessmentGap.RandomOutcome, 0)]
-        public void TerminalTierRequiresCompleteCoverageAndUsesPlayerOutcome(StageOutcome outcome, CombatAssessmentGap gap, int expected)
+        [TestCase(StageOutcome.Defeat, CombatAssessmentGap.HiddenEnvironment | CombatAssessmentGap.UnsupportedEffect, 0)]
+        public void TerminalTierRequiresObservableCoverageAndUsesPlayerOutcome(StageOutcome outcome, CombatAssessmentGap gap, int expected)
         {
             var facts = new EnemyScoreFacts(gap, precise: true, projectedOutcome: outcome);
             Assert.That(EnemyUtilityScorer.Rank(facts).tier, Is.EqualTo(expected));

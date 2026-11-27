@@ -1,5 +1,4 @@
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.ThornBombs;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
 using System.Collections.Generic;
@@ -33,8 +32,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
         }
 
-        // 추가 공격이 갱신하는 deliveredVictims와 분리한 일반 공격 전달 시점의 위치다.
-        internal Dictionary<EntityId, ItemAttackCandidate> ItemDirectHits { get; } = new();
         internal Dictionary<EntityId, CharacterCombatFacts> Characters { get; }
         /// <summary>이 공격과 파생 피해 전체가 공유하는 피해 적용 경계다. 도착 투영·장애물 반응도 이 인스턴스를 쓴다.</summary>
         internal CombatDamageApplication Damage { get; private set; }
@@ -48,6 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal CommandAttackGroups AttackGroups { get; }
         /// <summary>이 공격과 그 파생 피해(다단·넉백 경로·도착 환경·장애물 폭발·처치 연쇄) 전체의 포효 피격 원인이다(D7, G14).</summary>
         internal CombatHitCause HitCause { get; }
+        internal HashSet<CellCoord> GimmickReservations { get; set; }
         /// <summary>공격과 도착 투영이 한 명령 동안 공유하는 장애물 반응이다.</summary>
         internal ObstacleReactionCalculator Obstacles { get; private set; }
         internal SoulEffectCalculator Souls { get; private set; }
@@ -208,6 +206,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (_arrival != null) throw new InvalidOperationException("도착 투영은 공격 명령마다 한 번만 만들 수 있습니다.");
             _arrival = new MovementProjection(plan.Input, plan.Input.State, Damage, Structures, SoulCounts,
                 SoulField, ConsumedSouls, DeathAnchors, Souls, AttackGroups, _environment, HitCause, Obstacles, ThornBombs, plan.Rules);
+            _arrival.GimmickReservations = GimmickReservations;
             _arrival.TraitTurn = _traitTurn;
             // 공개 미리보기의 관찰자는 계획이 정한다(기본 공격자 진영, 포효 예고는 플레이어 — 포효 예고 계획 TP-2).
             _arrival.TornadoObserver = plan.Input.CalculationObserver ?? (plan.PublicPreview ? plan.PreviewObserver : (Owner?)null);

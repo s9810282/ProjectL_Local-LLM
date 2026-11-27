@@ -98,7 +98,6 @@ namespace ProjectL.Systems.DataBaseSystem.Editor
                 "cueTiming",
                 "bodyText",
                 "cues",
-                "attackPresentation",
                 "unitActions",
                 "positionSwap",
                 "deathBlink"
@@ -143,7 +142,7 @@ namespace ProjectL.Systems.DataBaseSystem.Editor
                 row.height = 56;
                 bool state = property.FindPropertyRelative("cueTiming").intValue == (int)CombatActivationCueTiming.StateApplied;
                 bool supported = !state || CombatFeedbackEditorSupport.Profile(property).SupportsStateApplied;
-                EditorGUI.HelpBox(row, !supported ? "이 줄은 StateApplied를 지원하지 않습니다. ActivationStart로 수정하세요." : state ? "HUD 상태 갱신 직후 시작합니다. 같은 묶음의 Activation → State가 필요합니다. 행동/공격 덮어쓰기는 비우세요." : "발동 순간 시작합니다(희생은 나가기 시작). Anchor=Start. 문구·색·크기·위치는 Body Text, 폰트·배경·장식은 프리팹에서 편집합니다.", supported ? MessageType.Info : MessageType.Error);
+                EditorGUI.HelpBox(row, !supported ? "이 줄은 StateApplied를 지원하지 않습니다. ActivationStart로 수정하세요." : state ? "HUD 상태 갱신 직후 시작합니다. 같은 묶음의 Activation → State가 필요합니다. 유닛 행동은 비우세요." : "발동 순간 시작합니다(희생은 나가기 시작). Anchor=Start. 문구·색·크기·위치는 Body Text, 폰트·배경·장식은 프리팹에서 편집합니다.", supported ? MessageType.Info : MessageType.Error);
                 EditorGUI.indentLevel--;
             }
 

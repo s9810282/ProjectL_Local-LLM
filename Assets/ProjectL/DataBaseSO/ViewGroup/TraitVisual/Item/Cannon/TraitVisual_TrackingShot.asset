@@ -15,10 +15,34 @@ MonoBehaviour:
   traitVisualData:
     key: 410
     displayName: "\uCD94\uC801 \uC0AC\uACA9"
+    growthName: "\uCD94\uC801 \uC0AC\uACA9"
+    growthDescription: "\uACF5\uACA9\uD55C \uB300\uC0C1\uC758 \uD604\uC7AC \uCCB4\uB825\uC774
+      \n\uCD5C\uB300 \uCCB4\uB825\uC758 {\uB300\uC0C1\uCCB4\uB825\uAE30\uC900\uC728}%
+      \uC774\uC0C1\uC774\uBA74 \n\uD53C\uD574\uAC00 {\uD53C\uD574\uC99D\uAC00\uC728}%
+      \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: d805864ced6b60d47a84eafa5d43dc79, type: 3}
-    description: "공격한 대상의 현재 체력이 \n최대 체력의 50% 이상이면 \n피해가 20% 증가합니다."
-    rankValueFormat: "체력 기준 {0}% → {2}% (+{1}%) · 피해 증가 {3}% → {5}% (+{4}%)"
+    description: "\uACF5\uACA9\uD55C \uB300\uC0C1\uC758 \uD604\uC7AC \uCCB4\uB825\uC774
+      \n\uCD5C\uB300 \uCCB4\uB825\uC758 {\uB300\uC0C1\uCCB4\uB825\uAE30\uC900\uC728}%
+      \uC774\uC0C1\uC774\uBA74 \n\uD53C\uD574\uAC00 {\uD53C\uD574\uC99D\uAC00\uC728}%
+      \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: "\uCCB4\uB825 \uAE30\uC900 {0}% \u2192 {2}% (+{1}%) \xB7 \uD53C\uD574
+      \uC99D\uAC00 {3}% \u2192 {5}% (+{4}%)"
+    rankDescriptionFormat: "\uD0C0\uACA9 \uC9C1\uC804 \uB300\uC0C1\uC758 \uD604\uC7AC
+      \uCCB4\uB825\uC774 \uCD5C\uB300 \uCCB4\uB825\uC758 {0}% \uC774\uC0C1\uC774\uBA74
+      \uD53C\uD574\uAC00 {1}% \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 1
+    rankAmountHigherIsBetter: 0
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations: []
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

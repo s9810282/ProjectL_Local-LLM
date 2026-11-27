@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f88afc02303c4715889183e8ebe1c8af, type: 3}
+  m_Name: BossPatternVisual_TerrainShatter
+  m_EditorClassIdentifier: 
+  bossPatternVisualData:
+    patternKey: 10
+    displayName: "\uC9C0\uD615 \uBD84\uC1C4"
+    icon: {fileID: 21300000, guid: af1e058b433c5b1459c967fcc5128404, type: 3}
+    description: "\uACBD\uACE0\uD55C \uCE78\uC5D0\uC11C \uAF2C\uB9AC\uAC00 \uD280\uC5B4\uB098\uC640
+      \uACF5\uACA9\uD569\uB2C8\uB2E4.\n\uC911\uC2EC \uCE78\uC5D0 \uAE30\uBCF8 \uD53C\uD574
+      {\uC911\uC2EC\uD53C\uD574}\uB97C \uC8FC\uACE0 \uC778\uADFC 2\uCE78 \uB0B4\uC758
+      \uB79C\uB364\uD55C \uBC94\uC704\uB85C \uD295\uACA8\uB098\uAC11\uB2C8\uB2E4.\n\uC8FC\uBCC0
+      \uBD88\uAE38 \uCE78\uC5D0 \uAE30\uBCF8 \uD53C\uD574 {\uBD88\uAE38\uD53C\uD574}\uB97C
+      \uC90D\uB2C8\uB2E4.\n\uC911\uC2EC \uCE78\uC740 \uD30C\uAD34\uB418\uC5B4 \uB0AD\uB5A0\uB7EC\uC9C0\uB85C
+      \uBCC0\uD569\uB2C8\uB2E4."
+    friendlyFireDescription: "\uBCF4\uC2A4\uC758 \uC544\uAD70\uB3C4 \uD53C\uD574\uB97C
+      \uC785\uC2B5\uB2C8\uB2E4."
+    hideInUnitInfo: 0

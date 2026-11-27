@@ -291,8 +291,8 @@ MonoBehaviour:
   mainCharacterRotation: 0
   headquarters: {fileID: 11400000, guid: 6719927199564b8f8f0d29d1fb5e25f4, type: 2}
   enemyHeadquartersAnchor:
-    x: 7
-    y: 13
+    x: 6
+    y: 12
   enemyHeadquartersRotation: 0
   environment:
     terrainPlacements:

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.Artifact.Item;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using UnityEngine;
 
@@ -13,14 +14,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         internal IReadOnlyList<CellCoord> Cells { get; }
         internal GameObject ModelPrefab { get; }
         internal Rotation4 Rotation { get; }
+        /// <summary>Idle·Drop·드롭 이펙트 연출입니다(아티팩트 Drop·Idle 설계 §6). 없으면 null이고 움직이지 않는 모델입니다.</summary>
+        internal ArtifactPresentationData Presentation { get; }
 
         internal ArtifactPopupItem(int instanceId, IReadOnlyList<CellCoord> cells,
-            GameObject modelPrefab, Rotation4 rotation = Rotation4.R0)
+            GameObject modelPrefab, Rotation4 rotation = Rotation4.R0, ArtifactPresentationData presentation = null)
         {
             InstanceId = instanceId;
             Cells = cells ?? throw new ArgumentNullException(nameof(cells));
             ModelPrefab = modelPrefab != null ? modelPrefab : throw new ArgumentNullException(nameof(modelPrefab));
             Rotation = rotation;
+            Presentation = presentation;
         }
     }
 

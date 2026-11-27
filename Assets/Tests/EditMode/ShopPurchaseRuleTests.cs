@@ -56,11 +56,13 @@ namespace ProjectL.Tests.Core
 
         [TestCase(true)]
         [TestCase(false)]
-        public void UsedVisit_RejectsAnyProduct(bool item)
+        public void PreviousPurchase_AllowsAnotherEligibleProduct(bool item)
         {
             var offer = item ? ShopPurchaseSnapshot.ForItem(new ShopOfferId(2), 3, 200, "Rope", "")
                 : ShopPurchaseSnapshot.ForUnit(new ShopOfferId(2), EntityKey.Unit_Sniper, 600, 1);
-            AssertFailure(ShopPurchaseRules.Plan(Input(offer, 1000, used: true)), ShopFailureReason.PurchaseAlreadyUsed);
+            var decision = ShopPurchaseRules.Plan(Input(offer, 1000, used: true));
+            Assert.That(decision.Succeeded, Is.True);
+            Assert.That(decision.FinalBalance, Is.EqualTo(1000 - offer.Cost));
         }
 
         [Test]

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Background;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Entry;
 using UnityEngine;
 
@@ -14,7 +13,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
     internal sealed class StageMapViewScene
     {
         private readonly StageMapViewSceneServices _services;
-        private readonly StageMapBackgroundDisplay _background;
         private readonly Camera _output;
         private StageMapCameraDrag _cameraDrag;
 
@@ -23,7 +21,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             Root = root != null ? root : throw new ArgumentNullException(nameof(root));
             _output = output != null ? output : throw new ArgumentNullException(nameof(output));
             _services = services ?? throw new ArgumentNullException(nameof(services));
-            _background = new StageMapBackgroundDisplay(services.Backgrounds);
             var placement = new StageMarkerPlacement(services.MapData.MarkerVisit.FrontClearance);
             Display = new StageMapViewDisplay(services.Colors, services.Outlines, placement);
         }
@@ -51,10 +48,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             drag.BindHandle();
         }
 
-        internal void ShowBackground(int mapKey) => _background.Show(mapKey, Root.BackgroundRoot);
-
-        internal void ClearBackground() => _background.Dispose();
-
         internal void CollectLinkDrawTargets(List<IStageLinkDrawTarget> targets) => Display.CollectLinkDrawTargets(targets);
 
         internal void ShowNodes(int mapKey, IReadOnlyList<StageProgressData> nodes, int currentNodeId,
@@ -78,7 +71,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             List<Exception> errors = null;
             CleanupErrors.Try(ReleaseCamera, ref errors);
             CleanupErrors.Try(Display.Clear, ref errors);
-            CleanupErrors.Try(_background.Dispose, ref errors);
             CleanupErrors.ThrowIfAny(errors, "[StageMap] 씬 표시 정리 중 실패했습니다.");
         }
 

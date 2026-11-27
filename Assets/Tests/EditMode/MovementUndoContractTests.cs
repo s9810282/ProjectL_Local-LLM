@@ -148,6 +148,64 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
+        public void OrderedMovesBindTheirOwnReturnEventsAndKeepSelectedMoveFields()
+        {
+            var first = Checkpoint().ExpectedActorAfterMove;
+            var second = CombatCommandTestData.Character(20, EntityKey.Unit_Demon, new CellCoord(4, 2), Owner.Player)
+                .With(actionUse: UnitActionUse.Moved, stageRecord: CharacterStageRecord.Empty.Add(distanceMoved: 2));
+            CombatCharacterEvent Return(CharacterCombatFacts before, int distance, CellCoord destination) =>
+                new(CombatEventKind.Returned, before, before.WithPlacement(before.Area, null, destination, Rotation4.R0,
+                    new[] { destination }).With(actionUse: UnitActionUse.Available, stageRecord: before.StageRecord.UndoMovement(distance)));
+            var dependent = Return(second, 2, new CellCoord(2, 2));
+            var selected = Return(first, 1, new CellCoord(1, 1));
+            MovementUndoMove Move(CombatCharacterEvent returned, int number, int distance, int index) =>
+                new(returned.Final.EntityId, number, new[] { new MovementParticipantRestoration(returned.Final.EntityId,
+                    returned.Expected.Anchor.Value, returned.Final.Anchor.Value, Rotation4.R0, true, distance) },
+                    Array.Empty<MovementEffectReceipt>(), index);
+            var later = Move(dependent, 9, 2, 0);
+            var earlier = Move(selected, 5, 1, 1);
+            var result = new MovementUndoResult(new[] { later, earlier });
+            CombatResult Publish(params CombatEvent[] events) =>
+                new(1, CombatProcessingKind.Command, 10, true, "", commandKind: CombatCommandKind.UndoMove,
+                    actorId: first.EntityId, events: events, actionUseSettlement: earlier.ActionUseSettlement, undoMovement: result);
+            var published = Publish(dependent, selected);
+            Assert.That(published.UndoMovement.ActorId, Is.EqualTo(first.EntityId));
+            Assert.That(published.UndoMovement.MoveCommandNumber, Is.EqualTo(5));
+            Assert.That(published.UndoMovement.Moves.Select(m => m.FirstReturnEventIndex), Is.EqualTo(new[] { 0, 1 }));
+            Assert.Throws<ArgumentException>(() => Publish(selected, dependent));
+            Assert.Throws<ArgumentException>(() => new MovementUndoResult(new[] { later, Move(selected, 5, 1, 0) }));
+            Assert.Throws<ArgumentException>(() => new MovementUndoResult(new[] { later, Move(selected, 9, 1, 1) }));
+            Assert.Throws<ArgumentException>(() => new MovementUndoResult(new[] { later, Move(dependent, 5, 2, 1) }));
+        }
+
+        // 영수증 없는 묶음 결과에서 다시 계산된 상태 사건은 어느 이동의 참여자도 아닌 유닛만 받을 수 있다(2026-11-27 리뷰 발견 3).
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GroupedReturnAcceptsRecomputedStateOnlyForNonParticipants(bool participant)
+        {
+            var first = Checkpoint().ExpectedActorAfterMove;
+            var second = CombatCommandTestData.Character(20, EntityKey.Unit_Demon, new CellCoord(4, 2), Owner.Player)
+                .With(actionUse: UnitActionUse.Moved, stageRecord: CharacterStageRecord.Empty.Add(distanceMoved: 2));
+            var bystander = CombatCommandTestData.Character(30, EntityKey.Unit_Demon, new CellCoord(6, 6), Owner.Enemy);
+            CombatCharacterEvent Return(CharacterCombatFacts before, int distance, CellCoord destination) =>
+                new(CombatEventKind.Returned, before, before.WithPlacement(before.Area, null, destination, Rotation4.R0,
+                    new[] { destination }).With(actionUse: UnitActionUse.Available, stageRecord: before.StageRecord.UndoMovement(distance)));
+            MovementUndoMove Move(CombatCharacterEvent returned, int number, int distance, int index) =>
+                new(returned.Final.EntityId, number, new[] { new MovementParticipantRestoration(returned.Final.EntityId,
+                    returned.Expected.Anchor.Value, returned.Final.Anchor.Value, Rotation4.R0, true, distance) },
+                    Array.Empty<MovementEffectReceipt>(), index);
+            var dependent = Return(second, 2, new CellCoord(2, 2));
+            var selected = Return(first, 1, new CellCoord(1, 1));
+            var result = new MovementUndoResult(new[] { Move(dependent, 9, 2, 0), Move(selected, 5, 1, 1) });
+            var state = participant ? new CombatTraitStateEvent(selected.Final, selected.Final) : new CombatTraitStateEvent(bystander, bystander);
+            CombatResult Publish() => new(1, CombatProcessingKind.Command, 10, true, "", commandKind: CombatCommandKind.UndoMove,
+                actorId: first.EntityId, events: new CombatEvent[] { dependent, selected, state },
+                actionUseSettlement: result.Moves[1].ActionUseSettlement, undoMovement: result);
+            if (participant) Assert.Throws<ArgumentException>(() => Publish());
+            else Assert.That(Publish().Events, Has.Count.EqualTo(3));
+        }
+
+        [Test]
         public void CheckpointCopiesPlacementAndStateRejectsDuplicateActors()
         {
             var cells = new[] { new CellCoord(1, 1) };

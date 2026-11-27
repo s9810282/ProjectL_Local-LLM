@@ -11,7 +11,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 {
     /// <summary>
-    /// 연결 한 번의 맵 진입 준비입니다. 배경·노드·카메라 범위를 그리고 인트로를 준비해 맵을 "보이는" 상태로 만들며,
+    /// 연결 한 번의 맵 진입 준비입니다. 노드·카메라 범위를 그리고 인트로를 준비해 맵을 "보이는" 상태로 만들며,
     /// 준비 문맥(Run·맵·준비 버전)과 그 문맥으로 잡는 이동 문맥을 갖습니다(스테이지 선택 리팩토링 설계 §3.2 Scope 나누기).
     /// 로딩 준비와 일반 Tick이 같은 입구(<see cref="TryPrepare"/>)를 씁니다. 언제 부를지는 Scope가 정합니다.
     /// </summary>
@@ -212,8 +212,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
                     _services.Stages.IsCleared(mapKey, initialNodeId), version);
                 if (!IsEntryContext(runId, mapKey, version)) return LodingPreparationState.Cancelled;
                 _input.ClearPointer();
-                if (!IsEntryContext(runId, mapKey, version)) return LodingPreparationState.Cancelled;
-                _scene.ShowBackground(mapKey);
                 if (!IsEntryContext(runId, mapKey, version)) return LodingPreparationState.Cancelled;
                 targets = new List<StageNodeDropTarget>();
                 _scene.ShowNodes(mapKey, nodes, initialNodeId, targets);

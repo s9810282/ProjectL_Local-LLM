@@ -1,5 +1,7 @@
 using System;
 using ProjectL.Framework.DataBase;
+using ProjectL.Systems.DataBaseSystem.Data.Render.Table.Effect.Enum;
+using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using UnityEngine;
 
 namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
@@ -8,8 +10,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
     /// 전투 필드 표시와 배치 고스트 설정입니다. 표시 모드에 따라 칸 간격의 출처가 다릅니다.
     /// CellPrefab: 프리팹 크기 × cellOffsetSize + cellPaddingX/Y. GridOutline: outlineCellSpacing.
     /// 카메라 설정은 다른 작업자가 맡습니다.
-    /// 필드 색은 <see cref="Colors"/> 한 묶음이고, 에디터에서 이 SO를 고치면 <c>EditorChanged</c> 신호가 나가 전투 중인 필드가 바로 다시 그립니다
-    /// (필드 색 DB 설계 FC1·FC3).
+    /// 필드 색은 <see cref="Colors"/> 한 묶음입니다(필드 색 DB 설계 FC1). 에디터에서 재생 중 이 SO를 고치면 전투 중인 필드가 바로 색을 다시 그립니다.
+    /// 그 신호는 이 SO가 내지 않고 DB SO 실시간 반영의 공통 판 번호가 냅니다(DB SO 실시간 반영 계획 Tc.1, Q-LR7 B).
     /// </summary>
     [Serializable]
     internal sealed class StageFieldViewData : IData
@@ -23,6 +25,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         // 칸마다 방식의 밑 층 칸 크기 비율 범위의 원본입니다(2단계 5판 RC14). 1이면 칸 전체입니다.
         private const float MinCellOutlineScale = 0.05f;
         private const float MaxCellOutlineScale = 1f;
+        // 보스 패턴 큰 화살표 비율 범위의 원본입니다. 인스펙터 슬라이더와 검사가 함께 씁니다(큰 화살표 설계 BA3).
+        // 몸통 비율 상한은 몸통 끝이 촉 안에 드는 조건(FieldBlockArrow.ShaftIntoHead = 촉 길이의 1/4 지점, 그 자리 촉 너비 = 밑변 × 0.75)보다 조금 작게 둡니다.
+        private const float MinPatternArrowRatio = 0.1f;
+        private const float MaxPatternArrowShaftRatio = 0.7f;
+        private const float MaxPatternArrowHeadRatio = 2f;
 
         [Header("Display")]
         [Tooltip("CellPrefab: 셀 프리팹과 셀 색. GridOutline: 셀 없이 바닥 격자 데칼(showGridDecal로 켜고 끔)과 칸 아웃라인.")]
@@ -118,6 +125,28 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         [Tooltip("화살표를 대상 칸 표면 위로 띄우는 높이입니다.")]
         [SerializeField, Min(0f)] private float knockbackArrowLift = 0.05f;
 
+        [Header("Boss Pattern Arrow (보스 패턴 경고의 큰 화살표, 큰 화살표 설계 BA3)")]
+        [Tooltip("2장 꼬리 휩쓸기·1장 음파·1장 포효 경고 위에 밀리는 방향 묶음마다 놓는 큰 블록 화살표의 공통 모양입니다. 재질은 이동 경로 재질(movementPathMaterial)을 같이 쓰고, "
+            + "색은 패턴마다 보스 외형 표(TailBossVisual·Stage1BossVisual)의 화살표 색입니다. 겉선 색은 그 색을 어둡게 한 것입니다. "
+            + "화살표 너비(촉 밑변) = 묶음 가로 폭 × 이 비율이고, 아래 최대 너비로 막습니다.")]
+        [SerializeField, Range(MinPatternArrowRatio, 1f)] private float patternArrowWidthRatio = 0.7f;
+        [Tooltip("큰 화살표 너비(촉 밑변)의 최대값입니다(월드 길이, 기본 필드 한 칸 = 1.5). 넓은 묶음(꼬리 휩쓸기 등)에서도 화살표가 이보다 넓어지지 않습니다. 범위 크기 화살표(포효)에는 쓰지 않습니다.")]
+        [SerializeField, Min(0.01f)] private float patternArrowMaxWidth = 1.8f;
+        [Tooltip("범위 안 화살표(1장 포효)의 너비(촉 밑변) = 경고 칸 안 통로 폭 × 이 비율입니다. 통로는 보스 쪽 줄부터 모든 줄이 함께 덮는 구간이라 "
+            + "화살표가 경고 칸 밖으로 나가지 않습니다(부채꼴이면 가장 좁은 줄 폭). 값이 작을수록 화살표 옆 경고 칸이 더 보입니다. 최대 너비로는 막지 않습니다.")]
+        [SerializeField, Range(MinPatternArrowRatio, 1f)] private float patternArrowAreaWidthRatio = 0.9f;
+        [Tooltip("몸통 폭 = 화살표 너비 × 이 비율입니다. 몸통 끝이 촉 안에 들도록 0.7 이하입니다.")]
+        [SerializeField, Range(MinPatternArrowRatio, MaxPatternArrowShaftRatio)] private float patternArrowShaftRatio = 0.5f;
+        [Tooltip("촉 길이 = 화살표 너비 × 이 비율입니다. 짧은 묶음(한 칸)에서는 화살표 길이의 60%까지만입니다.")]
+        [SerializeField, Range(MinPatternArrowRatio, MaxPatternArrowHeadRatio)] private float patternArrowHeadRatio = 0.8f;
+        [Tooltip("겉선 두께입니다(월드 길이). 0이면 겉선 없이 채움만입니다.")]
+        [SerializeField, Min(0f)] private float patternArrowOutline = 0.06f;
+        [Tooltip("화살표 꼬리·꼭지를 묶음 앞뒤 가장자리에서 안쪽으로 들이는 거리입니다(월드 길이).")]
+        [SerializeField, Min(0f)] private float patternArrowEndInset = 0.15f;
+        [Tooltip("화살표를 격자 높이 위로 띄우는 높이입니다. 칸 테두리·채우기 위에 보이도록 칸 테두리 높이(outlineYOffset)보다 높게 둡니다. "
+            + "이동 경로 띠보다 높아 겹친 곳에서는 화살표가 위에 보입니다.")]
+        [SerializeField, Min(0f)] private float patternArrowLift = 0.12f;
+
         [Header("Picking")]
         [SerializeField] private LayerMask handUnitLayerMask = 1 << 8;
 
@@ -129,8 +158,23 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         [SerializeField, Min(0.01f)] private float ghostScale = 0.5f;
         [SerializeField, Min(0.01f)] private float fieldUnitScale = 0.5f;
         [Header("Movement Planning")]
-        [SerializeField, Range(0.01f, 1f)] private float movementOriginalOpacity = 0.65f;
+        // 옛 movementOriginalOpacity(이동 원본 흐림 0.65)는 걷었습니다. 경로를 고르는 동안 원본 모델은 숨기고 출발지 고스트를 띄웁니다(2026-11-23 숨김, 2026-11-27 출발지 고스트).
+        [Tooltip("이동 고스트가 Core 견적 응답을 받기 전의 중립 색입니다. RGB만 씁니다. 알파(투명도)는 아래 목적지 고스트 알파(movementGhostAlpha)가 정합니다.")]
         [SerializeField] private Color neutralGhostTint = new(0.8f, 0.8f, 0.8f, 0.5f);
+        [Tooltip("이동 드래그(Default 모드)에서 커서를 따라가는 목적지 고스트의 알파입니다(1 = 불투명). 유효·무효 색(위 Placement Ghost)과 중립 색의 RGB에 이 알파를 씁니다. "
+            + "목적지 고스트는 반투명 사본 재질을 써서 알파가 실제 투명도가 됩니다(낮을수록 연한 잔상). 출발지 고스트와 배치 드래그(손패 → 필드) 고스트는 원래 재질이라 알파가 보이지 않습니다.")]
+        [SerializeField, Range(0f, 1f)] private float movementGhostAlpha = 0.75f;
+        [Tooltip("이동 드래그(Default 모드)에서 원본 모델을 숨기는 동안 출발지(원래 칸)에 띄우는 고스트 색입니다. Core 견적과 관계없이 늘 이 색입니다. "
+            + "출발지 고스트는 유닛의 원래 재질을 그대로 써서 RGB만 보이고 알파는 보이지 않습니다(반투명 잔상은 목적지 고스트만).")]
+        [SerializeField] private Color originGhostTint = new(0.8f, 0.8f, 0.8f, 0.5f);
+        [Tooltip("전투 중 이동 드래그 표시입니다. Default: 원본 모델을 숨기고 출발지·커서 자리에 고스트. SelectArrow: 원본은 그대로 두고 커서가 가리키는 칸에 선택 화살표 이펙트. 배치 드래그(손패 → 필드)는 늘 고스트입니다.")]
+        [SerializeField] private MovementDragMode movementDragMode = MovementDragMode.Default;
+        [Tooltip("SelectArrow 모드에서 커서가 가리키는 칸에 띄울 이펙트(Render 이펙트 표)입니다. 칸이 바뀔 때마다 이전 것을 지우고 새 칸에서 다시 냅니다.")]
+        [SerializeField] private EffectType movementSelectEffect = EffectType.SelectTileArrow;
+        [Tooltip("SelectArrow 이펙트 자리 보정(월드 단위)입니다. 기준은 칸 가운데 표면(바닥 타일 + 지형)입니다.")]
+        [SerializeField] private Vector3 movementSelectOffset = Vector3.zero;
+        [Tooltip("SelectArrow 이펙트가 이동할 수 없는 칸(Core 응답 불가)을 가리킬 때 덧칠할 색입니다. 알파가 덧칠 세기(0 = 원래 색, 1 = 이 색)이고, 이펙트 셰이더의 색(_Tint)과 테두리(_Edge)를 이 색 쪽으로 섞습니다(테두리는 원래 밝기 비율을 지킴).")]
+        [SerializeField] private Color movementSelectInvalidOverlay = new(1f, 0.2f, 0.2f, 0.85f);
         [Header("Colors (필드 색, 필드 색 DB 설계 FC1)")]
         [Tooltip("칸 강조·궤적·넉백/끌어오기 화살표 색입니다. 에디터에서 고치면 전투 중인 필드에 바로 반영되고, 플레이 중에 고친 값도 이 에셋에 남습니다.")]
         [SerializeField] private FieldColorsData colors = new();
@@ -216,6 +260,22 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         public float KnockbackArrowLength => knockbackArrowLength;
         public float KnockbackArrowWidth => knockbackArrowWidth;
         public float KnockbackArrowLift => knockbackArrowLift;
+        /// <summary>보스 패턴 큰 화살표 너비(촉 밑변) = 묶음 가로 폭 × 이 비율입니다(큰 화살표 설계 BA3). 재질은 <see cref="MovementPathMaterial"/>을 같이 씁니다.</summary>
+        public float PatternArrowWidthRatio => patternArrowWidthRatio;
+        /// <summary>큰 화살표 너비의 최대값(월드 길이)입니다.</summary>
+        public float PatternArrowMaxWidth => patternArrowMaxWidth;
+        /// <summary>범위 크기 화살표(포효)의 너비 = 묶음 가로 폭 × 이 비율입니다. 최대 너비로 막지 않습니다.</summary>
+        public float PatternArrowAreaWidthRatio => patternArrowAreaWidthRatio;
+        /// <summary>몸통 폭 = 화살표 너비 × 이 비율입니다.</summary>
+        public float PatternArrowShaftRatio => patternArrowShaftRatio;
+        /// <summary>촉 길이 = 화살표 너비 × 이 비율입니다.</summary>
+        public float PatternArrowHeadRatio => patternArrowHeadRatio;
+        /// <summary>겉선 두께(월드 길이)입니다. 0이면 겉선 없음입니다.</summary>
+        public float PatternArrowOutline => patternArrowOutline;
+        /// <summary>화살표 앞뒤 끝을 묶음 가장자리에서 들이는 거리(월드 길이)입니다.</summary>
+        public float PatternArrowEndInset => patternArrowEndInset;
+        /// <summary>화살표를 격자 높이 위로 띄우는 높이입니다.</summary>
+        public float PatternArrowLift => patternArrowLift;
         public LayerMask HandUnitLayerMask => handUnitLayerMask;
         public Material GhostMaterial => ghostMaterial;
         public Color ValidGhostTint => validGhostTint;
@@ -223,51 +283,33 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         public Vector3 GhostWorldOffset => ghostWorldOffset;
         public float GhostScale => ghostScale;
         public float FieldUnitScale => fieldUnitScale;
-        public float MovementOriginalOpacity => movementOriginalOpacity;
+        /// <summary>이동 고스트의 견적 전 중립 색입니다. RGB만 쓰고 알파는 <see cref="MovementGhostAlpha"/>입니다.</summary>
         public Color NeutralGhostTint => neutralGhostTint;
+        /// <summary>이동 드래그 목적지 고스트의 알파입니다. 유효·무효·중립 색의 RGB에 이 알파를 씁니다(배치 고스트에는 쓰지 않음).</summary>
+        public float MovementGhostAlpha => movementGhostAlpha;
+        /// <summary>이동 드래그 동안 출발지(원래 칸)에 띄우는 고스트 색입니다. 출발지 고스트는 원래 재질이라 RGB만 보입니다.</summary>
+        public Color OriginGhostTint => originGhostTint;
+        /// <summary>전투 중 이동 드래그 표시 방식입니다(이동 고스트 설계 D7). 배치 드래그에는 쓰지 않습니다.</summary>
+        public MovementDragMode MovementDragMode => movementDragMode;
+        /// <summary><see cref="MovementDragMode.SelectArrow"/> 모드의 칸 선택 이펙트입니다. 그 모드면 <see cref="Validate"/>가 낼 수 있는 종류임을 확인합니다.</summary>
+        public EffectType MovementSelectEffect => movementSelectEffect;
+        /// <summary>칸 선택 이펙트 자리 보정(월드 단위, 칸 가운데 표면 기준)입니다.</summary>
+        public Vector3 MovementSelectOffset => movementSelectOffset;
+        /// <summary>칸 선택 이펙트가 이동 불가 칸을 가리킬 때의 덧칠 색입니다. 알파가 덧칠 세기입니다.</summary>
+        public Color MovementSelectInvalidOverlay => movementSelectInvalidOverlay;
         /// <summary>필드 색 묶음입니다(필드 색 DB 설계 FC1). 필드는 이 묶음을 들고 그릴 때 읽습니다.</summary>
         public FieldColorsData Colors => colors;
 
-#if UNITY_EDITOR
-        /// <summary>
-        /// 에디터에서 이 설정의 SO 값이 바뀌었다는 신호입니다(필드 색 DB 설계 FC3). 인자는 SO가 지금 든 설정 객체입니다.
-        /// SO 로드·도메인 리로드 때도 날 수 있어, 받는 쪽은 구성 전이면 무시합니다(계획 TP-7). 빌드에는 없습니다.
-        /// </summary>
-        internal static event Action<StageFieldViewData> EditorChanged;
-
-        // 이 설정을 든 SO입니다(저장 안 함). Unity가 인스펙터 수정 때 안쪽 객체를 새로 만들어 끼워도
-        // 같은 SO에서 온 신호인지 가릴 수 있게 SO가 내줄 때·신호를 낼 때 적습니다(묶음 끝 검토 L2).
-        [NonSerialized] private StageFieldViewDataSO _editorOwner;
-
-        internal void BindEditorOwner(StageFieldViewDataSO owner) => _editorOwner = owner;
-
-        internal void NotifyEditorChanged(StageFieldViewDataSO owner)
-        {
-            _editorOwner = owner;
-            EditorChanged?.Invoke(this);
-        }
-
-        /// <summary>
-        /// 두 설정이 같은 SO에서 왔는지입니다(묶음 끝 검토 L2). 같은 객체면 참이고, 다른 객체면 둘 다 같은 SO가 적어 둔 것일 때만 참입니다.
-        /// SO를 거치지 않고 만든 설정(SO가 적지 않음)은 같은 객체일 때만 참입니다.
-        /// </summary>
-        internal bool IsSameEditorSource(StageFieldViewData other)
-        {
-            if (other == null)
-                return false;
-            if (ReferenceEquals(this, other))
-                return true;
-            return _editorOwner != null && _editorOwner == other._editorOwner;
-        }
-#endif
-
         internal void Validate()
         {
-            if (!float.IsFinite(movementOriginalOpacity) || movementOriginalOpacity <= 0f || movementOriginalOpacity > 1f)
-                throw new InvalidOperationException("[StageFieldViewData] 이동 원본 불투명도는 유한한 (0, 1]이어야 합니다.");
             if (!float.IsFinite(neutralGhostTint.r) || !float.IsFinite(neutralGhostTint.g) || !float.IsFinite(neutralGhostTint.b) ||
                 !float.IsFinite(neutralGhostTint.a) || neutralGhostTint.a < 0f || neutralGhostTint.a > 1f)
                 throw new InvalidOperationException("[StageFieldViewData] 중립 고스트 색은 유한하고 알파는 [0, 1]이어야 합니다.");
+            if (!float.IsFinite(movementGhostAlpha) || movementGhostAlpha < 0f || movementGhostAlpha > 1f)
+                throw new InvalidOperationException($"[StageFieldViewData] 목적지 고스트 알파는 [0, 1]이어야 합니다: {movementGhostAlpha}.");
+            if (!float.IsFinite(originGhostTint.r) || !float.IsFinite(originGhostTint.g) || !float.IsFinite(originGhostTint.b) ||
+                !float.IsFinite(originGhostTint.a) || originGhostTint.a < 0f || originGhostTint.a > 1f)
+                throw new InvalidOperationException("[StageFieldViewData] 출발지 고스트 색은 유한하고 알파는 [0, 1]이어야 합니다.");
             switch (fieldDisplayMode)
             {
                 case FieldDisplayMode.CellPrefab:
@@ -285,6 +327,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
                 throw new InvalidOperationException("[StageFieldViewData] Scale values must be positive.");
             ValidateTrajectory();
             ValidateKnockbackPreview();
+            ValidatePatternArrow();
+            ValidateMovementDrag();
             if (colors == null)
                 throw new InvalidOperationException("[StageFieldViewData] 필드 색 묶음(colors)이 필요합니다.");
             colors.Validate();
@@ -321,6 +365,52 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
                 throw new InvalidOperationException("[StageFieldViewData] 넉백 화살촉 너비는 유한한 양수여야 합니다.");
             if (!float.IsFinite(knockbackArrowLift) || knockbackArrowLift < 0f)
                 throw new InvalidOperationException("[StageFieldViewData] Knockback arrow lift must be a finite value of 0 or more.");
+        }
+
+        /// <summary>
+        /// 보스 패턴 큰 화살표 모양 값 조건의 원본입니다. 표시 모드와 상관없이 검사합니다(큰 화살표 설계 BA3).
+        /// 재질(이동 경로 재질)은 GridOutline 모드 검사가 강제하고, 색 덮어쓰기 속성은 그리기 부품이 필드 구성 때 봅니다.
+        /// </summary>
+        private void ValidatePatternArrow()
+        {
+            if (!float.IsFinite(patternArrowWidthRatio) || patternArrowWidthRatio < MinPatternArrowRatio || patternArrowWidthRatio > 1f)
+                throw new InvalidOperationException($"[StageFieldViewData] 보스 패턴 화살표 너비 비율은 [{MinPatternArrowRatio}, 1]이어야 합니다.");
+            if (!float.IsFinite(patternArrowMaxWidth) || patternArrowMaxWidth <= 0f)
+                throw new InvalidOperationException("[StageFieldViewData] 보스 패턴 화살표 최대 너비는 유한한 양수여야 합니다.");
+            if (!float.IsFinite(patternArrowAreaWidthRatio) || patternArrowAreaWidthRatio < MinPatternArrowRatio || patternArrowAreaWidthRatio > 1f)
+                throw new InvalidOperationException($"[StageFieldViewData] 보스 패턴 범위 크기 화살표 너비 비율은 [{MinPatternArrowRatio}, 1]이어야 합니다.");
+            if (!float.IsFinite(patternArrowShaftRatio) || patternArrowShaftRatio < MinPatternArrowRatio
+                || patternArrowShaftRatio > MaxPatternArrowShaftRatio)
+                throw new InvalidOperationException(
+                    $"[StageFieldViewData] 보스 패턴 화살표 몸통 비율은 [{MinPatternArrowRatio}, {MaxPatternArrowShaftRatio}]이어야 합니다.");
+            if (!float.IsFinite(patternArrowHeadRatio) || patternArrowHeadRatio < MinPatternArrowRatio
+                || patternArrowHeadRatio > MaxPatternArrowHeadRatio)
+                throw new InvalidOperationException(
+                    $"[StageFieldViewData] 보스 패턴 화살표 촉 비율은 [{MinPatternArrowRatio}, {MaxPatternArrowHeadRatio}]이어야 합니다.");
+            if (!float.IsFinite(patternArrowOutline) || patternArrowOutline < 0f)
+                throw new InvalidOperationException("[StageFieldViewData] 보스 패턴 화살표 겉선 두께는 0 이상의 유한한 값이어야 합니다.");
+            if (!float.IsFinite(patternArrowEndInset) || patternArrowEndInset < 0f)
+                throw new InvalidOperationException("[StageFieldViewData] 보스 패턴 화살표 끝 들임은 0 이상의 유한한 값이어야 합니다.");
+            if (!float.IsFinite(patternArrowLift) || patternArrowLift < 0f)
+                throw new InvalidOperationException("[StageFieldViewData] 보스 패턴 화살표 높이는 0 이상의 유한한 값이어야 합니다.");
+        }
+
+        /// <summary>
+        /// 이동 드래그 표시 값 조건의 원본입니다. 표시 모드와 상관없이 검사합니다(이동 고스트 설계 D7).
+        /// 이펙트가 Render 표에 등록됐는지·셰이더에 색 값(_Tint)이 있는지는 렌더 쪽 사실이라 여기서 보지 않습니다(첫 재생 때 창구가 봄).
+        /// </summary>
+        private void ValidateMovementDrag()
+        {
+            if (!System.Enum.IsDefined(typeof(MovementDragMode), movementDragMode))
+                throw new InvalidOperationException($"[StageFieldViewData] 정의되지 않은 이동 드래그 표시입니다: {movementDragMode}.");
+            if (!float.IsFinite(movementSelectOffset.x) || !float.IsFinite(movementSelectOffset.y) || !float.IsFinite(movementSelectOffset.z))
+                throw new InvalidOperationException("[StageFieldViewData] 칸 선택 이펙트 자리 보정은 유한해야 합니다.");
+            if (!float.IsFinite(movementSelectInvalidOverlay.r) || !float.IsFinite(movementSelectInvalidOverlay.g)
+                || !float.IsFinite(movementSelectInvalidOverlay.b) || !float.IsFinite(movementSelectInvalidOverlay.a)
+                || movementSelectInvalidOverlay.a < 0f || movementSelectInvalidOverlay.a > 1f)
+                throw new InvalidOperationException("[StageFieldViewData] 칸 선택 이펙트 덧칠 색은 유한하고 알파(덧칠 세기)는 [0, 1]이어야 합니다.");
+            if (movementDragMode == MovementDragMode.SelectArrow && !CombatPresentationEffectRules.IsPlayable(movementSelectEffect))
+                throw new InvalidOperationException($"[StageFieldViewData] SelectArrow 모드의 칸 선택 이펙트가 잘못됐습니다: {CombatPresentationEffectRules.PlayableRule}");
         }
 
         private void ValidateCellPrefab()
@@ -427,20 +517,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
     {
         [SerializeField] private StageFieldViewData stageFieldViewData = new();
 
-        public override IData GetData()
-        {
-#if UNITY_EDITOR
-            // 받는 쪽이 신호의 출처를 이 SO로 가릴 수 있게 적어 둡니다(묶음 끝 검토 L2). 빌드에는 없습니다.
-            stageFieldViewData?.BindEditorOwner(this);
-#endif
-            return stageFieldViewData;
-        }
-
-#if UNITY_EDITOR
-        // 인스펙터에서 값이 바뀌면 전투 중인 필드에 알립니다(필드 색 DB 설계 FC3). 지금 든 설정 객체를 넘겨,
-        // Unity가 안쪽 객체를 새로 만들어 끼웠어도 받는 쪽이 새 객체를 가리키게 합니다. 이 SO를 출처로 적어,
-        // 받는 쪽이 자기를 구성한 SO의 신호만 받게 합니다(묶음 끝 검토 L2).
-        private void OnValidate() => stageFieldViewData?.NotifyEditorChanged(this);
-#endif
+        public override IData GetData() => stageFieldViewData;
     }
 }

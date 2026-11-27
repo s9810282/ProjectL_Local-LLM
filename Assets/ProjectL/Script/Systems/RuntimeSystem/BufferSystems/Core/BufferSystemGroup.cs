@@ -57,9 +57,13 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
     {
         void PrepareBattle(BattlePreparation preparation);
         void PrepareBattle(BattlePreparation preparation, BattleEntrySelection selection);
+        /// <summary>현재 시도와 요청의 출처를 확인한 뒤 이번 방문의 최초 배치를 복원한다.</summary>
+        bool TryRestartBattle(long expectedBattleInstanceId, bool fromPendingDefeat);
         void Apply(CharacterChanges changes);
         void Apply(SoulActionChanges changes);
         void Apply(CombatCommandTransition transition);
+        void PublishPendingDefeat(CombatCommandTransition transition);
+        bool TryFinalizeOrdinaryDefeat(long expectedBattleInstanceId);
         void PublishPreview(CombatPreviewResult preview);
         bool CompleteBattle(BattleCompletionChanges changes);
         void EndBattle();
@@ -103,8 +107,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
 
     internal interface IBufferQuery : IServiceModule
     {
+        bool TryReadPendingDefeatStatistics(long expectedBattleInstanceId,
+            out (int GoldSpent, int FameEarned, int EnemiesDefeated) statistics);
         IMainSpecializationTransaction MainSpecializationOperations { get; }
         PlayerSkillUpgradeTransactions PlayerSkillUpgrades { get; }
+        ITraitGrowthDescriptionReadSink TraitGrowthDescriptionReadSink { get; }
         ITraitGrowthStateReadSink TraitGrowthStateReadSink
         {
             get;
@@ -150,6 +157,10 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             get;
         }
         IItemInventoryReadSink ItemInventoryReadSink
+        {
+            get;
+        }
+        IItemDescriptionReadSink ItemDescriptionReadSink
         {
             get;
         }
@@ -289,6 +300,19 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         {
             get;
         }
+        /// <summary>챕터 맵의 진입 가능 노드(표시 전용, Core 게시값)입니다.</summary>
+        IStageEntryAvailabilityReadSink StageEntryAvailabilityReadSink
+        {
+            get;
+        }
+        IStageEntryAvailabilityRequestSink StageEntryAvailabilityRequestSink
+        {
+            get;
+        }
+        IStageEntryAvailabilityStore StageEntryAvailabilityStore
+        {
+            get;
+        }
         ICombatViewBufferReadSink CombatViewReadSink
         {
             get;
@@ -321,6 +345,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         {
             get;
         }
+        IShopUnitStatsReadSink ShopUnitStatsReadSink { get; }
         IRecoveryViewBufferReadSink RecoveryViewReadSink
         {
             get;
@@ -333,6 +358,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         {
             get;
         }
+        ILobbyMainStatsReadSink LobbyMainStatsReadSink { get; }
         ILobbyViewBufferWriteSink LobbyViewWriteSink
         {
             get;
@@ -388,6 +414,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
 #endif
 
         public IItemInventoryReadSink ItemInventoryReadSink { get; }
+        public IItemDescriptionReadSink ItemDescriptionReadSink { get; }
+        public ITraitGrowthDescriptionReadSink TraitGrowthDescriptionReadSink { get; }
         public IItemInventoryBufferWriteSink ItemInventoryWriteSink => _items;
         public IRunProgressBufferReadSink RunProgressReadSink { get; }
         public IRunDeckReadSink RunDeckReadSink { get; }
@@ -426,6 +454,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         public ICurrencyBufferWriteSink CurrencyWriteSink { get; }
         public IStageProgressBufferReadSink StageProgressReadSink { get; }
         public IStageProgressBufferWriteSink StageProgressWriteSink { get; }
+        public IStageEntryAvailabilityReadSink StageEntryAvailabilityReadSink { get; }
+        public IStageEntryAvailabilityRequestSink StageEntryAvailabilityRequestSink { get; }
+        public IStageEntryAvailabilityStore StageEntryAvailabilityStore { get; }
         public ICombatViewBufferReadSink CombatViewReadSink { get; }
         public ICombatViewBufferWriteSink CombatViewWriteSink { get; }
         public IStageViewBufferReadSink StageViewReadSink { get; }
@@ -434,14 +465,26 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         public IArtifactViewBufferWriteSink ArtifactViewWriteSink { get; }
         public IShopViewBufferReadSink ShopViewReadSink { get; }
         public IShopViewBufferWriteSink ShopViewWriteSink { get; }
+        public IShopUnitStatsReadSink ShopUnitStatsReadSink { get; }
         public IRecoveryViewBufferReadSink RecoveryViewReadSink { get; }
         public IRecoveryViewBufferWriteSink RecoveryViewWriteSink { get; }
         public ILobbyViewBufferReadSink LobbyViewReadSink { get; }
+        public ILobbyMainStatsReadSink LobbyMainStatsReadSink { get; }
         public ILobbyViewBufferWriteSink LobbyViewWriteSink { get; }
         public ITutorialRequestBufferWriteSink TutorialRequestWriteSink { get; }
         public ITutorialResultBufferReadSink TutorialResultReadSink { get; }
         public ITutorialStateBufferReadSink TutorialStateReadSink { get; }
         public ITutorialBufferStore TutorialStore { get; }
+
+        /// <summary>패배 화면에 현재 회차의 집계를 제공한다. 종료 요약은 Run 종료를 확정할 때 만든다.</summary>
+        public bool TryReadPendingDefeatStatistics(long expectedBattleInstanceId,
+            out (int GoldSpent, int FameEarned, int EnemiesDefeated) statistics)
+        {
+            statistics = default;
+            if (CombatStateReadSink.PendingDefeat?.BattleInstanceId != expectedBattleInstanceId) return false;
+            statistics = (CurrencyReadSink.RunSpent, FameReadSink.RunEarned, RunProgressReadSink.EnemiesDefeated);
+            return true;
+        }
 
         public BufferSystemGroup(ISystemReader systemReader) : base(systemReader)
         {
@@ -451,6 +494,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             RunProgressReadSink = services.GetService(RunProgressBufferKey.Read);
             RunDeckReadSink = services.GetService(RunDeckBufferKey.Read);
             ItemInventoryReadSink = services.GetService(ItemInventoryBufferKey.Read);
+            ItemDescriptionReadSink = services.GetService(ItemDescriptionBufferKey.Read);
+            TraitGrowthDescriptionReadSink = services.GetService(TraitGrowthDescriptionBufferKey.Read);
             CurrentProgressReadSink = services.GetService(CurrentProgressBufferKey.Read);
             CurrentProgressWriteSink = services.GetService(CurrentProgressBufferKey.Write);
             MapProgressReadSink = services.GetService(MapProgressBufferKey.Read);
@@ -469,7 +514,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             CharacterStatsReadSink = services.GetService(CharacterBufferKey.StatsRead);
             CharacterStatsRequestSink = services.GetService(CharacterBufferKey.StatsRequest);
             CharacterStatsStore = services.GetService(CharacterBufferKey.StatsStore);
-            ((CharacterStatsBuffer)CharacterStatsReadSink).BindSources(RunProgressReadSink, CharacterReadSink, CombatStateReadSink);
+            ((CharacterStatsBuffer)CharacterStatsReadSink).BindSources(RunProgressReadSink, CharacterReadSink);
             CombatResultReadSink = services.GetService(CombatStateBufferKey.Results);
             CombatResultHistoryReadSink = services.GetService(CombatStateBufferKey.History);
             FameReadSink = services.GetService(FameBufferKey.Read);
@@ -485,10 +530,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             ArtifactViewWriteSink = services.GetService(ArtifactViewBufferKey.Write);
             ShopViewReadSink = services.GetService(ShopViewBufferKey.Read);
             ShopViewWriteSink = services.GetService(ShopViewBufferKey.Write);
+            ShopUnitStatsReadSink = services.GetService(ShopViewBufferKey.UnitStats);
             RecoveryResultReadSink = services.GetService(RecoveryResultBufferKey.Read);
             RecoveryViewReadSink = services.GetService(RecoveryViewBufferKey.Read);
             RecoveryViewWriteSink = services.GetService(RecoveryViewBufferKey.Write);
             LobbyViewReadSink = services.GetService(LobbyViewBufferKey.Read);
+            LobbyMainStatsReadSink = services.GetService(LobbyViewBufferKey.MainStats);
             LobbyViewWriteSink = services.GetService(LobbyViewBufferKey.Write);
             TutorialRequestWriteSink = services.GetService(TutorialBufferKey.RequestWrite);
             TutorialResultReadSink = services.GetService(TutorialBufferKey.ResultRead);
@@ -507,30 +554,38 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
 
             var deckStore = services.GetService(RunDeckBufferKey.Store);
             RunDeckWriteSink = new RunDeckTransactions(RunProgressReadSink, CharacterReadSink, RunDeckReadSink, deckStore, CombatStateReadSink);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            DevelopmentWriteSink = new DevelopmentTransactions(RunProgressReadSink, CurrentProgressReadSink,
-                CombatStateReadSink, CurrencyReadSink, currencyStore, MapProgressReadSink, StageProgressReadSink,
-                stageStore, currentStore);
-#endif
             TraitGrowthStateReadSink = services.GetService(CharacterBufferKey.GrowthState);
             TraitGrowthResultReadSink = services.GetService(CharacterBufferKey.GrowthResults);
             TraitGrowthViewReadSink = services.GetService(TraitGrowthViewBufferKey.Read);
             TraitGrowthViewWriteSink = services.GetService(TraitGrowthViewBufferKey.Write);
+            StageEntryAvailabilityReadSink = services.GetService(StageProgressBufferKey.EntryAvailabilityRead);
+            StageEntryAvailabilityRequestSink = services.GetService(StageProgressBufferKey.EntryAvailabilityRequest);
+            StageEntryAvailabilityStore = services.GetService(StageProgressBufferKey.EntryAvailabilityStore);
+            // 진입 가능 노드 원본은 Core 진입 판정이 읽는 Buffer 사실 그대로다(Run·성장 진행·현재 위치·맵/노드 진행).
+            ((StageEntryAvailabilityBuffer)StageEntryAvailabilityReadSink).BindSources(new StageEntryAvailabilityBuffer.Sources(
+                RunProgressReadSink, CharacterReadSink, CombatStateReadSink, TraitGrowthStateReadSink, TraitGrowthResultReadSink,
+                TraitGrowthViewReadSink, CurrentProgressReadSink, MapProgressReadSink, StageProgressReadSink));
             TraitGrowthOperations = new TraitGrowthTransactions(RunProgressReadSink, CombatStateReadSink, CharacterReadSink,
                 characterStore, TraitGrowthStateReadSink, TraitGrowthResultReadSink, services.GetService(CharacterBufferKey.GrowthStore),
                 TraitGrowthViewReadSink, services.GetService(TraitGrowthViewBufferKey.Store));
             MainSpecializationOperations = new MainSpecializationTransactions(this, characterStore);
-            PlayerSkillUpgrades = new PlayerSkillUpgradeTransactions(this, characterStore);
+            PlayerSkillUpgrades = new PlayerSkillUpgradeTransactions(this, characterStore, runStore);
             var guards = new BufferGuards(RunProgressReadSink, CurrentProgressReadSink, CombatStateReadSink);
             _items = new ItemInventoryTransactions(guards, itemStore);
             var completion = new BattleCompletionTransaction(guards, CombatStateReadSink, StageProgressReadSink,
                 MapProgressReadSink, combatStore, stageStore, mapStore, runStore, CurrencyReadSink, FameReadSink, TraitGrowthOperations);
             _battle = new BattleTransactions(guards, completion, CharacterReadSink,
                 CombatStateReadSink, CombatViewReadSink, ArtifactReadSink, StageProgressReadSink,
-                characterStore, combatStore, currentStore, itemStore, CurrencyReadSink, currencyStore, FameReadSink, services.GetService(FameBufferKey.Store), RunProgressReadSink, runStore, RunDeckReadSink);
+                characterStore, combatStore, currentStore, itemStore, CurrencyReadSink, currencyStore, FameReadSink, services.GetService(FameBufferKey.Store), RunProgressReadSink, runStore, RunDeckReadSink,
+                ItemInventoryReadSink, MapProgressReadSink);
             _progress = new ProgressTransactions(guards, _battle, CurrentProgressReadSink, CurrentProgressWriteSink,
                 MapProgressReadSink, MapProgressWriteSink, StageProgressReadSink, StageProgressWriteSink,
                 CombatStateReadSink, CurrencyReadSink, CurrencyWriteSink, FameReadSink, services.GetService(FameBufferKey.Store), characterStore, currentStore, stageStore, runStore, combatStore, itemStore, deckStore, TraitGrowthOperations);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DevelopmentWriteSink = new DevelopmentTransactions(RunProgressReadSink, CurrentProgressReadSink,
+                CombatStateReadSink, CurrencyReadSink, currencyStore, MapProgressReadSink, mapStore, StageProgressReadSink,
+                stageStore, currentStore, _progress, CharacterReadSink);
+#endif
             _shop = new ShopTransactions(guards, CurrentProgressReadSink, CombatStateReadSink,
                 MapProgressReadSink, StageProgressReadSink, CharacterReadSink, characterStore,
                 currencyStore, currentStore, itemStore, CurrencyReadSink);

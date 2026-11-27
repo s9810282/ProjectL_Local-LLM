@@ -26,7 +26,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
         [SerializeField] private bool enabled;
         [SerializeField, Min(1)] private int spawnCountPerTurn = NexusReinforcementSpec.DefaultSpawnCountPerTurn;
         [SerializeField, Min(1)] private int rangePadding = NexusReinforcementSpec.DefaultRangePadding;
-        [Tooltip("적 턴 시작 때 필드의 살아 있는 적이 이 수 이상이면 증원하지 않습니다. 초기 배치 수는 제한하지 않습니다.")]
+        [Tooltip("적 턴 시작 때 필드의 살아 있는 일반 적이 이 수 이상이면 증원하지 않습니다. 지정 보스와 보스 병과는 제외합니다. 초기 배치 수는 제한하지 않습니다.")]
         [SerializeField, Min(1)] private int fieldEnemyLimit = NexusReinforcementSpec.DefaultFieldEnemyLimit;
         [Tooltip("적 턴 단위의 증원 간격입니다. 설정한 수의 적 턴째에 처음 시도합니다. 막히면 다음 적 턴마다 재시도하고, 한 기라도 생성하면 그 턴부터 간격을 다시 셉니다.")]
         [SerializeField, Min(1)] private int spawnIntervalTurns = NexusReinforcementSpec.DefaultSpawnIntervalTurns;

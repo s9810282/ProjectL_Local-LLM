@@ -16,7 +16,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
     internal static class CombatSystemFactory
     {
         internal static IBattleEntryService Register(ISystemWriteSink sink, IBattleInitializationSource source,
-            ICharacterRosterService characters, IChapterProgressionCoordinator progression, bool usePreparedEnemyAdvance = false)
+            ICharacterRosterService characters, IChapterProgressionCoordinator progression, bool usePreparedEnemyAdvance = false,
+            bool allowOrdinaryDefeatChoice = false)
         {
             if (sink == null) throw new ArgumentNullException(nameof(sink));
             if (characters == null) throw new ArgumentNullException(nameof(characters));
@@ -39,11 +40,12 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             sink.AddModule<ISystemModule>(assembler);
             var planner = new BattleProgressionPlanner(progression);
             sink.AddModule<ISystemModule>(planner);
-            var publisher = new CombatTransitionPublisher(planner);
+            var publisher = new CombatTransitionPublisher(planner, allowOrdinaryDefeatChoice);
             sink.AddModule<ISystemModule>(publisher);
 
             var entry = new BattleEntryService(source, characters, progression, lifetime);
             entry.ExportServices(sink);
+            new BattleAttemptService(lifetime).ExportServices(sink);
             new BattleCompletionService(lifetime, artifacts, planner).ExportServices(sink);
             new CombatCommandService(assembler, publisher, movementRules).ExportServices(sink);
             // 성능·Flow 인수 전에는 기본 자동 진행을 유지한다. 진단 조립에서만 명시적으로 준비 경로를 선택한다.

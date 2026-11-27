@@ -15,6 +15,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int? RemainingAffectedSideTurnEnds => Status switch
         {
             ActionRestrictionStatus restriction => restriction.RemainingAffectedSideTurnEnds,
+            LavaEruptionAttackStatus eruption => eruption.RemainingOwnTurnEnds,
+            WhiteFlameStatus flame => flame.RemainingOwnTurnEnds,
             WeaknessExposureStatus exposure => exposure.RemainingAffectedSideTurnEnds,
             _ => null
         };
@@ -52,6 +54,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         }
     }
 
+    public sealed class WhiteFlameEffectSnapshot : StatusEffectSnapshot
+    {
+        public WhiteFlameStatus Status { get; }
+        public WhiteFlameEffectSnapshot(WhiteFlameStatus status)
+            : base(StatusEffectKey.WhiteFlame, new[] { new StatusEffectSourceSnapshot(status) }) => Status = status;
+    }
+
+    public sealed class LavaEruptionAttackEffectSnapshot : StatusEffectSnapshot
+    {
+        public LavaEruptionAttackStatus Status { get; }
+        public LavaEruptionAttackEffectSnapshot(LavaEruptionAttackStatus status)
+            : base(StatusEffectKey.LavaEruptionAttack, new[] { new StatusEffectSourceSnapshot(status) }) => Status = status;
+    }
+
     public sealed class AttackIncreaseEffectSnapshot : StatusEffectSnapshot
     {
         public int AppliedAmount { get; }
@@ -83,12 +99,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
     public sealed class DefenseIncreaseEffectSnapshot : StatusEffectSnapshot
     {
-        public int Amount { get; }
+        public int Amount => (int)Math.Min(int.MaxValue, PositionAmount + StageAmount);
+        public int PositionAmount { get; }
+        public long StageAmount { get; }
+        /// <summary>위치 기여분의 수명입니다. 스테이지 기여분은 출처에 수명이 있습니다.</summary>
         public StatusEffectLifetimeKind LifetimeKind => StatusEffectLifetimeKind.CurrentEligibility;
-        public DefenseIncreaseEffectSnapshot(int amount) : base(StatusEffectKey.DefenseIncrease, Array.Empty<StatusEffectSourceSnapshot>())
+        public DefenseIncreaseEffectSnapshot(int amount)
+            : this(amount, 0, Array.Empty<StatusEffectSourceSnapshot>()) { }
+
+        internal DefenseIncreaseEffectSnapshot(int amount, long stageAmount, IReadOnlyList<StatusEffectSourceSnapshot> sources)
+            : base(StatusEffectKey.DefenseIncrease, sources)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
-            Amount = amount;
+            if (stageAmount < 0) throw new ArgumentOutOfRangeException(nameof(stageAmount));
+            PositionAmount = amount;
+            StageAmount = stageAmount;
         }
     }
 

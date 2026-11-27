@@ -8,6 +8,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 {
     public static class RecoveryOptionEvaluator
     {
+        /// <param name="hasApplied">이번 방문에 이 선택지를 이미 적용했는지입니다. 다른 선택지의 적용은 넘기지 않습니다(2026-11-27, 선택지마다 한 번).</param>
         public static RecoveryOptionState Evaluate(RecoveryOptionSpec option, HealthStateSnapshot health,
             int gold, bool hasApplied, bool isCompleted)
         {

@@ -43,19 +43,23 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                     selectOnLeft = acceptButton, selectOnRight = acceptButton, selectOnUp = acceptButton, selectOnDown = acceptButton };
                 _prepared = true;
             }
+            if (!_open)
+                _previousSelection = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             _open = true;
-            _previousSelection = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             base.Open();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(acceptButton.gameObject);
         }
 
-        public override void Hide()
+        protected override void OnUIHidden()
         {
             _open = false;
-            base.Hide();
-            if (EventSystem.current != null && _previousSelection != null && _previousSelection.activeInHierarchy)
-                EventSystem.current.SetSelectedGameObject(_previousSelection);
+            GameObject previous = _previousSelection;
             _previousSelection = null;
+            EventSystem events = EventSystem.current;
+            if (events == null) return;
+            if (previous != null && previous.activeInHierarchy) events.SetSelectedGameObject(previous);
+            else if (events.currentSelectedGameObject != null &&
+                events.currentSelectedGameObject.transform.IsChildOf(transform)) events.SetSelectedGameObject(null);
         }
 
         void IUIInputReceiver.Click(int slot)

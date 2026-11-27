@@ -126,9 +126,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     change.Final.NextBoundaryCount == checked(_initial.NextBoundaryCount + _spec.WarningLeadControllerTurns), "경고 일정");
                 uint random = change.ExpectedRandomState.Value;
                 Require(_random.Matches(random), "경고 시작 난수");
-                var selected = LavaChainGimmickRule.ChooseHeading(_state, _initial.HeadCell,
-                    LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values), ref random);
+                var blocked = LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values, _world.Characters.Values);
+                var selected = LavaChainGimmickRule.ChooseHeading(_state, _initial.HeadCell, blocked, ref random);
                 Require(selected == change.Final.Heading && random == change.FinalRandomState, "경고 방향과 최종 난수");
+                // 예고 칸은 머리·방향에서 이어진 칸으로 생성자가 확인하므로 길이만 맞추면 됩니다.
+                int pathCount = selected is CellCoord step ? LavaChainGimmickRule.ProjectedPathLength(_state, _initial.HeadCell, step, blocked) : 0;
+                Require(change.Final.WarningPath.Count == pathCount, "경고 예고 경로");
                 _warning = change;
             }
 
@@ -140,7 +143,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 FinishStep();
                 if (_initial.Heading.HasValue)
                 {
-                    var blocked = LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values);
+                    var blocked = LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values, _world.Characters.Values);
                     while (!_stopped)
                     {
                         var next = _path[_path.Count - 1] + _initial.Heading.Value;
@@ -204,7 +207,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             private void AdvanceToContact(int index)
             {
                 Require(!_stopped && index >= _path.Count, "멈춘 머리 또는 역순 접촉");
-                var blocked = LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values);
+                var blocked = LavaChainGimmickRule.HardBlockers(Current, _world.Environment, _world.Bindings, _world.Structures.Values, _world.Characters.Values);
                 while (_path.Count <= index)
                 {
                     var next = _path[_path.Count - 1] + _initial.Heading.Value;

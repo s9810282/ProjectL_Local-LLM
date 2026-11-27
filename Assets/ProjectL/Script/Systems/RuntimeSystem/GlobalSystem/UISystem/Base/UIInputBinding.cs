@@ -64,7 +64,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base
         {
             if (eventData.button == PointerEventData.InputButton.Left && CanInteract)
             {
-                _audio?.Play(AmbgmEvent.UIClick);
+                _audio?.Play(UiEvent.Click);
                 _receiver.Click(_slot);
             }
         }
@@ -73,7 +73,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base
         {
             if (CanInteract)
             {
-                _audio?.Play(AmbgmEvent.UIClick);
+                _audio?.Play(UiEvent.Click);
                 _receiver.Click(_slot);
             }
         }
@@ -84,7 +84,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base
         {
             if (_hovered || !CanInteract) return;
             _hovered = true;
-            if (_hasHover) _audio?.Play(AmbgmEvent.UIHover);
+            if (_hasHover) _audio?.Play(UiEvent.Hover);
             _receiver.HoverEnter(_slot);
         }
         public void OnHoverExit()

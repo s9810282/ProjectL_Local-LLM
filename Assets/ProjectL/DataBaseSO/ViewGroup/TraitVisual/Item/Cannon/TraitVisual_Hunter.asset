@@ -11,13 +11,35 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 50230345bbe23cedfc1b87e155427a19, type: 3}
   m_Name: TraitVisual_Hunter
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   traitVisualData:
     key: 420
-    displayName: "\uC0AC\uB0E5\uAFBC"
+    displayName: "\uC0AC\uB0E5 \uC2DC\uAC04"
+    growthName: "\uC0AC\uB0E5 \uC2DC\uAC04"
+    growthDescription: "\uC0AC\uB0E5 \uD45C\uC801\uC744 \uC9C1\uC811 \uCC98\uCE58\uD558\uBA74
+      \n\uC774\uBC88 \uD68C\uCC28 \uB3D9\uC548 \uACF5\uACA9\uB825\uC774 {\uCC98\uCE58\uB2F9\uACF5\uACA9\uB825\uC99D\uAC00\uB7C9}
+      \uC99D\uAC00\uD569\uB2C8\uB2E4. \n\uC2A4\uD14C\uC774\uC9C0\uB2F9 \uCD5C\uB300
+      {\uCD5C\uB300\uBCF4\uC0C1\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 24fdf8ef13bf0d442b4b8557d4d620c4, type: 3}
-    description: "사냥 표적을 직접 처치하면 \n공격력이 영구적으로 1 증가합니다. \n스테이지당 최대 3회 발동 가능합니다."
-    rankValueFormat: "처치 공격력 {0} → {2} (+{1})"
+    description: "\uC0AC\uB0E5 \uD45C\uC801\uC744 \uC9C1\uC811 \uCC98\uCE58\uD558\uBA74
+      \n\uC774\uBC88 \uD68C\uCC28 \uB3D9\uC548 \uACF5\uACA9\uB825\uC774 {\uCC98\uCE58\uB2F9\uACF5\uACA9\uB825\uC99D\uAC00\uB7C9}
+      \uC99D\uAC00\uD569\uB2C8\uB2E4. \n\uC2A4\uD14C\uC774\uC9C0\uB2F9 \uCD5C\uB300
+      {\uCD5C\uB300\uBCF4\uC0C1\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: "\uCC98\uCE58 \uACF5\uACA9\uB825 {0} \u2192 {2} (+{1})"
+    rankDescriptionFormat: "\uC0AC\uB0E5 \uD45C\uC801\uC744 \uC9C1\uC811 \uCC98\uCE58\uD558\uBA74
+      \n\uC774\uBC88 \uD68C\uCC28 \uB3D9\uC548 \uACF5\uACA9\uB825\uC774  {0} \uC99D\uAC00\uD569\uB2C8\uB2E4.\n\uC2A4\uD14C\uC774\uC9C0\uB2F9
+      \uCD5C\uB300 {\uCD5C\uB300\uBCF4\uC0C1\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 130
       direction: 0
@@ -25,7 +47,7 @@ MonoBehaviour:
       bodyText:
         enabled: 0
         textSource: 0
-        overrideText:
+        overrideText: 
         target: 0
         count: 0
         color: {r: 0, g: 0, b: 0, a: 0}
@@ -38,27 +60,61 @@ MonoBehaviour:
         effects:
         - effect: 12
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     - kind: 90
       direction: 0
       cueTiming: 0
       bodyText:
         enabled: 0
         textSource: 0
-        overrideText:
+        overrideText: 
         target: 0
         count: 0
         color: {r: 0, g: 0, b: 0, a: 0}
@@ -69,23 +125,57 @@ MonoBehaviour:
         fadeSeconds: 0
       cues:
         effects:
-        - effect: 13
+        - effect: 34
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
-    trailDescription:
+    trailDescription: 

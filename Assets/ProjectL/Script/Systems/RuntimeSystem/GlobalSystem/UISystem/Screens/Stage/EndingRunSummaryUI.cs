@@ -3,28 +3,39 @@ using System.Globalization;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
-    /// <summary>최종 승리한 Run의 통계를 표시하고 전투 완료 확인을 한 번 전달합니다.</summary>
+    /// <summary>끝난 여정의 결과와 통계를 표시하고 전투 완료 확인을 한 번 전달합니다.</summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Lobby", sourceAssembly: "ProjectL.Systems", sourceClassName: "LobbyRunSummaryUI")]
     [DisallowMultipleComponent]
     public sealed class EndingRunSummaryUI : UIBase, IUIInputReceiver
     {
         private const int CloseSlot = 0;
+        private const int RetrySlot = 1;
 
+        [SerializeField] private TMP_Text stageText;
+        [SerializeField] private TMP_Text outcomeText;
         [SerializeField] private TMP_Text goldSpentText;
         [SerializeField] private TMP_Text fameEarnedText;
         [SerializeField] private TMP_Text enemiesDefeatedText;
-        [SerializeField] private UnityEngine.UI.Button closeButton;
+        [SerializeField] private Button closeButton;
+        [SerializeField] private Button retryButton;
 
         private UIInputBinding _closeBinding;
+        private UIInputBinding _retryBinding;
+        private Navigation _closeNavigation;
+        private Navigation _retryNavigation;
         private IUISystemService _ui;
         private Action _confirmed;
+        private Func<DefeatChoice, bool> _chooseDefeat;
+        private bool _choosing;
         private RunSummary _lastShown;
         private bool _initialized;
         private bool _isOpen;
@@ -33,7 +44,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public override UIId ID => UIId.EndingRunSummary;
         public bool IsOpen => _isOpen;
 
-        private bool CanReceive => _isOpen && !_hideInProgress && _confirmed != null && isActiveAndEnabled;
+        private bool HasChoice => _confirmed != null || _chooseDefeat != null;
+        private bool CanReceive => _isOpen && !_hideInProgress && !_choosing && HasChoice && isActiveAndEnabled;
 
         public EndingRunSummaryUI() => Policy = UIOpenPolicy.Parallel;
 
@@ -44,23 +56,46 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         }
 
         /// <summary>현재 Core가 확정한 요약을 표시합니다. RunId 대신 요약 객체 참조로 중복 표시를 막습니다.</summary>
-        internal void Present(RunSummary summary, Action confirmed)
+        internal void Present(RunSummary summary, string stage, Action confirmed)
         {
             if (summary == null)
                 throw new ArgumentNullException(nameof(summary));
             if (confirmed == null)
                 throw new ArgumentNullException(nameof(confirmed));
-            if (summary.Outcome != RunOutcome.Victory)
-                throw new InvalidOperationException("[EndingRunSummaryUI] 최종 승리 요약만 표시할 수 있습니다.");
-            if (_ui == null || _isOpen || _confirmed != null || ReferenceEquals(_lastShown, summary))
+            if (string.IsNullOrWhiteSpace(stage))
+                throw new ArgumentException("완료 스테이지의 표시 번호가 필요합니다.", nameof(stage));
+            if (_ui == null || _isOpen || HasChoice || ReferenceEquals(_lastShown, summary))
                 throw new InvalidOperationException("[EndingRunSummaryUI] UI 연결 뒤 아직 표시하지 않은 요약을 한 번만 열 수 있습니다.");
             SetValues(summary.GoldSpent, summary.FameEarned, summary.EnemiesDefeated);
+            stageText.text = $"STAGE {stage}";
+            outcomeText.text = summary.Outcome == RunOutcome.Victory ? "최종 승리" : "패배";
             _confirmed = confirmed;
-            // 결과 확인은 뒤로가기로 건너뛸 수 없는 고정 UI이며, 실제 개폐는 UISystem이 맡습니다.
+            OpenPrepared();
+            _lastShown = summary;
+        }
+
+        internal void PresentPendingDefeat(string stage, (int GoldSpent, int FameEarned, int EnemiesDefeated) statistics,
+            Func<DefeatChoice, bool> choose)
+        {
+            if (choose == null) throw new ArgumentNullException(nameof(choose));
+            if (string.IsNullOrWhiteSpace(stage))
+                throw new ArgumentException("패배한 스테이지의 표시 번호가 필요합니다.", nameof(stage));
+            if (_ui == null || _isOpen || HasChoice)
+                throw new InvalidOperationException("[EndingRunSummaryUI] UI 연결 뒤 패배 선택을 한 번만 열 수 있습니다.");
+
+            SetValues(statistics.GoldSpent, statistics.FameEarned, statistics.EnemiesDefeated);
+            stageText.text = $"STAGE {stage}";
+            outcomeText.text = "패배";
+            _chooseDefeat = choose;
+            OpenPrepared();
+        }
+
+        private void OpenPrepared()
+        {
+            // 뒤로가기와 화면 등록은 UISystem의 기존 결과 표시 수명을 따릅니다.
             _ui.OpenUI(ID, true);
             if (!_isOpen)
-                throw new InvalidOperationException("[EndingRunSummaryUI] EndingPanel 표시가 완료되지 않았습니다.");
-            _lastShown = summary;
+                throw new InvalidOperationException("[EndingRunSummaryUI] 여정 기록 패널을 열 수 없습니다.");
         }
 
         internal void Dismiss()
@@ -94,8 +129,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (_isOpen || _hideInProgress)
                 return;
             Validate();
-            if (_confirmed == null)
-                throw new InvalidOperationException("[EndingRunSummaryUI] 최종 승리 요약과 확인 동작을 준비한 뒤 열어야 합니다.");
+            if (!HasChoice)
+                throw new InvalidOperationException("[EndingRunSummaryUI] 여정 기록과 확인 동작을 준비한 뒤 열어야 합니다.");
             if (!enabled || (transform.parent != null && !transform.parent.gameObject.activeInHierarchy))
                 throw new InvalidOperationException("[EndingRunSummaryUI] 컴포넌트와 부모 UI 계층이 활성 상태여야 합니다.");
             EnsureInitialized();
@@ -114,11 +149,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             EnsureInitialized();
             _isOpen = false;
             _confirmed = null;
+            _chooseDefeat = null;
             _hideInProgress = true;
             try
             {
                 _closeBinding.OnHoverExit();
-                closeButton.interactable = false;
+                _retryBinding.OnHoverExit();
+                RefreshInputState();
                 ClearSelection();
                 gameObject.SetActive(false);
             }
@@ -146,6 +183,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         /// <summary>표시나 입력 상태를 바꾸기 전에 필수 참조와 패널 계층을 검사합니다.</summary>
         public void Validate()
         {
+            if (stageText == null || !stageText.transform.IsChildOf(transform))
+                throw new InvalidOperationException($"[EndingRunSummaryUI] '{name}'의 stageText에 여정 기록 패널 안의 StageText를 연결하세요.");
+            if (outcomeText == null || !outcomeText.transform.IsChildOf(transform))
+                throw new InvalidOperationException($"[EndingRunSummaryUI] '{name}'의 outcomeText에 여정 기록 패널 안의 Outcome을 연결하세요.");
             if (goldSpentText == null)
                 throw new InvalidOperationException("[EndingRunSummaryUI] EndingRunSummary의 goldSpentText 참조가 필요합니다.");
             if (fameEarnedText == null)
@@ -154,27 +195,53 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 throw new InvalidOperationException("[EndingRunSummaryUI] EndingRunSummary의 enemiesDefeatedText 참조가 필요합니다.");
             if (closeButton == null)
                 throw new InvalidOperationException("[EndingRunSummaryUI] EndingRunSummary의 closeButton 참조가 필요합니다.");
+            if (retryButton == null || retryButton == closeButton || !retryButton.transform.IsChildOf(transform))
+                throw new InvalidOperationException("[EndingRunSummaryUI] UIId.EndingRunSummary의 별도 RetryButton을 연결하세요.");
             if (!goldSpentText.transform.IsChildOf(transform) ||
                 !fameEarnedText.transform.IsChildOf(transform) ||
                 !enemiesDefeatedText.transform.IsChildOf(transform) ||
                 !closeButton.transform.IsChildOf(transform))
-                throw new InvalidOperationException("[EndingRunSummaryUI] 결과 텍스트와 closeButton은 EndingPanel 안에 있어야 합니다.");
+                throw new InvalidOperationException("[EndingRunSummaryUI] 결과 텍스트와 closeButton은 여정 기록 패널 안에 있어야 합니다.");
             if (goldSpentText == fameEarnedText || goldSpentText == enemiesDefeatedText ||
                 fameEarnedText == enemiesDefeatedText)
                 throw new InvalidOperationException("[EndingRunSummaryUI] 세 결과 텍스트는 서로 다른 컴포넌트여야 합니다.");
-            if (closeButton.onClick.GetPersistentEventCount() > 0)
-                throw new InvalidOperationException("[EndingRunSummaryUI] closeButton 입력은 Inspector onClick 대신 UIInputBinding으로 연결해야 합니다.");
+            if (closeButton.onClick.GetPersistentEventCount() > 0 || retryButton.onClick.GetPersistentEventCount() > 0)
+                throw new InvalidOperationException("[EndingRunSummaryUI] 확인·Retry 입력은 UIInputBinding으로 연결해야 합니다.");
         }
 
         void IUIInputReceiver.Click(int slot)
         {
-            if (slot != CloseSlot || !CanReceive || !closeButton.IsActive() || !closeButton.IsInteractable())
+            if (!CanReceive)
                 return;
+            if (slot == RetrySlot && _chooseDefeat != null && retryButton.IsActive() && retryButton.IsInteractable())
+            {
+                ChooseDefeat(DefeatChoice.RestartStage);
+                return;
+            }
+            if (slot != CloseSlot || !closeButton.IsActive() || !closeButton.IsInteractable())
+                return;
+            if (_chooseDefeat != null)
+            {
+                ChooseDefeat(DefeatChoice.EndRun);
+                return;
+            }
+
             Action confirmed = _confirmed;
             _confirmed = null;
-            closeButton.interactable = false;
             _ui.CloseUI(ID);
             confirmed();
+        }
+
+        private void ChooseDefeat(DefeatChoice choice)
+        {
+            _choosing = true;
+            try
+            {
+                // 재시도는 전투 표시를 교체하며 현재 결과 창을 먼저 닫을 수 있습니다.
+                if (_chooseDefeat(choice) && _isOpen)
+                    _ui.CloseUI(ID);
+            }
+            finally { _choosing = false; }
         }
 
         // 확인 버튼에는 별도 호버 동작이 없습니다. 시각·오디오 상태는 Button과 UIInputBinding이 맡습니다.
@@ -192,12 +259,26 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (_initialized)
                 return;
             _closeBinding = UIInputBinding.Attach(closeButton, this, CloseSlot);
+            _retryBinding = UIInputBinding.Attach(retryButton, this, RetrySlot);
+            _closeNavigation = closeButton.navigation;
+            _retryNavigation = retryButton.navigation;
             _initialized = true;
-            closeButton.interactable = false;
+            RefreshInputState();
             gameObject.SetActive(false);
         }
 
-        private void RefreshInputState() => closeButton.interactable = CanReceive;
+        private void RefreshInputState()
+        {
+            bool pendingDefeat = CanReceive && _chooseDefeat != null;
+            closeButton.interactable = CanReceive;
+            retryButton.interactable = pendingDefeat;
+            closeButton.navigation = pendingDefeat
+                ? new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = retryButton }
+                : _closeNavigation;
+            retryButton.navigation = pendingDefeat
+                ? new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = closeButton }
+                : _retryNavigation;
+        }
 
         private void RefreshSelection()
         {

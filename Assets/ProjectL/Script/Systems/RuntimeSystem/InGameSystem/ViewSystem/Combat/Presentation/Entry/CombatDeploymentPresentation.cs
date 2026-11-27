@@ -44,6 +44,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _ui.CloseUI(UIId.UnitCard);
         }
 
+        /// <summary>
+        /// 같은 씬에서 전투 표시를 다시 세울 때 씁니다. 안내·카드 등장 없이 준비 완료로 시작해,
+        /// 첫 그리기(<see cref="Render"/>)가 지금 국면대로 카드를 엽니다(배치 국면이면 열고, 아니면 닫힌 채).
+        /// </summary>
+        internal void PrepareSettled()
+        {
+            Cancel();
+            _phase = Phase.Ready;
+            _isDeployment = false;
+            _ui.CloseUI(UIId.UnitCard);
+        }
+
         /// <summary>표시한 국면만 받습니다. 최초 준비 중에는 카드를 열지 않습니다.</summary>
         internal void Render(StagePhase stage, CombatFlowPhase flow)
         {
@@ -95,7 +107,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         {
             int startedCards = _cards.TickEntrance(deltaTime);
             for (int i = 0; i < startedCards && _phase == Phase.Cards; i++)
-                _audio.Play(AmbgmEvent.CardShuffle);
+                _audio.Play(UiEvent.CardShuffle);
             if (_phase == Phase.Cards && !_cards.IsEntrancePlaying) _phase = Phase.Ready;
         }
 

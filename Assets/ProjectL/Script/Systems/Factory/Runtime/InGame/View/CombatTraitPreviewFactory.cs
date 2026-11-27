@@ -64,9 +64,12 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 CombatCameraWindow camera = cameraSession.Window;
                 var objects = new FieldObjectPresenter(field.CellsRoot, tables.Objects, tables.Environments);
                 result.Own(objects.Release);
-                var terrain = new FieldTerrainPresenter(field.CellsRoot, tables.Terrains, tables.Environments, CombatTileCollapseSettings.From(tables.PresentationSettings));
+                var terrain = new FieldTerrainPresenter(field.CellsRoot, tables.Terrains, tables.Environments, CombatTileCollapseSettings.From(tables.PresentationSettings),
+                    tables.PresentationSettings.PillarDebris);
                 result.Own(terrain.Release);
                 var trails = new FieldTrailPresenter(field.CellsRoot, tables.Traits);
+                var souls = new FieldSoulPresenter(field.CellsRoot, tables.SoulField);
+                result.Own(souls.Release);
                 result.Own(trails.Release);
                 // 사건 재생의 필수 창구입니다. 미리보기는 토네이도를 그리지 않아 표시는 비어 있습니다(토네이도 View 계획 TP-9).
                 var tornado = new FieldTornadoPresenter(field.CellsRoot, tables.Terrains, services.Meshes, services.Colors);
@@ -75,7 +78,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 var rockfall = new FieldRockfallPresenter(field, tables.Rockfall, backdrop.RockfallTunnel, backdrop.RockfallRidgeStart, backdrop.RockfallRidgeEnd,
                     backdrop.RockfallTunnelExplosionEnabled);
                 result.Own(rockfall.Release);
-                var railway = new FieldRailwayPresenter(field.CellsRoot, tables.Railway, services.Effects);
+                var railway = new FieldRailwayPresenter(field.CellsRoot, tables.Railway, services.Effects, services.Audio, services.Meshes, tables.Field);
                 result.Own(railway.Release);
                 var layer = CombatUnitHUDFactory.Create(parent, output);
                 result.Own(() =>
@@ -85,7 +88,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 });
                 layer.AttachUISystem(services.UI);
                 units.ConfigureMovementAppearance(services.Colors);
-                units.Configure(tables.Units, tables.Field.FieldUnitScale, tables.UnitStatuses, tables.Traits, layer, tables.Items);
+                units.Configure(tables.Units, tables.Field.FieldUnitScale, tables.UnitStatuses, tables.Traits, layer);
                 result.Own(units.ReleaseHudLayer);
                 result.Own(units.Release);
                 field.Build(8, 8, tables.Field, services.Colors, services.AreaOutlines, services.Meshes);
@@ -98,9 +101,30 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 // 하붑도 같습니다. 구름은 이펙트라 창구를 먼저 만듭니다.
                 var haboob = new FieldHaboobPresenter(tables.Haboob, effects);
                 result.Own(haboob.Release);
+                // 메테오도 같습니다. 미리보기는 그리지 않아 표시는 비어 있습니다.
+                var meteor = new FieldMeteorPresenter(field, tables.Meteor, effects);
+                result.Own(meteor.Release);
+                // 용암 분출도 같습니다. 미리보기는 그리지 않아 표시는 비어 있습니다.
+                var lavaEruption = new FieldLavaEruptionPresenter(field, tables.LavaEruption);
+                result.Own(lavaEruption.Release);
+                // 1장 보스 경고도 같습니다. 미리보기는 그리지 않아 표시는 비어 있습니다.
+                var stage1Boss = new FieldStage1BossPresenter(field, tables.Stage1Boss, services.Audio);
+                result.Own(stage1Boss.Release);
+                // 백염도 같습니다. 미리보기는 그리지 않아 표시는 비어 있습니다.
+                var whiteFlame = new FieldWhiteFlamePresenter(field, tables.WhiteFlame, effects, services.Meshes, services.Colors);
+                result.Own(whiteFlame.Release);
+                var lavaChain = new FieldLavaChainPresenter(field, tables.LavaChain, services.Colors);
+                result.Own(lavaChain.Clear);
+                // 플랫폼도 사건 재생의 필수 창구입니다. 미리보기는 플랫폼을 그리지 않아 표시는 비어 있습니다.
+                var platforms = new FieldPlatformPresenter(field.CellsRoot, tables.Platform, field);
+                result.Own(platforms.Release);
+                // 꼬리 보스도 사건 재생의 필수 창구입니다(꼬리 보스 View 계획 Tb.5). 미리보기는 그리지 않아 표시는 비어 있습니다.
+                var tailBoss = new FieldTailBossPresenter(field, tables.TailBoss, units.Presentation.SetStance);
+                result.Own(tailBoss.Release);
                 // 필드 창구는 운영 표시와 같은 함수로 만듭니다(평가 C4-02, 결정 Q-N2 A). 토네이도 외형 연출(진행·재생 중·막음·취소)도 운영과 같습니다.
-                CombatFieldEventPorts ports = CombatSceneDisplayFactory.CreateFieldPorts(field, objects, terrain, trails, tornado, rockfall, haboob);
-                CombatEventPlaybackComposition composition = CombatEventPlaybackFactory.Create(field, units, CombatEventPresentationValues.From(tables.PresentationSettings), services.Audio, tables.SoundPresets, tables.CueSources, camera, effects, ports, railway, output, tables.PresentationSettings);
+                CombatFieldEventPorts ports = CombatSceneDisplayFactory.CreateFieldPorts(field, objects, terrain, trails, tornado, rockfall, meteor, lavaEruption, lavaChain, haboob, stage1Boss, whiteFlame, platforms,
+                    tailBoss, souls);
+                CombatEventPlaybackComposition composition = CombatEventPlaybackFactory.Create(field, units, CombatEventPresentationValues.From(tables.PresentationSettings, tables.LavaEruption, tables.Terrains), services.Audio, tables.SoundPresets, tables.CueSources, camera, effects, ports, railway, output, tables.PresentationSettings);
                 result.Events = composition.Events;
                 result.Playback = composition.Playback;
                 result.Own(composition.Events.Release);

@@ -9,8 +9,24 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks
 {
-    internal sealed class TornadoGimmickRule : IStageGimmickRule
+    internal sealed class TornadoGimmickRule : IStageGimmickRule, IStageGimmickReinforcementRule
     {
+        /// <summary>전투 국면의 토네이도 범위는 점유가 아니지만 증원이 피한다.</summary>
+        public void AddReinforcementAvoidCells(CombatCommandInput input, StageGimmickState state, ISet<CellCoord> cells)
+        {
+            if (input.State.Turn.StagePhase != StagePhase.Combat) return;
+            var tornado = (TornadoGimmickState)state;
+            var definitions = input.Battle.GimmickDefinitions;
+            int index = tornado.Id.Value - 1;
+            if (index >= definitions.Count || definitions[index] is not TornadoGimmickSpec spec)
+                throw new InvalidOperationException("토네이도 상태에 대응하는 정의가 없습니다.");
+            foreach (var member in tornado.Members)
+            {
+                var definition = spec.Members.Single(m => m.SourceId == member.SourceId);
+                cells.UnionWith(TornadoGeometry.Footprint(member.Center, definition.SideLength));
+            }
+        }
+
         public IEnumerator<HazardCellFact?> EnumerateForecast(CombatCommandInput input, StageGimmickSpec definition,
             StageGimmickId id, long lastBoundaryCount)
         {
@@ -28,7 +44,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (state.SourceId != member.SourceId || state.NextBoundaryCount <= current)
                     throw new InvalidOperationException("토네이도 원본이나 예정 경계가 올바르지 않습니다.");
                 foreach (var cell in TornadoGeometry.FootprintSteps(state.Center, member.SideLength))
-                    yield return Contact(current, cell, member.SourceId);
+                    yield return Contact(current, cell);
 
                 long warning = state.NextBoundaryCount;
                 if (state.Phase == TornadoGimmickPhase.Warning)
@@ -37,28 +53,42 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     foreach (var center in TornadoGeometry.TravelSteps(state.Center, member.SideLength, member.DiagonalDistance,
                         input.State.BoardWidth, input.State.BoardHeight, state.LockedDirection.Value))
                         foreach (var cell in TornadoGeometry.FootprintSteps(center, member.SideLength))
-                            yield return Contact(state.NextBoundaryCount, cell, member.SourceId);
+                            yield return Contact(state.NextBoundaryCount, cell);
                     warning = TornadoGimmickPreparationCalculator.WarningAfterTravel(member, state.NextBoundaryCount);
                 }
                 if (warning > lastBoundaryCount) continue;
-                yield return Unpublished(warning, false, member.SourceId);
+                yield return Unpublished(warning, false);
                 long travel = TornadoGimmickPreparationCalculator.TravelAfterWarning(member, warning);
                 if (travel <= lastBoundaryCount)
-                    yield return Unpublished(travel, true, member.SourceId);
+                    yield return Unpublished(travel, true);
             }
 
-            HazardCellFact? Contact(long boundary, CellCoord cell, long source) => seen.Add((boundary, cell))
-                ? new HazardCellFact(id, Key, boundary, cell, gaps: StageHazardForecast.TornadoThrowGaps, tornadoSourceId: source)
+            HazardCellFact? Contact(long boundary, CellCoord cell) => seen.Add((boundary, cell))
+                ? new HazardCellFact(id, Key, boundary, cell, StageHazardForecast.TornadoThrowGaps, impact: ThrowImpact.Instance)
                 : null;
 
-            HazardCellFact? Unpublished(long boundary, bool contact, long source) => unknown.Add((boundary, contact))
-                ? new HazardCellFact(id, Key, boundary, null, gaps: CombatAssessmentGap.FutureWarning |
+            HazardCellFact? Unpublished(long boundary, bool contact) => unknown.Add((boundary, contact))
+                ? new HazardCellFact(id, Key, boundary, null, CombatAssessmentGap.FutureWarning |
                     (contact ? StageHazardForecast.TornadoThrowGaps : CombatAssessmentGap.None),
-                    tornadoSourceId: contact ? source : null)
+                    impact: contact ? ThrowImpact.Instance : null)
                 : null;
         }
 
+        // 날린 유닛은 런타임 착지 규칙(TornadoCalculator.OccupiableCellSteps)의 칸 중 하나에 균등하게 떨어진다(토네이도 착지 예보 설계 TL2).
+        private sealed class ThrowImpact : IRelocatingHazardImpact
+        {
+            public object VerificationParameters => null;
+
+            internal static readonly ThrowImpact Instance = new ThrowImpact();
+            public bool AppliesWhenPositionUnknown => false;
+
+            public HazardImpactOutcome Evaluate(in HazardImpactContext context, CharacterCombatFacts actor) =>
+                UnitBehaviorRules.IsForcedMovementImmune(context.Input, actor) ? HazardImpactOutcome.Ignored : HazardImpactOutcome.Relocation;
+        }
+
         public StageGimmickKey Key => StageGimmickKey.Tornado;
+
+        public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
 
         public bool RunsAt(StageGimmickBoundaryPhase phase) => phase == StageGimmickBoundaryPhase.Scheduled;
 

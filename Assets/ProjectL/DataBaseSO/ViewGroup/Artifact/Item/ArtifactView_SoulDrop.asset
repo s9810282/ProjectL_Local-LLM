@@ -14,9 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   artifactViewData:
     artifactId: 1003
-    displayName: "\uC601\uD63C \uB4DC\uB86D"
-    description: "\uC801\uC744 \uCC98\uCE58\uD558\uBA74 \uC601\uD63C\uC774 \uC0DD\uC131\uB429\uB2C8\uB2E4.
-      \uC601\uD63C\uC744 \uC218\uC9D1\uD558\uBA74 \uACF5\uACA9\uB825\uACFC \uCD5C\uB300
-      \uCCB4\uB825\uC774 \uC99D\uAC00\uD569\uB2C8\uB2E4."
-    icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
-    prefab: {fileID: 1117408295722858690, guid: a87cbe24399d4a34c809e730c5821f93, type: 3}
+    displayName: "\uC601\uD63C \uC81C\uB2E8"
+    description: "\uC801\uC774 \uC0AC\uB9DD\uD55C \uD0C0\uC77C\uC5D0 \uC601\uD63C\uC774
+      \uC0DD\uC131\uB429\uB2C8\uB2E4. \n\uC601\uD63C\uC774 \uC0DD\uC131\uB41C \uD0C0\uC77C\uC5D0
+      \uB3C4\uCC29\uD55C \uC720\uB2DB\uC5D0\uAC8C \n\uC774\uBC88 \uD68C\uCC28\uC5D0
+      \uD55C\uD574 \uACF5\uACA9\uB825\uACFC \uCD5C\uB300 \uCCB4\uB825\uC744 \n\uC99D\uAC00\uC2DC\uD0B5\uB2C8\uB2E4."
+    icon: {fileID: 208073413, guid: cbbeb50a872b0f94188dee0eb46c5ae5, type: 3}
+    prefab: {fileID: 2611248948224379176, guid: 2bf6299baa854754d9aec847b1661871, type: 3}
+    initialPlacementRotation: 2
+    presentation: {fileID: 0}

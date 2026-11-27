@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 332c90a102c94b7a8171a3f0065dc12d, type: 3}
+  m_Name: UnitVisual_Stage1Debris
+  m_EditorClassIdentifier: 
+  unitVisualData:
+    key: 30
+    prefab: {fileID: 8194549770389668206, guid: a32f21e80a9aaeb46956a7c0439a2cd4, type: 3}
+    displayName: "\uC794\uD574"
+    description: "\uBCF4\uC2A4\uAC00 \uB5A8\uC5B4\uB728\uB9B0 \uC794\uD574. \uD55C
+      \uBC88 \uB9DE\uC73C\uBA74 \uBD80\uC11C\uC9D1\uB2C8\uB2E4. "
+    timelineIcon: {fileID: 0}
+    infoIcon: {fileID: 0}
+    hudCanvasYOffset: 0
+    mainPortraitOffset: {x: 0, y: -30}
+    mainPortraitScale: 1
+    attackPresentation: {fileID: 0}
+    reactionPresentation: {fileID: 0}
+    animationPresentation: {fileID: 0}
+    unitSoundPreset: -1
+    obstacleHitCues:
+      effects: []
+      shakes: []
+    structureHitCues:
+      effects: []
+      shakes: []
+    structureDestroyedCues:
+      effects: []
+      shakes: []
+    obstacleDestroyedCues:
+      effects: []
+      shakes: []
+    attackSounds: []
+    hitSounds: []
+    deathSounds: []

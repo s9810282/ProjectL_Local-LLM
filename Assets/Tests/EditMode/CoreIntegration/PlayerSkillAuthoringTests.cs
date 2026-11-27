@@ -150,6 +150,7 @@ namespace ProjectL.Tests.CoreIntegration
             using var game = new PlayerSkillRuntimeFixture(database, useAuthoredChapter: true);
             if (key == EntityKey.Unit_Sniper)
             {
+                CoreIntegrationTestData.GrantPlayerSkillUpgradeChance(game.Buffers);
                 var powder = game.Core.Characters.ReadPlayerSkillUpgradeAvailability();
                 var upgrade = game.Core.Characters.TryApplyPlayerSkillUpgrade(powder.RunId, powder.RosterRevision,
                     powder.MainId, PlayerSkillUpgradeKey.Bloom);

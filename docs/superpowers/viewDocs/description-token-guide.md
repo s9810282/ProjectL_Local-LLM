@@ -30,6 +30,7 @@
 | UnitVisual Structure_Supplies / Description | `{피격공격력증가량}`, `{파괴공격력증가량}` | `ObstacleContentProfile.HitAttackBonus`, `DestructionAttackBonus` | 없음 |
 | TerrainVisual Tornado / Description | `{이동주기}` | 같은 전투 기믹/원본의 `TornadoMemberSpec.RepeatIntervalControllerTurns` | 같은 값의 별칭 |
 | RockfallVisual / Description | `{최대체력손실률}` | 같은 전투 기믹의 `RockfallGimmickSpec.MaximumHealthLossPercent` | 같은 값의 별칭 |
+| LavaChainVisual / Head Description(머리 칸), Warning Description(경고 경로 칸) | `{발동까지}`, `{밀림}` | 사슬이 뻗기까지 남은 진영 턴 종료 횟수, `LavaChainGimmickSpec.PushDistance`(칸) | 없음 |
 
 `PresenceModifier.Description`은 현재 에셋에서 비어 있다. 등록된 두 토큰을 사용할 수 있지만 빈 문구를 새 문장으로 채우지는 않았다. 먼지 연막의 **TrailDescription만 이번 연결 대상**이고 특성 아이콘의 Description은 Phase B 대상이다.
 

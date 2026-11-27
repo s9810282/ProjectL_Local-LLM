@@ -50,25 +50,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         }
     }
 
-    /// <summary>한 진영 시작 전 처리의 경계와 전체 플랫폼 순서를 기록한다. 연출 대기를 저장하지 않는다.</summary>
+    /// <summary>
+    /// 한 진영 시작 전 처리의 경계와 전체 플랫폼 순서를 기록한다. 연출 대기를 저장하지 않는다.
+    /// 순서는 <see cref="PlatformMotionRules.Order"/>가 전투 시드·경계 번호로 정하므로 공용 환경 난수 추첨 근거가 없다.
+    /// </summary>
     public sealed class CombatPlatformBoundaryEvent : CombatEvent
     {
         public long BoundaryCount { get; }
         public IReadOnlyList<long> OrderedPlatformIds { get; }
-        public IReadOnlyList<CombatEnvironmentRandomEvent> OrderingDraws { get; }
 
-        public CombatPlatformBoundaryEvent(long boundaryCount, IReadOnlyList<long> orderedPlatformIds,
-            IReadOnlyList<CombatEnvironmentRandomEvent> orderingDraws) : base(CombatEventKind.PlatformPrelude)
+        public CombatPlatformBoundaryEvent(long boundaryCount, IReadOnlyList<long> orderedPlatformIds) : base(CombatEventKind.PlatformPrelude)
         {
             if (boundaryCount < 1) throw new ArgumentOutOfRangeException(nameof(boundaryCount));
             var ids = EnvironmentSemanticBindings.CopySourceIds(orderedPlatformIds, nameof(orderedPlatformIds));
             if (ids.Length == 0) throw new ArgumentException("사전 이동에는 플랫폼이 하나 이상 필요합니다.", nameof(orderedPlatformIds));
-            var draws = (orderingDraws ?? throw new ArgumentNullException(nameof(orderingDraws))).ToArray();
-            if (draws.Any(d => d == null) || draws.Distinct().Count() != draws.Length)
-                throw new ArgumentException("순서 추첨 근거는 null이나 중복일 수 없습니다.", nameof(orderingDraws));
             BoundaryCount = boundaryCount;
             OrderedPlatformIds = Array.AsReadOnly(ids);
-            OrderingDraws = Array.AsReadOnly(draws);
         }
     }
 

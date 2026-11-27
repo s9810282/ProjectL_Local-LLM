@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -21,7 +22,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             PillarTerrainEvidenceValidator.Validate(transition);
             PlatformMotionEvidenceValidator.Validate(transition);
             ValidateThornBombChanges(transition);
-            return Array.AsReadOnly(transition.Events.Select((fact, index) => Read(fact, transition.Events, index, true)).ToArray());
+            ValidateTailBossPatternChanges(transition);
+            if (transition.Input.State.TailBossPattern != null && transition.Attack is { Succeeded: true } attack)
+                Require(transition.Events.OfType<CombatAttackEvent>().Any(e => e.Attack.Equals(attack)),
+                    "게시할 공격 결과와 접촉을 확정한 공격 사건 불일치");
+            ValidateStatusAdmission(transition);
+            return Array.AsReadOnly(transition.Events.Select((fact, index) => Read(fact, transition.Events, index, true, transition)).ToArray());
         }
 
         /// <summary>독립 사건 표본의 형식 검사입니다. 실행·선언 연결이 없으므로 게시 검증에 사용할 수 없습니다.</summary>
@@ -62,7 +68,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             return Evidence(CombatChangeEvidenceKind.Effect, cells: cells);
         }
 
-        private static CombatChangeEvidence Read(CombatEvent fact, IReadOnlyList<CombatEvent> stream, int index, bool healthValidated)
+        private static CombatChangeEvidence Read(CombatEvent fact, IReadOnlyList<CombatEvent> stream, int index, bool healthValidated,
+            CombatCommandTransition transition = null)
         {
             switch (fact)
             {
@@ -141,6 +148,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         fall.CrushedUnitIds.Concat(fall.DestroyedObstacleIds).Append(fall.PillarId), fall.ImpactCells);
                 case CombatPillarTerrainEvent terrain:
                     return Source(terrain.Expected, terrain.Final);
+                case CombatTerrainShatterEvent shatter:
+                    return Evidence(CombatChangeEvidenceKind.Effect, shatter.DamageRecipients.Append(shatter.BossId),
+                        shatter.FireCells.Prepend(shatter.Center));
+                case CombatTerrainShatterHitEvent hit:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { hit.RecipientId });
+                case CombatTerrainShatterLandingEvent landing:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { landing.RecipientId },
+                        landing.Destination is CellCoord destination ? new[] { destination } : new[] { landing.Shatter.Center });
+                case CombatTerrainShatterCliffEvent cliff:
+                    return Source(cliff.Expected, cliff.Final);
+                case CombatStage1StompEvent stomp:
+                    return Evidence(CombatChangeEvidenceKind.Effect, stomp.Created.Select(s => s.EntityId).Prepend(stomp.BossId),
+                        stomp.Created.Select(s => s.Anchor));
+                case CombatStage1DebrisRemovedEvent broken:
+                    return Evidence(CombatChangeEvidenceKind.Effect, broken.Removed.Select(s => s.EntityId),
+                        broken.Removed.Select(s => s.Anchor));
+                case CombatTerrainShatterWarningEvent:
+                case CombatSoundWaveWarningEvent:
+                case CombatSoundWaveSettledEvent:
+                    return Evidence(CombatChangeEvidenceKind.Observation);
+                case CombatSoundWaveImpactEvent wave:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { wave.Reservation.BossId });
+                case CombatStage1RoarWarningEvent:
+                case CombatStage1RoarSettledEvent:
+                    return Evidence(CombatChangeEvidenceKind.Observation);
+                case CombatStage1RoarImpactEvent roarImpact:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { roarImpact.Reservation.BossId });
+                case CombatTailSweepEvent sweep:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { sweep.BossId });
+                case CombatTailSweepHitEvent hit:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { hit.RecipientId });
+                case CombatTailSweepPushEvent push:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { push.Push.TargetId }, push.Push.Path);
                 case CombatPlatformBoundaryEvent:
                     return Evidence(CombatChangeEvidenceKind.Lifecycle);
                 case CombatPlatformMotionEvent motion:
@@ -170,7 +210,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     return Evidence(CombatChangeEvidenceKind.Observation);
                 case CombatRockfallEvent r when r.Kind == CombatEventKind.RockfallAdvanced:
                     if (r.Final == null) Require(stream.OfType<CombatOutcomeEvent>().Any(o => o.Outcome.IsStageEnded), "종료 낙석의 승패 사실");
-                    if (r.Step == RockfallGimmickStep.Impact) ValidateRockfallRecipients(r, stream, index + 1);
+                    if (r.Step == RockfallGimmickStep.Impact) ValidateRockfallRecipients(r, stream, index + 1, transition);
                     return Evidence(CombatChangeEvidenceKind.Effect, r.RecipientIds,
                         r.Step == RockfallGimmickStep.Warning ? r.Final.WarnedCells : r.Expected.WarnedCells);
                 case CombatMeteorEvent meteor:
@@ -183,6 +223,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     });
                 case CombatLavaChainEvent chain:
                     return Evidence(CombatChangeEvidenceKind.Effect, Array.Empty<EntityId>(), chain.HeadPath);
+                case CombatWhiteFlameEvent flame:
+                    return Evidence(CombatChangeEvidenceKind.Effect, flame.Contacts.Select(contact => contact.RecipientId).Distinct(),
+                        flame.AffectedCells());
+                case CombatFumaroleEvent vent:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { vent.RecipientId }, new[] { vent.Terrain.Cell });
+                case CombatQuicksandEvent pit:
+                    return Evidence(CombatChangeEvidenceKind.Effect, pit.PartnerMove == null
+                        ? new[] { pit.InitiatorMove.Final.EntityId }
+                        : new[] { pit.InitiatorMove.Final.EntityId, pit.PartnerMove.Final.EntityId },
+                        new[] { pit.Entry.Cell, pit.Exit.Cell });
+                case QuicksandArrival:
+                    return Evidence(CombatChangeEvidenceKind.Observation);
+                case CombatLavaEruptionEvent eruption:
+                    return Evidence(CombatChangeEvidenceKind.Effect, cells: eruption.Step == LavaEruptionGimmickStep.Warning
+                        ? eruption.Final.WarningCells : eruption.Expected.WarningCells);
+                case CombatLavaEruptionActivationEvent:
+                    return Evidence(CombatChangeEvidenceKind.Observation);
+                case CombatLavaEruptionLaunchEvent launch:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { launch.RecipientId }, LavaEruptionGimmickState.Cross(launch.SourceCenter));
+                case CombatTailBossPatternStateEvent pattern:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { pattern.Final.BossId });
                 case CombatLavaChainContactEvent contact:
                     return Evidence(CombatChangeEvidenceKind.Observation, Array.Empty<EntityId>(), Array.Empty<CellCoord>());
                 case CombatMeteorImpactEvent impact:
@@ -192,7 +253,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 case CombatReinforcementEvent r when r.Kind == CombatEventKind.Reinforced:
                     return Evidence(CombatChangeEvidenceKind.Effect, new[] { r.Created.EntityId });
                 case CombatItemEvent i when i.Kind is CombatEventKind.ItemActivated or CombatEventKind.ItemEquipmentChanged or CombatEventKind.ItemDiscarded:
-                    return ReadItem(i, stream, healthValidated);
+                    return ReadItem(i, stream, index, healthValidated);
+                case CombatBarrierChargeConsumedEvent charge:
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { charge.RecipientId });
                 case CombatExperienceEvent e when e.Kind is CombatEventKind.ExperienceEarned or CombatEventKind.ExperienceApplied:
                     return Evidence(CombatChangeEvidenceKind.Effect, new[] { e.RecipientId });
                 case CombatTurnEvent t when t.Kind is CombatEventKind.CombatEntered or CombatEventKind.ControllerTurnStarted or
@@ -203,6 +266,43 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 default:
                     throw Invalid(fact.GetType().Name + "/" + fact.Kind);
             }
+        }
+
+        private static void ValidateTailBossPatternChanges(CombatCommandTransition transition)
+        {
+            var state = transition.Input.State.TailBossPattern;
+            var spec = transition.Input.Battle?.TailBossPatternSpec;
+            Require((spec == null) == (state == null), "꼬리 보스 정의와 시작 상태");
+
+            for (int index = 0; index < transition.Events.Count; index++)
+            {
+                if (transition.Events[index] is not CombatTailBossPatternStateEvent change) continue;
+                Require(transition.Accepted && state != null && state.SameValues(change.Expected) &&
+                    !state.SameValues(change.Final) && state.BossId == change.Final.BossId,
+                    "꼬리 보스 상태의 대상과 변경 순서");
+                Require(transition.Events.Take(index).Any(fact => ReferenceEquals(fact, change.Cause)),
+                    "꼬리 보스 상태보다 앞선 동일 전이의 근거 사건");
+
+                Require(spec.SupportsThresholdMask(change.Final.ConsumedThresholdMask) && change.Cause switch
+                {
+                    CombatOutcomeEvent outcome => outcome.Outcome.Equals(transition.Outcome) &&
+                        transition.Events.Count(fact => fact is CombatOutcomeEvent) == 1 &&
+                        transition.FinalState.Phase == CombatFlowPhase.Finished &&
+                        change.Final.Phase == TailBossPatternPhase.Finished,
+                    CombatTurnEvent turn => turn.Kind == CombatEventKind.ControllerTurnStarted &&
+                        (state.Phase != TailBossPatternPhase.AwaitWarning || transition.Events.Take(index)
+                            .OfType<CombatTerrainShatterWarningEvent>().Any(warning => ReferenceEquals(warning.TurnStart, turn) &&
+                                warning.Center == change.Final.LockedCenter)),
+                    CombatTerrainShatterCliffEvent => change.Final.Phase == TailBossPatternPhase.Exposed,
+                    _ => transition.HealthExecutions.SelectMany(execution => execution.Steps).Any(step =>
+                        step.RecipientId == state.BossId && ReferenceEquals(step.EvidenceEvent, change.Cause))
+                },
+                    "지원되는 꼬리 보스 상태 변경 근거");
+                state = change.Final;
+            }
+
+            var final = transition.FinalState.TailBossPattern;
+            Require(state?.SameValues(final) ?? final == null, "꼬리 보스 최종 상태와 근거의 일치");
         }
 
         private static CombatChangeEvidence Source(MovementTileFact before, MovementTileFact after) =>
@@ -221,10 +321,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 .Any(s => s.Key == StatusEffectKey.Bind && s.Origin == prior.Origin && s.RemainingAffectedSideTurnEnds == prior.RemainingAffectedSideTurnEnds);
         }
 
-        private static void ValidateRockfallRecipients(CombatRockfallEvent rock, IReadOnlyList<CombatEvent> stream, int next)
+        private static void ValidateStatusAdmission(CombatCommandTransition transition)
+        {
+            // 준비 때 면역을 확인한 본체의 ID는 게시 시 저장된 패턴 상태와 대조된다.
+            var boundBoss = transition.Input.State.TailBossPattern?.BossId;
+            bool hasImmuneProfile = transition.Input.Profiles.Any(p => p.Definition.Behavior.IsDebuffImmune);
+            if (!boundBoss.HasValue && !hasImmuneProfile) return;
+            foreach (var occurrence in transition.Events)
+            {
+                if (occurrence is CombatTraitStateEvent status) Validate(status.Final);
+                else if (occurrence is CombatCharacterEvent character) Validate(character.Final);
+            }
+            foreach (var change in transition.Characters.Characters) Validate(change.Final);
+            foreach (var created in transition.Characters.Created) Validate(created);
+
+            void Validate(CharacterCombatFacts recipient)
+            {
+                bool isBoundBoss = recipient.EntityId == boundBoss;
+                if (!isBoundBoss && !hasImmuneProfile) return;
+                foreach (var status in recipient.StatusEffects.Entries)
+                    if (StatusEffectCatalog.IsBlockedByDebuffImmunity(status.Key))
+                        Require(!isBoundBoss && transition.Input.RequiredProfile(recipient).Definition.Behavior.AllowsStatus(status.Key),
+                            "디버프를 받은 개체의 수신 자격");
+            }
+        }
+
+        private static void ValidateRockfallRecipients(CombatRockfallEvent rock, IReadOnlyList<CombatEvent> stream, int next,
+            CombatCommandTransition transition)
         {
             // 충돌 바로 뒤에 수신자 순서대로 체력 변화(있을 때)와 생존자의 속박이 기록된다.
             // 치명을 재구성으로 버틴 수신자는 체력 변화 대신 재구성 사건(최대 체력으로 남음)이 오고, 생존자처럼 속박을 받는다.
+            int impactIndex = next - 1;
             var cells = rock.Expected.WarnedCells.ToHashSet();
             foreach (var id in rock.RecipientIds)
             {
@@ -239,12 +366,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     hurt = hp.Final;
                     if (hurt.Health.IsDead) continue;
                 }
+                if (transition != null)
+                {
+                    var recipient = hurt ?? CharacterBeforeImpact(id);
+                    if (!transition.Input.RequiredProfile(recipient).Definition.Behavior.AllowsStatus(StatusEffectKey.Bind))
+                    {
+                        if (hurt == null)
+                        {
+                            var definitions = transition.Input.Battle?.GimmickDefinitions;
+                            Require(definitions != null && definitions.Count >= rock.Expected.Id.Value &&
+                                definitions[rock.Expected.Id.Value - 1] is RockfallGimmickSpec spec &&
+                                spec.HealthLoss(recipient.Health.MaxHealth) == 0, "면역 수신자의 낙석 체력 손실 근거");
+                        }
+                        continue;
+                    }
+                }
+                else if (next >= stream.Count || stream[next] is not CombatTraitStateEvent status || status.Final.EntityId != id)
+                    continue; // 독립 사건 표본에는 수신자의 면역 정의가 없다.
                 // 같은 키 제한은 남은 횟수가 긴 쪽이 남으므로, 다른 출처의 더 긴 속박이 이미 있으면 낙석 속박은 끼지 않는다.
                 Require(next < stream.Count && stream[next] is CombatTraitStateEvent grant && grant.Final.EntityId == id &&
                     grant.Expected.Area == CharacterRuntimeArea.Field && grant.Expected.OccupiedCells.Any(cells.Contains) &&
                     (hurt == null || hurt.SameValues(grant.Expected)) && !grant.Final.Health.IsDead &&
                     (HasRockfallBind(grant.Final, rock.Expected) || HasLongerBind(grant.Expected, grant.Final)), "낙석 생존자의 충돌 직후 속박");
                 next++;
+            }
+
+            CharacterCombatFacts CharacterBeforeImpact(EntityId id)
+            {
+                for (int i = impactIndex - 1; i >= 0; i--)
+                {
+                    if (stream[i] is CombatCharacterEvent c && c.Final.EntityId == id) return c.Final;
+                    if (stream[i] is CombatTraitStateEvent t && t.Final.EntityId == id) return t.Final;
+                }
+                return transition.Input.Characters.Single(c => c.EntityId == id);
             }
         }
 
@@ -327,6 +481,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     Require(state.Get(meteor.Expected.Id).SameValues(meteor.Expected), "운석의 현재 기대값");
                     seen.Add(meteor.Expected.Id);
                     state = state.Replace(meteor.Final);
+                }
+                else if (fact is CombatWhiteFlameEvent flame)
+                {
+                    Require(state.Get(flame.Expected.Id).SameValues(flame.Expected), "백색 불꽃의 현재 기대값");
+                    seen.Add(flame.Expected.Id);
+                    state = state.Replace(flame.Final);
+                }
+                else if (fact is CombatLavaEruptionEvent eruption)
+                {
+                    Require(state.Get(eruption.Expected.Id).SameValues(eruption.Expected), "분출의 현재 기대값");
+                    seen.Add(eruption.Expected.Id);
+                    state = state.Replace(eruption.Final);
                 }
                 else if (fact is CombatHaboobEvent cloud)
                 {
@@ -445,7 +611,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             return Evidence(CombatChangeEvidenceKind.Effect, artifact.Activations.Where(a => a.AppliedAmount > 0).Select(a => a.TargetId));
         }
 
-        private static CombatChangeEvidence ReadItem(CombatItemEvent item, IReadOnlyList<CombatEvent> stream, bool healthValidated)
+        private static CombatChangeEvidence ReadItem(CombatItemEvent item, IReadOnlyList<CombatEvent> stream, int index, bool healthValidated)
         {
             if (item.Kind != CombatEventKind.ItemActivated) return Evidence(CombatChangeEvidenceKind.Effect, new[] { item.HolderId });
             Require(item.ActivationKind != ItemActivationKind.Unspecified, "아이템 발동 효과 종류");
@@ -453,11 +619,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 Require(item.Stage == ItemEventStage.BeforeDamage && item.TargetId == item.HolderId, "피해 감소의 소지자·단계");
             if (item.ActivationKind == ItemActivationKind.Healing)
             {
-                Require(item.Stage == ItemEventStage.AfterDamage && item.TargetId == item.HolderId, "회복의 소지자·단계");
+                Require(item.IsHolderRecovery, "회복의 소지자·단계");
                 if (!healthValidated)
                 {
                     long recovered = ReadHealthChanges(stream.OfType<CombatCharacterEvent>(), item.HolderId).Sum(c => (long)c.Recovery);
                     Require(recovered >= item.AppliedMagnitude, "아이템 회복의 실제 체력 사실");
+                }
+            }
+            if (item.ActivationKind == ItemActivationKind.Bind)
+            {
+                Require(item.Stage == ItemEventStage.AttackCompleted && item.TargetId != item.HolderId, "속박 대상·단계");
+                if (item.AppliedMagnitude > 0)
+                {
+                    Require(index > 0 && stream[index - 1] is CombatTraitStateEvent change &&
+                        change.Final.EntityId == item.TargetId &&
+                        change.Final.StatusEffects.Entries.OfType<ActionRestrictionStatus>().Any(status =>
+                            status.Key == StatusEffectKey.Bind && status.Origin is { Kind: EffectOwnerKind.Item } origin &&
+                            origin.OwnerInstanceId == item.HolderId.Value && origin.DefinitionKey == item.ItemKey &&
+                            status.RemainingAffectedSideTurnEnds == item.AppliedMagnitude &&
+                            !change.Expected.StatusEffects.Entries.Any(prior => prior.SameValues(status))),
+                        "아이템 속박의 실제 수신자와 지속 시간");
+                    return Evidence(CombatChangeEvidenceKind.Effect, new[] { item.HolderId, item.TargetId.Value });
                 }
             }
             // 계산 수치가 0이어도 새 임시 효과 슬롯은 실제 수신자의 상태 변경이다. 중복 소모는 소지자만 바뀐다.

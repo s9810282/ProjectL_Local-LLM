@@ -36,6 +36,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             return !AppliesFactsAfterReaction(e) && IsHitLike(e);
         }
 
+        /// <summary>피격과 다음 밀림 사이에 자세를 빌리지 않고 표시할 수 있는 일반 회복입니다.</summary>
+        internal static bool IsHealthRecovery(CombatCharacterEvent e) =>
+            e.Kind == CombatEventKind.HealthChanged && e.Final.Health.CurrentHealth > e.Expected.Health.CurrentHealth;
+
         /// <summary>
         /// 앞 피격(다음 피격이 끊어도 되는 실행 — 연발 앞 탄의 접촉 피격)을 끊고 새로 피격·사망을 여는 사건인지입니다. 피격으로 보이는 사건 또는 사망 사건입니다
         /// (2026-11-17 사용자 "A 끊고 다시"). 조각 실행 재생기의 막기 판정과 캐릭터 처리기의 끊기가 이것 하나를 부릅니다.

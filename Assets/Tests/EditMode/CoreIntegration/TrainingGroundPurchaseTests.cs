@@ -85,7 +85,7 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         [Test]
-        public void OffDeckPurchaseThenMainPurchase_PreservesHistoriesAndChargesEachVisitOnce()
+        public void OffDeckPurchaseThenMainPurchase_PreservesHistoriesInOneVisit()
         {
             using var game = new TrainingGroundTestRuntime();
             game.Enter();
@@ -98,7 +98,9 @@ namespace ProjectL.Tests.CoreIntegration
             AssertReceipt(first, game.TargetId, 1, 2, 10);
             Assert.That(game.Buffers.CurrentProgressReadSink.Shop.TrainingReceipt, Is.SameAs(first.Training));
             Assert.That(game.Buffers.CurrentProgressReadSink.Shop.HasPurchase, Is.True);
-            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.TrainingChoices.All(c => !c.CanPurchase), Is.True);
+            // (유닛, 특성) 칸마다 한 방문에 한 번이다(2026-11-27). 훈련한 칸은 선택지에서 빠진다.
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.IsTrained(game.TargetId, TraitKey.Vanguard), Is.True);
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.TrainingChoices.Any(c => c.OwnedId == game.TargetId && c.TraitKey == TraitKey.Vanguard), Is.False);
             Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.EqualTo(90));
             Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(10));
             Assert.That(game.Buffers.CharacterReadSink.RosterRevision, Is.EqualTo(revision + 1));
@@ -108,9 +110,6 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(game.Owned(game.SiblingId), Is.SameAs(sibling));
             Assert.That(game.Owned(game.MainId), Is.SameAs(main));
             AssertRejectedWithoutMutation(game, game.TargetId, TraitKey.Vanguard, 1);
-            AssertRejectedWithoutMutation(game, game.MainId, TraitKey.Vanguard, 2);
-            Assert.That(game.Core.Shop.CompleteShop(game.Context).Accepted, Is.True);
-            game.Enter(3);
             var second = game.Core.Shop.PurchaseTraining(game.Context, game.MainId, TraitKey.Vanguard, 2);
             Assert.That(second.Succeeded, Is.True);
             AssertReceipt(second, game.MainId, 2, 3, 20);
@@ -123,7 +122,7 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         [Test]
-        public void TrainingCommand_PublishesReceiptAndCompletionWithoutReplayingCommandNumber()
+        public void TrainingCommands_SameTraitOncePerVisitAndCompleteOnlyOnLeave()
         {
             using var game = new TrainingGroundTestRuntime();
             game.Enter();
@@ -131,11 +130,23 @@ namespace ProjectL.Tests.CoreIntegration
             var result = game.Publish(ShopViewCommandData.PurchaseTraining(game.Context, game.TargetId, TraitKey.Vanguard, 1));
             Assert.That(result.Accepted, Is.True);
             AssertReceipt(result.PurchaseResult, game.TargetId, 1, 2, 10);
-            Assert.That(result.CompletionResult.Accepted, Is.True);
+            Assert.That(result.CompletionResult, Is.Null);
             Assert.That(game.Core.StageCommands.ProcessNextShopCommand(result.RequestNumber), Is.False);
             Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(10));
             Assert.That(game.Buffers.CharacterReadSink.RosterRevision, Is.EqualTo(revision + 1));
             Assert.That(game.Buffers.StageCommandResults.HandledShopCommandNumber, Is.EqualTo(result.RequestNumber));
+            var visit = game.Context;
+            // (유닛, 특성) 칸마다 한 방문에 한 번이다(2026-11-27). 같은 칸의 다음 등급은 매진으로 거절하고 바꾸지 않는다.
+            var next = game.Publish(ShopViewCommandData.PurchaseTraining(visit, game.TargetId, TraitKey.Vanguard, 2));
+            Assert.That(next.PurchaseResult.FailureReason, Is.EqualTo(ShopFailureReason.SoldOut));
+            Assert.That(next.CompletionResult, Is.Null);
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.TrainingReceipt, Is.SameAs(result.PurchaseResult.Training));
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.TrainingChoices.Any(c => c.OwnedId == game.TargetId && c.TraitKey == TraitKey.Vanguard), Is.False);
+            Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(10));
+            Assert.That(game.Buffers.CharacterReadSink.RosterRevision, Is.EqualTo(revision + 1));
+            Assert.That(game.Publish(ShopViewCommandData.Complete(visit)).CompletionResult.Accepted, Is.True);
+            Assert.That(game.Publish(ShopViewCommandData.PurchaseTraining(visit, game.SiblingId, TraitKey.Vanguard, 1)).Accepted, Is.False);
+            Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(10));
         }
 
         [TestCase(0)]

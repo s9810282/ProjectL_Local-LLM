@@ -43,11 +43,12 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void RopeIsUnavailable_WhileOtherItemRulesRemainAvailable()
+        public void DeliveredAttackItems_AreAvailableForEquipment()
         {
             var rules = ItemRuleRegistry.CreateDefault();
-            Assert.That(rules.IsAvailable(new RopeItemSpec(10)), Is.False);
-            Assert.That(rules.GetUnavailableReason(new RopeItemSpec(10)), Is.EqualTo("DeferredUnitTurnTiming"));
+            Assert.That(rules.IsAvailable(new RopeItemSpec(1)), Is.True);
+            Assert.That(rules.GetUnavailableReason(new RopeItemSpec(1)), Is.Empty);
+            Assert.That(rules.IsAvailable(new SoupItemSpec(25)), Is.True);
             Assert.That(rules.IsAvailable(new WhiskeyItemSpec(50, 10)), Is.True);
             Assert.That(rules.IsAvailable(new RoketItemSpec(20, 50)), Is.True);
         }

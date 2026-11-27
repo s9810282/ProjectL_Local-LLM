@@ -13,9 +13,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             Rigify = 0,
             Legacy = 1,
+            Quadruped = 2,
+            TailBoss = 3,
         }
 
         [SerializeField] private BoneLayout boneLayout;
+
+        private bool UsesChapterTwoRig => boneLayout == BoneLayout.Quadruped || boneLayout == BoneLayout.TailBoss;
+
+        private (string Bone, string End, string Parent, float Radius, float Mass, float Swing)[] ActiveParts =>
+            boneLayout == BoneLayout.Quadruped ? ChapterTwoRagdollParts.Quadruped :
+            boneLayout == BoneLayout.TailBoss ? ChapterTwoRagdollParts.TailBoss : Parts;
 
         private static readonly (string Bone, string End, string Parent, float Radius, float Mass, float Swing)[] Parts =
         {
@@ -89,26 +97,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
-        private Dictionary<string, Transform> FindNamedBones()
+        // 이름이 같은 본이 여럿일 수 있어 이름마다 목록으로 모읍니다. 묘지기(Gravedigger)는 몸 손목과 손 무기 리그(Hand_IK_Rig)에 DEF-hand.L이 둘입니다
+        // (2026-11-22, 옛 Add는 같은 키 예외로 사망 때 F1). 고르는 규칙은 GetBone·FindAttachment이고, 이름이 하나뿐인 모델은 옛 동작과 같습니다.
+        private Dictionary<string, List<Transform>> FindNamedBones()
         {
-            var namedBones = new Dictionary<string, Transform>(StringComparer.Ordinal);
-            string prefix = boneLayout == BoneLayout.Legacy ? "뼈대" : "DEF-";
+            var namedBones = new Dictionary<string, List<Transform>>(StringComparer.Ordinal);
+            string prefix = UsesChapterTwoRig ? string.Empty : boneLayout == BoneLayout.Legacy ? "뼈대" : "DEF-";
             foreach (Transform bone in GetComponentsInChildren<Transform>(true))
             {
                 if (bone.name.StartsWith(prefix, StringComparison.Ordinal) ||
                     boneLayout == BoneLayout.Rigify && (bone.name == "shoulder.L" || bone.name == "shoulder.R"))
-                    namedBones.Add(bone.name, bone);
+                {
+                    if (!namedBones.TryGetValue(bone.name, out var list))
+                        namedBones.Add(bone.name, list = new List<Transform>(1));
+                    list.Add(bone);
+                }
             }
             return namedBones;
         }
 
-        private Dictionary<string, Transform> ResolveParts(Dictionary<string, Transform> namedBones)
+        private Dictionary<string, Transform> ResolveParts(Dictionary<string, List<Transform>> namedBones)
         {
             var bones = new Dictionary<string, Transform>(StringComparer.Ordinal);
-            foreach (var part in Parts)
+            foreach (var part in ActiveParts)
             {
                 Transform bone = GetBone(namedBones, part.Bone);
-                Transform end = GetBone(namedBones, part.End);
+                // 끝 본은 그 부위 본 아래의 것입니다. 같은 이름이 다른 계층(무기 리그 등)에도 있으면 몸 사슬의 것을 고릅니다.
+                Transform end = GetBone(namedBones, part.End, bone);
                 bones[part.Bone] = bone;
                 bones[part.End] = end;
                 if ((end.position - bone.position).sqrMagnitude < 0.000001f)
@@ -117,7 +132,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return bones;
         }
 
-        private void BuildPhysics(Dictionary<string, Transform> bones, Dictionary<string, Transform> namedBones,
+        private void BuildPhysics(Dictionary<string, Transform> bones, Dictionary<string, List<Transform>> namedBones,
             Vector3 push, Vector3 groundUp, float groundWidth)
         {
             // 격자의 물리 표면이 없는 경우에도 사망한 칸 높이에서 멈춥니다. 미리보기는 씬 바닥을 사용합니다.
@@ -125,8 +140,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             int physicsLayer = usesFieldGround ? LayerMask.NameToLayer("Ignore Raycast") : 0;
             var existingColliders = GetComponentsInChildren<Collider>();
             var bodies = new Dictionary<string, Rigidbody>(StringComparer.Ordinal);
-            var colliders = new List<CapsuleCollider>(Parts.Length);
-            foreach (var part in Parts)
+            var parts = ActiveParts;
+            var colliders = new List<CapsuleCollider>(parts.Length);
+            foreach (var part in parts)
             {
                 Transform bone = bones[part.Bone];
                 Vector3 span = bones[part.End].position - bone.position;
@@ -138,6 +154,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 body.isKinematic = true;
                 body.mass = part.Mass;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
+                if (UsesChapterTwoRig)
+                {
+                    body.solverIterations = 12;
+                    body.solverVelocityIterations = 4;
+                }
                 bodies.Add(part.Bone, body);
 
                 float length = span.magnitude;
@@ -155,9 +176,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             if (boneLayout == BoneLayout.Rigify)
                 BindRigifyAttachments(namedBones, bodies);
+            else if (boneLayout == BoneLayout.TailBoss)
+                BindTailBossSkin(namedBones, bodies);
 
             if (usesFieldGround)
-                CreateFieldGround(push, groundUp, groundWidth, physicsLayer);
+            {
+                // 여러 칸에 걸친 몸과 긴 꼬리도 시작 위치부터 임시 지면 안에 들어오게 합니다.
+                float floorWidth = groundWidth;
+                if (UsesChapterTwoRig)
+                {
+                    foreach (var part in parts)
+                    {
+                        Vector3 start = bones[part.Bone].position;
+                        Vector3 end = bones[part.End].position;
+                        float radius = Vector3.Distance(start, end) * part.Radius;
+                        float reach = Mathf.Max(Vector3.ProjectOnPlane(start - transform.position, groundUp).magnitude,
+                            Vector3.ProjectOnPlane(end - transform.position, groundUp).magnitude);
+                        floorWidth = Mathf.Max(floorWidth, 2f * (reach + radius) + groundWidth);
+                    }
+                }
+                CreateFieldGround(push, groundUp, floorWidth, physicsLayer);
+            }
             SuspendModel(existingColliders);
 
             // 초기 형태에서 겹치는 캡슐이 서로 밀어내지 않게 지면 충돌만 먼저 확인합니다.
@@ -176,7 +215,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             Vector3 launchVelocity = push * (2f * scale) + groundUp * 2.4f;
             Vector3 tumble = Vector3.Cross(groundUp, push) * 3.5f + push * 1.1f;
-            Vector3 pivot = bodies["spine"].worldCenterOfMass;
+            Vector3 pivot = bodies[ActiveParts[0].Bone].worldCenterOfMass;
             foreach (Rigidbody body in bodies.Values)
             {
                 // 골반에서 떨어진 부위에는 회전에 따른 선속도도 줍니다.
@@ -184,6 +223,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 body.AddForce(launchVelocity + spinVelocity, ForceMode.VelocityChange);
                 body.AddTorque(tumble, ForceMode.VelocityChange);
             }
+
+            // 사족형과 꼬리형은 공통 충격·회전만 쓰며 인간형 관절 이름을 조회하지 않습니다.
+            if (UsesChapterTwoRig) return;
 
             // 팔꿈치와 무릎은 몸의 회전과 별도로 접히고, 좌우의 세기를 달리합니다.
             Vector3 facing = transform.forward;
@@ -269,15 +311,46 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 follower.Apply();
         }
 
-        private Transform GetBone(Dictionary<string, Transform> bones, string role)
+        /// <summary>
+        /// 부위 이름의 본을 찾습니다. 그 이름이 하나면 그 본입니다(이름이 겹치지 않는 모델은 옛 동작 그대로).
+        /// 같은 이름이 여럿이면 <paramref name="under"/> 아래(자신 포함)의 후보만 보고, 정확히 하나여야 합니다.
+        /// 그래도 하나로 좁혀지지 않으면 어느 것이 몸인지 정할 수 없어 예외입니다(조용히 아무 본이나 고르지 않음).
+        /// </summary>
+        private Transform GetBone(Dictionary<string, List<Transform>> bones, string role, Transform under = null)
         {
-            string boneName = boneLayout == BoneLayout.Legacy ? LegacyBoneNames[role] : "DEF-" + role;
-            if (bones.TryGetValue(boneName, out var bone))
-                return bone;
-            throw new InvalidOperationException($"[{name} 랙돌] {boneName} 본을 찾을 수 없습니다.");
+            string boneName = UsesChapterTwoRig ? role : boneLayout == BoneLayout.Legacy ? LegacyBoneNames[role] : "DEF-" + role;
+            if (!bones.TryGetValue(boneName, out var candidates))
+                throw new InvalidOperationException($"[{name} 랙돌] {boneName} 본을 찾을 수 없습니다.");
+            if (candidates.Count == 1)
+                return candidates[0];
+            if (under == null)
+                throw new InvalidOperationException($"[{name} 랙돌] {boneName} 본이 {candidates.Count}개라 몸의 본을 정할 수 없습니다.");
+            Transform found = null;
+            int count = 0;
+            foreach (Transform candidate in candidates)
+            {
+                if (!candidate.IsChildOf(under)) continue;
+                found = candidate;
+                count++;
+            }
+            if (count == 1)
+                return found;
+            if (count == 0)
+                throw new InvalidOperationException($"[{name} 랙돌] {boneName} 본이 {under.name} 아래에 없습니다.");
+            throw new InvalidOperationException($"[{name} 랙돌] {boneName} 본이 {count}개라 몸의 본을 정할 수 없습니다.");
         }
 
-        private void BindRigifyAttachments(Dictionary<string, Transform> bones, Dictionary<string, Rigidbody> bodies)
+        // 붙임 본은 하나일 때만 따라가게 합니다. 같은 이름이 여럿이면 예외입니다(GetBone과 같은 규칙).
+        private Transform FindAttachment(Dictionary<string, List<Transform>> bones, string boneName)
+        {
+            if (!bones.TryGetValue(boneName, out var candidates))
+                return null;
+            if (candidates.Count != 1)
+                throw new InvalidOperationException($"[{name} 랙돌] 붙임 본 {boneName}이 {candidates.Count}개라 몸의 본을 정할 수 없습니다.");
+            return candidates[0];
+        }
+
+        private void BindRigifyAttachments(Dictionary<string, List<Transform>> bones, Dictionary<string, Rigidbody> bodies)
         {
             // 별도 계층에 있는 골반·어깨 스킨과 적의 팔다리 장갑은 시작 오프셋을 유지합니다.
             foreach (string side in new[] { ".L", ".R" })
@@ -291,8 +364,38 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             void Bind(string boneName, string bodyName)
             {
-                if (bones.TryGetValue(boneName, out var bone))
+                Transform bone = FindAttachment(bones, boneName);
+                if (bone != null)
                     _followers.Add(new BoneFollower(bodies[bodyName].transform, bone));
+            }
+        }
+
+        private void BindTailBossSkin(Dictionary<string, List<Transform>> bones, Dictionary<string, Rigidbody> bodies)
+        {
+            // 보스의 Skin_* 본은 몸 본의 자식이 아니라 Root 직속입니다. 원본 자세의 오프셋으로 직접 연결합니다.
+            foreach (var entry in bones)
+            {
+                string boneName = entry.Key;
+                if (!boneName.StartsWith("Skin_", StringComparison.Ordinal) ||
+                    boneName.EndsWith("_end", StringComparison.Ordinal)) continue;
+
+                string bodyName = boneName.Substring(5);
+                if (bodyName.StartsWith("Cloak_", StringComparison.Ordinal))
+                {
+                    bodyName = "Chest";
+                }
+                else
+                {
+                    // Skin_Tail_01_0 -> Tail_01, Skin_Spine_0 -> Spine. 팔·머리에는 번호가 없습니다.
+                    int separator = bodyName.LastIndexOf('_');
+                    if (separator >= 0 && int.TryParse(bodyName.Substring(separator + 1), out _))
+                        bodyName = bodyName.Substring(0, separator);
+                }
+
+                if (!bodies.TryGetValue(bodyName, out Rigidbody body))
+                    throw new InvalidOperationException($"[{name} 랙돌] 스킨 본 {boneName}에 대응하는 물리 구간 {bodyName}이 없습니다.");
+                Transform bone = FindAttachment(bones, boneName);
+                _followers.Add(new BoneFollower(body.transform, bone));
             }
         }
 

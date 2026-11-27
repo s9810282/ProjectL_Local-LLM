@@ -9,6 +9,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
@@ -166,6 +167,53 @@ namespace ProjectL.Tests.Core
                 Is.EqualTo("정산 내역에 대응하는 경험치 반영 사실이 없습니다."));
         }
 
+        [TestCase("missing event")]
+        [TestCase("duplicate event")]
+        [TestCase("also discarded")]
+        [TestCase("wrong holder")]
+        [TestCase("wrong item")]
+        [TestCase("wrong amount")]
+        [TestCase("omitted bonus")]
+        [TestCase("wrong receipt")]
+        [TestCase("wrong wallet")]
+        public void MoneyBagVictory_RejectsInconsistentPublication(string failure)
+        {
+            var result = Victory(moneyBag: true);
+            var occurrence = result.Events.OfType<CombatItemEvent>().Single(e => e.Stage == ItemEventStage.VictorySettlement);
+            var expected = result.RewardSettlement;
+            var receipt = result.Completion.Rewards;
+            var change = result.RewardChange;
+            Assert.That(expected.ItemBonusGold, Is.Positive);
+            Assert.That(CombatRewardConsistency.Validate(result), Is.SameAs(change));
+
+            int bonus = failure == "wrong amount" ? expected.ItemBonusGold + 1 :
+                failure == "omitted bonus" ? 0 : expected.ItemBonusGold;
+            var events = result.Events.Where(e => e != occurrence).ToList();
+            if (failure != "missing event" && failure != "omitted bonus")
+            {
+                int key = failure == "wrong item" ? occurrence.ItemKey + 1 : occurrence.ItemKey;
+                var holder = failure == "wrong holder" ? new EntityId(10) : occurrence.HolderId;
+                var forged = new CombatItemEvent(key, holder, holder, ItemEventStage.VictorySettlement,
+                    ItemEventReason.Activated, bonus, key, null, activationKind: ItemActivationKind.GoldBonus);
+                events.Insert(result.Events.ToList().IndexOf(occurrence), forged);
+                if (failure == "duplicate event") events.Add(forged);
+            }
+            if (failure == "also discarded")
+                events.Add(new CombatItemEvent(occurrence.ItemKey, occurrence.HolderId, null, ItemEventStage.Lifecycle,
+                    ItemEventReason.BattleEnded, 0, occurrence.ItemKey, null));
+            var settlement = new CombatRewardSettlement(expected.KillCount, expected.KillGold, expected.ClearGold,
+                expected.ClearFame, expected.HasClearReward, expected.Characters, bonus);
+            var alteredReceipt = new BattleRewardReceipt(receipt.BattleInstanceId, receipt.StageDepth, receipt.StageWidthIndex,
+                receipt.KillGoldEarned, receipt.ClearGold, receipt.ClearFame, receipt.ClearParticipantIds, receipt.Characters,
+                failure == "wrong receipt" ? bonus + 1 : bonus);
+            var alteredChange = new CombatRewardChange(change.ExpectedGold,
+                change.ExpectedGold + settlement.GoldAwarded + (failure == "wrong wallet" ? 1 : 0),
+                change.ExpectedFame, change.FinalFame);
+            var altered = WithEvidence(result, alteredReceipt, events, alteredChange, settlement);
+
+            Assert.Throws<InvalidOperationException>(() => CombatRewardConsistency.Validate(altered));
+        }
+
         [Test]
         public void ConfiguredZeroClear_RequiresReceiptWithoutExperienceEvents()
         {
@@ -183,10 +231,11 @@ namespace ProjectL.Tests.Core
                 ? CombatExperienceEvent.Applied(applied.RecipientId, applied.Owned, applied.Amount + 1,
                     applied.LevelsGained, applied.MainGrowth) : e).ToArray();
 
-        private static CombatCommandTransition Victory(bool zero = false)
+        private static CombatCommandTransition Victory(bool zero = false, bool moneyBag = false)
         {
             var input = Input(zero ? UnitKillRewardSpec.Excluded : new UnitKillRewardSpec(10, 10),
-                clearRewards: zero ? new StageClearRewardSpec(0, 0, 0) : new StageClearRewardSpec(100, 50, 100));
+                clearRewards: zero ? new StageClearRewardSpec(0, 0, 0) : new StageClearRewardSpec(100, 50, 100),
+                moneyBag: moneyBag);
             var result = CombatCommandCalculator.Calculate(input, Array.Empty<IMovementTileRule>());
             Assert.That(result.Accepted, Is.True, result.Reason);
             Assert.That(result.Outcome.Outcome, Is.EqualTo(StageOutcome.Victory));
@@ -196,17 +245,20 @@ namespace ProjectL.Tests.Core
         }
 
         private static CombatCommandTransition WithEvidence(CombatCommandTransition source, BattleRewardReceipt receipt,
-            IReadOnlyList<CombatEvent> events = null, CombatRewardChange rewardChange = null)
+            IReadOnlyList<CombatEvent> events = null, CombatRewardChange rewardChange = null,
+            CombatRewardSettlement settlement = null)
         {
             var completion = new BattleCompletionChanges(source.Characters, source.Outcome, source.Completion.Progression, receipt);
             return new CombatCommandTransition(source.Input, source.Accepted, source.Reason, source.Characters, source.Field,
                 source.FinalState, source.Outcome, source.Attack, source.ConsumedSoulIds, completion, source.Movement,
                 events ?? source.Events, source.PathMovement, source.EnvironmentBindings,
-                source.BlockedContacts, source.InventoryChange, rewardChange ?? source.RewardChange, source.RewardSettlement, source.ActionUseSettlement);
+                source.BlockedContacts, source.InventoryChange, rewardChange ?? source.RewardChange,
+                settlement ?? source.RewardSettlement, source.ActionUseSettlement);
         }
 
         private static CombatCommandInput Input(UnitKillRewardSpec reward, int level = 1,
-            EntityKey key = EntityKey.Unit_Demon, int? goldBalance = 7, StageClearRewardSpec clearRewards = null)
+            EntityKey key = EntityKey.Unit_Demon, int? goldBalance = 7, StageClearRewardSpec clearRewards = null,
+            bool moneyBag = false)
         {
             var seed = CombatCommandTestData.Input(new TargetingMethodSpec(TargetingShape.RadialSquare,
                 TargetingChoiceMode.Single, TargetingSplash.None, 0));
@@ -214,6 +266,9 @@ namespace ProjectL.Tests.Core
                 c.EntityId, null, key, c.Owner, null, c.Area, new HealthStateSnapshot(1, 100), c.Stats,
                 c.ReserveSlotIndex, c.Anchor, c.Rotation, c.OccupiedCells, c.ActionUse,
                 experience: CharacterExperienceFacts.ForEnemy(level))).ToArray();
+            const int moneyBagKey = 500;
+            if (moneyBag)
+                characters[0] = characters[0].With(items: new CharacterItemState(moneyBagKey, Array.Empty<ItemTemporaryEffect>()));
             var profiles = seed.Profiles.Select(p => p.Definition.Key != EntityKey.Unit_Demon ? p : new CombatAttackProfile(
                 WithReward(p.Definition, key, reward), p.Method)).ToArray();
             var state = seed.State;
@@ -227,6 +282,7 @@ namespace ProjectL.Tests.Core
                 battle: new CombatBattleFacts(10, 37, 0, 0, Array.Empty<CharacterInstanceId>(), 0,
                     progression: new LevelProgressionSpec(150, 100, 3, 1, 1), clearRewards: clearRewards),
                 battleInstanceId: clearRewards != null ? 1 : seed.BattleInstanceId, goldBalance: goldBalance, fameBalance: 0,
+                itemDefinitions: moneyBag ? new[] { new ItemDefinition(moneyBagKey, new MoneyBagItemSpec(2)) } : null,
                 expectedBattleInstanceId: seed.ExpectedBattleInstanceId, expectedControllerTurnSequence: seed.ExpectedControllerTurnSequence);
         }
 

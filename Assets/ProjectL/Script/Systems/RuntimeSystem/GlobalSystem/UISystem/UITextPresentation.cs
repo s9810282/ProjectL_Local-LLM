@@ -15,12 +15,38 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
         void Respond(bool accepted);
     }
 
+    public readonly struct UIConfirmationPortrait
+    {
+        public UIConfirmationPortrait(Sprite icon, string displayName)
+        {
+            Icon = icon;
+            DisplayName = displayName;
+        }
+
+        public Sprite Icon { get; }
+        public string DisplayName { get; }
+    }
+
     /// <summary>기존 텍스트 표시 서비스가 제공하는 확인 표시 계약입니다. 별도 서비스로 등록하지 않습니다.</summary>
     public interface IUIConfirmationPresentation
     {
-        void ShowConfirmation(string text, IUIConfirmationReceiver receiver);
+        void ShowConfirmation(string text, IUIConfirmationReceiver receiver, IReadOnlyList<UIConfirmationPortrait> portraits = null);
         bool IsConfirmationOpen(IUIConfirmationReceiver receiver);
         void HideConfirmation(IUIConfirmationReceiver receiver);
+    }
+
+    /// <summary>호버 박스 하나에 들어가는 제목과 본문입니다.</summary>
+    public readonly struct UIHoverContent
+    {
+        public UIHoverContent(string name, string description)
+        {
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+            Description = description ?? throw new ArgumentNullException(nameof(description));
+        }
+
+        public string Name { get; }
+        public string Description { get; }
+        internal bool HasDescription => !string.IsNullOrWhiteSpace(Description);
     }
 
     /// <summary>공용 안내와 호버 설명의 텍스트 표시 요청입니다. 내용의 해석은 호출자가 맡습니다.</summary>
@@ -34,6 +60,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
         void ShowNotice(string text, float time);
         void HideNotice();
         void ShowHover(string name, string description);
+        void ShowHover(UIHoverContent primary, UIHoverContent secondary);
         void MoveHover(Vector2 screenPosition);
         void UnHover();
     }
@@ -92,10 +119,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
             _ui.CloseUI(UIId.Notice);
         }
 
-        public void ShowConfirmation(string text, IUIConfirmationReceiver receiver)
+        public void ShowConfirmation(string text, IUIConfirmationReceiver receiver, IReadOnlyList<UIConfirmationPortrait> portraits = null)
         {
             ThrowIfShutdown();
-            GetView(UIId.Notice).PrepareConfirmation(text, receiver);
+            GetView(UIId.Notice).PrepareConfirmation(text, receiver, portraits);
             ++_noticeVersion;
             try { _ui.OpenUI(UIId.Notice); }
             catch { GetView(UIId.Notice).ClearConfirmation(); throw; }
@@ -122,9 +149,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
             if (_shutdown)
                 throw new InvalidOperationException("[UITextPresentation] 종료된 서비스에 안내를 요청할 수 없습니다.");
         }
-        public void ShowHover(string name, string description)
+        public void ShowHover(string name, string description) => ShowHover(new UIHoverContent(name, description), default);
+
+        public void ShowHover(UIHoverContent primary, UIHoverContent secondary)
         {
-            GetView(UIId.Hover).SetHoverText(name, description);
+            GetView(UIId.Hover).SetHoverText(primary, secondary);
             _ui.OpenUI(UIId.Hover);
         }
         public void UnHover() => _ui.CloseUI(UIId.Hover);

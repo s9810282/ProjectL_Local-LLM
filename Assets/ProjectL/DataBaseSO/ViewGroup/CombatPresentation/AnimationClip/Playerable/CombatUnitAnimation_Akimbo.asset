@@ -65,5 +65,62 @@ MonoBehaviour:
     blendOut:
       enabled: 0
       seconds: 0.1
+  specialAttacks:
+  - trigger: 1
+    skill: 1
+    trait: 0
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: e80b52b9a0bbbaf49ad36a2c13f56a8f, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0.1
+      blendBetween:
+        enabled: 0
+        seconds: 0.1
+      blendOut:
+        enabled: 0
+        seconds: 0.1
+    attackPresentation: {fileID: 0}
+  - trigger: 2
+    skill: 0
+    trait: 70
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: 8a0b9b9888c0c20469692cf511473374, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0.1
+      blendBetween:
+        enabled: 0
+        seconds: 0.1
+      blendOut:
+        enabled: 0
+        seconds: 0.1
+    attackPresentation: {fileID: 11400000, guid: 27f816dac0eb44743acf2614943d6f89, type: 2}
   attackAnimationStartMode: 0
   attackAnimationStartDelaySeconds: 0

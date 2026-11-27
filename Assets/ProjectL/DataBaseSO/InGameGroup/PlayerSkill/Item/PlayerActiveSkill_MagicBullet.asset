@@ -11,9 +11,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0b5b924dbe3041369c5bea24c70dc17a, type: 3}
   m_Name: PlayerActiveSkill_MagicBullet
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   skillKey: 2
   mainCharacter: {fileID: 11400000, guid: 920777f51f9347e58e09fef501ed7497, type: 2}
   stageUseLimit: 1
+  baseDamagePercent: 100
   firstUpgrade: 3
+  firstUpgradeDamagePercent: 100
   secondUpgrade: 4
+  secondUpgradeDamagePercent: 150

@@ -15,8 +15,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (input.Main == null || input.Main.CurrentHealth == 0)
                 return ShopPurchaseDecision.Failure(ShopFailureReason.WrongPhase);
-            if (input.HasPurchase)
-                return ShopPurchaseDecision.Failure(ShopFailureReason.PurchaseAlreadyUsed);
             var offer = input.Offer;
             if (offer == null)
                 return ShopPurchaseDecision.Failure(ShopFailureReason.UnknownOffer);

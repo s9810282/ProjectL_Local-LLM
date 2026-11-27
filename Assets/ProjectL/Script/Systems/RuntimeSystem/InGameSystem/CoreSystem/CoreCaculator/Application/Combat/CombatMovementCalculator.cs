@@ -19,15 +19,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// <summary>거리와 행동 사용 규칙 안에서 한 번의 완결된 직교 이동을 계산한다.</summary>
     public static class CombatMovementCalculator
     {
-        public static MovePreview Preview(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
+        public static MovePreview Preview(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules) =>
+            PreviewProjected(input, rules, out _);
+
+        /// <summary>
+        /// 공개 시점 이동 견적과 함께 이동을 마친 뒤의 입력을 돌려준다(고스트 공격 설계 GA1). 실패면 <paramref name="projected"/>는 null이다.
+        /// 투영 입력의 환경은 행위자 진영에게 보이는 환경이라, 그 위에서 계산한 공격 미리보기도 숨은 사실을 쓰지 않는다.
+        /// 투영 위에서 다른 계산(공격 등)을 이어 붙이려면 <paramref name="preservePublic"/>을 켠다 — 양쪽에 공개된 지형(벽 등)을
+        /// 공개 그대로 두어야 벽 기하 등 "양측 공개"를 요구하는 계산이 그 환경을 받는다(적 AI 후속 추정과 같은 규칙).
+        /// 일반 이동 견적은 끈 채로 둔다(옛 동작). 의도·경로·문맥은 이동 의도 그대로이므로 이어 붙이는 쪽이 의도를 바꾼다.
+        /// </summary>
+        internal static MovePreview PreviewProjected(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
+            out CombatCommandInput projected, bool preservePublic = false)
         {
+            projected = null;
             if (input == null) throw new ArgumentNullException(nameof(input));
             MovementEnvironmentCalculator.RequireRules(rules);
-            var projection = ProjectRoute(input, rules, true, out var reason, out int validStepCount);
+            var projection = ProjectRoute(input, rules, true, out var reason, out int validStepCount, preservePublic: preservePublic);
             if (projection == null) return MovePreview.Failure(reason, validStepCount);
             var final = projection.Transition();
             var facts = CombatCommandComposition.Project(final);
             var projectedActor = facts.Characters.Single(c => c.EntityId == input.ActorId);
+            projected = facts;
             return MovePreview.Success(projection.PathResult(),projectedActor.Stats.TraitStatuses.ToArray(),projectedActor.Stats.Category,                projectedActor,final.Events);
         }
 
@@ -231,6 +244,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         yield return 0;
                         foreach (var _ in MovementEnvironmentCalculator.ResolveEntrySteps(projection, path.Cells[i], rules,
                             skipMines: skipsMineEntry)) yield return 0;
+                        // 중간 칸의 영혼은 지나가며 먹습니다. 도착 칸은 아래 도착 정산이 먹습니다(소울 드롭 지나가기, 2026-11-26).
+                        if (i != path.Cells.Count - 1)
+                            foreach (var _ in projection.CollectPassingSoulsSteps(path.Cells[i])) yield return 0;
                     }
                     foreach (var _ in ReconSquadApplication.ScanSteps(projection, path.Cells[i], reconContacts)) yield return 0;
                     if (projection.Actor.Stats.MoveMethod != MoveMethod.LiftAndPlace)
@@ -292,9 +308,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static MovementProjection ProjectRoute(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
-            bool preview, out MovementFailureReason failure, out int validStepCount, CombatProfileReadSet profileReads = null)
+            bool preview, out MovementFailureReason failure, out int validStepCount, CombatProfileReadSet profileReads = null,
+            bool preservePublic = false)
         {
-            using var work = BeginProjectRoute(input, rules, preview, profileReads);
+            using var work = BeginProjectRoute(input, rules, preview, profileReads, preservePublic);
             while (!work.IsComplete) work.Step();
             failure = work.Failure;
             validStepCount = work.ValidStepCount;

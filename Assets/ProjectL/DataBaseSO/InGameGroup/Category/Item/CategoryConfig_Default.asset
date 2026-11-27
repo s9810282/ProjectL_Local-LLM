@@ -29,19 +29,22 @@ MonoBehaviour:
     attackPerLevel: 0
   riderLevelGrowth:
     maxHealthPerLevel: 1
-    attackPerLevel: 1
+    attackPerLevel: 2
+    defensePerLevel: 0
   heavyLevelGrowth:
-    maxHealthPerLevel: 3
+    maxHealthPerLevel: 2
     attackPerLevel: 0
+    defensePerLevel: 1
   cannonLevelGrowth:
     maxHealthPerLevel: 0
     attackPerLevel: 2
+    defensePerLevel: 1
   bossLevelGrowth:
     maxHealthPerLevel: 0
     attackPerLevel: 0
   levelProgression:
     mainExperiencePerLevel: 150
     subExperiencePerLevel: 100
-    mainMaxHealthGrowth: 3
+    mainMaxHealthGrowth: 2
     mainAttackGrowth: 1
     mainDefenseGrowth: 1

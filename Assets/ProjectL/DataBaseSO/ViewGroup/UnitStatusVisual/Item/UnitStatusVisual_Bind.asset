@@ -14,6 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 11
-    displayName: "속박"
-    icon: {fileID: 0}
-    descriptionTemplate: "스스로 이동할 수 없습니다."
+    displayName: "\uC18D\uBC15"
+    icon: {fileID: 147120067, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uC2A4\uC2A4\uB85C \uC774\uB3D9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

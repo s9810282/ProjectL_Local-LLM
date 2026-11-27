@@ -69,7 +69,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             IBattleDefinitionRead definitions, ArtifactLoadoutReader loadout, ArtifactBufferSnapshot artifacts,
             ItemInventorySnapshot items, int gold, int fame)
         {
-            if (!combat.HasBattle || combat.Completion != null || combat.BattleInstanceId != _battleId ||
+            if (!combat.HasBattle || combat.Completion != null || combat.PendingDefeat != null || combat.BattleInstanceId != _battleId ||
                 combat.QueryRevision != _queryRevision || combat.LatestResultSequence != _resultSequence ||
                 !ReferenceEquals(combat.Current, _battle) || !ReferenceEquals(combat.SoulField, _field) ||
                 characters.RosterRevision != _rosterRevision || characters.Characters.Count != _characters.Length ||

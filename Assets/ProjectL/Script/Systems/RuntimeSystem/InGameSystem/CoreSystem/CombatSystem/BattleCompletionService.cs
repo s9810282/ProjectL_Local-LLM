@@ -57,17 +57,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
         public BattleAbandonResult AbandonBattle()
         {
             EnsureBound();
-            if (_combat.Completion != null)
-                return BattleAbandonResult.AlreadyCompleted;
-            if (RunEnded) return BattleAbandonResult.RunEnded;
-            if (!_combat.HasBattle) return BattleAbandonResult.NoActiveBattle;
+            long battleId = _combat.BattleInstanceId;
+            var blocked = AbandonmentBlocked(battleId);
+            if (blocked.HasValue) return blocked.Value;
 
             // DB 정의 오류는 완료 계산 전에 예외로 드러나며 아무것도 바꾸지 않는다.
             ArtifactLoadoutSnapshot loadout = _artifacts.Read();
-            if (Complete(new StageOutcomeSnapshot(StageOutcome.Defeat, StageOutcomeReason.VoluntaryAbandonment), loadout))
+            blocked = AbandonmentBlocked(battleId);
+            if (blocked.HasValue) return blocked.Value;
+            if (Complete(battleId, new StageOutcomeSnapshot(StageOutcome.Defeat, StageOutcomeReason.VoluntaryAbandonment), loadout))
                 return BattleAbandonResult.Abandoned;
-            // 완료 판단 중 Run이 끝났거나 같은 완료가 이미 기록된 경우다.
-            return RunEnded ? BattleAbandonResult.RunEnded : BattleAbandonResult.AlreadyCompleted;
+            return AbandonmentBlocked(battleId) ?? BattleAbandonResult.AlreadyCompleted;
+        }
+
+        private BattleAbandonResult? AbandonmentBlocked(long battleId)
+        {
+            if (_combat.BattleInstanceId != battleId) return BattleAbandonResult.NoActiveBattle;
+            if (_combat.PendingDefeat != null) return BattleAbandonResult.DefeatDecisionPending;
+            if (_combat.Completion != null) return BattleAbandonResult.AlreadyCompleted;
+            if (RunEnded) return BattleAbandonResult.RunEnded;
+            if (!_combat.HasBattle) return BattleAbandonResult.NoActiveBattle;
+            return null;
         }
 
         public void EndBattle()
@@ -77,14 +87,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
         }
 
         /// <summary>현재 원본으로 완료 제안을 계산해 게시한다. Run 종료 거절이면 false다.</summary>
-        private bool Complete(StageOutcomeSnapshot outcome, ArtifactLoadoutSnapshot loadout)
+        private bool Complete(long battleId, StageOutcomeSnapshot outcome, ArtifactLoadoutSnapshot loadout)
         {
             var main = ReadMain();
             if (!_characters.TryGetMainState(main.OwnedId.Value, out var persistent))
                 throw new InvalidOperationException("전투 메인 지속 상태가 필요합니다.");
             var progress = _planner.Plan(outcome.Outcome);
             // Run 종료 거절이다. 그 밖의 거절은 planner가 상태 오류로 드러낸다.
-            if (!progress.Accepted)
+            if (!progress.Accepted || AbandonmentBlocked(battleId).HasValue)
                 return false;
 
             var changes = new BattleCompletionCalculator(loadout).Complete(main, persistent, outcome, progress);

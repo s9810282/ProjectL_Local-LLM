@@ -15,7 +15,21 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.InputSettings.Item
         [Tooltip("스테이지 입력이 쓰는 액션 에셋입니다(Assets/ProjectL/Input/PlayerInputActions).")]
         [SerializeField] private InputActionAsset actions;
 
+        [Header("Development Shortcuts")]
+        [SerializeField] private Key developmentVictoryKey = Key.F1;
+        [SerializeField] private Key developmentGrantRunGoldKey = Key.F2;
+        [SerializeField] private Key developmentNextChapterKey = Key.F3;
+        [Tooltip("StageSelect에서 1장 보스 전투로 바로 들어갑니다(보스 앞까지 일반 전투를 건너뜀, 개발 빌드·에디터 전용). None이면 키 없음.")]
+        [SerializeField] private Key developmentChapter1BossKey = Key.F8;
+        [Tooltip("StageSelect에서 2장 보스 전투로 바로 들어갑니다. 1장이면 다음 챕터로 옮긴 뒤 들어갑니다(개발 빌드·에디터 전용). None이면 키 없음.")]
+        [SerializeField] private Key developmentChapter2BossKey = Key.F9;
+
         public InputActionAsset Actions => actions;
+        internal Key DevelopmentVictoryKey => developmentVictoryKey;
+        internal Key DevelopmentGrantRunGoldKey => developmentGrantRunGoldKey;
+        internal Key DevelopmentNextChapterKey => developmentNextChapterKey;
+        internal Key DevelopmentChapter1BossKey => developmentChapter1BossKey;
+        internal Key DevelopmentChapter2BossKey => developmentChapter2BossKey;
 
         internal void Validate()
         {

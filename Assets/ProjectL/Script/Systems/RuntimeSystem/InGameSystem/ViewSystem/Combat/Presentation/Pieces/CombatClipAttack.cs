@@ -11,7 +11,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Pieces
 {
     /// <summary>
-    /// 클립 공격 조립입니다(클립 설계 AC7·E3, 5차 AC15, 계획 T23·T31). 포효와 같은 모양이라(행동 실행 + 공격 모양의 출처 사건이 출처, 모양의 완료 정책 — 공격 사건은 첫 해제) Gate 정책·겹침 규칙을 그대로 씁니다.
+    /// 클립 공격 조립입니다(클립 설계 AC7·E3, 5차 AC15, 계획 T23·T31). 행동 실행 + 공격 모양의 출처 사건이 출처, 모양의 완료 정책(공격 사건은 첫 해제)이라 Gate 정책·겹침 규칙을 그대로 씁니다. 범위 공격(스킬 영역·포효)은 공격 표시가 근접이면 근접 입구, 투사체를 쏘면 원거리 입구(맞은 대상마다 한 발, 특수 공격 동작 설계 SA4)를 씁니다.
     /// 입력은 공격 사건이 아니라 공격 모양입니다(특성 발동 연출 설계 TA5).
     /// 입구는 근접(<see cref="ComposeMelee"/>)과 원거리(<see cref="ComposeRanged"/>) 둘이고(§11 K3), 어느 쪽인지는 처리기가
     /// <see cref="CombatUnitAnimationRules.FiresProjectile"/>로 고릅니다.
@@ -25,11 +25,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// 원거리 = 집계 준비 뒤 클립, 이벤트 줄마다 발사 지점에서 발사, 모든 접촉 뒤 해제 → Hit → 집계 끝(<see cref="CombatClipRangedAttack"/>).</item>
     /// </list>
     /// <para>
-    /// 그 뒤 공격 칸의 큐(흔들림·이펙트)와 공격 소리 줄을 기준 시점 표로 붙입니다: Event1~3 = 본 단계 몸 클립에 표식이 있는 클립 이벤트(11-17 사용자, 설계 CS3의 등록 조건을 대신함),
+    /// 그 뒤 공격 칸의 큐(흔들림·이펙트)와 공격 소리 줄을 기준 시점 표로 붙입니다: Event1~5 = 본 단계 몸 클립에 표식이 있는 클립 이벤트(11-17 사용자, 설계 CS3의 등록 조건을 대신함),
     /// 접촉의 FirstHit = 해제/집계의 <see cref="CombatPieceSignal.Hit"/>(옛 맞음, 설계 CS10),
     /// 끝 = 클립 끝. 이펙트 자리 이벤트 지점은 큐의 번호·회전(ActorEventPoint)입니다.
     /// 사건 완료는 첫 해제(Gate), 전체 종료는 실행 끝(클립 끝 이벤트, 원거리는 투사체 도착까지, 큐 지연이 그보다 길면 그 큐까지)입니다.
-    /// 포효가 나중에 이 항목 묶음을 쓸 수 있게 공개 범위는 <c>internal static</c>입니다.
+    /// 두 조립 모두 덧붙일 자리(<see cref="CombatClipPoints"/>)를 함께 돌려줍니다. 포효가 그 자리에 카메라·강조 항목을 덧붙입니다(포효 설계 RA1, 계획 TP-1).
     /// </para>
     /// <para>앞 항목(<see cref="CombatAttackLead"/>, 대신 맞는 수호자 나가기)이 있으면 그 항목이 맨 앞에 오고, 방향·클립·시작 큐는 그 항목이 돌려준 시점에 시작하며,
     /// 맞는 순간 뒤 항목(대기·돌아오기)이 끝에 붙습니다(유닛 행동 설계 AA6). 그때 위 번호는 앞 항목 수만큼 밀립니다.</para>
@@ -51,9 +51,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// <param name="sinks">공격 창구 묶음입니다(<see cref="CombatCueSinks.ForAttack"/>). 근접 클립은 투사체 소리 없이 만듭니다.</param>
         /// <param name="actorBody">행위자 몸 자리입니다(큐 자리 <c>ActorBody</c>). 없으면 그 자리의 이펙트를 넣지 않습니다.</param>
         /// <param name="lead">공격 조립의 앞 항목입니다(대신 맞는 수호자 나가기·돌아오기, 유닛 행동 계획 TP-14). 없으면 조립이 지금과 같습니다.</param>
+        /// <param name="points">덧붙일 자리입니다: 클립 항목(끝 = 클립 끝)과 맞는 순간 항목(<see cref="CombatPieceSignal.Hit"/>을 냄).</param>
         internal static CombatComposition ComposeMelee(CombatAttackShape shape, CombatClipAttackData clip, CombatEventCues cues,
             Func<ICombatUnitPose, Quaternion> facing, Action release, CombatCueSinks sinks, Pose? actorBody, CombatAttackLead lead,
-            Func<bool> canRelease = null, Action contactImpact = null, Action<int> contactFeedback = null)
+            out CombatClipPoints points, Func<bool> canRelease = null, Action contactImpact = null, Action<int> contactFeedback = null)
         {
             if (shape == null) throw new ArgumentNullException(nameof(shape));
             if (clip == null) throw new ArgumentNullException(nameof(clip));
@@ -73,7 +74,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                     contactImpact();
                     release();
                 };
-                hit = composition.Add(new CombatReleasePiece(strike, canRelease), StrikeStart(played, strikes[0]));
+                hit = composition.Add(new CombatReleasePiece(strike, canRelease), StrikeStart(played, strikes[0], shape.HitDelay));
             }
             else
             {
@@ -82,11 +83,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 hit = composition.Add(contacts, start);
                 played = composition.Add(new CombatClipPiece(shape.AttackerId, clip.Motion), start);
                 for (int i = 0; i < strikes.Count; i++)
-                    composition.Add(new CombatStrikePiece(contacts.ContactCallback(i), contactImpact), StrikeStart(played, strikes[i]));
+                    composition.Add(new CombatStrikePiece(contacts.ContactCallback(i), contactImpact), StrikeStart(played, strikes[i], shape.HitDelay));
             }
             CombatCueAnchors anchors = AnchorsOf(clip, start, played, hit).SetClipEvents(clip.Motion, played);
             AddCues(composition, shape, cues, anchors, sinks, actorBody);
             lead?.AfterHit(composition, hit);
+            points = new CombatClipPoints(played, hit);
             return composition;
         }
 
@@ -101,10 +103,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// <param name="sinks">공격 창구 묶음입니다(<see cref="CombatCueSinks.ForAttack"/>). 투사체 소리는 각 탄의 발사·접촉에 지연을 더해 붙습니다.</param>
         /// <param name="actorBody">행위자 몸 자리입니다(큐 자리 <c>ActorBody</c>). 없으면 그 자리의 이펙트를 넣지 않습니다.</param>
         /// <param name="lead">공격 조립의 앞 항목입니다(대신 맞는 수호자 나가기·돌아오기, 유닛 행동 계획 TP-14). 없으면 조립이 지금과 같습니다.</param>
+        /// <param name="points">덧붙일 자리입니다: 클립 항목(끝 = 클립 끝)과 맞는 순간 항목(접촉 집계, <see cref="CombatPieceSignal.Hit"/>을 냄).
+        /// 근접 조립과 같은 꼴이라 범위 공격(포효 등)이 두 길에서 같은 자리에 덧붙입니다(특수 공격 동작 계획 TP-11).</param>
+        /// <param name="contactFeedback">탄의 첫 접촉 순번마다 낼 표시(숫자·앞 탄 피격)입니다. 범위 부채꼴은 대상마다 따로 내므로 null로 둡니다(계획 TP-12).</param>
+        /// <param name="targetFeedback">범위 부채꼴의 대상 접촉마다 낼 표시입니다(대상, 그 대상을 푸는 접촉인지 — 기준은 접촉 집계의 해제 규칙, 검토 L1). 그 밖은 null입니다.</param>
         internal static CombatComposition ComposeRanged(CombatAttackShape shape, CombatClipAttackData clip, CombatEventCues cues,
             Func<ICombatUnitPose, Quaternion> facing, Func<Vector3, Action<EntityId, bool>, Action, ICombatShot> fire, Action<EntityId> releaseTarget,
-            Action release, CombatCueSinks sinks, Pose? actorBody, CombatAttackLead lead, Vector3? launchAimPoint = null,
-            Func<bool> canRelease = null, Action<int> contactFeedback = null)
+            Action release, CombatCueSinks sinks, Pose? actorBody, CombatAttackLead lead, out CombatClipPoints points, Vector3? launchAimPoint = null,
+            Func<bool> canRelease = null, Action<int> contactFeedback = null, Action<EntityId, bool> targetFeedback = null)
         {
             if (shape == null) throw new ArgumentNullException(nameof(shape));
             if (clip == null) throw new ArgumentNullException(nameof(clip));
@@ -115,10 +121,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (sinks == null) throw new ArgumentNullException(nameof(sinks));
             CombatComposition composition = BeginClip(shape, facing, lead, out CombatPieceStart start);
             CombatClipRangedAttack.Add(composition, shape.AttackerId, clip, start, fire, releaseTarget, release, launchAimPoint, out int played,
-                out int hit, out IReadOnlyList<CombatProjectileCueTiming> projectileTimings, canRelease, contactFeedback);
+                out int hit, out IReadOnlyList<CombatProjectileCueTiming> projectileTimings, canRelease, contactFeedback, targetFeedback);
             CombatCueAnchors anchors = AnchorsOf(clip, start, played, hit).SetProjectileTimings(projectileTimings).SetClipEvents(clip.Motion, played);
             AddCues(composition, shape, cues, anchors, sinks, actorBody);
             lead?.AfterHit(composition, hit);
+            points = new CombatClipPoints(played, hit);
             return composition;
         }
 
@@ -136,7 +143,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             return composition;
         }
 
-        // 첫 실제 피격(Contact·FirstHit) = 해제/집계의 Hit 신호, 끝 = 클립 끝입니다. 클립 이벤트(Event1~3)는 표식이 있는 번호만 부르는 쪽이 잇습니다(SetClipEvents).
+        // 첫 실제 피격(Contact·FirstHit) = 해제/집계의 Hit 신호, 끝 = 클립 끝입니다. 클립 이벤트(Event1~5)는 표식이 있는 번호만 부르는 쪽이 잇습니다(SetClipEvents).
         // 시작(Start)은 본 단계의 ClipStart입니다(클립 칸 다시 짜기 설계 P7). 앞 단계가 없으면 본 단계가 항목 시작에 바로 꽂혀 지금처럼 항목 시작을 씁니다.
         private static CombatCueAnchors AnchorsOf(CombatClipAttackData clip, CombatPieceStart start, int played, int hit) =>
             new CombatCueAnchors()
@@ -145,8 +152,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 .Set(CombatCueAnchor.End, played, CombatPieceSignal.End);
 
         // 근접 이벤트 줄 하나의 맞는 순간 = 그 이벤트 신호 + 줄 지연입니다(설계 CS2).
-        private static CombatPieceStart StrikeStart(int played, CombatClipEventEntry entry) =>
-            CombatPieceStart.After(played, CombatClipEventSignals.SignalOf(entry.EventId), entry.Delay);
+        // 맞는 순간 = 그 이벤트 + 이벤트 줄 지연 + 모양의 추가 지연(1장 보스 패턴 피격 지연, CombatAttackShape.HitDelay)입니다.
+        private static CombatPieceStart StrikeStart(int played, CombatClipEventEntry entry, float extraDelay) =>
+            CombatPieceStart.After(played, CombatClipEventSignals.SignalOf(entry.EventId), entry.Delay + extraDelay);
 
         // 이벤트 지점은 빌린 클립 채널에서 읽습니다. 원거리 조립만 탄별 소리 시점을 기준 시점 표에 더합니다.
         private static void AddCues(CombatComposition composition, CombatAttackShape shape, CombatEventCues cues, CombatCueAnchors anchors,
@@ -154,5 +162,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         {
             CombatCueComposer.Add(composition, anchors, cues, CombatCuePoints.ForActor(shape.AttackerId, actorBody), sinks);
         }
+    }
+
+    /// <summary>
+    /// 클립 공격 조립(근접·원거리)에 항목을 덧붙일 자리입니다(포효 설계 RA1, 계획 TP-1). 포효가 카메라 줌·흔들림·강조 끄기를 이 자리에 붙입니다.
+    /// </summary>
+    internal readonly struct CombatClipPoints
+    {
+        internal CombatClipPoints(int played, int hit)
+        {
+            Played = played;
+            Hit = hit;
+        }
+
+        /// <summary>공격 클립 항목입니다. 끝 신호(<see cref="CombatPieceSignal.End"/>)가 클립 끝입니다.</summary>
+        internal int Played { get; }
+
+        /// <summary>맞는 순간 항목(해제 조각 또는 접촉 집계)입니다. 마지막 해제 뒤 <see cref="CombatPieceSignal.Hit"/>을 냅니다.</summary>
+        internal int Hit { get; }
     }
 }

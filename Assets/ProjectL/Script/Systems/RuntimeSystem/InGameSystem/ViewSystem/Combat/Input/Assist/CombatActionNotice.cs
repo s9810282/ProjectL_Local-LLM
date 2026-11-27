@@ -14,6 +14,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
         void MovementRejected(MovementFailureReason reason);
         /// <summary>플레이어 액티브 스킬을 쓸 수 없는 이유입니다(전투 스킬 View 설계 SK1). 점 고르기 오류는 후보로 걸러 오지 않습니다.</summary>
         void SkillRejected(PlayerSkillFailureReason reason);
+        /// <summary>고스트 자리 공격을 확정했지만 실제 이동이 예상 정지 칸에서 끝나지 않아 공격을 내지 않았습니다(고스트 공격 설계 GA3).</summary>
+        void GhostAttackInterrupted();
     }
 
     /// <summary>공개된 Core 실패 사실을 사용자 안내로 변환합니다. 규칙 판정은 하지 않습니다.</summary>
@@ -42,8 +44,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
 
         public void SkillRejected(PlayerSkillFailureReason reason) => ShowSkillFailure(reason);
 
+        public void GhostAttackInterrupted() =>
+            _text.ShowNotice("이동 중 상황이 바뀌어 공격하지 않았습니다", RuleDuration);
+
         internal void MainCharacterNotPlaced() =>
             _text.ShowNotice("메인캐릭터가 배치되지 않았습니다!", Duration);
+
+        internal void NoUnitCanAct() =>
+            _text.ShowNotice("행동 가능한 유닛이 없습니다.", 0.3f);
 
         internal void OnResult(CombatResult result)
         {
@@ -75,6 +83,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
             float duration = Duration;
             switch (reason)
             {
+                case "MoneyBagLocked":
+                    message = "필드에서는 돈주머니를 직접 해제하거나 교체할 수 없습니다.";
+                    break;
                 case nameof(AttackFailureReason.ActionAlreadyUsed):
                     message = "이번 턴에는 이미 행동한 유닛입니다.";
                     break;

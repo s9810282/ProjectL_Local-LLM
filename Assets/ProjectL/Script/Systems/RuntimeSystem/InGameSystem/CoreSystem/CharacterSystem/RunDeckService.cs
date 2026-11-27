@@ -17,14 +17,35 @@ using ProjectL.Systems.ServiceKeys.Runtime;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
 {
     /// <summary>
-    /// 호출마다 불변 원본을 읽고 후보를 평가하여 선택만 확정한다.
-    /// Read는 표시용 일관 스냅샷(능력치 포함)을, Evaluate·Confirm은 규칙 판정 원본(<see cref="DeckRuleState"/>)만 돌려준다.
+    /// 덱 편집 조회 포트입니다. 상태를 바꾸지 않습니다. Read는 표시용 일관 스냅샷(능력치 포함)을,
+    /// Evaluate는 규칙 판정 원본(<see cref="DeckRuleState"/>)만 돌려줍니다.
     /// </summary>
-    public interface IRunDeckService : IServiceModule
+    public interface IRunDeckQuery : IServiceModule
     {
         DeckReadResult Read();
         DeckEvaluationResult Evaluate(DeckEditRequest request);
+    }
+
+    /// <summary>
+    /// 덱 확정 명령 포트입니다. <b>View가 Buffer·Job을 거치지 않고 Core 상태를 바꾸는 유일한 승인 예외</b>입니다
+    /// (Run 덱 설계 §7.1, 2026-11-21 UI→Core 정리 설계 §2.1 B′).
+    /// </summary>
+    /// <remarks>
+    /// 덱 편집 가능 시점은 "Job Runner가 빈 노드 상호작용 사이"로 정의되어(<c>StageDeckEditWindow</c>) 확정을 Job으로 옮기면
+    /// 그 Job 안에서는 늘 <see cref="DeckFailureReason.WrongPhase"/>가 된다. 그래서 확정은 같은 실행 문맥의 동기 호출로 남기고,
+    /// 가능 시점 재확인 → Buffer 거래 게시가 한 호출 안에서 끊기지 않게 한다. 새 UI 쓰기 경로를 이 꼴로 더하지 않는다.
+    /// </remarks>
+    public interface IRunDeckCommand : IServiceModule
+    {
         DeckEditResult Confirm(DeckEditRequest request);
+    }
+
+    /// <summary>
+    /// 호출마다 불변 원본을 읽고 후보를 평가하여 선택만 확정한다. 조회(<see cref="IRunDeckQuery"/>)와
+    /// 확정(<see cref="IRunDeckCommand"/>)을 함께 가진 서비스 묶음이다. 화면은 필요한 포트만 받는다.
+    /// </summary>
+    public interface IRunDeckService : IRunDeckQuery, IRunDeckCommand
+    {
     }
 
     internal sealed class RunDeckService : IRunDeckService, ISystemInitData<IDataBaseQueryContext>,

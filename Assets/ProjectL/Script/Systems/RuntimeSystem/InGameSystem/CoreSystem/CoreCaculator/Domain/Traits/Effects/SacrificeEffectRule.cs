@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
@@ -24,10 +26,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         }
 
         internal bool CanProtect(in EffectRuleInput input, CharacterCombatFacts actor, CharacterCombatFacts source,
-            CharacterCombatFacts recipient, CombatControllerPhase controller, long sequence, int reserved = 0)
+            CharacterCombatFacts recipient, CombatControllerPhase controller, long sequence, int reserved = 0,
+            IReadOnlyList<CellCoord> cells = null)
         {
             var state = State(input, source.EntityId);
-            return _rule.Eligible(_definition, actor, source, recipient, controller) &&
+            return _rule.Eligible(_definition, actor, source, recipient, controller, cells) &&
                 (long)SacrificeTraitRule.UsedAt(state.LastEnemyTurnSequence, state.ActivationsThisEnemyTurn, sequence) + reserved < _definition.MaxTriggersPerEnemyTurn;
         }
 

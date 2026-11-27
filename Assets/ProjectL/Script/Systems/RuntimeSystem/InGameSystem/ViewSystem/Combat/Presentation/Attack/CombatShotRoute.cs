@@ -28,25 +28,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// 대상마다 그 접촉 칸까지의 누적 길이 비율이 접촉 진행률입니다. 같은 대상의 접촉이 여럿이면 마지막 접촉이 그 대상을 풉니다(해제 규칙 원본 <see cref="CombatContactRelease"/>).
     /// </summary>
     /// <remarks>
-    /// 코드 모션 직선(<c>CombatLinearAttackAnimation</c>)과 클립 출처 발사(<c>CombatLinearStyle.FireShot</c>)가 같은 값으로 쏩니다. 조우·관통·멈춤은 Core 값 그대로이고
+    /// 클립 출처 발사(<c>CombatLinearStyle.FireShot</c>)가 이 값으로 쏩니다. 조우·관통·멈춤은 Core 값 그대로이고
     /// 여기서 계산하지 않습니다. 경로가 없는 사건(범위 폭발)에는 만들지 않습니다(<see cref="For"/>가 null).
     /// </remarks>
     internal sealed class CombatShotRoute
     {
         private readonly IReadOnlyList<CellCoord> _cells;
+        private readonly CellCoord? _origin;
         private readonly IReadOnlyList<CombatShotRouteContact> _routeContacts;
         private Vector3[] _points = Array.Empty<Vector3>();
         private float[] _lengths = Array.Empty<float>();
 
-        private CombatShotRoute(IReadOnlyList<CellCoord> cells, IReadOnlyList<CombatShotRouteContact> contacts)
+        private CombatShotRoute(IReadOnlyList<CellCoord> cells, IReadOnlyList<CombatShotRouteContact> contacts, CellCoord? origin)
         {
             _cells = cells;
             _routeContacts = contacts;
+            _origin = origin;
         }
 
         /// <summary>그 모양의 꺾인 경로입니다. 스킬 경로가 없으면 null입니다.</summary>
         internal static CombatShotRoute For(CombatAttackShape shape) =>
-            shape?.SkillPath == null || shape.SkillPath.Count == 0 ? null : new CombatShotRoute(shape.SkillPath, shape.SkillContacts);
+            shape?.SkillPath == null || shape.SkillPath.Count == 0 ? null : new CombatShotRoute(shape.SkillPath, shape.SkillContacts, shape.SkillOrigin);
 
         /// <summary>만든 경로 점입니다(<see cref="Build"/> 뒤). 첫 점은 발사 자리입니다.</summary>
         internal IReadOnlyList<Vector3> Points => _points;
@@ -56,13 +58,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
         /// <summary><see cref="Contacts"/>와 같은 차례의 접촉 자리(위치·방향)입니다. 접촉 이펙트가 씁니다.</summary>
         internal CombatProjectileContact[] ContactPoints { get; private set; } = Array.Empty<CombatProjectileContact>();
-
-        /// <summary>첫 경로 칸을 발사 높이로 올린 점입니다. 코드 모션의 첫 구간 출발 오프셋(<see cref="CombatShotPath.LinearStart"/>)에 씁니다.</summary>
-        internal Vector3 FirstTarget(FieldGridMapper mapper, Vector3 up, float height)
-        {
-            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
-            return CombatShotPath.Raise(mapper.CellCenterToWorld(_cells[0]), up, height);
-        }
 
         /// <summary>발사 자리 <paramref name="start"/>에서 경로 점·접촉을 만듭니다. 발사 때 한 번 부릅니다.</summary>
         /// <param name="facing">수평 길이가 없는 구간의 접촉 자리 회전입니다(그 공격의 방향).</param>
@@ -97,6 +92,45 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 points[i] = CombatProjectileContact.Along(_points[ends[i] - 1], _points[ends[i]], 1f, up, facing);
             Contacts = contacts;
             ContactPoints = points;
+        }
+
+        /// <summary>접촉 콜백 순서를 유지하며 방향 전환점의 콜백을 추가합니다. 같은 진행률이면 회전을 먼저 알립니다.</summary>
+        internal IReadOnlyList<(float Time, Action Reached)> WithTurns(IReadOnlyList<(float Time, Action Reached)> contacts, Action turned)
+        {
+            if (turned == null || _cells.Count < 2)
+                return contacts;
+
+            float total = _lengths[_lengths.Length - 1];
+            if (total <= 0f)
+                return contacts;
+
+            List<(float Time, Action Reached)> moments = null;
+            int nextContact = 0;
+            // 첫 방향도 필드 칸으로 비교해 포구 위치 오차를 회전으로 읽지 않습니다. 종점은 다음 구간이 없습니다.
+            for (int i = _origin.HasValue ? 0 : 1; i < _cells.Count - 1; i++)
+            {
+                CellCoord previous = i == 0 ? _origin.Value : _cells[i - 1];
+                CellCoord incoming = _cells[i] - previous;
+                CellCoord outgoing = _cells[i + 1] - _cells[i];
+                if ((incoming.X == 0 && incoming.Y == 0) ||
+                    (Math.Sign(incoming.X) == Math.Sign(outgoing.X) && Math.Sign(incoming.Y) == Math.Sign(outgoing.Y)))
+                    continue;
+
+                float progress = _lengths[i + 1] / total;
+                if (progress <= 0f || progress >= 1f)
+                    continue;
+
+                moments ??= new List<(float Time, Action Reached)>(contacts.Count + 1);
+                while (nextContact < contacts.Count && contacts[nextContact].Time < progress)
+                    moments.Add(contacts[nextContact++]);
+                moments.Add((progress, turned));
+            }
+
+            if (moments == null)
+                return contacts;
+            while (nextContact < contacts.Count)
+                moments.Add(contacts[nextContact++]);
+            return moments;
         }
 
         private int IndexOf(CellCoord cell)

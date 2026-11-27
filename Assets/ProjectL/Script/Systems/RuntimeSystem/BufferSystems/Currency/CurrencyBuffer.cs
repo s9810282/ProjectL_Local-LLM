@@ -33,6 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Currency
     {
         int PrepareAmount(int expected, int final);
         void InstallAmount(int prepared);
+        void RestoreOpening((int Amount, int RunSpent) opening);
     }
 
     #endregion
@@ -70,6 +71,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Currency
             if (prepared < Amount)
                 RunSpent = checked(RunSpent + (Amount - prepared));
             Amount = prepared;
+        }
+
+        void ICurrencyBufferStore.RestoreOpening((int Amount, int RunSpent) opening)
+        {
+            Amount = opening.Amount;
+            RunSpent = opening.RunSpent;
         }
 
         public void ExportServices(ISystemWriteSink sink)

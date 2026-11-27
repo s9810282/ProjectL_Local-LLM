@@ -10,7 +10,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 이 규칙을 부르는 곳은 다섯입니다. 모델 외형 층(반투명·플래시·디졸브·외곽선)과 몸 경계 측정(<see cref="FieldUnitView"/>),
+    /// 이 규칙을 부르는 곳은 다섯입니다. 모델 외형 층(이동 숨김·플래시·디졸브·외곽선)과 몸 경계 측정(<see cref="FieldUnitView"/>),
     /// Cartoon 대체 재질(<see cref="CartoonModelMaterialFallback"/>), 상태가 정하는 모습(<see cref="UnitStatusAppearance"/>),
     /// 배치 고스트(<c>Display/Feedback/PlacementGhost</c>, 유닛 프리팹 복제본)입니다.
     /// </para>

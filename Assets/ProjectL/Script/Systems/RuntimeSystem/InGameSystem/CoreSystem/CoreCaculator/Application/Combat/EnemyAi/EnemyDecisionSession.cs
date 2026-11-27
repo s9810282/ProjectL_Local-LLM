@@ -138,6 +138,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             EnemyDecisionSideCache sideCache)
         {
             var context = new EnemyDecisionContext(input, settings, Diagnostics, sideCache);
+            if (Diagnostics != null) Diagnostics.Landings = context.Landings;
             foreach (var _ in context.IndexSteps()) yield return 0;
             if (context.Actors.Count == 0)
             {
@@ -149,6 +150,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             WorkPhase = "UtilityForecast";
             StageHazardForecast hazards = null;
             foreach (var _ in context.ForecastSteps(value => hazards = value)) yield return 0;
+            // 토네이도 착지 준비(토네이도 착지 예보 계획 TP-2): 기본 착지 집합을 행위자 순서 앞에서 한 번 만든다.
+            // 착지 칸의 이어 평가는 평가가 읽을 때 따로 단계를 잡아 만든다(계획 TP-16, HazardLandingMemo.ProbeSteps).
+            WorkPhase = "UtilityLanding";
+            foreach (var _ in hazards.PrepareBaseSteps(context.Landings)) yield return 0;
             WorkPhase = "UtilityThreat";
             EnemyThreatField threat = null;
             foreach (var _ in context.ThreatSteps(value => threat = value)) yield return 0;
@@ -171,6 +176,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     yield return 0;
                     while (!candidates.IsComplete && !candidates.OrderReady) { candidates.Step(); yield return 0; }
                 }
+                Diagnostics.OrderingActorCount += pending.Count;
                 pending.Sort((a, b) => a.OrderKey.CompareTo(b.OrderKey));
 
                 foreach (var candidates in pending)
@@ -189,10 +195,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
                     bool mandatory = !candidates.RequiredTauntSource.IsEmpty;
                     var origin = actor.Anchor.Value;
-                    var holdArrival = hazards.Evaluate(actor, Array.Empty<CellCoord>(), origin);
+                    HazardExposure holdArrival = default;
+                    EnemyScoreFacts hold = null;
+                    foreach (var _ in HazardLandingMemo.ProbeSteps(context.Landings, () =>
+                    {
+                        holdArrival = hazards.Evaluate(actor, Array.Empty<CellCoord>(), origin, landings: context.Landings);
+                        hold = PositionFacts(actor, new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment), null, hazards, threat, 0, 0, 0, default,
+                            EnemyActionCandidates.NextTurnStrike(field, actor, origin, targets, hazards), landings: context.Landings);
+                    })) yield return 0;
                     bool holdLethal = EnemyActionCandidates.IsCertainLethal(actor.Health.CurrentHealth, holdArrival, false);
-                    var hold = PositionFacts(actor, new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment), null, hazards, threat, 0, 0, 0, default,
-                        EnemyActionCandidates.NextTurnStrike(field, actor, origin, targets, hazards));
                     var holdRank = EnemyUtilityScorer.Rank(hold, world.Weights);
                     // 진단 기록(설계 6.9)은 요청했을 때만 쌓는다. 판단에는 쓰지 않는다.
                     var record = Diagnostics.BeginActor(actor.EntityId, EnemyUtilityScorer.Terms(hold, world.Weights), holdRank.tier, holdLethal);
@@ -214,13 +225,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     }
                     // 앞의 R개 이동만 정밀 평가로 바꾼다(설계 6.6 4단계). 안전한 후보가 먼저이고, 그다음 점수·의도 순서다.
                     moveOptions.Sort(CompareForRefinement);
-                    for (int i = 0; i < Math.Min(settings.RefinedMoveLimit, moveOptions.Count); i++)
+                    int refinedCount = Math.Min(settings.RefinedMoveLimit, moveOptions.Count);
+                    var rejected = new List<int>();
+                    for (int i = 0; i < refinedCount; i++)
                     {
                         Diagnostics.RefinedMoves++;
                         Option? precise = null;
                         foreach (var _ in OptionSteps(world, candidates, moveOptions[i].Action, true, value => precise = value)) yield return 0;
+                        // 정밀 평가가 공개 투영에서 거절한 이동은 간이 평가 후보로 남기지 않는다(공격 후보와 같은 처리).
+                        // 남기면 그 이동이 골라져 Core가 거절하고, 그 행위자의 다른 이동까지 포기하게 된다.
                         if (precise is Option refined) moveOptions[i] = refined;
+                        else rejected.Add(i);
                     }
+                    for (int i = rejected.Count - 1; i >= 0; i--) moveOptions.RemoveAt(rejected[i]);
                     options.AddRange(moveOptions);
                     if (record != null)
                         foreach (var option in options)
@@ -308,7 +325,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             bool moving = action.Kind == EnemyDecisionKind.Move;
             EnemyScoreFacts facts;
             CombatCommandInput moved;
+            CombatCommandInput postActionWorld;
             CombatAssessmentGap routeGaps;
+            // 행동 뒤 다른 유닛의 배치·체력이 투영되지 않았다(추정 평가). 행위자 자신의 착지 칸 불확실은 entryGaps만 나른다(행동 배치 불확실 설계 AU1·AU2).
+            bool worldUnresolved;
+            bool actorForcedMover;
             using (var assessment = CombatActionAssessment.Begin(world.Input, action, world.Rules, world.Context, allowPrecise))
             {
                 yield return 0;
@@ -321,7 +342,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (!assessment.Admitted) { completed(null); yield break; }
                 facts = assessment.Facts;
                 moved = assessment.MovedFacts;
+                postActionWorld = assessment.PostActionWorld;
                 routeGaps = assessment.RouteGaps;
+                worldUnresolved = !facts.IsPrecise && postActionWorld == null && !assessment.OrdinaryMoveEndpoint;
+                actorForcedMover = assessment.ActorForcedMover;
             }
 
             WorkPhase = "UtilityCoarseFacts";
@@ -342,6 +366,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     foreach (var _ in EnemyActionCandidates.EstimateAttackSteps(world.Context, actor, action, facts, value => estimate = value))
                         yield return 0;
                     facts = estimate;
+                    // 공격이 공격자 자신을 강제로 옮길 수 있으면 착지 칸을 모른다(설계 AU5). 지금 공격은 대상만 옮겨 늘 거짓이다.
+                    if (actorForcedMover) entryGaps |= CombatAssessmentGap.UnknownPosition;
                 }
             }
 
@@ -359,9 +385,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
             WorkPhase = "UtilityCompareWithHold";
             var endpoint = facts.Endpoint ?? action.Path?.Endpoint ?? actor.Anchor.Value;
-            var scoreFacts = PositionFacts(actor, facts, action.Path, world.Hazards, world.Threat, moving ? candidates.Progress(action) : 0,
-                followup, entryLoss, entryGaps, EnemyActionCandidates.NextTurnStrike(field, actor, endpoint, world.Targets, world.Hazards));
-            var (lethal, lethalRank) = CandidateLethality(facts, actor, endpoint, world.Hazards, collapseLanding);
+            EnemyScoreFacts scoreFacts = null;
+            bool lethal = false;
+            (bool terminal, int possible, int known, int bind) lethalRank = default;
+            foreach (var _ in HazardLandingMemo.ProbeSteps(world.Context.Landings, () =>
+            {
+                scoreFacts = PositionFacts(actor, facts, action.Path, world.Hazards, world.Threat, moving ? candidates.Progress(action) : 0,
+                    followup, entryLoss, entryGaps, EnemyActionCandidates.NextTurnStrike(field, actor, endpoint, world.Targets, world.Hazards),
+                    postActionWorld, worldUnresolved, moving ? candidates.BlastPosition : null, collapseLanding, world.Context.Landings);
+                (lethal, lethalRank) = CandidateLethality(facts, actor, endpoint, world.Hazards, collapseLanding, postActionWorld,
+                    worldUnresolved, action.Path, entryGaps, world.Context.Landings);
+            })) yield return 0;
             completed(new Option(action, EnemyUtilityScorer.Rank(scoreFacts, world.Weights), scoreFacts, lethal, lethalRank));
         }
 
@@ -398,13 +432,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 간이 평가의 진입 손실은 붕괴 착지 때만 0이 아니고 그때는 붕괴 착지가 먼저 치명을 정하므로, 진입 손실은 판정에 넣지 않는다(가시 폭탄 Phase 4 D7).
         /// </summary>
         internal static (bool lethal, (bool terminal, int possible, int known, int bind) rank) CandidateLethality(EnemyScoreFacts facts,
-            CharacterCombatFacts actor, CellCoord endpoint, StageHazardForecast hazards, bool collapseLanding)
+            CharacterCombatFacts actor, CellCoord endpoint, StageHazardForecast hazards, bool collapseLanding,
+            CombatCommandInput projectedWorld = null, bool worldUnresolved = false, MovementPath path = null, CombatAssessmentGap entryGaps = default,
+            HazardLandingMemo landings = null)
         {
             if (facts.GuaranteedTerminal && facts.ProjectedOutcome == StageOutcome.Defeat) return (false, (false, 0, 0, 0));
-            var positioned = facts.PostActionActor ?? actor;
+            var projected = facts.PostActionActor ?? hazards.ProjectedTerrainOccupant(projectedWorld, actor.EntityId);
+            var positioned = projected ?? actor;
             if (positioned.Health.IsDead) return (true, (true, int.MaxValue, int.MaxValue, 0));
             int health = positioned.Health.CurrentHealth;
-            var arrival = hazards.Evaluate(positioned, Array.Empty<CellCoord>(), endpoint);
+            var unresolvedPath = facts.IsPrecise ? Array.Empty<CellCoord>() : path?.Cells ?? Array.Empty<CellCoord>();
+            var arrival = hazards.Evaluate(positioned, unresolvedPath, projected?.Anchor ?? endpoint, entryGaps, projectedWorld, worldUnresolved,
+                landings: landings);
             return (EnemyActionCandidates.IsCertainLethal(health, arrival, collapseLanding),
                 EnemyActionCandidates.LethalRank(health, arrival, collapseLanding));
         }
@@ -456,7 +495,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private IEnumerable<int> FollowupSteps(CombatCommandInput moved, EntityId actorId, StageHazardForecast hazards,
             IReadOnlyList<IMovementTileRule> rules, EnemyDecisionContext budget, bool preciseMove, Action<long> completed)
         {
-            var context = new EnemyDecisionContext(moved, budget.Settings);
+            var context = EnemyDecisionContext.ForFollowup(moved, budget);
             foreach (var _ in context.IndexSteps()) yield return 0;
             using var candidates = new EnemyActionCandidates(context, context.Units[actorId], hazards, followupOnly: true);
             yield return 0;
@@ -492,9 +531,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private static EnemyScoreFacts PositionFacts(CharacterCombatFacts actor, EnemyScoreFacts facts, MovementPath path,
             StageHazardForecast hazards, EnemyThreatField threat, long progress, long followup, long entryLoss, CombatAssessmentGap entryGaps,
-            long nextTurnStrike)
+            long nextTurnStrike, CombatCommandInput projectedWorld = null, bool worldUnresolved = false,
+            EnemySelfDestructPosition blast = null, bool collapseLanding = false, HazardLandingMemo landings = null)
         {
-            // 승패가 확정된 경우에만 이후 경계를 제외한다. 공개 투영의 승패만으로 위험을 지우지 않는다.
+            // 승패가 확정된 경우(GuaranteedTerminal)에만 이후 경계를 제외한다. 무작위·미지원 효과 같은 공백이 남은 승패로는 위험을 지우지 않는다.
             if (facts.GuaranteedTerminal)
                 return facts.WithPosition(entryGaps, 0, 0, 0, 0);
             var positionedActor = facts.PostActionActor ?? actor;
@@ -506,13 +546,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 return facts.WithPosition(entryGaps, 0, 0, 0, 0, immediate);
             var remaining = immediate == 0 && health == positionedActor.Health.CurrentHealth
                 ? positionedActor : positionedActor.With(health: new HealthStateSnapshot(health, maxHealth));
-            CellCoord endpoint = facts.Endpoint ?? path?.Endpoint ?? actor.Anchor.Value;
+            // 조건부 이동 투영에도 착지 후 최대 체력과 몸체가 있다. 진입 손실은 앞에서 이미 평가했다.
+            var projected = facts.PostActionActor ?? hazards.ProjectedTerrainOccupant(projectedWorld, actor.EntityId);
+            var atBoundary = projected ?? remaining;
+            CellCoord endpoint = projected?.Anchor ?? facts.Endpoint ?? path?.Endpoint ?? actor.Anchor.Value;
             var unresolvedPath = facts.IsPrecise ? Array.Empty<CellCoord>() : path?.Cells ?? Array.Empty<CellCoord>();
-            var exposure = hazards.Evaluate(remaining, unresolvedPath, endpoint, entryGaps);
-            var player = threat.Evaluate(remaining, endpoint);
-            return facts.WithPosition(exposure.Gaps | player.Gaps, EnemyUtilityScorer.LossPermille(exposure.PossibleHpLoss, health, maxHealth),
+            var exposure = hazards.Evaluate(atBoundary, unresolvedPath, endpoint, entryGaps, projectedWorld ?? blast?.World,
+                worldUnresolved, captureOccupants: blast != null, landings: landings);
+            var player = threat.AtFirstPlacement(remaining, endpoint, exposure.FirstPlacement, out var placements);
+            // 같은 진영의 후속 공격은 턴 종료 전에 일어나고, 다음 자기 턴의 사거리는 이동 후 달라질 수 있다.
+            if (!exposure.AllowsNextStrikeEstimate) nextTurnStrike = 0;
+            // 점수는 점수용 손실(날림 뒤 착지 기대값, 설계 TL4)이다. 치명·위험 순위는 가능 손실을 그대로 쓴다.
+            return facts.WithPosition(exposure.Gaps | player.Gaps, EnemyUtilityScorer.LossPermille(exposure.ScoredHpLoss,
+                atBoundary.Health.CurrentHealth, atBoundary.Health.MaxHealth),
                 player.EstimatedLossPermille, progress, followup, immediate, exposure.AdditionalBindAtNextOpportunity, nextTurnStrike,
-                player.IsLethal);
+                player.IsLethal, placements, blast?.MoveDelta(projectedWorld ?? blast.World, atBoundary, endpoint,
+                    exposure, player, threat.ForBlastOccupants(exposure, placements), collapseLanding, worldUnresolved) ?? 0);
         }
 
         private IEnumerable<int> SelectImmediate(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules, EnemyDecisionSettings settings)

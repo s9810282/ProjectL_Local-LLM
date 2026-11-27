@@ -14,7 +14,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// (<see cref="CombatHitMoment.ReleaseThenSignal"/>)와 같습니다.
     /// </para>
     /// <para>
-    /// 코드 모션(근접·직선·곡사·포효)과 클립 원거리의 접촉 집계가 같이 씁니다. 근접·곡사·포효는 대상 없이 한 번에 끝냅니다(<see cref="Finish"/>).
+    /// 클립 원거리의 접촉 집계와 근접 클립 해제 조각(<see cref="CombatHitMoment"/>)이 같이 씁니다. 근접·범위(포효 포함)는 대상 없이 한 번에 끝냅니다(<see cref="Finish"/>).
     /// 어느 탄이 마지막 탄인지·앞 탄의 표시는 부르는 쪽(접촉 집계)이 정합니다.
     /// </para>
     /// </remarks>
@@ -36,7 +36,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _signal = signal ?? throw new ArgumentNullException(nameof(signal));
         }
 
-        /// <summary>대상별 해제 없이 한 번에 모두 해제하는 길(포효 박치기 등)입니다.</summary>
+        /// <summary>대상별 해제 없이 한 번에 모두 해제하는 길(근접·범위 클립의 해제 조각)입니다.</summary>
         internal static CombatContactRelease AllAtOnce(Action releaseAll, Action signal) => new(null, releaseAll, signal);
 
         /// <summary>남은 대상까지 모두 해제했는지입니다.</summary>

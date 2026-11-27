@@ -76,12 +76,22 @@ namespace ProjectL.Tests.Core
                 passenger.WithPlacement(passenger.Area, null, new CellCoord(2, 1), passenger.Rotation, new[] { new CellCoord(2, 1) }));
             var platformStep = new CombatPlatformStepEvent(1, 0, 0, PlatformStepKind.Translation, sourceChange,
                 new[] { new PlatformPassengerStep(passenger.EntityId, new CellCoord(1, 1), new CellCoord(2, 1), false) }, passengerMoved);
-            yield return Row(new CombatPlatformBoundaryEvent(1, new long[] { 100 }, Array.Empty<CombatEnvironmentRandomEvent>()),
+            yield return Row(new CombatPlatformBoundaryEvent(1, new long[] { 100 }),
                 CombatChangeEvidenceKind.Lifecycle, Array.Empty<int>());
             yield return Row(platformStep, CombatChangeEvidenceKind.Effect, new[] { 1 }, new[] { new CellCoord(1, 1), new CellCoord(2, 1) });
             yield return Row(new CombatPlatformMotionEvent(1, 0, platform, platformStep.Final, new[] { platformStep }, PlatformMotionStopReason.BudgetConsumed),
                 CombatChangeEvidenceKind.Effect, Array.Empty<int>(), new[] { new CellCoord(1, 1), new CellCoord(2, 1) });
             yield return Row(new CombatEnvironmentRandomEvent(42, 1083814273, 2, 1), CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            var vent = FumaroleSettlementTests.SampleActivation();
+            yield return Row(vent, CombatChangeEvidenceKind.Effect, new[] { vent.RecipientId.Value }, new[] { vent.Terrain.Cell });
+            var pitEntry = new StaticTerrainFact(71, passenger.Anchor.Value, StaticTerrainKind.Quicksand, true, Array.Empty<Owner>());
+            var pitExit = new StaticTerrainFact(72, passengerMoved.Final.Anchor.Value, StaticTerrainKind.Quicksand, true, Array.Empty<Owner>());
+            var pitMove = new CombatCharacterEvent(CombatEventKind.Moved, passenger, passengerMoved.Final, null, null,
+                CombatDamageCause.NumericDamage, CombatMovementCause.ForQuicksand(pitEntry));
+            var landing = new QuicksandArrival(passenger.EntityId, Array.Empty<CombatEvent>());
+            var pit = new CombatQuicksandEvent(pitEntry, pitExit, pitMove, null, new[] { pitExit.Id }, 0, null, null, new[] { landing });
+            yield return Row(pit, CombatChangeEvidenceKind.Effect, new[] { 1 }, new[] { pitEntry.Cell, pitExit.Cell }, pitMove, landing);
+            yield return Row(landing, CombatChangeEvidenceKind.Observation, Array.Empty<int>());
             var stormId = new StageGimmickId(1);
             var stormBefore = new TornadoMemberState(31, CellCoord.Zero, 1, TornadoGimmickPhase.Cooldown, 1, null);
             var stormAfter = new TornadoMemberState(31, CellCoord.Zero, 1, TornadoGimmickPhase.Warning, 2, new CellCoord(1, 1));
@@ -120,6 +130,24 @@ namespace ProjectL.Tests.Core
             yield return Row(new CombatLavaChainContactEvent(chain.Id, 1, CellCoord.Right, new EntityId(1),
                 CellCoord.Right, new CellCoord(1, 1), new CellCoord(1, 1), LavaChainPushFailure.None, true),
                 CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            var flame = new WhiteFlameGimmickState(chain.Id, 1, new[] { new WhiteFlameMember(1, CellCoord.Zero) });
+            yield return Row(new CombatWhiteFlameEvent(new StageGimmickBoundary(Owner.Player, 1, StageGimmickBoundaryPhase.Warning),
+                flame, new WhiteFlameGimmickState(chain.Id, 2, new[] { new WhiteFlameMember(1, CellCoord.Zero, 0, CellCoord.Right) }),
+                Array.Empty<WhiteFlameContact>(), 42u, 42u), CombatChangeEvidenceKind.Effect, Array.Empty<int>(),
+                new[] { CellCoord.Zero, CellCoord.Right, new CellCoord(2, 0) });
+            var eruptionCenter = new CellCoord(1, 1);
+            var eruption = new LavaEruptionGimmickState(new StageGimmickId(1), 1, Array.Empty<CellCoord>());
+            var warnedEruption = new LavaEruptionGimmickState(eruption.Id, 3, new[] { eruptionCenter });
+            yield return Row(new CombatLavaEruptionEvent(LavaEruptionGimmickStep.Warning,
+                new StageGimmickBoundary(Owner.Player, 1, StageGimmickBoundaryPhase.Warning), eruption, warnedEruption,
+                Array.Empty<CellCoord>(), 42u, 42u), CombatChangeEvidenceKind.Effect, Array.Empty<int>(), warnedEruption.WarningCells.ToArray());
+            yield return Row(new CombatLavaEruptionActivationEvent(eruption.Id, new StageGimmickBoundary(Owner.Player, 3),
+                Array.Empty<CellCoord>(), new[] { new LavaEruptionTarget(new EntityId(1), eruptionCenter) }),
+                CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            yield return Row(new CombatLavaEruptionLaunchEvent(eruption.Id, eruptionCenter, new EntityId(1), eruptionCenter,
+                null, eruptionCenter, new HealthStateSnapshot(100, 100), new HealthStateSnapshot(90, 100), 10,
+                new LavaEruptionAttackStatus(new EffectOriginKey(EffectOwnerKind.StageGimmick, 1, 70, "lava-eruption"), 200, 1), 0, -1),
+                CombatChangeEvidenceKind.Effect, new[] { 1 }, warnedEruption.WarningCells.ToArray());
             var a = CombatCommandTestData.Character(1, EntityKey.Unit_Akimbo, new CellCoord(1, 1), Owner.Player);
             var moved = a.WithPlacement(a.Area, null, new CellCoord(2, 1), a.Rotation, new[] { new CellCoord(2, 1) });
             var hurt = a.WithHealth(new HealthStateSnapshot(90, 100));
@@ -195,6 +223,32 @@ namespace ProjectL.Tests.Core
             yield return Row(new CombatThornBombAttachedEvent(thornBomb), CombatChangeEvidenceKind.Effect, new[] { 7 });
             yield return Row(new CombatThornBombDetonatedEvent(thornBomb, new CellCoord(2, 2), ThornBombTrigger.DueControllerTurn, attackGroup: 1),
                 CombatChangeEvidenceKind.Effect, new[] { 7 });
+            var shatterCell = new CellCoord(1, 1);
+            var wave = new SoundWaveReservation(new EntityId(7), 1, new[] { 1, 2 });
+            var stomp = Stage1DebrisTests.Stomp().Events.OfType<CombatStage1StompEvent>().Single();
+            yield return Row(stomp, CombatChangeEvidenceKind.Effect, new[] { 2, 100, 101 },
+                stomp.Created.Select(s => s.Anchor).ToArray());
+            var broken = Stage1DebrisTests.PlayerBreaksDebris().Events.OfType<CombatStage1DebrisRemovedEvent>().Single();
+            yield return Row(broken, CombatChangeEvidenceKind.Effect, new[] { 44 }, new[] { new CellCoord(3, 3) });
+            yield return Row(new CombatSoundWaveWarningEvent(wave), CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            yield return Row(new CombatSoundWaveImpactEvent(wave), CombatChangeEvidenceKind.Effect, new[] { 7 });
+            var settled = SoundWaveImpactTests.ResolveSingleTarget().Events.OfType<CombatSoundWaveSettledEvent>().Single();
+            yield return Row(settled, CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            var fireCell = new CellCoord(1, 2);
+            var shatter = new CombatTerrainShatterEvent(new EntityId(7), shatterCell, new[] { fireCell }, a.EntityId, new[] { a.EntityId }, 2);
+            yield return Row(shatter, CombatChangeEvidenceKind.Effect, new[] { 1, 7 }, new[] { shatterCell, fireCell });
+            yield return Row(new CombatTerrainShatterHitEvent(shatter, a.EntityId, new CombatDamageOrigin(shatterCell, shatter.BossId, 2), 0),
+                CombatChangeEvidenceKind.Effect, new[] { 1 });
+            yield return Row(new CombatTerrainShatterLandingEvent(shatter, a.EntityId, new[] { fireCell }, 0, null, null),
+                CombatChangeEvidenceKind.Effect, new[] { 1 }, new[] { fireCell });
+            yield return Row(new CombatTerrainShatterCliffEvent(shatter, null,
+                new StaticTerrainFact(1, shatterCell, StaticTerrainKind.Cliff, true, new[] { Owner.Player, Owner.Enemy })),
+                CombatChangeEvidenceKind.Effect, Array.Empty<int>(), new[] { shatterCell });
+            var warningStart = new CombatTurnEvent(CombatEventKind.ControllerTurnStarted, default,
+                new CombatTurnFacts(StagePhase.Combat, controllerPhase: CombatControllerPhase.StartingPlayer),
+                new CombatTurnFacts(StagePhase.Combat, controllerPhase: CombatControllerPhase.Player, controllerTurnSequence: 1));
+            yield return Row(new CombatTerrainShatterWarningEvent(warningStart, shatterCell, new[] { fireCell }),
+                CombatChangeEvidenceKind.Observation, Array.Empty<int>());
             yield return Row(new CombatThornBombDiscardedEvent(thornBomb), CombatChangeEvidenceKind.Effect, new[] { 7 });
             var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 7, (int)TraitKey.CallOfBlood, "main"), new CellCoord(6, 6), 1, 1);
             var added = new SoulFieldChange(SoulFieldSnapshot.Empty, new SoulFieldSnapshot(2, new[] { soul }));
@@ -217,6 +271,10 @@ namespace ProjectL.Tests.Core
             yield return Row(new CombatItemEvent(1, a.EntityId, a.EntityId, ItemEventStage.AfterDamage, ItemEventReason.DuplicateEffect, 0, 1, null, CombatDamageKind.OrdinaryAttack, ItemActivationKind.TemporaryEffect), CombatChangeEvidenceKind.Effect, new[] { 1 });
             yield return Row(new CombatItemEvent(1, a.EntityId, null, ItemEventStage.Equipment, ItemEventReason.Equipped, 0, null, 1), CombatChangeEvidenceKind.Effect, new[] { 1 });
             yield return Row(new CombatItemEvent(1, a.EntityId, null, ItemEventStage.Lifecycle, ItemEventReason.Death, 0, 1, null), CombatChangeEvidenceKind.Effect, new[] { 1 });
+            var barrierOrigin = new EffectOriginKey(EffectOwnerKind.Item, a.EntityId.Value, 74, "Chest");
+            var charged = a.WithStatusEffects(new StatusEffectSet(new AppliedStatus[] { new BarrierChargeStatus(barrierOrigin, 1) }));
+            var spent = new CombatTraitStateEvent(charged, a, new CombatDamageOrigin(a.Anchor, null, 1));
+            yield return Row(new CombatBarrierChargeConsumedEvent(spent, barrierOrigin, 10), CombatChangeEvidenceKind.Effect, new[] { 1 });
             yield return Row(CombatExperienceEvent.Earned(new EntityId(7), a.EntityId, 10), CombatChangeEvidenceKind.Effect, new[] { 1 });
             var owned = new OwnedCharacterRecord(a.OwnedId.Value, a.CharacterKey, a.OwnershipRole.Value);
             var grown = new OwnedCharacterRecord(a.OwnedId.Value, a.CharacterKey, a.OwnershipRole.Value, 1, 10);
@@ -225,6 +283,29 @@ namespace ProjectL.Tests.Core
                 yield return Row(new CombatTurnEvent(kind, default, new CombatTurnFacts(StagePhase.Deployment),
                     new CombatTurnFacts(StagePhase.Combat, controllerPhase: CombatControllerPhase.Player, controllerTurnSequence: 1)), CombatChangeEvidenceKind.Lifecycle, Array.Empty<int>());
             yield return Row(new CombatOutcomeEvent(new StageOutcomeSnapshot(StageOutcome.Victory, StageOutcomeReason.EnemyHeadquartersDestroyed)), CombatChangeEvidenceKind.Lifecycle, Array.Empty<int>());
+            var bossId = new EntityId(7);
+            var bossOutcome = new CombatOutcomeEvent(new StageOutcomeSnapshot(StageOutcome.Victory, StageOutcomeReason.DesignatedBossDefeated));
+            yield return Row(new CombatTailBossPatternStateEvent(new TailBossPatternState(bossId),
+                new TailBossPatternState(bossId, TailBossPatternPhase.Finished), bossOutcome),
+                CombatChangeEvidenceKind.Effect, new[] { 7 });
+            var retraction = new CombatTailBossPatternStateEvent(
+                new TailBossPatternState(bossId, TailBossPatternPhase.Exposed, consumedThresholdMask: 1, pendingSweep: true),
+                new TailBossPatternState(bossId, consumedThresholdMask: 1, lastProcessedControllerTurnSequence: 1), warningStart);
+            var roarResult = Stage1RoarTests.Example();
+            var roarImpact = roarResult.Events.OfType<CombatStage1RoarImpactEvent>().Single();
+            yield return Row(new CombatStage1RoarWarningEvent(roarImpact.Reservation), CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            yield return Row(roarImpact, CombatChangeEvidenceKind.Effect, new[] { roarImpact.Reservation.BossId.Value });
+            yield return Row(roarResult.Events.OfType<CombatStage1RoarSettledEvent>().Single(), CombatChangeEvidenceKind.Observation, Array.Empty<int>());
+            var tailSweep = new CombatTailSweepEvent(retraction, shatterCell, 2,
+                new[] { new TailSweepTarget(a.EntityId, fireCell, CellCoord.Down) },
+                new[] { new TailSweepCell(fireCell, CellCoord.Down) });
+            yield return Row(tailSweep, CombatChangeEvidenceKind.Effect, new[] { 7 });
+            yield return Row(new CombatTailSweepHitEvent(tailSweep, a.EntityId,
+                new CombatDamageOrigin(shatterCell, bossId, 2), 1), CombatChangeEvidenceKind.Effect, new[] { 1 });
+            yield return Row(new CombatTailSweepPushEvent(tailSweep,
+                new AttackKnockbackSnapshot(a.EntityId, AttackKnockbackTargetKind.Character, fireCell, CellCoord.Down, 2,
+                    new[] { shatterCell }, AttackKnockbackStop.Blocked), Array.Empty<CombatCharacterEvent>()),
+                CombatChangeEvidenceKind.Effect, new[] { 1 }, new[] { shatterCell });
         }
 
         private static ArtifactActivationSnapshot Activation(EntityId target) => new ArtifactActivationSnapshot(

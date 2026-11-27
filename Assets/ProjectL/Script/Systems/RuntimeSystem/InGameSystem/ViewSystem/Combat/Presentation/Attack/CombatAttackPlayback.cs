@@ -1,12 +1,10 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-using CombatPlaybackProfile = global::ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support.CombatPlaybackProfile;
 using CombatEventProfiler = global::ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support.CombatEventProfiler;
 #endif
 using System;
 using System.Collections.Generic;
 using ProjectL.Systems.DataBaseSystem.Data.Render.Table.Effect.Enum;
 using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
-using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -14,7 +12,6 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Handlers;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Players;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Effects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Movement;
@@ -23,89 +20,101 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Attack
 {
     /// <summary>
-    /// 공격 사건(과 조립의 정면 공격 모션)의 연출 재생입니다(구조 리팩토링 설계 D10, 보스 활성화 설계 D6). 코드 모션 셋(Linear·Melee·Mortar)과
-    /// 출처 발사(클립 공격의 직선·곡사)의 시작·Tick·취소, 공격 후속 사건 대응(<see cref="CombatHitFollowUps"/>)과 해제(<see cref="CombatHitGate"/>)를 소유합니다.
+    /// 공격 사건의 연출 재생 수명입니다(구조 리팩토링 설계 D10). 출처 발사(클립 공격의 직선·곡사)의 투사체 진행·취소,
+    /// 공격 후속 사건 대응(<see cref="CombatHitFollowUps"/>)과 해제(<see cref="CombatHitGate"/>)를 소유합니다.
     /// 투사체 풀·진행·정리는 투사체 진행(<see cref="CombatProjectileFlights"/>)에 맡깁니다(7기준 검사 K2, 클립 계획 T29a).
     /// 종류마다 무엇을 어디로 쏘고 언제 맞는지는 공격 종류 전략(<see cref="CombatAttackStyle"/>, 표 <see cref="CombatAttackStyles"/>)이 정하고,
     /// 이 객체는 수명(Gate·진행·Tick·취소)과 접촉 진행률 계산을 갖고 좁은 맥락(<see cref="ICombatAttackStyleContext"/>)으로 전략에 내줍니다(View 3라운드 W8).
+    /// 공격 동작은 클립 하나라 코드 모션 수명은 없습니다(포효 설계 RA8).
     /// </summary>
     /// <remarks>
-    /// <see cref="CombatSceneEventPresenter"/>가 만들고 사건 분배·표시 사실·오디오는 그쪽에 남습니다. 효과음은 시작 때 받은 콜백으로만 냅니다.
+    /// <see cref="CombatSceneEventPresenter"/>가 만들고 사건 분배·표시 사실·오디오는 그쪽에 남습니다.
     /// 재생 세대는 사건 Presenter가 하나만 소유하고, 이 객체는 읽기 함수로 현재 세대를 확인합니다(늦은 완료 통지 무시).
-    /// 다음 사건과의 겹침(<see cref="CanBegin"/>·<see cref="BlocksNextEvent"/>·<see cref="AllowsOverlap"/>·<see cref="Tick"/>의 반환)은
-    /// Gate 상태 하나에서 파생합니다(히트 타이밍 설계 H3). 코드 모션 공격·포효는 조립 실행이 출처 수명 창구(<see cref="ICombatSourceLifetime"/>,
-    /// <see cref="BeginSource"/>~<see cref="EndSource"/>)로 한 수명을 열고, 모션(<see cref="TryBeginMotion"/>) 타격이 히트입니다
-    /// (설계 §6 Q1 재결정, 조각·조립 설계 BP6). 이 객체는 포효 형식이나 순서를 모릅니다. 그것은 포효 조립이 가집니다.
+    /// 다음 사건과의 겹침(<see cref="CanBegin"/>·<see cref="AllowsOverlap"/>)은 Gate 상태 하나에서 파생합니다(히트 타이밍 설계 H3).
+    /// 공격·포효는 조립 실행이 출처 수명 창구(<see cref="ICombatSourceLifetime"/>, <see cref="BeginSource"/>~<see cref="EndSource"/>)로 한 수명을 열고,
+    /// 클립의 해제 조각·탄 접촉이 히트입니다(조각·조립 설계 BP6). 이 객체는 포효 형식이나 순서를 모릅니다. 그것은 포효 조립이 가집니다.
     /// </remarks>
     internal sealed class CombatAttackPlayback : ICombatSourceLifetime, ICombatAttackStyleContext
     {
-        private readonly CombatUnitPresentationWindow _presentation;
         private readonly Func<int> _generation;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal CombatEventProfiler Profiler { get; set; }
-        private CombatPlaybackProfile _motionProfile = CombatEventProfiler.Unknown;
 
 #endif
-        private readonly CombatAttackPresenter _attack = new();
         private readonly CombatProjectileFlights _flights;
         private readonly CombatHitFollowUps _followUps = new();
+        // 결과 동안 남는 Gate 신호입니다(행동 단위 연출 순서 계획 TP-5). 결과 시작·취소에 비웁니다.
+        private readonly CombatSourceSignals _signals = new();
         private readonly CombatHitGate _gate;
         // 현재 표시 사실의 몸 조회입니다(설계 H4). 사실 목록은 사건 Presenter가 소유하고 여기에는 조회만 있습니다.
         private readonly CombatBodyLookup _bodies;
         // 접촉 칸 투영으로 대신한 진단 경고 기록입니다(설계 §6 Q3). 결과 하나 안에서 같은 이유·대상(키)당 한 번입니다.
         private readonly HashSet<(string Reason, string Subject)> _contactWarnings = new();
-        private bool _unavailable;
         private bool _ticking;
         // 투사체 접촉 이펙트를 내는 창구입니다(투사체 접촉 이펙트 설계 IE5, 필수, View 3라운드 W9-3).
         // 회수(재생 취소·해제)는 창구 주인인 사건 Presenter가 합니다.
         private readonly CombatEffectWindow _effects;
+        private readonly Func<CombatSpecialAttackKey?, (Action Turned, Action Removed)> _pathAudioFor;
+        // 맞은 부위의 몸 덮어쓰기입니다(꼬리 보스의 꼬리만 맞힌 탄 = 꼬리 몸, 꼬리 보스 View 계획 Td.3). 없으면 늘 대상 몸입니다.
+        private readonly CombatShotBodyOverride _bodyOverride;
 
-        /// <param name="presentation">유닛 표시 창구입니다. 공격 자세·연출 값·곡사 무기를 여기서 빌리고 읽습니다(연출 조립 설계 B13).</param>
         /// <param name="generation">사건 Presenter가 소유한 현재 재생 세대입니다. 취소마다 바뀝니다.</param>
         /// <param name="bodies">대상의 현재 표시 사실로 몸을 찾는 조회입니다. 발사 경로가 정해질 때 한 번 부릅니다.</param>
         /// <param name="effects">투사체 접촉 이펙트 창구입니다(필수).</param>
-        internal CombatAttackPlayback(CombatUnitPresentationWindow presentation, Transform projectileRoot, Func<int> generation,
-            CombatBodyLookup bodies, CombatEffectWindow effects)
+        /// <param name="pathAudioFor">경로 탄의 방향 전환과 회수에 실행할 오디오 콜백을 고릅니다. 각 콜백은 선택입니다.</param>
+        /// <param name="bodyOverride">맞은 부위가 몸이 아닐 때 접촉 시각에 쓸 몸입니다(꼬리 보스의 꼬리, 꼬리 보스 View 계획 Td.3). 없으면(null) 늘 대상 몸입니다.</param>
+        /// <param name="canShowStatus">공격자 자신의 상태 표시 사건인지입니다(필수, <see cref="CombatHitGate"/> 규칙 2). 피격 상태 통과 규칙(<c>CombatHitStatusPass.Passes</c>)을 넘깁니다.</param>
+        internal CombatAttackPlayback(Transform projectileRoot, Func<int> generation, CombatBodyLookup bodies, CombatEffectWindow effects,
+            Func<CombatSpecialAttackKey?, (Action Turned, Action Removed)> pathAudioFor, CombatShotBodyOverride bodyOverride,
+            Func<CombatEvent, bool> canShowStatus)
         {
-            _presentation = presentation ?? throw new ArgumentNullException(nameof(presentation));
             if (projectileRoot == null) throw new ArgumentNullException(nameof(projectileRoot));
             _generation = generation ?? throw new ArgumentNullException(nameof(generation));
             _bodies = bodies ?? throw new ArgumentNullException(nameof(bodies));
             _flights = new CombatProjectileFlights(projectileRoot, generation);
-            _gate = new CombatHitGate(_followUps);
+            _gate = new CombatHitGate(_followUps, canShowStatus, _signals);
             _effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            _pathAudioFor = pathAudioFor ?? throw new ArgumentNullException(nameof(pathAudioFor));
+            _bodyOverride = bodyOverride;
         }
-
-        /// <summary>공격 애니메이션(화살 비행 포함)이 진행 중인지입니다.</summary>
-        internal bool IsPlaying => _attack.IsPlaying;
-
-        /// <summary>공격 중 유닛·무기 표시가 사라져 연출을 끝낼 수 없게 됐는지입니다. 다음 Tick에서 오류로 알립니다.</summary>
-        internal bool IsUnavailable => _unavailable;
 
         /// <summary>다른 공격 출처가 열려 있는지입니다. 조기 공격이 출처 수명을 덮어쓰지 않도록 사용합니다.</summary>
         internal bool HasSource => _gate.IsActive;
 
-        /// <summary>공격이 끝났는지입니다.</summary>
-        internal bool IsComplete => !_attack.IsPlaying && !_unavailable;
-
-        /// <summary>
-        /// 다음 사건 시작을 막는 공격 상태가 있는지입니다. <paramref name="allowAttackOverlap"/>면 사건 완료를 알린 뒤 남은 공격 연출과의 겹침은
-        /// 막지 않습니다(어떤 사건이 겹쳐도 되는지는 <see cref="CanBegin"/>이 답합니다).
-        /// </summary>
-        internal bool BlocksNextEvent(bool allowAttackOverlap) =>
-            (_attack.IsPlaying && (!allowAttackOverlap || !_gate.AllowsOverlap)) || _unavailable;
+        /// <summary>결과 동안 남는 Gate 신호의 읽기입니다(행동 단위 연출 순서 계획 TP-5). 재생 계약(<c>ICombatEventPlayback.Signals</c>)으로 행동 계획에 넘어갑니다.</summary>
+        internal ICombatSourceSignals Signals => _signals;
 
         /// <summary>결과 하나의 재생을 시작합니다. 공격 후속 사건 대응을 이 결과로 다시 만듭니다.</summary>
         internal void BeginResult(CombatResult result)
         {
-            if (_attack.IsPlaying) throw new InvalidOperationException("이전 결과의 공격 표시가 남아 있습니다.");
             _gate.Clear();
+            _signals.Reset();
             _contactWarnings.Clear();
             _followUps.Begin(result);
         }
 
         /// <summary>남은 공격 연출과 겹쳐 이 사건을 시작해도 되는지입니다. 반응·걸음 같은 다른 재생 자원은 실행 목록(<see cref="CombatPresentationPlayers"/>)이 함께 봅니다.</summary>
         internal bool CanBegin(CombatEvent item) => _gate.CanBegin(item);
+
+        /// <summary>
+        /// 그 사건이 활성 출처 공격자 자신의 상태 표시이고 대상 접촉 뒤라 전체 종료 전에 보여도 되는지입니다(Gate 규칙 2의 공격자 갈래 — 판단 원본은 Gate).
+        /// 재생 계약(<c>ICombatEventPlayback.CanShowAttackerStatus</c>)으로 공격 계획의 "동작 끝" 계기가 묻습니다(행동 단위 연출 순서 계획 TP-9).
+        /// </summary>
+        internal bool IsAttackerStatusReady(CombatEvent item) => _gate.IsAttackerStatusReady(item);
+
+        /// <summary>
+        /// 세대가 같을 때만 그 출처가 그 대상에 처음 닿았음을 신호 기록에 남깁니다(관통 조우). 반사 숫자 같은 앞 부분 항목의 "대상 첫 접촉" 계기가 읽습니다(계획 TP-20).
+        /// </summary>
+        internal void MarkContacted(CombatEvent source, EntityId target, int version)
+        {
+            if (version == _generation()) _signals.MarkContacted(source, target);
+        }
+
+        /// <summary>세대가 같을 때만 그 출처의 탄이 처음 닿았음(관통이 아님 — 맞는 대상 모두)을 신호 기록에 남깁니다(계획 TP-20).</summary>
+        internal void MarkContactedAll(CombatEvent source, int version)
+        {
+            if (version == _generation()) _signals.MarkContactedAll(source);
+        }
 
         /// <summary>이 결과에서 실제 공격 히트에 대응하는 피해 대상 사건인지 확인합니다.</summary>
         internal bool IsAttackHit(CombatCharacterEvent item) =>
@@ -117,26 +126,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _followUps.IsHitTarget(followUp.Source, followUp.Target) ? followUp.Source : null;
 
         /// <summary>
-        /// 활성 출처(공격·포효)가 사건 완료를 알렸고 아직 전체 종료 전인지입니다. 이때만 남은 연출(포효 작아지기 포함)과 다음 사건이 겹칠 수 있습니다.
+        /// 활성 출처(공격·포효)가 사건 완료를 알렸고 아직 전체 종료 전인지입니다. 이때만 남은 연출(클립 끝까지)과 다음 사건이 겹칠 수 있습니다.
         /// </summary>
         internal bool AllowsOverlap => _gate.AllowsOverlap;
 
         /// <summary>
-        /// 행위자에게 시작할 수 있는 코드 모션이 있는지입니다(범용 연출 구조 계획 Gc.5). 연출 설정이 있고 코드 모션 부품이 있어야 하며(계획 P1),
-        /// 공격 사건이 없는 정면 공격(<paramref name="facing"/>)은 그 종류가 정면 공격을 지원해야 합니다. 처리기가 조립을 만들기 전에 묻습니다.
-        /// 아니면 처리기는 지금처럼 일반 사건(틀의 일반 소리)으로 이어 갑니다.
-        /// </summary>
-        internal bool HasCodeMotion(EntityId actorId, bool facing) =>
-            _presentation.TryGetAttackPresentation(actorId, out var settings) && HasCodeMotion(settings, facing);
-
-        /// <summary>그 공격 표시 값에 시작할 수 있는 코드 모션이 있는지입니다. 판정 규칙은 행위자 판(<see cref="HasCodeMotion(EntityId, bool)"/>)과 같습니다.</summary>
-        internal static bool HasCodeMotion(CombatAttackPresentationData settings, bool facing) =>
-            settings != null && settings.HasCodeMotion && (!facing || CombatAttackStyles.Of(settings.Kind).SupportsFacingMotion);
-
-        /// <summary>
         /// 출처 하나의 Gate 수명을 시작합니다(조각·조립 설계 BP6). 연출 시작보다 먼저 부르고, 사건 완료는 정책(<paramref name="completion"/>)을 따라
         /// 세대가 같을 때만 전합니다. 끝은 <see cref="EndSource"/>, 시작 실패·취소는 <see cref="AbortSource"/>입니다.
-        /// 어떤 출처가 언제 열리고 닫히는지는 그 사건의 조립이 정합니다(포효는 <see cref="CombatRoarEventHandler.Compose"/>).
+        /// 어떤 출처가 언제 열리고 닫히는지는 그 사건의 조립이 정합니다(클립 공격은 <see cref="Pieces.CombatClipAttack"/>).
         /// </summary>
         public void BeginSource(CombatEvent source, EntityId actorId, CombatHitCompletion completion, Action completed, int version)
         {
@@ -163,95 +160,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         public void AbortSource(CombatEvent source) => _gate.ClearIf(source);
 
         /// <summary>
-        /// 코드 모션을 시작합니다(범용 연출 구조 계획 P8 — 옛 공격 입구와 정면 공격 입구를 하나로). Gate를 열지 않습니다.
-        /// 출처의 Gate 수명은 이 모션을 담은 조립 실행이 <see cref="BeginSource"/>~<see cref="EndSource"/>로 맡습니다(코드 모션 공격 조립·포효 조립).
+        /// 날고 있는 출처 발사(클립 공격)를 한 프레임 진행합니다. 다른 진행을 막지 않습니다(막기·완료는 조각 실행과 Gate, 계획 P12).
         /// </summary>
-        /// <param name="shape">공격 모양입니다(특성 발동 연출 설계 TA5). 그 타격 칸·공격 방향을 목표로 씁니다. null이면 정면 공격 모션으로, 행위자가 지금 보는 방향 앞을 목표로 씁니다.
-        /// 전체(All) 지정은 방향이 없어 Core 결과의 공격 방향이 기본값(R0)이라, 그 방향을 쓰면 적 보스의 동작이 플레이어 반대쪽으로 재생되기 때문입니다.
-        /// 모양의 공격자는 <paramref name="actorId"/>와 같아야 합니다.</param>
-        /// <param name="cue">기준 순간 콜백입니다(근접 = 타격, 직선·곡사 = 발사, 옛 효과음 순간). 근접은 이 콜백 뒤 같은 순간에 <paramref name="hit"/>을 부릅니다.</param>
-        /// <param name="hit">타격 해제 규칙입니다(대상 해제와 그 뒤 신호, <see cref="CombatContactRelease"/>). 근접·곡사는 타격 순간 한 번에 끝내고,
-        /// 직선은 접촉마다 그 대상을 해제합니다(관통·죽음의 손 View 설계 D6). 투사체 종류는 접촉 이펙트 뒤에 부릅니다.</param>
-        /// <param name="end">모션의 전체 완료입니다. 세대가 같을 때만 부릅니다.</param>
-        /// <param name="settings">공격 표시 덮어쓰기입니다(특성 추가 공격 줄의 공격 표시, 특성 발동 연출 결정 Q-TA3 B). 없으면 행위자 외형의 공격 표시입니다.</param>
-        /// <returns>시작했으면 true, 시작할 코드 모션이 없으면(<see cref="HasCodeMotion(CombatAttackPresentationData, bool)"/>이 아님, 곡사 무기 없음) false입니다.</returns>
-        internal bool TryBeginMotion(EntityId actorId, CombatAttackShape shape, FieldGridMapper mapper, Action cue, CombatContactRelease hit, Action end,
-            int version, CombatAttackPresentationData settings = null)
+        /// <returns>이 프레임에 반응·이동 진행을 계속해도 되면 true입니다. 진행 중 콜백이 재생 세대를 바꾸면 false입니다.</returns>
+        internal bool Tick(float deltaTime)
         {
-            if (shape != null && shape.AttackerId != actorId)
-                throw new ArgumentException($"[CombatAttackPlayback] 공격 모양의 공격자({shape.AttackerId})가 모션 행위자({actorId})와 다릅니다.", nameof(shape));
-            // 표시가 없는 공격자는 종류와 관계없이 false입니다(계약). 덮어쓰기 값이 있어도 표시는 봅니다(평가 C10-12).
-            if (settings == null ? !_presentation.TryGetAttackPresentation(actorId, out settings) : !_presentation.HasTarget(actorId))
-                return false;
-            if (!HasCodeMotion(settings, shape == null))
-                return false;
-            // 종류마다의 코드 모션은 그 종류의 전략이 정합니다(View 3라운드 W8).
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            _motionProfile = Profiler?.AttackOf(actorId) ?? CombatEventProfiler.Unknown;
-            _flights.Profile = _motionProfile;
-#endif
-            return CombatAttackStyles.Of(settings.Kind).TryBeginCodeMotion(this, actorId, shape, settings, mapper, hit, cue, end, version);
-        }
-
-        /// <summary>
-        /// 코드 모션 애니메이션 수명을 시작합니다. 끝(<paramref name="ended"/>)은 <see cref="CombatAttackPresenter"/>가 완료를 확인하고 자원을 반환한
-        /// 정상 완료 콜백에서만, 세대가 같을 때 알립니다. Gate는 조립 실행이 맡으므로 여기서 열지 않습니다(계획 P8).
-        /// </summary>
-        private void BeginAnimation(ICombatAttackAnimation animation, Action ended, int version) =>
-            _attack.Begin(animation, () =>
-            {
-                if (version == _generation())
-                    ended?.Invoke();
-            });
-
-        /// <summary>공격(과 날고 있는 투사체)을 한 프레임 진행합니다.</summary>
-        /// <param name="fieldBound">사건 Presenter에 필드(Mapper)가 연결돼 있는지입니다. 공격 진행 중인데 끊겨 있으면 오류입니다.</param>
-        /// <returns>
-        /// 이 프레임에 반응·이동 진행을 계속해도 되면 true입니다. 공격 진행 중 세대가 바뀌었거나,
-        /// 이 프레임 시작 때 사건 완료 전(겹침 불가)의 공격이 진행 중이었으면 false입니다.
-        /// </returns>
-        internal bool Tick(float deltaTime, bool fieldBound)
-        {
-            if (_unavailable)
-                throw new InvalidOperationException("[CombatAttackPlayback] 공격 중 유닛·무기 표시가 비활성화됐습니다.");
-            if (!_attack.IsPlaying)
-                return !_flights.HasShots || TickShotsOnly(deltaTime);
-
-            // 프레임 시작 때의 겹침 허용으로 판단합니다. 이 Tick 안의 완료 콜백에서 시작한 반응에 같은 프레임 시간을 다시 쓰지 않습니다.
-            bool overlapping = _gate.AllowsOverlap;
-            if (!fieldBound)
-                throw new InvalidOperationException("[CombatAttackPlayback] 필드 구성 성공 후 Mapper 연결이 필요합니다.");
-            if (_ticking)
-                throw new InvalidOperationException("[CombatAttackPlayback] 공격 Tick을 중첩 호출할 수 없습니다.");
-            int attackVersion = _generation();
-            _ticking = true;
-            try
-            {
-                if (!_flights.Tick(deltaTime, attackVersion))
-                    return false;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                using (_motionProfile.MotionTick.Auto())
-                {
-                    _flights.Profile = _motionProfile;
-#endif
-                _attack.Tick(deltaTime);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                }
-#endif
-            }
-            finally
-            {
-                _ticking = false;
-            }
-            return attackVersion == _generation() && overlapping;
-        }
-
-        /// <summary>
-        /// 코드 모션 없이 출처 발사(클립 공격)만 날고 있을 때의 진행입니다. 다른 진행을 막지 않습니다(막기·완료는 조각 실행과 Gate, 계획 P12).
-        /// 진행 중 콜백이 재생 세대를 바꾸면 false입니다.
-        /// </summary>
-        private bool TickShotsOnly(float deltaTime)
-        {
+            if (!_flights.HasShots)
+                return true;
             if (_ticking)
                 throw new InvalidOperationException("[CombatAttackPlayback] 공격 Tick을 중첩 호출할 수 없습니다.");
             int version = _generation();
@@ -285,9 +200,36 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _flights.Profile = Profiler?.AttackOf(shape.AttackerId) ?? CombatEventProfiler.Unknown;
 #endif
             Vector3 up = mapper.WorldUp.normalized;
-            // 접촉 자리가 수평 길이 없이 정해질 때의 회전입니다(코드 모션과 같은 공격 방향, 계획 P5).
+            // 접촉 자리가 수평 길이 없이 정해질 때의 회전입니다(공격 방향, 계획 P5).
             Quaternion attackFacing = mapper.RotationToWorld(shape.Direction);
             return CombatAttackStyles.Of(settings.Kind).FireShot(this, shape, settings, from, mapper, up, attackFacing, hit, arrived, version);
+        }
+
+        /// <summary>
+        /// 범위 공격 이벤트 줄 하나의 부채꼴 발사입니다(특수 공격 동작 설계 SA4, 계획 TP-13·TP-14). 모양의 맞은 대상(<see cref="CombatAttackShape.AreaTargets"/>)마다
+        /// 한 발씩 쏘고(종류마다 한 발은 <see cref="CombatAttackStyle.FireAt"/>), 접촉 집계에는 탄 하나처럼 보입니다(<see cref="CombatAreaVolleyShot"/>).
+        /// </summary>
+        /// <param name="locate">대상의 목표점을 보인 사실에서 찾는 입구입니다.</param>
+        /// <param name="hit">접촉 집계의 이 줄 접촉 입구입니다(대상, 이 줄의 마지막 접촉인지). 탄별 표시는 접촉 집계가 대상 접촉마다 냅니다(검토 L1).</param>
+        /// <exception cref="InvalidOperationException">모양이 맞은 대상을 싣지 않을 때입니다(스킬 범위 사건 51만 실음, 검토 L2).</exception>
+        internal ICombatShot FireAreaShot(CombatAttackShape shape, CombatAttackPresentationData settings, Vector3 from, FieldGridMapper mapper,
+            CombatAreaTargetLocator locate, Action<EntityId, bool> hit, Action arrived, int version)
+        {
+            if (shape == null) throw new ArgumentNullException(nameof(shape));
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+            IReadOnlyList<EntityId> targets = shape.AreaTargets
+                ?? throw new InvalidOperationException($"[CombatAttackPlayback] 범위 부채꼴은 맞은 대상을 싣는 모양만 쏩니다: {shape.AttackerId}");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _flights.Profile = Profiler?.AttackOf(shape.AttackerId) ?? CombatEventProfiler.Unknown;
+#endif
+            Vector3 up = mapper.WorldUp.normalized;
+            Quaternion attackFacing = mapper.RotationToWorld(shape.Direction);
+            CombatAttackStyle style = CombatAttackStyles.Of(settings.Kind);
+            return CombatAreaVolleyShot.Fire(targets, locate,
+                (target, floor, cell, reached, landed) =>
+                    style.FireAt(this, shape, settings, from, floor, target, cell, mapper, up, attackFacing, reached, landed, version),
+                hit, arrived);
         }
 
         /// <summary>
@@ -301,31 +243,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 _flights.Prewarm(settings.ProjectilePrefab, 1);
         }
 
-        /// <summary>진행 중 공격·투사체를 버리고 되돌립니다. 재생 세대는 호출자가 먼저 올립니다. 완료를 알리지 않습니다.</summary>
+        /// <summary>진행 중 투사체를 버리고 Gate·후속 대응을 비웁니다. 재생 세대는 호출자가 먼저 올립니다. 완료를 알리지 않습니다.</summary>
         internal void Cancel()
         {
-            _unavailable = false;
             _gate.Clear();
+            _signals.Reset();
             _followUps.Clear();
             _contactWarnings.Clear();
-            RunCleanup(_attack.Cancel, _flights.Clear);
+            _flights.Clear();
         }
 
-        /// <summary>공격 애니메이션 자원과 투사체 풀을 최종 해제합니다.</summary>
-        internal void Release() => RunCleanup(_attack.Release, _flights.Release);
+        /// <summary>투사체 풀을 최종 해제합니다.</summary>
+        internal void Release() => _flights.Release();
 
         /// <summary>
-        /// 투사체 접촉의 맞음입니다(투사체 접촉 이펙트 설계 IE5). 접촉 자리에 그 공격 표시의 접촉 이펙트를 낸 뒤 기존 맞음(해제)을 부릅니다.
-        /// 늦은 접촉은 애니메이션이 자기 세대로 걸러 이 콜백을 부르지 않습니다.
+        /// 발사 때 접촉 자리가 정해지는 출처 발사(클립 원거리)의 맞음입니다(투사체 접촉 이펙트 설계 IE5). 접촉 자리에 그 공격 표시의 접촉 이펙트를 낸 뒤
+        /// 맞음(해제)을 부릅니다. 늦은 접촉은 투사체 진행이 세대로 거릅니다.
         /// </summary>
-        private Action<CombatProjectileContact> ImpactThen(CombatAttackPresentationData settings, Action hit) =>
-            contact =>
-            {
-                PlayImpact(settings, contact);
-                hit?.Invoke();
-            };
-
-        /// <summary>발사 때 접촉 자리가 정해지는 출처 발사(클립 원거리)의 맞음입니다. 늦은 접촉은 투사체 진행이 세대로 거릅니다.</summary>
         private Action ImpactThen(CombatAttackPresentationData settings, Action hit, CombatProjectileContact contact) =>
             () =>
             {
@@ -351,7 +285,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
-        /// 세대가 같을 때만 이 출처의 대상을 모두 해제합니다. 코드 모션의 타격과 클립 공격의 해제 조각·접촉 집계가 같은 입구를 씁니다
+        /// 세대가 같을 때만 이 출처의 대상을 모두 해제합니다. 클립 공격의 해제 조각·접촉 집계가 이 입구를 씁니다
         /// (해제 순서 규칙은 <see cref="CombatContactRelease"/>·<see cref="CombatHitMoment.ReleaseThenSignal"/>).
         /// </summary>
         public void ReleaseAll(CombatEvent source, int version)
@@ -371,8 +305,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// </summary>
         private IReadOnlyList<CombatShotContact> CollectContacts(CombatAttackShape shape, Vector3 from, Vector3 to, FieldGridMapper mapper)
         {
-            if (shape == null)
-                return CombatProjectileContacts.Collect(null, EntityId.Empty, null, (_, _) => 1f);
+            if (shape == null) throw new ArgumentNullException(nameof(shape));
             return CombatProjectileContacts.Collect(shape.PiercingShot, shape.ContactTargetId, shape.DeliveryCell,
                 (target, cell) => ContactProgressOf(shape, target, cell, from, to, mapper));
         }
@@ -387,6 +320,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 return 1f;
             if (!_bodies(target, out CombatBody body, out EntityKey key))
                 return shape.PiercingShot != null && cell.HasValue ? ProjectCell(cell.Value, from, to, mapper) : 1f;
+            // 꼬리 보스의 꼬리만 맞힌 탄은 꼬리 몸으로 접촉 시각을 구합니다(꼬리 보스 View 계획 Td.3). 일반 유닛은 덮어쓰기가 답하지 않아 그대로입니다.
+            if (_bodyOverride != null && _bodyOverride(shape, target, out CombatBody part))
+                body = part;
             return ContactProgress(shape, target, key.ToString(), body, cell, from, to, mapper);
         }
 
@@ -423,25 +359,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 $"Core가 준 접촉 칸을 경로에 투영한 시각으로 대신합니다. {hint}.");
         }
 
-        private void CancelUnavailable()
-        {
-            // 성공으로 넘기면 후속 피해가 선반영된다. 자원을 먼저 정리하고 다음 Tick에서 기존 오류 경계에 알린다.
-            _unavailable = true;
-            _attack.Cancel();
-        }
-
-        private static void RunCleanup(params Action[] actions) =>
-            CleanupErrors.RunAll("[CombatAttackPlayback] 공격 표시 정리에 실패했습니다.", actions);
-
         // 공격 종류 전략에 내주는 좁은 맥락입니다(View 3라운드 W8). 모두 이 객체의 수명·계산을 그대로 넘깁니다.
-        ICombatAttackUnitPose ICombatAttackStyleContext.BeginAttackPose(EntityId attackerId, Action cancelled) =>
-            _presentation.BeginAttackPose(attackerId, cancelled);
-
-        bool ICombatAttackStyleContext.TryGetMortarWeapon(EntityId attackerId, out CatusCannonWeaponView weapon) =>
-            _presentation.TryGetMortarWeapon(attackerId, out weapon);
-
-        CombatProjectilePool ICombatAttackStyleContext.PoolOf(GameObject prefab) => _flights.PoolOf(prefab);
-
         ICombatShot ICombatAttackStyleContext.FireArc(GameObject prefab, Vector3 from, Vector3 to, float duration, float height, Vector3 up,
             Vector3 spin, CombatProjectileEasing easing, Action hit, Action arrived, int version, CombatArcRotationMode rotationMode) =>
             _flights.FireArc(prefab, from, to, duration, height, up, spin, easing, hit, arrived, version, rotationMode);
@@ -450,15 +368,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             CombatProjectileEasing easing, IReadOnlyList<(float Time, Action Reached)> contacts, Action arrived, int version) =>
             _flights.FireLinear(prefab, from, to, speed, up, easing, contacts, arrived, version);
 
-        ICombatShot ICombatAttackStyleContext.FirePath(GameObject prefab, IReadOnlyList<Vector3> points, float speed, Vector3 up,
-            CombatProjectileEasing easing, IReadOnlyList<(float Time, Action Reached)> contacts, Action arrived, int version) =>
-            _flights.FirePath(prefab, points, speed, up, easing, contacts, arrived, version);
-
-        void ICombatAttackStyleContext.BeginAnimation(ICombatAttackAnimation animation, Action ended, int version) =>
-            BeginAnimation(animation, ended, version);
-
-        Action<CombatProjectileContact> ICombatAttackStyleContext.ImpactThen(CombatAttackPresentationData settings, Action hit) =>
-            ImpactThen(settings, hit);
+        ICombatShot ICombatAttackStyleContext.FirePath(CombatSpecialAttackKey? special, CombatShotRoute route, GameObject prefab, float speed, Vector3 up,
+            CombatProjectileEasing easing, IReadOnlyList<(float Time, Action Reached)> contacts, Action arrived, int version)
+        {
+            var (turned, removed) = _pathAudioFor(special);
+            return _flights.FirePath(prefab, route.Points, speed, up, easing, route.WithTurns(contacts, turned), arrived, version, removed);
+        }
 
         Action ICombatAttackStyleContext.ImpactThen(CombatAttackPresentationData settings, Action hit, CombatProjectileContact contact) =>
             ImpactThen(settings, hit, contact);
@@ -467,6 +382,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             FieldGridMapper mapper) =>
             CollectContacts(shape, from, to, mapper);
 
-        void ICombatAttackStyleContext.CancelUnavailable() => CancelUnavailable();
+        float ICombatAttackStyleContext.ContactProgress(CombatAttackShape shape, EntityId target, CellCoord cell, Vector3 from, Vector3 to,
+            FieldGridMapper mapper)
+        {
+            if (shape == null) throw new ArgumentNullException(nameof(shape));
+            return ContactProgressOf(shape, target, cell, from, to, mapper);
+        }
     }
+
+    /// <summary>
+    /// 그 공격이 그 대상의 몸이 아닌 부위만 맞혔을 때 접촉 시각에 쓸 몸입니다(꼬리 보스의 꼬리, 꼬리 보스 View 계획 Td.3). 답하지 않으면(false) 대상 몸 그대로입니다.
+    /// 부위는 Core 공개 접촉 사실만 근거입니다(결과 시작 부위 해석 <c>CombatContactParts</c>).
+    /// </summary>
+    internal delegate bool CombatShotBodyOverride(CombatAttackShape shape, EntityId target, out CombatBody body);
 }

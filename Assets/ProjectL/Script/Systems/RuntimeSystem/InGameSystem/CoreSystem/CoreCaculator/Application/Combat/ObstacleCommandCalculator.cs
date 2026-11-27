@@ -28,7 +28,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var projection = MovementProjection.ForArrival(intent, intent.Characters.ToDictionary(c => c.EntityId),
                 new List<CombatEvent>(), rules: rules);
             projection.DetonatePowderBarrel(barrelId, origin);
-            return MovementUndoPolicy.Reconcile(BossRoarCalculator.ApplyPendingReactions(projection.Complete(), rules));
+            return CombatCommandCalculator.FinishTransition(projection.Complete(), rules);
         }
     }
 }

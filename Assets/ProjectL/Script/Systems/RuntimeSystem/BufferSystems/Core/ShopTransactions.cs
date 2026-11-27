@@ -86,7 +86,6 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 return ShopPurchaseResult.Failure(ShopFailureReason.SubTraitPurchaseUnavailable);
             if (shop.VisitKind != ShopVisitKind.Training)
                 return ShopPurchaseResult.Failure(ShopFailureReason.WrongPhase);
-            if (shop.HasPurchase) return ShopPurchaseResult.Failure(ShopFailureReason.PurchaseAlreadyUsed);
             if (_characters.RosterRevision != preparation.ExpectedRosterRevision ||
                 shop.TrainingRosterRevision != preparation.ExpectedRosterRevision)
                 return ShopPurchaseResult.Failure(ShopFailureReason.StaleRoster);
@@ -96,6 +95,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             var decision = TrainingRules.Plan(shop.TrainingDefinition, current, preparation.TraitKey,
                 preparation.ExpectedRank, preparation.ExpectedBalance);
             if (!decision.Succeeded) return ShopPurchaseResult.Failure(decision.FailureReason);
+            // (유닛, 특성) 칸마다 한 방문에 한 번이다(2026-11-27). 등급 규칙(최대 단계·기대 등급)은 위 Plan이 먼저 답한다.
+            if (shop.IsTrained(preparation.OwnedId, preparation.TraitKey))
+                return ShopPurchaseResult.Failure(ShopFailureReason.SoldOut);
             var trained = _roster.PrepareTraining(current, preparation.TraitKey);
             int balance = _currency.PrepareAmount(preparation.ExpectedBalance, decision.FinalBalance);
             var owned = _characters.Owned.Select(o => o.Id == current.Id ? trained.Final : o).ToArray();
@@ -119,7 +121,6 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 !BufferGuards.IsOpenTarget(_maps, _stages, context.ChapterKey, context.NodeId, context.StageKey,
                     StageType.Shop, StageMapRole.Regular))
                 throw new InvalidOperationException("구매할 상점 방문이 현재와 다릅니다.");
-            if (shop.HasPurchase) return ShopPurchaseResult.Failure(ShopFailureReason.PurchaseAlreadyUsed);
             if (shop.VisitKind == ShopVisitKind.Training) return ShopPurchaseResult.Failure(ShopFailureReason.WrongPhase);
             if (!ReferenceEquals(shop, preparation.ExpectedShop))
                 throw new InvalidOperationException("구매 상품 원본이 변경되었습니다.");
@@ -130,12 +131,17 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 return ShopPurchaseResult.Failure(ShopFailureReason.UnknownOffer);
             if (offer.Kind == ShopProductKind.Enhancement || shop.VisitKind == ShopVisitKind.Enhancement)
                 return ShopPurchaseResult.Failure(ShopFailureReason.SubTraitPurchaseUnavailable);
+            if (shop.IsRecruitmentUnavailable(offer.OfferId))
+                return ShopPurchaseResult.Failure(ShopFailureReason.OwnershipLimitReached);
+            // 상품 칸마다 한 방문에 한 번이다(2026-11-27). 산 유닛 칸은 위 보유 한도(구매 이력 포함)가 먼저 답한다.
+            if (shop.IsPurchased(offer.OfferId))
+                return ShopPurchaseResult.Failure(ShopFailureReason.SoldOut);
             var decision = preparation.Decision;
             if ((long)preparation.ExpectedBalance - offer.Cost != decision.FinalBalance)
                 throw new InvalidOperationException("고정 가격과 결제 제안이 다릅니다.");
 
             int balance = _currency.PrepareAmount(preparation.ExpectedBalance, decision.FinalBalance);
-            var purchased = shop.WithPurchase(preparation.OfferId);
+            var purchased = shop.WithPurchase(preparation.OfferId, preparation.UnavailableRecruitMask);
             PreparedRosterAcquisition acquired = null;
             PreparedItemInventoryChange inventory = null;
             ShopPurchaseResult result;

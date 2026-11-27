@@ -64,12 +64,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             bool stopped = false;
             foreach (var target in outcomes)
             {
-                if (target == null || !remaining.Remove(target.TargetId) || !areaSet.Contains(target.StartAnchor))
+                if (target == null || !remaining.Remove(target.TargetId) || !areaSet.Contains(target.ContactCell))
                     throw new ArgumentException("포착한 범위와 대상마다 결과 하나가 필요합니다.", nameof(targets));
-                long row = Project(target.StartAnchor, forward);
-                long position = Project(target.StartAnchor, lateral);
-                if (row != Project(target.IntendedEndpoint, forward) ||
-                    Project(target.IntendedEndpoint, lateral) != rowEdges[row] + 1 ||
+                long row = Project(target.ContactCell, forward);
+                long position = Project(target.ContactCell, lateral);
+                if (Project(target.StartAnchor, forward) != Project(target.IntendedEndpoint, forward) ||
+                    position + Project(target.IntendedEndpoint, lateral) - Project(target.StartAnchor, lateral) != rowEdges[row] + 1 ||
                     lastInRow.TryGetValue(row, out var previous) && previous <= position)
                     throw new ArgumentException("같은 줄의 대상과 목적지는 쓸기 방향 및 처리 순서를 따라야 합니다.", nameof(targets));
                 lastInRow[row] = position;

@@ -19,6 +19,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.ShopView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Enhancements;
@@ -46,7 +47,7 @@ namespace ProjectL.Tests.CoreIntegration
         internal OwnedCharacterRecord Owned(CharacterInstanceId id) => Buffers.CharacterReadSink.Owned.Single(o => o.Id == id);
 
         internal TrainingGroundTestRuntime(int gold = 100, bool noEligible = false, string source = "native",
-            bool vanguardStopsAtTwo = false)
+            bool vanguardStopsAtTwo = false, IDeckEditAvailabilityRead deckEditAvailability = null)
         {
             var defaults = source == "default" ? new[] { CategoryKey.Main, CategoryKey.Rider, CategoryKey.Heavy, CategoryKey.Cannon }
                 .ToDictionary(k => k, _ => TraitKey.Vanguard) : null;
@@ -64,7 +65,11 @@ namespace ProjectL.Tests.CoreIntegration
                 new EnhancementStageDetail(new TrainingPrices(10, 20))));
             var builder = new SystemBuilderHelper();
             BufferSystemFactory.Create().ExportServices(builder);
-            InGameCoreSystemFactory.Create().ExportServices(builder);
+            InGameCoreSystemFactory.Create(deckEditAvailability: deckEditAvailability
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , includeDevelopmentTools: deckEditAvailability != null
+#endif
+                ).ExportServices(builder);
             _runtime = new FrameworkRuntime(builder.BuildSystemReader());
             try
             {

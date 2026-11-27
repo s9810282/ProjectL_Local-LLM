@@ -25,7 +25,7 @@ MonoBehaviour:
   footprintWidth: 1
   footprintHeight: 1
   maxHealth: 30
-  physicalDefense: 5
+  physicalDefense: 10
   targetingMethod: {fileID: 11400000, guid: 370b1888064844bc8421c2bf81b89916, type: 2}
   attackRange: 2
   category: 10

@@ -27,8 +27,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         End = 1,
 
         /// <summary>
-        /// 대상이 맞는 순간입니다(Gate 해제와 같은 순간, 카메라 연출 조각 설계 K4). 정면 공격 조각(<see cref="CombatFacingAttackPiece"/>), 코드 모션 조각(<see cref="CombatCodeMotionPiece"/>, 코드 모션 공격),
-        /// 해제 조각(<see cref="CombatReleasePiece"/>, 근접 클립 공격), 접촉 집계(<see cref="CombatVolleyReleasePiece"/>, 원거리 클립 공격)가 냅니다.
+        /// 대상이 맞는 순간입니다(Gate 해제와 같은 순간, 카메라 연출 조각 설계 K4). 해제 조각(<see cref="CombatReleasePiece"/>, 근접 클립 공격·범위 공격·포효),
+        /// 접촉 집계(<see cref="CombatVolleyReleasePiece"/>, 원거리 클립 공격)가 냅니다.
         /// 내는 조각은 <b>대상을 해제한 뒤</b> 냅니다(원거리는 첫 해제 뒤, 규칙 <see cref="CombatContactRelease"/>). 해제가 연 피격 사건과
         /// 이 신호로 시작한 항목(카메라 흔들림 등)이 같은 순간에 보이게 하는 규칙이고, 이 문서가 원본입니다(클립 계획 §0.6 CK4).
         /// 클립의 이벤트 타이밍(<see cref="ClipEvent"/>)과는 다른 사실입니다(클립 설계 §8 E1). 피격 선딜레이가 0보다 크면 이벤트 타이밍보다 늦습니다.
@@ -46,12 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// </summary>
         ClipEvent = 4,
 
-        /// <summary>
-        /// 코드 모션의 기준 순간입니다(범용 연출 구조 설계 G3·G5, 계획 P7). 근접은 타격 순간, 직선·곡사는 발사 순간이고, 옛 코드 모션이 공격 소리를 내던 순간과 같습니다.
-        /// 코드 모션 조각(<see cref="CombatCodeMotionPiece"/>)이 냅니다. 클립의 이벤트 타이밍(<see cref="ClipEvent"/>)과는 다른 사실이라 값을 나눕니다.
-        /// 근접은 이 신호를 낸 뒤 같은 순간에 대상을 해제하므로(<see cref="Hit"/>), 이 신호로 시작한 항목이 해제보다 먼저 보입니다(옛 "소리 → 해제" 순서).
-        /// </summary>
-        MotionCue = 5,
+        // 5는 옛 코드 모션 기준 순간(MotionCue)이었고 코드 모션과 함께 걷었습니다(포효 설계 RA8). 번호는 비워 둡니다.
 
         /// <summary>클립의 선택 두 번째 중간 이벤트입니다. 번호가 없는 클립은 내지 않습니다.</summary>
         ClipEvent2 = 6,
@@ -61,6 +56,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
         /// <summary>한 탄의 물리 접촉입니다. 피해 후속 해제 뒤에 나는 Hit과 구분합니다.</summary>
         Contact = 8,
+
+        /// <summary>클립의 선택 네 번째 중간 이벤트입니다(특수 공격 동작 설계 SA7). 번호가 없는 클립은 내지 않습니다.</summary>
+        ClipEvent4 = 9,
+
+        /// <summary>클립의 선택 다섯 번째 중간 이벤트입니다(특수 공격 동작 설계 SA7). 번호가 없는 클립은 내지 않습니다.</summary>
+        ClipEvent5 = 10,
     }
 
     /// <summary>

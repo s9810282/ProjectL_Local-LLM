@@ -15,11 +15,33 @@ MonoBehaviour:
   traitVisualData:
     key: 290
     displayName: "\uACB0\uC18D"
+    growthName: "\uACB0\uC18D"
+    growthDescription: "\uC8FC\uBCC0 {\uBC18\uACBD}\uCE78\uC758 \uBC30\uCE58\uB41C
+      \uC544\uAD70 \uC218 \uB9CC\uD07C \n\uC790\uC2E0\uC758 \uBC29\uC5B4\uB825\uC774
+      {\uC544\uAD70\uB2F9\uBC29\uC5B4\uB825\uC99D\uAC00\uB7C9} \uC99D\uAC00\uD558\uACE0\n\uC544\uAD70\uC5D0\uAC8C
+      \uBCF4\uD638\uB9C9 {\uC544\uAD70\uB2F9\uBCF4\uD638\uB9C9\uB7C9}\uC744 \uC81C\uACF5\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 0c620d6e01a396948a302b7450eb5cbb, type: 3}
-    description: "주변 {반경}칸의 배치된 아군 수 만큼 \n자신의 방어력이 {아군당방어력증가량} 증가하고\n아군에게 보호막 {아군당보호막량}을 제공합니다."
-    defenseReductionDescription: 
+    description: "\uC8FC\uBCC0 {\uBC18\uACBD}\uCE78\uC758 \uBC30\uCE58\uB41C \uC544\uAD70
+      \uC218 \uB9CC\uD07C \n\uC790\uC2E0\uC758 \uBC29\uC5B4\uB825\uC774 {\uC544\uAD70\uB2F9\uBC29\uC5B4\uB825\uC99D\uAC00\uB7C9}
+      \uC99D\uAC00\uD558\uACE0\n\uC544\uAD70\uC5D0\uAC8C \uBCF4\uD638\uB9C9 {\uC544\uAD70\uB2F9\uBCF4\uD638\uB9C9\uB7C9}\uC744
+      \uC81C\uACF5\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: "\uBC29\uC5B4\uB825 {0} \u2192 {2} (+{1}) \xB7 \uBCF4\uD638\uB9C9
       {3} \u2192 {5} (+{4})"
+    rankDescriptionFormat: "\uC8FC\uBCC0 {\uBC18\uACBD}\uCE78\uC758 \uBC30\uCE58\uB41C
+      \uC544\uAD70 \uC218\uB9CC\uD07C \uC790\uC2E0\uC758 \uBC29\uC5B4\uB825\uC774
+      {0} \uC99D\uAC00\uD558\uACE0 \uC544\uAD70\uC5D0\uAC8C \uBCF4\uD638\uB9C9 {1}\uC744
+      \uC81C\uACF5\uD569\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 340
       direction: 1
@@ -38,23 +60,56 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 13
+        - effect: 34
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 3
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
           riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     - kind: 340
       direction: 2
       cueTiming: 0
@@ -72,23 +127,56 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 14
+        - effect: 33
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 3
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
           riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}

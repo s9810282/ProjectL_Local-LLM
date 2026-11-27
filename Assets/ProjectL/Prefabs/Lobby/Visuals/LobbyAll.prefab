@@ -300,47 +300,47 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.2906
+      value: 0.28948298
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.2199
+      value: -0.24968995
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.0823
+      value: -0.11480582
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.6521443
+      value: 0.68094784
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.2350532
+      value: -0.17446986
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6363657
+      value: 0.6555697
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.33837342
+      value: -0.27586013
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 8.441
+      value: 7.128
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 90.775
+      value: 85.4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: -10.044
+      value: -37.528
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 99603b300cedc8248b5ec78a4593e43d, type: 2}
     - target: {fileID: 919132149155446097, guid: 4d3c16eb880e8f54bb285a444e6bd0ca, type: 3}
       propertyPath: m_Name
@@ -418,7 +418,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 6e9057ac8f48aa94dbed3eafe011c811, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 73dae5b393adb6b4da38cb52d4d60c2a, type: 2}
     - target: {fileID: 919132149155446097, guid: 6e9057ac8f48aa94dbed3eafe011c811, type: 3}
       propertyPath: m_Name
@@ -496,19 +496,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -6054648167012071458, guid: 46a903abd2377f84480e491508080d63, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2f7b5d8a269c89a4c91c1518f49cb340, type: 2}
     - target: {fileID: -4683669308469848369, guid: 46a903abd2377f84480e491508080d63, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2f7b5d8a269c89a4c91c1518f49cb340, type: 2}
     - target: {fileID: -2474432806101076370, guid: 46a903abd2377f84480e491508080d63, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2f7b5d8a269c89a4c91c1518f49cb340, type: 2}
     - target: {fileID: -1555687714242853918, guid: 46a903abd2377f84480e491508080d63, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 2f7b5d8a269c89a4c91c1518f49cb340, type: 2}
     - target: {fileID: 919132149155446097, guid: 46a903abd2377f84480e491508080d63, type: 3}
       propertyPath: m_Name

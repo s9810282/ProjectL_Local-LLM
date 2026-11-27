@@ -79,19 +79,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 yield return "PillarObstacle";
             }
 
-            var current = environment.Facts;
+            var sources = environment.Sources;
             var changes = new List<CombatPillarTerrainEvent>();
             long nextId = environment.Progress.NextSourceId;
             foreach (var cell in cells)
             {
                 // 지지면은 잔해만 막는다. 위의 압사 수신자 조사에서는 플랫폼 여부를 보지 않는다.
-                if (!PillarImpactRules.CanReceiveDebris(current.Tiles, environment.Bindings, structures.Values, cell)) continue;
-                var cliff = current.Tiles.OfType<StaticTerrainFact>().SingleOrDefault(t => t.Active && t.Cell == cell &&
-                    environment.Bindings.TerrainSourceIds.Contains(t.Id) && t.Kind == StaticTerrainKind.Cliff);
+                if (!PillarImpactRules.CanReceiveDebris(sources, environment.Bindings, structures.Values, cell)) continue;
+                var cliff = PillarImpactRules.FindDebrisTargets(sources, environment.Bindings, cell, out var fumaroles);
                 var next = cliff?.FillCliff() ?? new StaticTerrainFact(nextId, cell, StaticTerrainKind.Wall, true,
                     new[] { Owner.Player, Owner.Enemy });
                 if (cliff == null) nextId = checked(nextId + 1);
-                changes.Add(new CombatPillarTerrainEvent(fall, cliff, next));
+                changes.Add(new CombatPillarTerrainEvent(fall, cliff, next, fumaroles));
             }
             environment.ApplyPillarTerrainChanges(changes);
             damage.Events.AddRange(changes);

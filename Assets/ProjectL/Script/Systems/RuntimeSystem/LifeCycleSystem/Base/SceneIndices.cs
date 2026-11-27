@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
 {
     /// <summary>
@@ -14,9 +17,11 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
 
         public const int Combat = 3;
 
+        public const int StageChapter2 = 4;
+        public const int CombatChapter2 = 5;
 
         /// <summary>예약 번호입니다. 씬이 아직 없어 시작 대상으로 쓰지 않습니다.</summary>
-        public const int Artifact = 4;
+        public const int Artifact = 6;
 
         /// <summary>Build Settings에 실제로 등록하는 씬 경로입니다. 부트스트랩이 시작 전에 대조합니다.</summary>
         public const string BootPath = "Assets/Scenes/Boot.unity";
@@ -28,7 +33,24 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
         public const string StagePath = "Assets/Scenes/StageSelect.unity";
 
         public const string CombatPath = "Assets/Scenes/Combat.unity";
+        public const string StageChapter2Path = "Assets/Scenes/StageSelect_Chapter2.unity";
+        public const string CombatChapter2Path = "Assets/Scenes/Combat_Chapter2.unity";
 
         public const string LobbyPath = "Assets/Scenes/Lobby.unity";
+
+        internal static IReadOnlyList<int> StageScenes { get; } = Array.AsReadOnly(new[] { Stage, StageChapter2 });
+        internal static IReadOnlyList<int> CombatScenes { get; } = Array.AsReadOnly(new[] { Combat, CombatChapter2 });
+
+        internal static int StageForChapter(int chapterKey) => ForChapter(StageScenes, chapterKey);
+        internal static int CombatForChapter(int chapterKey) => ForChapter(CombatScenes, chapterKey);
+
+        private static int ForChapter(IReadOnlyList<int> scenes, int chapterKey)
+        {
+            // 맵을 준비하기 전 첫 진입은 챕터 1 씬에서 시작합니다.
+            if (chapterKey == 0) return scenes[0];
+            if (chapterKey < 1 || chapterKey > scenes.Count)
+                throw new InvalidOperationException($"[SceneIndices] 챕터 {chapterKey}에 연결된 씬이 없습니다.");
+            return scenes[chapterKey - 1];
+        }
     }
 }

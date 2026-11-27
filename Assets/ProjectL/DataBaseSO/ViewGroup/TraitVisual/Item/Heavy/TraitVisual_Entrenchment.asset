@@ -15,10 +15,27 @@ MonoBehaviour:
   traitVisualData:
     key: 320
     displayName: "\uC9C4\uC9C0 \uAD6C\uCD95"
+    growthName: "\uC9C4\uC9C0 \uAD6C\uCD95"
+    growthDescription: "\uC790\uC2E0\uC744 \uC81C\uC678\uD55C \uC8FC\uBCC0 1\uCE78
+      \uC544\uAD70\uC774 \n\uBC1B\uB294 \uD53C\uD574\uB97C {\uD53C\uD574\uAC10\uC18C\uC728}%
+      \uC904\uC785\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 6663fe1c1c2f5ff4c8851523a0c34ec4, type: 3}
-    description: "자신을 제외한 주변 1칸 아군이 \n받는 피해를 {피해감소율}% 줄입니다."
-    defenseReductionDescription: 
+    description: "\uC790\uC2E0\uC744 \uC81C\uC678\uD55C \uC8FC\uBCC0 1\uCE78 \uC544\uAD70\uC774
+      \n\uBC1B\uB294 \uD53C\uD574\uB97C {\uD53C\uD574\uAC10\uC18C\uC728}% \uC904\uC785\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: "\uD53C\uD574 \uAC10\uC18C {0}% \u2192 {2}% (+{1}%)"
+    rankDescriptionFormat: "\uC790\uC2E0\uC744 \uC81C\uC678\uD55C \uC8FC\uBCC0 {\uBC18\uACBD}\uCE78
+      \uC544\uAD70\uC774 \uBC1B\uB294 \uD53C\uD574\uB97C {0}% \uC904\uC785\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations: []
     alwaysEffects: []
     trailPrefab: {fileID: 0}

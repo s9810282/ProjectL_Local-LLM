@@ -1,13 +1,16 @@
 using System;
-using ProjectL.Systems.RuntimeSystem.ErrorHandling;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
 {
     /// <summary>
-    /// 불러온 Combat 씬의 루트와 배경 맵입니다(View 3라운드 W11-3). 씬 로드(<see cref="SceneNodeOrder.CombatBackdrop"/>)에서 루트를 찾고 배경을 세우며,
-    /// 씬 이탈·런타임 종료에서 배경을 놓습니다(배경 설계 BD1·BD2·BD4).
+    /// Combat 씬 바인딩에서 루트와 미리 배치한 배경을 연결하고, 씬을 떠날 때 참조를 놓습니다.
     /// </summary>
     /// <remarks>
     /// 씬 오브젝트를 찾는 유일한 자리입니다. Tick·입력 경로에서는 찾지 않습니다.
@@ -27,11 +30,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         internal CombatSceneRoot Root { get; private set; }
 
         /// <summary>
-        /// 앞 씬 수명에서 놓지 못한 배경을 먼저 놓은 뒤, 씬 루트 하나를 찾아 배경을 세웁니다. 루트가 하나가 아니면 예외입니다.
-        /// 선택이 없거나 키에 맞는 배경이 없으면 배경을 두지 않습니다(배경 표시의 규칙).
+        /// 앞 씬 참조를 놓은 뒤, 현재 챕터 씬에 배치된 배경과 스테이지의 타일을 연결합니다.
         /// </summary>
-        /// <param name="values">배경을 고를 스테이지 키와 바닥 타일을 맞출 보드 크기를 읽는 곳입니다. 배경을 만든 뒤에 읽습니다(옛 조정자 순서).</param>
-        internal void Load(CombatDisplayTables tables, CombatDisplayValueReader values)
+        /// <param name="tables">스테이지별 타일 배치와 연출 설정을 읽는 곳입니다.</param>
+        /// <param name="values">현재 스테이지 키와 타일을 맞출 보드 크기를 읽는 곳입니다.</param>
+        internal void BindScene(CombatDisplayTables tables, CombatDisplayValueReader values)
         {
             if (tables == null)
                 throw new ArgumentNullException(nameof(tables));
@@ -39,16 +42,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
                 throw new ArgumentNullException(nameof(values));
             Release();
 
-            CombatSceneRoot[] roots = UnityEngine.Object.FindObjectsByType<CombatSceneRoot>(UnityEngine.FindObjectsSortMode.None);
-            if (roots.Length != 1)
-                throw new InvalidOperationException(
-                    $"[CombatViewSystem] Combat 씬에는 CombatSceneRoot가 하나 있어야 합니다. 찾은 수: {roots.Length}");
+            Scene scene = SceneManager.GetActiveScene();
+            var root = ViewSceneReferences.RequireSingle<CombatSceneRoot>(scene);
+            root.ValidateCameraReferences();
+            if (root.Field == null || root.Field.CellsRoot == null)
+                throw new InvalidOperationException("[Combat] 씬에 배경을 배치한 필드가 연결되어야 합니다.");
+            Transform background = root.BackdropRoot;
+            if (background == null || background.parent != root.Field.CellsRoot || background.gameObject.scene != scene)
+                throw new InvalidOperationException($"[{scene.name}] 필드 칸 루트 바로 아래의 배경 그룹을 연결해야 합니다.");
+            int mapKey = values.CurrentMapKey;
+            int stageKey = values.GetFieldStageKey(mapKey);
+            StageViewPropData data = null;
+            if (stageKey > 0)
+                tables.StageProps.TryGetStageViewProp(stageKey, out data);
 
-            Root = roots[0];
-            Root.ValidateCameraReferences();
-            _backdrop = _factory.CreateBackdrop(Root, tables);
-            // 보드 크기는 바닥 타일을 필드 칸 경계에 맞출 때 씁니다. 전투 준비가 씬 전환보다 먼저라 이 시점에 읽힙니다(타일 맞춤 계획 P9).
-            _backdrop.Show(values.CurrentStageKey, values.TryReadBoardSize(out UnityEngine.Vector2Int board) ? (UnityEngine.Vector2Int?)board : null);
+            CombatBackdropCameras.Suppress(background);
+            StageViewPropPresenter backdrop = _factory.CreateBackdrop(root, tables);
+            backdrop.BindScene(background.gameObject, stageKey, data?.MapTiles, data?.RockfallTunnelExplosionEnabled ?? true,
+                mapKey, values.TryReadBoardSize(out Vector2Int board) ? (Vector2Int?)board : null);
+            Root = root;
+            _backdrop = backdrop;
         }
 
         /// <summary>
@@ -56,7 +69,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         /// </summary>
         internal StageViewPropPresenter BackdropFor(CombatSceneRoot root) => ReferenceEquals(root, Root) ? _backdrop : null;
 
-        /// <summary>배경을 없애고 루트를 놓습니다. 씬과 함께 이미 사라졌으면 아무것도 하지 않습니다. 여러 번 불려도 안전합니다.</summary>
+        /// <summary>배경에 연결한 타일을 정리하고 씬 참조를 놓습니다. 여러 번 불려도 안전합니다.</summary>
         internal void Release()
         {
             StageViewPropPresenter backdrop = _backdrop;

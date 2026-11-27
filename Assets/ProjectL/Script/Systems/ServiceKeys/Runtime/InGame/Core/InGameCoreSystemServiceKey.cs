@@ -26,9 +26,10 @@ namespace ProjectL.Systems.ServiceKeys.Runtime.InGame.Core
 
         public static readonly SystemGroupKey<IRecoveryCommandProcessingService> RecoveryCommands = new(nameof(RecoveryCommands));
 
-        public static readonly SystemGroupKey<ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery.IRecoveryStateReadSink> RecoveryState = new(nameof(RecoveryState));
+        public static readonly SystemGroupKey<ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem.IRecoveryStateQuery> RecoveryState = new(nameof(RecoveryState));
 
         public static readonly SystemGroupKey<IBattleEntryService> BattleEntry = new(nameof(BattleEntry));
+        public static readonly SystemGroupKey<IBattleAttemptService> BattleAttempt = new(nameof(BattleAttempt));
 
         public static readonly SystemGroupKey<ICombatCommandService> CombatCommands = new(nameof(CombatCommands));
 

@@ -25,7 +25,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Co
         bool Zoom(int steps);
 
         /// <summary>
-        /// 입력 횟수만큼 90도씩 목표를 더하고 매 프레임 설정 속도로 회전합니다. −1 = 카메라가 화면 가운데 바닥 점 둘레로 왼쪽으로(Z), +1 = 오른쪽으로(C)입니다.
+        /// 입력 횟수만큼 90도씩 목표를 더하고 매 프레임 설정 속도로 회전합니다. −1 = 카메라가 화면 가운데 바닥 점 둘레로 왼쪽으로(Q), +1 = 오른쪽으로(E)입니다.
         /// 내려다보는 각은 바꾸지 않습니다. 실제로 돌았으면 true입니다.
         /// </summary>
         bool Rotate(int steps, float deltaTime);

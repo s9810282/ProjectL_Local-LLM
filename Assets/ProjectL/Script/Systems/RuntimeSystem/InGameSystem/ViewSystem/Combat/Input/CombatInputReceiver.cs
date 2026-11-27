@@ -14,6 +14,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
     /// Unity 입력 콜백은 Runtime Tick 밖에서 오므로 분배 중 예외는 같은 오류 경계로 보고합니다(§10.1).
     /// </remarks>
     internal sealed class CombatInputReceiver : IStageInputReceiver
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        , IStageDevelopmentInputReceiver
+#endif
     {
         private readonly IStageInputReceiverSlot _slot;
         private readonly RuntimeFaultBoundary _faults;
@@ -88,6 +91,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
 
         public void EndTurnRequested() => Receive(CombatInputRouter.Request.EndTurn, 0f, 0f);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public void DevelopmentVictoryRequested() => Receive(CombatInputRouter.Request.DevelopmentVictory, 0f, 0f);
+#endif
+
         public void AttackModeRequested() => Receive(CombatInputRouter.Request.AttackMode, 0f, 0f);
 
         public void CycleUnitCategoryRequested() => Receive(CombatInputRouter.Request.CycleUnitCategory, 0f, 0f);
@@ -98,6 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         public void RequestReturn() => Receive(CombatInputRouter.Request.Return, 0f, 0f);
 
         public void SkillRequested() => Receive(CombatInputRouter.Request.Skill, 0f, 0f);
+
+        internal void SkillButtonPressed() => Receive(CombatInputRouter.Request.SkillButton, 0f, 0f);
 
         public void CameraPanChanged(float x, float y) => Receive(CombatInputRouter.Request.CameraPan, x, y);
 

@@ -9,6 +9,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat
 {
@@ -24,8 +25,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (spec == null || state.Phase != CombatFlowPhase.Automatic || state.Turn.StagePhase != StagePhase.Combat ||
                 state.Turn.ControllerPhase != CombatControllerPhase.Enemy)
                 return null;
-            if (!state.Reinforcements.IsEnabled || state.Objective.Kind != BattleObjectiveKind.EnemyHeadquartersDestroyed)
-                throw new InvalidOperationException("증원 정의에 맞는 넥서스와 전투 목표가 필요합니다.");
+            if (!state.Reinforcements.IsEnabled)
+                throw new InvalidOperationException("증원 정의에 맞는 원본 개체가 필요합니다.");
 
             if (!state.Reinforcements.IsSpawnDue(spec, state.Turn.CompletedPlayerTurnCount))
                 return null;
@@ -101,15 +102,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (input == null)
                 throw new ArgumentNullException(nameof(input));
 
-            var area = NexusReinforcementGeometry.Area(input.State, input.Battle?.NexusReinforcements);
+            var area = NexusReinforcementGeometry.Area(input.State, input.Battle?.NexusReinforcements, input.Characters);
             if (area.Count == 0)
                 return area;
 
             var blocked = new HashSet<CellCoord>(input.Battle.RailCells);
-            foreach (var structure in input.State.Structures)
-                if (!structure.Health.IsDead)
-                    blocked.UnionWith(structure.OccupiedCells);
-
             foreach (var character in input.Characters)
             {
                 if (character.Area != CharacterRuntimeArea.Field || character.Health.IsDead)
@@ -136,31 +133,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                      bindings.TerrainSourceIds.Contains(source.Id) || bindings.ObjectSourceIds.Contains(source.Id)))
                     blocked.Add(source.Cell);
 
-            AddGimmickCells(input, blocked);
+            // 하부브 구름·토네이도 범위처럼 점유가 아니라 증원만 피하는 칸은 각 기믹 규칙이 선언한다(설계 B3).
+            StageGimmicks.StageGimmickComposition.AddReinforcementAvoidCells(input, blocked);
 
-            return Array.AsReadOnly(area.Where(cell => !blocked.Contains(cell)).ToArray());
-        }
-
-        private static void AddGimmickCells(CombatCommandInput input, HashSet<CellCoord> blocked)
-        {
-            var definitions = input.Battle.GimmickDefinitions;
-            foreach (var gimmick in input.State.Gimmicks.Entries)
-            {
-                if (gimmick is HaboobGimmickState haboob)
-                    blocked.UnionWith(haboob.Cells);
-                if (gimmick is not TornadoGimmickState tornado || input.State.Turn.StagePhase != StagePhase.Combat)
-                    continue;
-
-                int index = tornado.Id.Value - 1;
-                if (index >= definitions.Count || definitions[index] is not TornadoGimmickSpec spec)
-                    throw new InvalidOperationException("토네이도 상태에 대응하는 정의가 없습니다.");
-
-                foreach (var member in tornado.Members)
-                {
-                    var definition = spec.Members.Single(m => m.SourceId == member.SourceId);
-                    blocked.UnionWith(TornadoGeometry.Footprint(member.Center, definition.SideLength));
-                }
-            }
+            // 구조물·꼬리·기믹 확정 점유(용암 사슬 머리 등)·막힌 지형은 배치·소환과 같은 공통 물리 조건이다(설계 B4).
+            // 게시 검사도 같은 규칙으로 거절한다. 막힌 지형은 위의 활성 지형 원본 제외에 이미 들어 있다.
+            var tail = TailOccupancy.Cell(input.State, input.Characters);
+            return Array.AsReadOnly(area.Where(cell => !blocked.Contains(cell) &&
+                UnitPlacementCells.IsPhysicallyOpen(input.State, input.State.Structures, input.State.Gimmicks, tail,
+                    input.State.Environment, bindings, cell)).ToArray());
         }
     }
 }

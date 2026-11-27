@@ -88,6 +88,7 @@ MonoBehaviour:
     spawnCountPerTurn: 1
     rangePadding: 2
     fieldEnemyLimit: 4
+    spawnIntervalTurns: 2
     pool:
     - unitDefinition: {fileID: 11400000, guid: 3ffd5477df6549f4dab7837602762b3b, type: 2}
       count: 1
@@ -105,6 +106,20 @@ MonoBehaviour:
       count: 1
     - unitDefinition: {fileID: 11400000, guid: 01f24bba909dcf645add3fd28fd205f6, type: 2}
       count: 1
+    - unitDefinition: {fileID: 11400000, guid: 3a55a810abd69484a8f2e1486b2c1c3d, type: 2}
+      count: 1
+  tailBossPattern:
+    configured: 0
+    centerDamage: 10
+    surroundingFireDamage: 5
+    sweepDamage: 8
+    sweepRadius: 6
+    sweepPushDistance: 2
+    healthThresholdPercents: 50000000320000001e0000000a000000
+    forbiddenCenterRows: 00000000010000000200000007000000
+    friendlyFire: 0
+    centerScore: 4
+    surroundingScore: 1
   structureCatalog: []
   initialEnemyStructurePlacements: []
   playerDeploymentCells:
@@ -333,5 +348,35 @@ MonoBehaviour:
     initialAnchor:
       x: 0
       y: 0
+  meteor:
+    enabled: 0
+    cycleControllerTurns: 4
+    warningLeadControllerTurns: 2
+    minimumMeteorCount: 2
+    maximumMeteorCount: 4
+    footprintSideLength: 3
+    maximumHealthDamagePercent: 60
+    fireAffectedSideStarts: 3
+    flameControllerTurns: 4
+  lavaChain:
+    enabled: 0
+    initialHeadCell: {x: 0, y: 0}
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 1
+    pushDistance: 1
+  lavaEruption:
+    enabled: 0
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 2
+    minimumCrossCount: 1
+    maximumCrossCount: 3
+    landingRadius: 3
+    maximumHealthLossPercent: 10
+    attackMultiplierPercent: 200
+    attackWindowOwnTurns: 1
+  whiteFlame:
+    enabled: 0
+    flameCount: 1
+    startingCells: []
   initialWallCells: []
   staticTerrainPlacements: []

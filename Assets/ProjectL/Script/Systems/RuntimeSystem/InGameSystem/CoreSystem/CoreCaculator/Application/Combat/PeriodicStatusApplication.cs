@@ -12,11 +12,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// <summary>진영 시작에 포착한 지속 피해만 공통 피해 경계로 전달합니다. 전체 묶음의 종료 판정은 호출자가 맡습니다.</summary>
     internal static class PeriodicStatusApplication
     {
-        internal static void RefreshFire(Dictionary<EntityId, CharacterCombatFacts> characters, List<CombatEvent> events,
-            EntityId recipient, EffectOriginKey origin, int duration)
+        internal static bool CanReceiveFire(CombatCommandInput input, CharacterCombatFacts target, CombatProfileReadSet profileReads = null) =>
+            !target.Health.IsDead && target.Area == CharacterRuntimeArea.Field &&
+            UnitBehaviorRules.AllowsStatus(input, target, StatusEffectKey.Fire, profileReads);
+
+        internal static void RefreshFire(CombatCommandInput input, Dictionary<EntityId, CharacterCombatFacts> characters, List<CombatEvent> events,
+            EntityId recipient, EffectOriginKey origin, int duration, CombatProfileReadSet profileReads = null)
         {
             var before = characters[recipient];
-            if (before.Health.IsDead || before.Area != CharacterRuntimeArea.Field) return;
+            if (!CanReceiveFire(input, before, profileReads)) return;
             var statuses = PeriodicStatusRules.ApplyFire(before.StatusEffects, origin, duration);
             if (before.StatusEffects.SameValues(statuses)) return;
             var after = before.WithStatusEffects(statuses);

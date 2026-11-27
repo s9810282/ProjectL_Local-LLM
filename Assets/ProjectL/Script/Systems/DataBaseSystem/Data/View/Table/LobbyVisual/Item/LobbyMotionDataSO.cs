@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 
 namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
 {
-    /// <summary>로비 이동 연출(칸마다 뛰기)의 높이와 시간을 입력합니다.</summary>
+    /// <summary>로비 이동 연출(서는 자리까지 한두 번 뛰기)의 높이와 시간을 입력합니다.</summary>
     [CreateAssetMenu(fileName = "NewLobbyMotionData", menuName = "ProjectL/Database/View/LobbyMotionData")]
     internal sealed class LobbyMotionDataSO : DatabaseItem
     {

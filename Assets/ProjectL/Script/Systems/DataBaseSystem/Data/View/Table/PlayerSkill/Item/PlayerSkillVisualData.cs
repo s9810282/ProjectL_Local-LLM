@@ -17,12 +17,16 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill.Item
     /// </remarks>
     internal sealed class PlayerSkillVisualData : IData
     {
+        private readonly PlayerSkillComparison _comparison;
+
         internal PlayerSkillVisualData(PlayerSkillKey key, string displayName, Sprite icon, string description,
-            CombatAttackPresentationData attack, CombatEventCues areaCellCues, IReadOnlyList<PlayerSkillUpgradeVisual> upgrades)
+            CombatAttackPresentationData attack, CombatEventCues areaCellCues, IReadOnlyList<PlayerSkillUpgradeVisual> upgrades,
+            PlayerSkillComparison comparison = default)
         {
             if (key == PlayerSkillKey.None || !System.Enum.IsDefined(typeof(PlayerSkillKey), key))
                 throw new InvalidOperationException($"[PlayerSkillVisualData] 스킬 키가 맞지 않습니다: {key}");
             Key = key;
+            _comparison = comparison;
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? key.ToString() : displayName;
             Icon = icon != null ? icon : throw new InvalidOperationException($"[PlayerSkillVisualData] 아이콘이 필요합니다. Key: {key}");
             Description = description ?? string.Empty;
@@ -69,16 +73,27 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill.Item
                 if (row.Key != upgrade)
                     continue;
                 return new PlayerSkillVisualLook(row.DisplayName ?? DisplayName, row.Description ?? Description, Icon, row.Attack ?? Attack,
-                    AreaCellCues);
+                    AreaCellCues, row.Comparison);
             }
-            return new PlayerSkillVisualLook(DisplayName, Description, Icon, Attack, AreaCellCues);
+            return new PlayerSkillVisualLook(DisplayName, Description, Icon, Attack, AreaCellCues, _comparison);
+        }
+
+        /// <summary>외형 전부입니다: 강화 없음, 그다음 강화 줄마다(줄 순서). 매번 새 목록을 만듭니다(조립 때 검사만 씀).</summary>
+        internal IReadOnlyList<PlayerSkillVisualLook> Looks()
+        {
+            var looks = new PlayerSkillVisualLook[Upgrades.Count + 1];
+            looks[0] = LookOf(PlayerSkillUpgradeKey.None);
+            for (int i = 0; i < Upgrades.Count; i++)
+                looks[i + 1] = LookOf(Upgrades[i].Key);
+            return looks;
         }
     }
 
     /// <summary>강화 하나의 덮어쓰기 값입니다. 비운 칸(null)은 스킬 줄의 값을 씁니다.</summary>
     internal sealed class PlayerSkillUpgradeVisual
     {
-        internal PlayerSkillUpgradeVisual(PlayerSkillUpgradeKey key, string displayName, string description, CombatAttackPresentationData attack)
+        internal PlayerSkillUpgradeVisual(PlayerSkillUpgradeKey key, string displayName, string description,
+            CombatAttackPresentationData attack, PlayerSkillComparison comparison = default)
         {
             if (key == PlayerSkillUpgradeKey.None || !System.Enum.IsDefined(typeof(PlayerSkillUpgradeKey), key))
                 throw new InvalidOperationException($"[PlayerSkillUpgradeVisual] 강화 키가 맞지 않습니다: {key}");
@@ -86,9 +101,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill.Item
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName;
             Description = string.IsNullOrWhiteSpace(description) ? null : description;
             Attack = attack;
+            Comparison = comparison;
         }
 
         internal PlayerSkillUpgradeKey Key { get; }
+        internal PlayerSkillComparison Comparison { get; }
         /// <summary>비우면 null(스킬 줄 이름)입니다.</summary>
         internal string DisplayName { get; }
         /// <summary>비우면 null(스킬 줄 설명)입니다.</summary>
@@ -100,20 +117,47 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill.Item
     /// <summary>스킬·강화 하나로 고른 외형 값입니다(<see cref="PlayerSkillVisualData.LookOf"/>).</summary>
     internal readonly struct PlayerSkillVisualLook
     {
+        private readonly PlayerSkillComparison _comparison;
+
         internal PlayerSkillVisualLook(string displayName, string description, Sprite icon, CombatAttackPresentationData attack,
-            CombatEventCues areaCellCues)
+            CombatEventCues areaCellCues, PlayerSkillComparison comparison = default)
         {
             DisplayName = displayName;
             Description = description;
             Icon = icon;
             Attack = attack;
             AreaCellCues = areaCellCues;
+            _comparison = comparison;
         }
 
         internal string DisplayName { get; }
         internal string Description { get; }
         internal Sprite Icon { get; }
+        internal string UpgradeTitle => string.IsNullOrWhiteSpace(_comparison.ShortTitle) ? DisplayName : _comparison.ShortTitle;
+        internal string Category => _comparison.Category ?? string.Empty;
+        internal string Summary => string.IsNullOrWhiteSpace(_comparison.Summary) ? Description : _comparison.Summary;
+        internal string EffectNote => _comparison.EffectNote ?? string.Empty;
+        internal Sprite UpgradeScreenIcon => _comparison.Illustration != null ? _comparison.Illustration : Icon;
         internal CombatAttackPresentationData Attack { get; }
         internal CombatEventCues AreaCellCues { get; }
+    }
+
+    /// <summary>보스 보상 선택 화면에 표시할 카드 문구와 삽화입니다.</summary>
+    internal readonly struct PlayerSkillComparison
+    {
+        internal PlayerSkillComparison(string shortTitle, string category, string summary, string effectNote, Sprite illustration)
+        {
+            ShortTitle = shortTitle;
+            Category = category;
+            Summary = summary;
+            EffectNote = effectNote;
+            Illustration = illustration;
+        }
+
+        internal string ShortTitle { get; }
+        internal string Category { get; }
+        internal string Summary { get; }
+        internal string EffectNote { get; }
+        internal Sprite Illustration { get; }
     }
 }

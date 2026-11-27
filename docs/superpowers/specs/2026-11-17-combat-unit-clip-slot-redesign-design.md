@@ -5,6 +5,7 @@
 - 계기: 사용자 "기존 구조 기준"으로 여섯 방향(블렌드 On/Off, `shots` → 이벤트 목록, 큐 시점 Cue → Event, 지점 통합, 탑승물 칸, 앞/뒤 동작) → 대조 보고 → "4. attackPoint가 아니라 EventPoint로 / 5. Cowboy 올가미는 Cannon들과 같은 무기 / 나머지는 권장안대로 설계 진행".
 - 대신함: [동작 구조 제안](2026-11-17-combat-unit-motion-structure-proposal.md)(동작 키 + 단계 목록, Q-MS1~Q-MS5)은 이 설계가 대신한다. 고정 칸(공격·피격)은 그대로 두고 칸 안의 모양을 바꾼다.
 - 바탕: [유닛 애니메이션 클립 설계](2026-10-19-combat-unit-animation-clip-design.md)(AC1~AC19, Idle = 컨트롤러, 사건 클립 = 묶음 SO + 코드), 7기준 검토 2차 §13(V3·V8·V12가 이 설계와 겹침).
+- 2026-11-18: 스킬·특성 전용 공격 클립 칸은 [특수 공격 동작 설계](2026-11-18-combat-special-attack-motion-design.md)(묶음의 특수 공격 줄 `specialAttacks`, 공격 칸과 같은 동작 모양)이고, 클립 이벤트 번호에 Event4·Event5(`ClipEvent4`·`ClipEvent5`)를 더했다(같은 설계 SA7).
 
 ## 0. 사용자 결정(2026-11-17)
 

@@ -1,6 +1,9 @@
 #ifndef PROJECTL_STYLIZED_PASSES_INCLUDED
 #define PROJECTL_STYLIZED_PASSES_INCLUDED
 #include "ProjectLStylizedLighting.hlsl"
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+#include "CombatBoardCutout.hlsl"
+#endif
 #include "Assets/ProjectL/Script/Render/Shader/Core/Includes/OutlineNormalUtility.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
 
@@ -12,7 +15,7 @@ struct ProjectLStylizedAttributes
     float2 uv : TEXCOORD0;
     float2 staticLightmapUV : TEXCOORD1;
     float2 dynamicLightmapUV : TEXCOORD2;
-    float3 averagedNormalOS : TEXCOORD3;
+    float4 averagedNormalOS : TEXCOORD3;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -42,6 +45,11 @@ ProjectLStylizedVaryings ProjectLStylizedVert(ProjectLStylizedAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+#if defined(PROJECTL_STYLIZED_DEFORM_VERTEX)
+    PROJECTL_STYLIZED_DEFORM_VERTEX(input);
+#elif defined(PROJECTL_STYLIZED_POSITION_OS)
+    input.positionOS.xyz = PROJECTL_STYLIZED_POSITION_OS(input);
+#endif
     VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
     VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
     output.positionCS = position.positionCS;
@@ -66,6 +74,9 @@ void ProjectLStylizedForwardFrag(ProjectLStylizedVaryings input, out half4 color
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     float dissolveEdge = ProjectLStylizedClip(input.uv);
     ProjectLStylizedSurface surface;
     surface.albedo = ProjectLStylizedBase(input.uv).rgb;
@@ -86,6 +97,9 @@ void ProjectLStylizedForwardFrag(ProjectLStylizedVaryings input, out half4 color
     data.shadowMask = SAMPLE_SHADOWMASK(input.staticLightmapUV);
     half occlusion = lerp(1, SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).g, _OcclusionStrength);
     half3 shaded = ProjectLStylizedLighting(data, surface, occlusion) + ProjectLStylizedEmission(input.uv);
+#if defined(PROJECTL_STYLIZED_EXTRA_EMISSION)
+    shaded += PROJECTL_STYLIZED_EXTRA_EMISSION(input);
+#endif
 #if defined(PROJECTL_STYLIZED_DISSOLVE)
     shaded = lerp(shaded, _DissolveEdgeColor.rgb * _DissolveEdgeIntensity, dissolveEdge);
 #endif
@@ -123,6 +137,9 @@ half ProjectLStylizedDepthFrag(ProjectLStylizedVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     ProjectLStylizedClip(input.uv);
     return input.positionCS.z;
 }
@@ -135,6 +152,9 @@ void ProjectLStylizedDepthNormalsFrag(ProjectLStylizedVaryings input, out half4 
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     ProjectLStylizedClip(input.uv);
     half3 n = ProjectLStylizedNormal(input.uv, input.normalWS, input.tangentWS);
 #if defined(_GBUFFER_NORMALS_OCT)
@@ -151,6 +171,9 @@ half4 ProjectLStylizedNormalFrag(ProjectLStylizedVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     ProjectLStylizedClip(input.uv);
     return half4(ProjectLStylizedNormal(input.uv, input.normalWS, input.tangentWS) * 0.5 + 0.5, 1);
 }
@@ -190,7 +213,7 @@ half4 ProjectLStylizedMetaFrag(ProjectLStylizedVaryings input) : SV_Target
 ProjectLStylizedVaryings ProjectLStylizedOutlineVert(ProjectLStylizedAttributes input)
 {
     ProjectLStylizedVaryings output = ProjectLStylizedVert(input);
-    float3 outlineNormalOS = ProjectLOutlineNormalOS(input.averagedNormalOS, input.normalOS);
+    float3 outlineNormalOS = ProjectLDecodeOutlineNormalOS(input.averagedNormalOS, input.normalOS, input.tangentOS);
     float3 outlineNormalWS = TransformObjectToWorldNormal(outlineNormalOS);
     output.positionCS = TransformWorldToHClip(output.positionWS + outlineNormalWS * _OutlineWidth);
     return output;
@@ -200,6 +223,9 @@ half4 ProjectLStylizedOutlineFrag(ProjectLStylizedVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     clip(_OutlineWidth - 0.000001);
     ProjectLStylizedClip(input.uv);
     float fog = InitializeInputDataFog(float4(input.positionWS, 1), input.fog);

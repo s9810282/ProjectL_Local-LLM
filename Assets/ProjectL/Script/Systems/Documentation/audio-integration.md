@@ -1,5 +1,21 @@
 # Audio 연결과 수명
 
+## 2026-11-23 메인 캐릭터 스킬 공격음
+
+| 재생 시점 | Unit 슬롯 | FMOD 이벤트 |
+| --- | --- | --- |
+| 화약꽃 공격 연출 시작 | 13 | `Special_Akimbo` |
+| 마탄 공격 연출 시작 | 14 | `Special_Sniper` |
+| 비행 중인 마탄이 방향을 바꾸는 지점 | 15 | `Sniper_BulletRoll` |
+
+공격음은 결과의 스킬 키로 고르고 `RequestPlayerSkillAttackSound(UnitEvent)`로 보냅니다. 공격 사건마다 시작에 한 번 재생하므로 화약꽃의 연쇄 폭발마다 소리가 납니다. 세 이벤트 모두 프리셋을 변경하지 않고 Boot의 슬롯 설정대로 재생합니다.
+
+`CombatShotRoute`는 실제 경로에서 방향이 바뀌는 칸을 찾아 비행 진행률 콜백에 넣습니다. 첫 칸의 방향은 시전자 칸을 기준으로 비교합니다. 회전과 접촉이 같은 지점이면 회전을 먼저 알립니다. 투사체가 회수되거나 재생이 취소되면 기존 비행 수명에서 남은 콜백을 버립니다.
+
+AudioSystemFactory가 AudioSystem을 생성하고 GlobalSystemFactory 내부 Builder에 서비스와 모듈로 등록합니다. GlobalSystemGroup은 내부 Reader에서 AudioServiceCommand를 보관하고 상위에는 Group 서비스를 Export합니다. 전투 View는 CombatDisplayServices를 통해 오디오를 받습니다(FW-001/002). 소리 선택과 전송은 전투 오디오에 있고, 경로는 진행률 계산만 담당합니다. Presenter가 콜백 선택기를 주입하므로 슬롯 변경은 경로 구현과 독립적입니다.
+
+Unity에서는 두 스킬 공격음, 첫 칸 및 연속 회전, 직진, 회전 전 정지, 비행 중 취소를 확인합니다. 컴파일 미확인입니다.
+
 2026-10-12 변경 기준. Boot의 사용자 작성 AMBGM/SFX 슬롯과 프리셋을 그대로 사용한다.
 
 ## 게임 재생 연결

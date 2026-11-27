@@ -41,6 +41,26 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
+        public void PostAttackTerrainAssessmentUsesPublicDisplacedOccupants()
+        {
+            var visible = new StaticTerrainFact(81, MineInReach, StaticTerrainKind.Quicksand, true, new[] { Owner.Player });
+            var hidden = new StaticTerrainFact(82, MineOutOfReach, StaticTerrainKind.Quicksand, true, new[] { Owner.Enemy });
+            var input = CliffFallTests.WithEnvironment(Knockback(), visible, hidden);
+            var context = new EnemyDecisionContext(input, EnemyDecisionSettings.Default);
+            using var assessment = CombatActionAssessment.Begin(input, EnemyDecision.Attack(input.ActorId, input.Aim, default),
+                Array.Empty<IMovementTileRule>(), context);
+            while (!assessment.IsComplete) assessment.Step();
+
+            Assert.That(assessment.Admitted && assessment.Facts.IsPrecise, Is.True);
+            Assert.That(assessment.MovedFacts, Is.Null);
+            var after = assessment.PostActionWorld;
+            Assert.That(after.State.Environment.Tiles.Select(t => t.Id), Is.EqualTo(new[] { visible.Id }));
+            Assert.That(after.Characters.Any(c => c.Anchor == MineInReach), Is.True);
+            Assert.That(input.Characters.Any(c => c.Anchor == MineInReach), Is.False);
+            Assert.That(context.PreviewCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ArrivalSourceOutsideForcedReachDoesNotBlockPreview()
         {
             var input = CliffFallTests.WithEnvironment(WithAlly(Knockback()), Mine(MineOutOfReach));

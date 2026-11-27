@@ -23,7 +23,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         }
     }
 
-    /// <summary>전투마다 고정한 넥서스와 증원 난수 및 생성 이력이다. 남은 수량은 이력에서 계산한다.</summary>
+    /// <summary>전투마다 고정한 증원 원본(본부 또는 지정 보스)과 난수 및 생성 이력이다. 남은 수량은 이력에서 계산한다.</summary>
     public sealed class NexusReinforcementState
     {
         public static NexusReinforcementState Disabled { get; } = new NexusReinforcementState();
@@ -43,7 +43,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             long lastSpawnEnemyTurn = 0)
         {
             if (nexusId.IsEmpty)
-                throw new ArgumentException("증원 원본인 넥서스 ID가 필요합니다.", nameof(nexusId));
+                throw new ArgumentException("증원 원본의 개체 ID가 필요합니다.", nameof(nexusId));
             if (records == null)
                 throw new ArgumentNullException(nameof(records));
             if (lastSpawnEnemyTurn < 0)

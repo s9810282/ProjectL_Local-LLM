@@ -71,8 +71,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Category.Item
         {
             [SerializeField, Min(0)] private int maxHealthPerLevel;
             [SerializeField, Min(0)] private int attackPerLevel;
+            [SerializeField, Min(0)] private int defensePerLevel;
 
-            internal CategoryLevelGrowth ToData() => new CategoryLevelGrowth(maxHealthPerLevel, attackPerLevel);
+            internal CategoryLevelGrowth ToData() => new CategoryLevelGrowth(maxHealthPerLevel, attackPerLevel, defensePerLevel);
         }
 
         [Serializable]

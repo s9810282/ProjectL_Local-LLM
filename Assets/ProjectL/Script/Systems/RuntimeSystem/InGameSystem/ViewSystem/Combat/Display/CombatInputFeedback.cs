@@ -2,8 +2,10 @@ using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Feedback;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Hud;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Contracts;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selection;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
 {
@@ -25,8 +27,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
         /// <param name="events">공격 모드 대상 이펙트의 주인입니다.</param>
         /// <param name="movement">이동 초안·범위·편집의 주인입니다.</param>
         /// <param name="hud">가방 끌기 그림을 가방에 넘기는 HUD 표면입니다.</param>
+        /// <param name="platforms">이동 플랫폼 예보의 주인입니다(기둥·플랫폼 View 설계 PP6).</param>
+        /// <param name="tailBoss">꼬리 칸 → 보스 찾기·보스 호버 휩쓸기 범위의 주인입니다(꼬리 보스 View 계획 Tb.6·Td.4).</param>
+        /// <param name="selection">정보창이 고른 유닛과 그 범위 답 받기의 주인입니다(보스 패턴 정보창 설계 BI10).</param>
+        /// <param name="stage1Boss">1장 보스 음파·포효 경고의 닿는 범위 주인입니다(음파 예고 끊기 설계 WB5·WR5, 계획 TP-7·TP-W10).</param>
         internal CombatInputFeedback(CombatPointerMapper pointer, CombatPlacementFeedback placement, FieldView field,
-            CombatAttackFeedback attack, CombatSceneEventPresenter events, CombatMovementPlanningPresenter movement, CombatHudSurfaces hud)
+            CombatAttackFeedback attack, CombatSceneEventPresenter events, CombatMovementPlanningPresenter movement, CombatHudSurfaces hud,
+            FieldPlatformPresenter platforms, FieldTailBossPresenter tailBoss, CombatSelectionDisplay selection, FieldStage1BossPresenter stage1Boss)
         {
             if (pointer == null) throw new ArgumentNullException(nameof(pointer));
             if (placement == null) throw new ArgumentNullException(nameof(placement));
@@ -35,6 +42,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             if (events == null) throw new ArgumentNullException(nameof(events));
             if (movement == null) throw new ArgumentNullException(nameof(movement));
             if (hud == null) throw new ArgumentNullException(nameof(hud));
+            if (platforms == null) throw new ArgumentNullException(nameof(platforms));
+            if (tailBoss == null) throw new ArgumentNullException(nameof(tailBoss));
+            if (selection == null) throw new ArgumentNullException(nameof(selection));
+            if (stage1Boss == null) throw new ArgumentNullException(nameof(stage1Boss));
 
             Picker = pointer;
             Mapping = pointer;
@@ -55,6 +66,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             AttackModeTargets = events;
             Movement = movement;
             ItemDrag = hud;
+            PlatformForecast = platforms;
+            TailBossInspection = tailBoss;
+            InspectionRange = selection;
+            // 패턴 예보 답 받기와 호버의 닿는 범위 읽기는 1장 보스 경고 표시가 맡습니다(음파 예고 끊기 계획 TP-7·TP-W10).
+            Stage1BossForecast = stage1Boss;
+            Stage1BossReach = stage1Boss;
         }
 
         /// <summary>화면 좌표 → 칸 집기입니다.</summary>
@@ -107,5 +124,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
 
         /// <summary>끄는 아이템 그림입니다.</summary>
         internal ICombatItemDragFeedback ItemDrag { get; }
+
+        /// <summary>이동 플랫폼의 도착 예정 칸 강조와 첫 이동 방향 화살표입니다.</summary>
+        internal ICombatPlatformForecastFeedback PlatformForecast { get; }
+
+        /// <summary>꼬리 칸 → 보스 찾기와 보스 호버 휩쓸기 범위입니다(꼬리 보스 View 계획 Tb.6·Td.4).</summary>
+        internal ICombatTailBossInspection TailBossInspection { get; }
+
+        /// <summary>패턴 예보 답을 두 경고에 넘기는 입구입니다(음파 예고 끊기 설계 WB6·WR5).</summary>
+        internal ICombatStage1BossForecastFeedback Stage1BossForecast { get; }
+
+        /// <summary>두 경고가 지금 보이는 닿는 범위 읽기입니다(호버 설명이 씀, 음파 예고 끊기 설계 WB5·WR5).</summary>
+        internal ICombatStage1BossReach Stage1BossReach { get; }
+
+        /// <summary>정보창이 고른 유닛과 그 범위 답 넘기기입니다(보스 패턴 정보창 설계 BI10).</summary>
+        internal ICombatInspectionRangeFeedback InspectionRange { get; }
     }
 }

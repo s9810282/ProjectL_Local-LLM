@@ -1,6 +1,8 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.LoadingSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Completion;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck;
@@ -13,7 +15,7 @@ using UnityEngine;
 namespace ProjectL.Systems.Factory.Runtime.InGame.View
 {
     /// <summary>
-    /// 스테이지 맵 씬 연결의 조립입니다. 팝업 묶음(<see cref="StageMapViewPopupServices"/>)으로 팝업 Factory 넷(상점·회복·덱 편집·증강)을 만들고 Scope에 넘깁니다.
+    /// 스테이지 맵 씬 연결을 조립합니다. 팝업 묶음(<see cref="StageMapViewPopupServices"/>)으로 팝업 생성 함수를 구성해 Scope에 넘깁니다.
     /// 상태가 없고 <see cref="Instance"/> 하나만 씁니다.
     /// </summary>
     internal sealed class StageMapSceneFactory : IStageMapSceneFactory
@@ -32,13 +34,20 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             if (faults == null) throw new ArgumentNullException(nameof(faults));
             StageMapViewPopupServices p = services.Popups;
             var shop = new ShopPopupViewFactory(p.Current, p.Stages, p.Characters, p.Currency, p.ShopInput, p.ShopWriter,
-                p.Results, p.UI, p.UnitVisuals, faults, p.ItemVisuals, p.OfferTexts, p.TraitVisuals, p.Audio);
+                p.Results, p.UI, p.UnitVisuals, faults, p.ItemVisuals, p.OfferTexts, p.TraitVisuals, p.Audio, p.RunDeck, p.CharacterStats, p.CharacterStatsRequests,
+                p.Notice, p.ShopUnitStats, p.PlayerSkillVisuals);
+            // 상점·회복·증강의 실패 안내도 덱 편집처럼 공용 안내창(p.Notice) 하나로 냅니다.
             var recovery = new RecoveryPopupViewFactory(p.Current, p.RecoveryState, p.RecoveryStatus, p.RecoveryRequests,
-                p.UI, p.RecoveryVisuals, p.OfferTexts, faults, p.Audio);
+                p.UI, p.RecoveryVisuals, p.OfferTexts, faults, p.Audio, p.Notice);
             var deck = new DeckEditPopupViewFactory(p.Deck, p.UI, faults, p.Notice);
             var growth = new TraitGrowthPopupViewFactory(p.GrowthOffers, p.GrowthResults, p.GrowthWriter, p.GrowthRequests,
-                p.GrowthFacts, p.Characters, p.UnitVisuals, p.TraitVisuals, p.UI, faults, p.OfferTexts, p.Audio);
-            var popups = new StageMapViewPopups(shop, recovery, deck, growth, root.UI);
+                p.GrowthFacts, p.Characters, p.UnitVisuals, p.TraitVisuals, p.UI, faults, p.OfferTexts, p.Audio, p.Notice,
+                p.GrowthDescriptionSettings);
+            PlayerSkillUpgradePopupController CreateSkillUpgrade(IStageOfferDisplay screen, PopupInputSession input,
+                IPopupViewHost host)
+                => new PlayerSkillUpgradePopupController(p.Roster, p.PlayerSkillVisuals, p.UI, screen, input, host,
+                    faults, p.Audio, p.Notice);
+            var popups = new StageMapViewPopups(shop, recovery, deck, growth, CreateSkillUpgrade, root.UI);
             var drops = new StageNodeDropPresentation(services.MapData.NodeDrop, services.NodeDropEffects, services.NodeDropAudio);
             var intro = new StageMapIntroPresentation(services.MapData.MapIntro, services.IntroHistory,
                 drops, new StageLinkDrawPresentation(), new StageMapCameraTour());

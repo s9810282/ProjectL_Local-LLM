@@ -120,7 +120,8 @@ namespace ProjectL.Tests.Core
                     Is.EqualTo(motions[i].Steps.Select(step => (step.StepKind, step.Final.Cell, step.Final.TravelSign))));
             }
             Assert.That(first.Source.Matches(input.BattleInstanceId, 43, input.State), Is.False);
-            Assert.That(execution.FinalState.EnvironmentProgress.RandomState, Is.Not.EqualTo(input.State.EnvironmentProgress.RandomState));
+            // 동률 순서는 전투 시드·경계 번호로 정하므로 실행도 공용 환경 난수를 쓰지 않는다(PF-6).
+            Assert.That(execution.FinalState.EnvironmentProgress.RandomState, Is.EqualTo(input.State.EnvironmentProgress.RandomState));
             Assert.That(EnemyActionAssessmentTests.Encode(input), Is.EqualTo(before));
         }
 

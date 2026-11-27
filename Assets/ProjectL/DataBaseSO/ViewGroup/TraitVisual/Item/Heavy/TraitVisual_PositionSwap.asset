@@ -15,13 +15,33 @@ MonoBehaviour:
   traitVisualData:
     key: 440
     displayName: "\uC704\uCE58 \uAD50\uD658"
+    growthName: "\uC704\uCE58 \uAD50\uB300"
+    growthDescription: "\uC774\uB3D9\uD560 \uCE78\uC758 \uC544\uAD70\uACFC \uC704\uCE58\uB97C
+      \uAD50\uB300\uD569\uB2C8\uB2E4.\n\uAD50\uB300 \uB300\uC0C1\uC740 \uC774\uB3D9
+      \uD589\uB3D9\uACFC \uC774\uB3D9 \uAC70\uB9AC\uB97C \uC18C\uBAA8\uD558\uC9C0
+      \uC54A\uC2B5\uB2C8\uB2E4.\n\uAD50\uB300 \uC2DC \uB450 \uC720\uB2DB\uC5D0\uAC8C
+      {\uBCF4\uD638\uB9C9\uB7C9}\uC758 \uBCF4\uD638\uB9C9\uC744 \uBD80\uC5EC\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 900f8cd172fc3c14a99b199acca05d06, type: 3}
     description: "\uC774\uB3D9\uD560 \uCE78\uC758 \uC544\uAD70\uACFC \uC704\uCE58\uB97C
-      \uAD50\uB300\uD569\uB2C8\uB2E4. \n\uAD50\uB300 \uB300\uC0C1\uC740 \uC774\uB3D9
-      \uD589\uB3D9\uACFC \uC774\uB3D9 \uAC70\uB9AC\uB97C \n\uC18C\uBAA8\uD558\uC9C0
-      \uC54A\uC2B5\uB2C8\uB2E4."
-    defenseReductionDescription: 
+      \uAD50\uB300\uD569\uB2C8\uB2E4.\n\uAD50\uB300 \uB300\uC0C1\uC740 \uC774\uB3D9
+      \uD589\uB3D9\uACFC \uC774\uB3D9 \uAC70\uB9AC\uB97C \uC18C\uBAA8\uD558\uC9C0
+      \uC54A\uC2B5\uB2C8\uB2E4.\n\uAD50\uB300 \uC2DC \uB450 \uC720\uB2DB\uC5D0\uAC8C
+      {\uBCF4\uD638\uB9C9\uB7C9}\uC758 \uBCF4\uD638\uB9C9\uC744 \uBD80\uC5EC\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: "\uBCF4\uD638\uB9C9 {0} \u2192 {2} (+{1})"
+    rankDescriptionFormat: "\uC774\uB3D9\uD560 \uCE78\uC758 \uC544\uAD70\uACFC \uC704\uCE58\uB97C
+      \uAD50\uB300\uD569\uB2C8\uB2E4. \uB300\uC0C1\uC740 \uC774\uB3D9 \uD589\uB3D9\uACFC
+      \uAC70\uB9AC\uB97C \uC18C\uBAA8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.\n\uC790\uC2E0\uACFC
+      \uAD50\uB300 \uB300\uC0C1\uC5D0\uAC8C \uBCF4\uD638\uB9C9 {0}\uC744 \uC90D\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
     rankEffectFormat: 
     activations:
     - kind: 250
@@ -43,21 +63,54 @@ MonoBehaviour:
         effects:
         - effect: 9
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
           riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 2
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 1
         waitSeconds: 2
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}

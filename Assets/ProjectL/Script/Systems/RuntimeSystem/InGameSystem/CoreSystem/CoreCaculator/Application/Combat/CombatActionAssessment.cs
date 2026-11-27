@@ -8,6 +8,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Rules;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement;
@@ -48,8 +49,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             private long _version;
             private bool _admitted;
             private EnemyScoreFacts _facts;
-            private CombatCommandInput _moved;
+            private CombatCommandInput _postActionWorld;
             private CombatAssessmentGap _routeGaps;
+            private bool _ordinaryMoveEndpoint;
+            private bool _actorForcedMover;
             private string _phase = "Begin";
             internal bool IsComplete { get { RequireActive(); return _complete; } }
             internal long WorkVersion { get { RequireActive(); return _version; } }
@@ -57,9 +60,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             internal bool Admitted { get { RequireComplete(); return _admitted; } }
             internal EnemyScoreFacts Facts { get { RequireComplete(); return _facts; } }
             /// <summary>후속 공격을 위한 공개 이동 투영이다. 값이 있어도 Facts.IsPrecise가 참인 것은 아니다.</summary>
-            internal CombatCommandInput MovedFacts { get { RequireComplete(); return _moved; } }
+            internal CombatCommandInput MovedFacts => PostActionWorld?.Kind == CombatCommandKind.Move ? _postActionWorld : null;
+            /// <summary>같은 공개 행동 투영에서 얻은 배치다. 공격으로 다른 점유자가 바뀐 경우도 포함한다.</summary>
+            internal CombatCommandInput PostActionWorld { get { RequireComplete(); return _postActionWorld; } }
             /// <summary>이동 경로가 만난 도착 원본의 공백이다. 공백이 있으면 기하 후속 공격 추정을 하지 않는다(설계 6.4).</summary>
             internal CombatAssessmentGap RouteGaps { get { RequireComplete(); return _routeGaps; } }
+            internal bool OrdinaryMoveEndpoint { get { RequireComplete(); return _ordinaryMoveEndpoint; } }
+            /// <summary>
+            /// 공격의 강제 이동(당기기·휩쓸기·넉백)이 공격자 자신을 옮길 수 있다. 지금 공격은 대상만 옮기므로 늘 거짓이다.
+            /// 공격자를 옮기는 공격이 생기면 이 값이 그 공격의 착지 칸 불확실을 적 AI 위험 예보에 알린다(행동 배치 불확실 설계 AU5).
+            /// </summary>
+            internal bool ActorForcedMover { get { RequireComplete(); return _actorForcedMover; } }
 
             internal Work(CombatCommandInput input, EnemyDecision candidate, IReadOnlyList<IMovementTileRule> rules,
                 EnemyDecisionContext context, bool coverageOnly, bool allowPrecise = true)
@@ -87,7 +98,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     _steps?.Dispose();
                     _steps = null;
                     _facts = null;
-                    _moved = null;
+                    _postActionWorld = null;
                     throw;
                 }
             }
@@ -140,6 +151,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     {
                         forcedReach = new HashSet<CellCoord>();
                         foreach (var _ in ForcedReachSteps(publicInput, selection, knockback, forcedReach, forcedMovers)) yield return 0;
+                        foreach (var mover in forcedMovers) _actorForcedMover |= mover.EntityId == actor.EntityId;
                     }
                 }
                 else
@@ -225,9 +237,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
                 _facts = new EnemyScoreFacts(gaps, possibleAlliedHpLoss: possibleHarm);
                 if (coverageOnly) yield break;
-                bool precise = (gaps & ~CombatAssessmentGap.HiddenEnvironment) == CombatAssessmentGap.None;
+                bool precise = EnemyScoreFacts.IsObservablyComplete(gaps);
                 bool conditionalMove = candidate.Kind == EnemyDecisionKind.Move && !moveProjectionBlocked &&
                     !unboundedHarm && routeGaps == CombatAssessmentGap.None;
+                // 정밀 계산 예산과 별개로 일반 이동의 종점은 확정할 수 있다. 교환은 상대의 배치도 필요하다.
+                _ordinaryMoveEndpoint = conditionalMove && MovementRouteValidator.SwapPassenger(publicInput, candidate.Path.Endpoint) == null;
                 if (!allowPrecise || !precise && !conditionalMove) yield break;
                 if (!context.TryChargePreview(candidate.ActorId))
                 {
@@ -235,9 +249,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     yield break;
                 }
                 CombatCommandTransition transition;
+                Items.RopeTieAssessment ropeTie = default;
                 if (candidate.Kind == EnemyDecisionKind.Attack)
                 {
-                    using var attack = CombatCommandCalculator.BeginPreview(publicInput, rules);
+                    using var attack = CombatCommandCalculator.BeginPreview(publicInput, rules, result => ropeTie = result);
                     yield return 0;
                     string previousPhase = null;
                     while (!attack.IsComplete)
@@ -278,17 +293,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         {
                             if (unit.EntityId == actor.EntityId && !unit.Health.IsDead &&
                                 unit.Area == CharacterRuntimeArea.Field && unit.Anchor.HasValue)
-                                _moved = moved;
+                                _postActionWorld = moved;
                             yield return 0;
                         }
                     }
                     yield break;
                 }
                 long opponentLoss = 0, alliedLoss = 0, restriction = 0;
+                if (ropeTie.TiedCount > 1)
+                {
+                    restriction = checked((long)ropeTie.NewlyRestrictedCount * EnemyUtilityScorer.RestrictionUnitPermille / ropeTie.TiedCount);
+                    // 대상별 상태는 확정되지 않아도 이미 정산한 피해와 속박 평균은 유지합니다.
+                    if (ropeTie.AffectedTargets.Count != 0) gaps |= CombatAssessmentGap.RandomOutcome;
+                }
                 int opponentDeaths = 0, alliedDeaths = 0;
                 CellCoord? endpoint = actor.Anchor;
                 var postActionActor = actor;
                 bool canFollowUp = !transition.Outcome.IsStageEnded;
+                bool changedObjectiveUnit = false;
                 _phase = "CharacterFacts";
                 foreach (var change in transition.Characters.Characters)
                 {
@@ -313,6 +335,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         postActionActor = after;
                         canFollowUp &= !after.Health.IsDead && after.Area == CharacterRuntimeArea.Field && after.Anchor.HasValue;
                     }
+                    else if (after.OwnershipRole == CharacterOwnershipRole.Main ||
+                        after.EntityId == publicInput.State.Objective.TargetEntityId)
+                        changedObjectiveUnit = true;
                     yield return 0;
                 }
                 var finalStructures = new Dictionary<EntityId, StructureCombatFacts>();
@@ -332,10 +357,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     }
                     yield return 0;
                 }
-                if (candidate.Kind == EnemyDecisionKind.Move && canFollowUp)
+                // 공격으로 메인·지정 보스가 바뀌면 기믹에 의한 전투 종료도 공격 후 사실로 판정합니다.
+                bool needsObjectiveProjection = changedObjectiveUnit && publicInput.Battle?.GimmickDefinitions.Count > 0;
+                if (canFollowUp && (candidate.Kind == EnemyDecisionKind.Move || needsObjectiveProjection || TurnEndTerrainOccupancy.HasTerrain(publicInput)))
                 {
-                    _phase = "MovedInput";
-                    foreach (var _ in CombatCommandComposition.ProjectSteps(transition, value => _moved = value)) yield return 0;
+                    _phase = candidate.Kind == EnemyDecisionKind.Move ? "MovedInput" : "PostAttackHazardInput";
+                    foreach (var _ in CombatCommandComposition.ProjectSteps(transition, value => _postActionWorld = value)) yield return 0;
                 }
                 _phase = "Seal";
                 _facts = new EnemyScoreFacts(gaps, true, opponentHpLoss: opponentLoss, alliedHpLoss: alliedLoss,
@@ -478,7 +505,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     var unit = input.Characters.FirstOrDefault(c => c.EntityId == target.Key);
                     if (unit != null && unit.Area == CharacterRuntimeArea.Field && !unit.Health.IsDead)
                     {
-                        cells = unit.OccupiedCells;
+                        cells = target.OccupiedCells;
                         if (!movers.Contains(unit)) movers.Add(unit);
                     }
                     else
@@ -518,7 +545,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 _steps?.Dispose();
                 _steps = null;
                 _facts = null;
-                _moved = null;
+                _postActionWorld = null;
             }
         }
     }

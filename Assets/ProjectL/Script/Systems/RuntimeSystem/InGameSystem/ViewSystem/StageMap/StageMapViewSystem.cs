@@ -23,6 +23,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Entry;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Completion;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 {
@@ -45,17 +46,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 
         private readonly RuntimeFaultBoundary _faults;
         private readonly IStageMapSceneFactory _sceneFactory;
+        // InitData·PostBindService가 넘긴 재료입니다. 두 단계의 순서는 Framework가 고정하지 않으므로(가이드 §3)
+        // 둘 다 받은 뒤 Initialize에서 묶음을 만들고 비웁니다(로비 리팩토링 3차 설계 LR3-1·Q-LR3-2).
         private IViewQuery _view;
+        private ISystemServiceStoreReader _resolver;
         private StageMapViewServices _services;
         // 배경음·씬 노드 등록·입력 Buffer 비우기는 System만 하므로 묶음에서 꺼내지 않고 직접 갖습니다.
         private IAudioSystemService _audio;
         private ILodingRegisterService _loading;
         private IStageViewBufferWriteSink _requestWriter;
         private IShopViewBufferWriteSink _shopWriter;
+        private (StageMapSceneRoot Root, Camera Output) _boundScene;
         private StageMapViewScope _scope;
         private StageMapViewScope _lastPublishedScope;
         private bool _stopped;
         private bool _ambientAttached;
+        private int _ambientChapterKey;
 
         internal StageMapViewSystem(RuntimeFaultBoundary faults, IStageMapSceneFactory sceneFactory)
         {
@@ -64,7 +70,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         }
 
         private StageMapViewServices Services => _services
-            ?? throw new InvalidOperationException("[StageMapViewSystem] 서비스 연결 뒤에 써야 합니다.");
+            ?? throw new InvalidOperationException("[StageMapViewSystem] 초기화 뒤에 써야 합니다.");
 
         public void InitData(IDataBaseQueryContext data)
         {
@@ -75,9 +81,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 
         public void PostBindService(ISystemServiceStoreReader resolver)
         {
-            if (resolver == null) throw new ArgumentNullException(nameof(resolver));
-            IViewQuery view = _view
-                ?? throw new InvalidOperationException("[StageMapViewSystem] InitData 뒤에 서비스를 받아야 합니다.");
+            _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+        }
+
+        /// <summary>받은 서비스로 맵 표시·진입·입력·팝업 묶음을 만듭니다. Initialize가 두 재료를 모두 받은 뒤 한 번 부릅니다.</summary>
+        private void Compose(IViewQuery view, ISystemServiceStoreReader resolver)
+        {
             var global = resolver.GetService(SystemGroupsService.Global);
             var inGame = resolver.GetService(SystemGroupsService.InGame);
             var lifeCycles = resolver.GetService(SystemGroupsService.LifeCycle);
@@ -95,7 +104,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             Func<GameObject> readMainModel = () =>
                 MainModelPrefab.Require(MainModelPrefab.FindRunMain(runDeck, characters), unitVisuals);
             var scene = new StageMapViewSceneServices(mapData, view.StageNodeVisualTableQuery,
-                view.StageMapBackgroundTableQuery, global.RenderServiceCommand.CoreGroup.ColorSystemServices,
+                global.RenderServiceCommand.CoreGroup.ColorSystemServices,
                 global.RenderServiceCommand.ViewGroup.SelectOutlineSystemServices,
                 global.RenderServiceCommand.CoreGroup.CameraGroup.CameraCatalogSystem, readMainModel);
             var clearHistory = new StageNodeClearHistory(buffers.RunProgressReadSink);
@@ -111,17 +120,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
                 // 호버 패널은 Global Context로 받습니다(루트에서 따로 조회하지 않음, 설계 §5.7 NH5).
                 new StageNodeHoverInfo(buffers.StageProgressReadSink, view.StageOfferTextTableQuery,
                     global.UITextPresentation, _faults.Report),
-                new StageNodeAvailabilityReader(inGame.CoreGroup.ChapterProgression,
-                    buffers.CurrentProgressReadSink, buffers.StageProgressReadSink, lifeCycles.StageTraitGrowthFacts),
-                buffers.StageViewReadSink, buffers.StageViewWriteSink, inGame.ViewGroup.Input.StageSelection, layers);
+                new StageNodeAvailabilityReader(buffers.StageEntryAvailabilityReadSink,
+                    buffers.StageEntryAvailabilityRequestSink, buffers.CurrentProgressReadSink),
+                buffers.StageViewReadSink, buffers.StageViewWriteSink, inGame.ViewGroup.Input.StageSelection, layers
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , inGame.ViewGroup.DevelopmentTools
+#endif
+                );
             var popups = new StageMapViewPopupServices(view.UnitVisualTableQuery, view.ConsumableItemVisualTableQuery,
                 view.RecoveryOptionVisualTableQuery, view.StageOfferTextTableQuery, view.TraitVisualTableQuery,
-                buffers.CurrentProgressReadSink, buffers.StageProgressReadSink, buffers.CharacterReadSink,
+                view.PlayerSkillVisualTableQuery, buffers.CurrentProgressReadSink, buffers.StageProgressReadSink, characters,
                 buffers.CurrencyReadSink, buffers.ShopViewReadSink, buffers.ShopViewWriteSink, buffers.StageCommandResults,
                 inGame.CoreGroup.RecoveryState, inGame.ViewGroup.RecoveryStatus, inGame.ViewGroup.RecoveryRequests,
-                inGame.CoreGroup.Deck, buffers.TraitGrowthStateReadSink, buffers.TraitGrowthResultReadSink,
-                buffers.TraitGrowthViewWriteSink, inGame.ViewGroup.TraitGrowthRequests,
-                lifeCycles.StageTraitGrowthFacts, ui, notice, audio);
+                inGame.CoreGroup.Deck, inGame.CoreGroup.Characters, buffers.TraitGrowthStateReadSink,
+                buffers.TraitGrowthResultReadSink, buffers.TraitGrowthViewWriteSink, inGame.ViewGroup.TraitGrowthRequests,
+                lifeCycles.StageTraitGrowthFacts, ui, notice, audio, runDeck, buffers.CharacterStatsReadSink,
+                buffers.CharacterStatsRequestSink, buffers.TraitGrowthDescriptionReadSink, buffers.ShopUnitStatsReadSink);
             _services = new StageMapViewServices(scene, entry, input, popups, mapData,
                 buffers.CurrentProgressReadSink, buffers.StageProgressReadSink, buffers.StageViewReadSink,
                 buffers.RunProgressReadSink, inGame.CoreGroup.RecoveryState, ui, layers,
@@ -136,18 +150,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
                 ?? throw new InvalidOperationException("[StageMapViewSystem] 상점 입력 쓰기 창구가 필요합니다.");
             _loading = global.LodingServiceCommand.LodingRegisterService
                 ?? throw new InvalidOperationException("[StageMapViewSystem] 로딩 등록 서비스가 필요합니다.");
-            _view = null;
         }
 
         public void Initialize()
         {
-            ILodingRegisterService loading = _loading
-                ?? throw new InvalidOperationException("[StageMapViewSystem] 서비스 연결 뒤에 초기화해야 합니다.");
-            loading.RegisterSceneEnterLoaded(SceneIndices.Stage, new LodingNode(AttachPriority, AttachFromScene));
-            loading.RegisterSceneExitLoaded(SceneIndices.Stage, new LodingNode(DetachPriority, Detach));
+            IViewQuery view = _view;
+            ISystemServiceStoreReader resolver = _resolver;
+            if (view == null || resolver == null)
+                throw new InvalidOperationException(
+                    "[StageMapViewSystem] InitData와 PostBindService가 모두 끝나야 초기화할 수 있습니다.");
+            Compose(view, resolver);
+            _view = null;
+            _resolver = null;
+            ILodingRegisterService loading = _loading;
+            foreach (int sceneIndex in SceneIndices.StageScenes)
+            {
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.BindViewScene, BindScene));
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(AttachPriority, AttachFromScene));
+                loading.RegisterSceneExitLoaded(sceneIndex, new LodingNode(DetachPriority, Detach));
+                loading.RegisterScenePreparation(sceneIndex, new LodingPreparationNode(GetScenePreparation));
+            }
             // AfterLoad는 씬 번호가 없으므로 모든 씬에서 불리며, Stage 연결이 없으면 아무것도 하지 않습니다.
             loading.RegisterAfterLoad(new LodingNode(CameraHandlePriority, BindCameraHandle));
-            loading.RegisterScenePreparation(SceneIndices.Stage, new LodingPreparationNode(GetScenePreparation));
         }
 
         private ILodingPreparation GetScenePreparation()
@@ -161,11 +185,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 
         public void Tick(float deltaTime)
         {
-            if (!_stopped && !_faults.IsFaulted) _scope?.Tick();
+            StageMapViewScope scope = _scope;
+            if (_stopped || _faults.IsFaulted || scope == null) return;
+            SyncChapterAmbient(scope);
+            scope.Tick();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal bool CanUseDevelopmentTools => !_stopped && _scope?.CanUseDevelopmentTools == true;
+        internal bool CanGrantDevelopmentGold => !_stopped && _scope?.CanGrantDevelopmentGold == true;
 #endif
 
         internal void RequestMapRedraw() => _scope?.RequestMapRedraw();
@@ -189,6 +217,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         internal void StopInput()
         {
             _stopped = true;
+            _boundScene = default;
             StageMapViewScope scope = _scope;
             List<Exception> errors = null;
             CleanupErrors.Try(() => scope?.Dispose(true), ref errors);
@@ -198,18 +227,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             CleanupErrors.ThrowIfAny(errors, "[StageMap] 입력 정리 중 실패했습니다.");
         }
 
-        private void AttachFromScene()
+        private void BindScene()
         {
             RequireRunning();
-            StageMapSceneRoot root = UnityEngine.Object.FindFirstObjectByType<StageMapSceneRoot>();
-            if (root == null)
-                throw new InvalidOperationException("[StageMapViewSystem] StageMapSceneRoot is missing in the stage map scene.");
+            _boundScene = default;
+            Scene scene = SceneManager.GetActiveScene();
+            var root = ViewSceneReferences.RequireSingle<StageMapSceneRoot>(scene);
             // 출력 카메라는 Boot의 Main Camera 하나입니다(카메라 이전 설계 Q1 A, 검사 후속 정리 TP-R6 뺌).
             Camera output = Camera.main;
             if (output == null)
                 throw new InvalidOperationException("[StageMapViewSystem] A camera tagged MainCamera is required in the stage map scene.");
             ValidateRoot(root);
-            Attach(root, output);
+            _boundScene = (root, output);
+        }
+
+        private void AttachFromScene()
+        {
+            RequireRunning();
+            var scene = _boundScene;
+            if (scene.Root == null)
+                throw new InvalidOperationException("[StageMap] BindScene에서 씬 참조를 먼저 연결해야 합니다.");
+            Attach(scene.Root, scene.Output);
         }
 
         private void Attach(StageMapSceneRoot root, Camera output)
@@ -243,15 +281,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         {
             IAudioSystemService audio = _audio;
             _ambientAttached = true;
-            audio.SetPreset(AmbgmEvent.BGM, 1);
+            audio.Stop(AmbgmEvent.Title, AudioStopMode.Immediate);
+            SyncChapterAmbient(scope);
+        }
+
+        private void SyncChapterAmbient(StageMapViewScope scope)
+        {
+            if (!_ambientAttached || !scope.CanWork || !Services.Current.HasMap) return;
+            int chapterKey = Services.Current.CurrentMapKey;
+            if (chapterKey == _ambientChapterKey) return;
+
+            // Boot의 SelectScreen 슬롯에 등록된 Chapter 프리셋 순서입니다.
+            int preset = chapterKey switch
+            {
+                1 => 0,
+                2 => 1,
+                _ => throw new InvalidOperationException($"[StageMapViewSystem] 챕터 {chapterKey}의 환경음 프리셋이 없습니다.")
+            };
+
+            IAudioSystemService audio = _audio;
+            ChapterBgm.Apply(audio, chapterKey, presetIndex: 1);
             if (!scope.CanWork) return;
-            bool bgmPlaying = audio.IsPlaying(AmbgmEvent.BGM);
-            if (!scope.CanWork) return;
-            if (!bgmPlaying) audio.Play(AmbgmEvent.BGM);
+            audio.SetPreset(AmbgmEvent.AMB, preset);
             if (!scope.CanWork) return;
             bool ambPlaying = audio.IsPlaying(AmbgmEvent.AMB);
             if (!scope.CanWork) return;
             if (!ambPlaying) audio.Play(AmbgmEvent.AMB);
+            if (scope.CanWork) _ambientChapterKey = chapterKey;
         }
 
         /// <summary>Catalog의 마지막 씬 수집 뒤 현재 연결의 맵 카메라 핸들을 빌립니다. 실패하면 연결 실패와 같이 정리합니다.</summary>
@@ -272,6 +328,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 
         private void Detach(bool suppressMovementLoss)
         {
+            _boundScene = default;
             StageMapViewScope scope = _scope;
             StageMapViewScope owner = _lastPublishedScope;
             if (!suppressMovementLoss && scope?.IsNoncombatMoving == true) _stopped = true;
@@ -291,17 +348,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             if (!_ambientAttached) return;
             // Stop 콜백이 만든 새 연결의 종료 의무를 외곽 정리가 지우지 않습니다.
             _ambientAttached = false;
-            _audio.Stop(AmbgmEvent.AMB);
+            _ambientChapterKey = 0;
+            _audio.Stop(AmbgmEvent.AMB, AudioStopMode.Immediate);
         }
 
         private static void ValidateRoot(StageMapSceneRoot root)
         {
             if (root.MapRoot == null)
                 throw new InvalidOperationException("[StageMapViewSystem] StageMapSceneRoot requires a map root.");
-            if (root.BackgroundRoot == null)
-                throw new InvalidOperationException("[StageMapViewSystem] StageMapSceneRoot.backgroundRoot 연결이 필요합니다.");
-            if (root.BackgroundRoot == root.MapRoot || root.BackgroundRoot.parent != root.MapRoot.parent)
-                throw new InvalidOperationException("[StageMapViewSystem] BackgroundRoot는 MapRoot와 서로 다른 형제 Transform이어야 합니다.");
             if (root.UI == null || root.UI.gameObject.scene != root.gameObject.scene)
                 throw new InvalidOperationException(
                     "[StageMapViewSystem] StageMapSceneRoot.ui에 같은 씬의 Canvas 구성 진입점이 필요합니다.");

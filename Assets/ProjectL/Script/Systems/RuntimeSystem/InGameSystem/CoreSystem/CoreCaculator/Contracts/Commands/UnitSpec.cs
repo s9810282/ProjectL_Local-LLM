@@ -33,6 +33,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public AttackOcclusionSpec Occlusion { get; }
         public UnitBehaviorSpec Behavior { get; }
 
+        internal bool HasTrait(TraitKey key)
+        {
+            foreach (var trait in Traits.Span)
+                if (trait.TraitKey == key) return true;
+            return false;
+        }
+
         public UnitSpec(
             EntityKey key,
             UnitRole role,

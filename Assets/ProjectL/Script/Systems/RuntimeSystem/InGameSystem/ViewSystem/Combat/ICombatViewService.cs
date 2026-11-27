@@ -21,6 +21,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         /// </summary>
         ICombatProgressView Progress { get; }
 
+        /// <summary>설정의 재시도 요청을 받습니다. 재시도는 남은 연출이 끝난 뒤 처리합니다.</summary>
+        bool TryRequestRetry();
+
         ICombatDeckPlacementInput DeckPlacement { get; }
         /// <summary>가방 아이템 장착 입력입니다(가방 설계 P4). 씬 연결 전·해제 뒤에는 null입니다.</summary>
         ICombatItemInput ItemInput { get; }

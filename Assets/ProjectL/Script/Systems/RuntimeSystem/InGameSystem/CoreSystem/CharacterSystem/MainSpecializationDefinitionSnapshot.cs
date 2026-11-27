@@ -24,7 +24,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             Profile = profile;
             Catalog = catalog;
             PlayerSkill = playerSkill;
-            var values = new List<object> { playerSkill != null, playerSkill?.Key, playerSkill?.MainCharacterKey, playerSkill?.StageUseLimit };
+            var values = new List<object>();
             foreach (var unit in rosterDefinitions) AddUnit(values, unit);
             AddUnit(values, profile.Definition);
             var method = profile.Method;
@@ -56,7 +56,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             _values = values.ToArray();
         }
 
-        internal bool SameValues(MainSpecializationDefinitionSnapshot other) => other != null && _values.SequenceEqual(other._values);
+        internal bool SameValues(MainSpecializationDefinitionSnapshot other) => other != null &&
+            (PlayerSkill?.SameValues(other.PlayerSkill) ?? other.PlayerSkill == null) && _values.SequenceEqual(other._values);
 
         private static void AddRank(List<object> values, TraitRankValues rank)
         {
@@ -69,7 +70,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             values.AddRange(new object[] { unit.Key, unit.Role, unit.FootprintWidth, unit.FootprintHeight, unit.MaxHealth,
                 unit.MoveMethod, unit.CategoryKey, unit.SpecializationCategory, unit.AttackRange, unit.AttackPower,
                 unit.PhysicalDefense, unit.Priority, unit.OwnerEligibility, unit.Occlusion.Delivery, unit.Occlusion.Propagation,
-                unit.Behavior.CanMoveVoluntarily, unit.Behavior.CanBasicAttack, unit.Behavior.IsForcedMovementImmune,
+                unit.Behavior.CanMoveVoluntarily, unit.Behavior.CanBasicAttack, unit.Behavior.IsForcedMovementImmune, unit.Behavior.IsDebuffImmune,
                 unit.KillReward?.IsEligible, unit.KillReward?.Gold, unit.KillReward?.Experience, unit.FootprintLocalCells.Length });
             values.AddRange(unit.FootprintLocalCells.ToArray().Cast<object>());
             values.Add(unit.Traits.Length);
@@ -105,6 +106,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
                 case DeadHandTraitSpec t: values.Add(t.DamagePercent); break;
                 case ImpactBoltTraitSpec t: values.Add(t.DistanceCells); break;
                 case ThornBombTraitSpec t: values.Add(t.DamagePercent); break;
+                case SoundWaveTraitSpec t: values.Add(t.Damage); values.Add(t.DistanceCells); break;
                 case CrashImpactTraitSpec t: values.Add(t.DistanceCells); values.Add(t.WallDamagePercent); values.Add(t.UnitDamagePercent); break;
                 case IntimidationTraitSpec t: values.Add(t.AttackReductionPercent); break;
                 case KillChainAttackTraitSpec t:  break;

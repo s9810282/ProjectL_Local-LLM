@@ -22,6 +22,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var character in input.Characters.Where(c => c.Owner == side))
             {
                 var current = projected.TryGetValue(character.EntityId, out var value) ? value : character;
+                var begun = AppliedStatusRules.BeginControllerTurn(current.StatusEffects, current.Owner, side);
+                if (!ReferenceEquals(begun, current.StatusEffects))
+                {
+                    var activated = current.WithStatusEffects(begun);
+                    CombatCommandEvents.TraitState(events, current, activated);
+                    projected[current.EntityId] = current = activated;
+                }
                 var expired = current.StatusEffects.Entries.OfType<ShieldStatus>().Where(s => s.ExpiresAtSideTurnStart == side).ToArray();
                 if (expired.Length > 0)
                 {

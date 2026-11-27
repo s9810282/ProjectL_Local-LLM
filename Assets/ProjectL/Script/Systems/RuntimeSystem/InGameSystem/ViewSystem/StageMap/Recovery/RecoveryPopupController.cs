@@ -2,7 +2,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap;
 using System;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
@@ -23,12 +23,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
     internal sealed class RecoveryPopupController : IPopupViewController, IStageOfferInput, IStageMapViewPopup
     {
         private readonly ICurrentProgressBufferReadSink _current;
-        private readonly IRecoveryStateReadSink _state;
+        private readonly IRecoveryStateQuery _state;
         private readonly IRecoveryRequestStatus _status;
         private readonly IRecoveryRequestSubmitter _requests;
         private readonly IStageOfferDisplay _screen;
         private readonly IStageOfferTextTableQuery _texts;
         private readonly IAudioSystemService _audio;
+        private readonly StageMapViewNotice _notice;
         private readonly Action _mapChanged;
         private readonly Action<string> _report;
         private readonly StagePopupViewLifetime _lifetime;
@@ -38,16 +39,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
         private RecoveryEntryContext? _hiddenContext;
         // 컨트롤러가 스스로 닫는 중입니다. Hide의 explicitClose는 프로그램 닫기도 참이라 이 값으로 구분합니다.
         private bool _closingByController;
+        // 결과로 다시 그린 직후의 입력을 버리는 시간입니다. 한 방문에 여러 번 회복하므로 더블클릭의 두 번째 클릭이
+        // 다시 그린 화면의 다른 선택지를 누르지 않게 합니다. Unity UI 다중 클릭 기준(0.3초)보다 깁니다(상점과 같은 값).
+        private const float ResultInputLockSeconds = 0.35f;
+        private float _inputOpensAt;
         private RecoveryCommandData _pending;
         private int _pendingNumber;
         private object _displayToken;
         private object _pendingDisplay;
 
-        internal RecoveryPopupController(ICurrentProgressBufferReadSink current, IRecoveryStateReadSink state,
+        internal RecoveryPopupController(ICurrentProgressBufferReadSink current, IRecoveryStateQuery state,
             IRecoveryRequestStatus status, IRecoveryRequestSubmitter requests, IUISystemService ui,
             IStageOfferDisplay screen, PopupInputSession input, IPopupViewHost host, Action mapChanged,
             Action<string> report, RuntimeFaultBoundary faults, RecoveryPopupModelBuilder models,
-            IStageOfferTextTableQuery texts, IAudioSystemService audio, StageMapScreenPresentation presentation = null)
+            IStageOfferTextTableQuery texts, IAudioSystemService audio, StageMapViewNotice notice,
+            StageMapScreenPresentation presentation = null)
         {
             _current = current ?? throw new ArgumentNullException(nameof(current));
             _state = state ?? throw new ArgumentNullException(nameof(state));
@@ -59,6 +65,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _texts = texts ?? throw new ArgumentNullException(nameof(texts));
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+            _notice = notice ?? throw new ArgumentNullException(nameof(notice));
             _lifetime = new StagePopupViewLifetime("RecoveryPopup", ui, new StageOfferPopupViewScreen(screen), input,
                 this, host, faults, presentation);
         }
@@ -68,6 +75,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
         internal bool IsWaiting => _status.HasPending;
         bool IStageMapViewPopup.IsOpen => IsOpen;
         bool IStageMapViewPopup.IsWaiting => IsWaiting;
+        bool IStageMapViewPopup.IsMinimized => _lifetime.IsMinimized;
         void IStageMapViewPopup.Start() => Start();
         void IStageMapViewPopup.Tick() => Tick();
         private bool CanWork => _lifetime.CanWork;
@@ -149,14 +157,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
 
         void IStageOfferInput.SelectCard(int index)
         {
-            if (index >= 0 && index < _models.OptionIds.Count && IsDisplay(_displayToken))
+            if (index >= 0 && index < _models.OptionIds.Count && IsDisplay(_displayToken) && !IsInputLocked)
                 Submit(RecoveryCommandData.Select(_context, _models.OptionIds[index]));
         }
 
         void IStageOfferInput.Exit()
         {
-            if (IsDisplay(_displayToken)) Submit(RecoveryCommandData.Complete(_context));
+            if (IsDisplay(_displayToken) && !IsInputLocked) Submit(RecoveryCommandData.Complete(_context));
         }
+
+        private bool IsInputLocked => UnityEngine.Time.unscaledTime < _inputOpensAt;
 
         /// <summary>
         /// 지금 표시가 그린 문맥의 의도만 받아 제출합니다. 제출 전에 먼저 잠가 같은 프레임의 두 번째 입력을 막고,
@@ -191,7 +201,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             bool purchased = result.Succeeded && _pending.Kind == RecoveryCommandKind.Select && !result.AlreadyApplied;
             bool spentGold = purchased && result.StateAfter.Receipt.SpentAmount > 0;
             ClearPendingDisplay();
-            if (spentGold) _audio.Play(AmbgmEvent.UseMoney);
+            if (spentGold) _audio.Play(UiEvent.UseMoney);
             if (purchased) _audio.Play(UiEvent.Heal);
             if (completed || mismatch)
             {
@@ -204,12 +214,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             }
             if (result.Kind == RecoveryResultKind.TradeRejected)
             {
-                _screen.ShowError(_texts.GetForStage(_context.StageKey.Value)
+                // 실패 안내는 화면마다 따로 두지 않고 공용 안내창 하나로 냅니다.
+                _notice.Show(_texts.GetForStage(_context.StageKey.Value)
                     .ErrorOf(RecoveryPopupModelBuilder.ErrorOf(result.FailureReason)));
                 if (!IsDisplay(token)) return;
             }
             // 재사용 모델을 그리는 동안에도 제출 때 내린 잠금을 유지하고, 다 그린 뒤 허용을 다시 계산합니다.
             Render(state, token);
+            _inputOpensAt = UnityEngine.Time.unscaledTime + ResultInputLockSeconds;
         }
 
         private void Render(RecoveryStateSnapshot state, object token)

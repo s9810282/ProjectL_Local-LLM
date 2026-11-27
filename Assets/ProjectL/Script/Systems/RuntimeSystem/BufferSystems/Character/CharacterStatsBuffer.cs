@@ -1,7 +1,6 @@
 using System;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -9,24 +8,25 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 
 namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
 {
+    /// <summary>
+    /// 보유 능력치 게시가 기대는 원본이다. 영혼·메인 지속 상태·보유 값은 로스터 버전이 덮는다.
+    /// 전투 진입·종료 자체는 보유 능력치를 바꾸지 않으므로 원본에 넣지 않는다(전투에 들어가도 게시값이 그대로 유효하다).
+    /// </summary>
     internal readonly struct CharacterStatsSource : IEquatable<CharacterStatsSource>
     {
         private readonly RunId _run;
         private readonly long _roster;
-        private readonly bool _battle;
         internal RunOutcome Outcome { get; }
 
-        internal CharacterStatsSource(IRunProgressBufferReadSink run, ICharacterBufferReadSink characters,
-            ICombatStateBufferReadSink combat)
+        internal CharacterStatsSource(IRunProgressBufferReadSink run, ICharacterBufferReadSink characters)
         {
             _run = run.RunId;
             _roster = characters.RosterRevision;
-            _battle = combat.HasBattle;
             Outcome = run.Outcome;
         }
 
         public bool Equals(CharacterStatsSource other) => _run == other._run && _roster == other._roster &&
-            _battle == other._battle && Outcome == other.Outcome;
+            Outcome == other.Outcome;
     }
 
     internal interface ICharacterStatsStore : IServiceModule
@@ -48,27 +48,23 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
     {
         private IRunProgressBufferReadSink _run;
         private ICharacterBufferReadSink _characters;
-        private ICombatStateBufferReadSink _combat;
         private CharacterStatsSource _source;
         private CharacterStatsQueryResult _current;
         private CharacterStatsQueryResult _pending;
         public bool PublicationRequested { get; private set; }
         public void RequestRefresh() => PublicationRequested = true;
 
-        internal void BindSources(IRunProgressBufferReadSink run, ICharacterBufferReadSink characters,
-            ICombatStateBufferReadSink combat)
+        internal void BindSources(IRunProgressBufferReadSink run, ICharacterBufferReadSink characters)
         {
             if (run == null) throw new ArgumentNullException(nameof(run));
             if (characters == null) throw new ArgumentNullException(nameof(characters));
-            if (combat == null) throw new ArgumentNullException(nameof(combat));
             _run = run;
             _characters = characters;
-            _combat = combat;
             _current = null;
         }
 
         public CharacterStatsSource Source => _run != null
-            ? new CharacterStatsSource(_run, _characters, _combat)
+            ? new CharacterStatsSource(_run, _characters)
             : throw new InvalidOperationException("[CharacterStatsBuffer] 원본 Buffer 연결이 필요합니다.");
         public bool HasCurrent => _current != null && _source.Equals(Source);
 

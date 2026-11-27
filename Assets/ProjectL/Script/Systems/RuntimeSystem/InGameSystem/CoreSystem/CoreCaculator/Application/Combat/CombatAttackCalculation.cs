@@ -23,7 +23,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal CombatAttackCalculation(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
             bool publicPreview = true, CharacterCombatFacts reactionActor = null, AttackAim? reactionAim = null,
-            Owner? previewObserver = null)
+            Owner? previewObserver = null, HashSet<CellCoord> reservations = null, Action<Items.RopeTieAssessment> assessRopeTie = null)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (rules == null && reactionActor == null) throw new ArgumentNullException(nameof(rules));
@@ -38,7 +38,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                             input.ActorId, EntityId.Empty, transition.BlockedContacts)
                         : preview;
                     _emptyAreaCells = emptyAreaCells;
-                }, previewObserver).GetEnumerator();
+                }, previewObserver, reservations, assessRopeTie).GetEnumerator();
         }
 
         internal bool IsComplete

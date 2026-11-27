@@ -27,19 +27,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
 #if UNITY_EDITOR
         private CombatCameraSettingsSO _editorSettings;
-        private int _editorRevision;
+        // 마지막으로 적용한 설정 SO의 바뀜 횟수(Unity 직렬화 속성 변경 수)입니다. 다른 View 입력만 바뀐 프레임에는 다시 적용하지 않게 봅니다.
+        private int _editorDirtyCount;
 
-        internal void WatchEditorSettings(CombatCameraSettingsSO settings)
+        /// <summary>
+        /// 실시간 반영할 카메라 조작 설정 SO를 기억합니다(에디터 전용). 다시 적용은 조정자가 View 입력이 바뀐 프레임에
+        /// <see cref="ApplyEditedSettings"/>로 부릅니다(DB SO 실시간 반영 계획 Tc.2, 공통 판 번호 <c>ViewEditRevision</c>).
+        /// </summary>
+        internal void BindEditorSettings(CombatCameraSettingsSO settings)
         {
             _editorSettings = settings;
-            _editorRevision = settings.EditorRevision;
+            _editorDirtyCount = settings != null ? EditorUtility.GetDirtyCount(settings) : 0;
         }
 
-        private void RefreshEditorSettings()
+        /// <summary>
+        /// 설정 SO가 지난 적용 뒤 바뀌었으면 새 값을 시점에 바로 적용합니다(지금 시점을 새 범위로 맞춤). 연결 전·해제 뒤·효과 서비스가 없으면 하지 않습니다.
+        /// 값이 잘못되면 지금 값을 두고 경고합니다.
+        /// </summary>
+        internal void ApplyEditedSettings()
         {
-            if (!_begun || _editorSettings == null || _editorRevision == _editorSettings.EditorRevision || !Window.CanZoom)
+            if (!_begun || _editorSettings == null || !Window.CanZoom)
                 return;
-            _editorRevision = _editorSettings.EditorRevision;
+            int dirtyCount = EditorUtility.GetDirtyCount(_editorSettings);
+            if (dirtyCount == _editorDirtyCount)
+                return;
+            _editorDirtyCount = dirtyCount;
             try
             {
                 _view.ApplyEditorSettings(_editorSettings.CreateData());
@@ -57,8 +69,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         public float EdgeThickness => _begun ? _view.EdgeThickness : 0f;
         public float ZoomSeconds => _begun ? _view.ZoomSeconds : 0f;
 
-        /// <summary>카탈로그 수집 뒤 선택·자세 연결을 시작하고, 실패하면 소유 자원을 끝까지 정리합니다.</summary>
-        internal void Begin()
+        /// <summary>
+        /// 다시 세우기가 이어 받을 시점을 읽습니다(DB SO 실시간 반영 계획 TP-9). 연결 전·해제 뒤나 카메라가 없으면 거짓입니다.
+        /// </summary>
+        internal bool TryReadView(out CombatCameraViewState view)
+        {
+            view = default;
+            return _begun && _view.TryReadState(out view);
+        }
+
+        /// <summary>
+        /// 카탈로그 수집 뒤 선택·자세 연결을 시작하고, 실패하면 소유 자원을 끝까지 정리합니다.
+        /// <paramref name="restore"/>가 있으면(같은 전투 위의 다시 세우기) 처음 시점 대신 그 시점으로 맞춥니다.
+        /// </summary>
+        internal void Begin(CombatCameraViewState? restore = null)
         {
             if (_released)
                 throw new ObjectDisposedException(nameof(CombatCameraSession));
@@ -68,11 +92,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             {
                 _selection.Begin();
                 _view.Begin();
+                if (restore.HasValue)
+                    _view.RestoreState(restore.Value);
                 _begun = true;
-#if UNITY_EDITOR
-                if (_editorSettings != null)
-                    EditorApplication.update += RefreshEditorSettings;
-#endif
             }
             catch (Exception error)
             {
@@ -98,9 +120,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (_released)
                 return;
             _released = true;
-#if UNITY_EDITOR
-            EditorApplication.update -= RefreshEditorSettings;
-#endif
             _begun = false;
             CombatCameraView view = _view;
             CombatCameraSelection selection = _selection;

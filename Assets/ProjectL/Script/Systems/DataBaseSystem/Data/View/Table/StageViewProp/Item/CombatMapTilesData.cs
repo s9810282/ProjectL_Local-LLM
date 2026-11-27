@@ -61,7 +61,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
             }
 
             return new CombatMapTilesData(columns, rows, CombatMapAuthoringMetrics.TileSize, offset, anchorTile, (CombatMapTileKind[])kinds.Clone(), visuals,
-                CreateRotations(turns, stageKey));
+                CreateRotations(turns, stageKey), tileSet.ChapterKey);
         }
 
         // 회전 목록을 검사하고 칸 수만큼의 새 배열로 만듭니다. 비어 있으면 모두 R0입니다(설계 §13 TT1·TT3).
@@ -97,6 +97,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
     /// 기준점(<see cref="AnchorTile"/>)은 게임 그리드 (0,0) 칸이 놓일 타일 칸이고, 맵을 그 자리에 맞추는 계산은 배경 표시가 합니다
     /// (타일 맞춤 설계 TA1·TA2, 2026-10-28 개정 5).
     /// 칸마다 회전 옵션(<see cref="RotationAt"/>)을 보관합니다. Random의 실제 각은 생성 시 고르고 프리팹 자기 회전 앞에 곱합니다.
+    /// 외형을 고른 타일 세트의 챕터(<see cref="ChapterKey"/>)를 들고 가, 배경 표시가 이 전투의 챕터와 같은지 봅니다(타일 맞춤 설계 TA6).
     /// </summary>
     internal sealed class CombatMapTilesData
     {
@@ -105,7 +106,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
         private readonly Dictionary<CombatMapTileKind, CombatMapTileVisual> _visuals;
 
         internal CombatMapTilesData(int columns, int rows, Vector2 tileSize, Vector3 offset, Vector2Int anchorTile,
-            CombatMapTileKind[] kinds, Dictionary<CombatMapTileKind, CombatMapTileVisual> visuals, CombatMapTileRotation[] rotations)
+            CombatMapTileKind[] kinds, Dictionary<CombatMapTileKind, CombatMapTileVisual> visuals, CombatMapTileRotation[] rotations, int chapterKey)
         {
             if (columns < 1)
                 throw new ArgumentOutOfRangeException(nameof(columns));
@@ -122,13 +123,21 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
                 throw new ArgumentException("회전 수가 가로 × 세로와 다릅니다.", nameof(rotations));
             if (anchorTile.x < 0 || anchorTile.y < 0)
                 throw new ArgumentOutOfRangeException(nameof(anchorTile));
+            if (chapterKey < 1)
+                throw new ArgumentOutOfRangeException(nameof(chapterKey));
 
             Columns = columns;
             Rows = rows;
             TileSize = tileSize;
             Offset = offset;
             AnchorTile = anchorTile;
+            ChapterKey = chapterKey;
         }
+
+        /// <summary>
+        /// 외형을 고른 타일 세트의 챕터(맵 키)입니다. 스테이지의 챕터와 같아야 하고, 비교는 배경 표시가 전투 진입 때 합니다(타일 맞춤 설계 TA6).
+        /// </summary>
+        public int ChapterKey { get; }
 
         /// <summary>배경 구멍의 가로 칸 수입니다.</summary>
         public int Columns { get; }

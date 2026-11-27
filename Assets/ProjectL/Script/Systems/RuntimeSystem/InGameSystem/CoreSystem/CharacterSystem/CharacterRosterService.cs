@@ -21,14 +21,13 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
 {
-    public interface ICharacterRosterService : IServiceModule, ITraitGrowthAvailabilityRead
+    public interface ICharacterRosterService : IServiceModule, ITraitGrowthAvailabilityRead, IPlayerSkillUpgradeAvailabilityRead
     {
         RosterAcquireResult InitializeRoster(int loadoutKey);
         RosterAcquireResult AcquireSub(EntityKey key, int initialLevel = 1);
         RosterAcquireResult Acquire(EntityKey key, int initialLevel = 1);
         InitialDrawPlan PlanInitialDraw(int seed);
         TraitGrowthProgressSnapshot PrepareNextTraitGrowthOffer();
-        PlayerSkillUpgradeAvailability ReadPlayerSkillUpgradeAvailability();
         PlayerSkillUpgradeApplyResult TryApplyPlayerSkillUpgrade(RunId expectedRunId, long expectedRosterRevision,
             CharacterInstanceId mainId, PlayerSkillUpgradeKey selectedBranch);
     }
@@ -60,8 +59,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
         public RosterAcquireResult InitializeRoster(int loadoutKey)
         {
             RequireReady();
-            if (RunEnded)
-                return RosterAcquireResult.Failure(RosterAcquireFailureReason.RunEnded);
+            var blocked = AcquisitionBlocked();
+            if (blocked != null) return blocked;
             // 현재 Run에 로스터만 채운다(빈 로스터 필요). 이전 Run을 비우고 시작하는 경로는 IRunStartService.StartNewRun이다.
             var expectedRun = _buffers.RunProgressReadSink.RunId;
             long expectedRevision = _buffers.CharacterReadSink.RosterRevision;
@@ -96,14 +95,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
                 return new TraitGrowthProgressSnapshot(run, TraitGrowthProgressStatus.AwaitingAcknowledgement, offer);
             var catalog = ReadValidatedGrowthCatalog();
             bool pending;
+            // 걸린 제안이 낡았으면(정의 변경 등) "선택 필요 + 제안 없음"으로 알린다. 다음 준비가 그 제안을 버리고 새로 만든다.
+            TraitGrowthOffer reported = offer;
             if (offer != null)
             {
-                if (!_buffers.CharacterReadSink.TryGetOwned(offer.OwnedId, out var target))
-                    throw new InvalidOperationException("동결 제안의 대상 보유 기록이 없습니다.");
-                var basis = UnitSpecAdapter.ReadUnit(_units.GetUnit(target.CharacterKey));
-                var step = TraitGrowthRules.NextStep(target, EffectiveTraitProgression.Resolve(basis, target, catalog));
-                if (step == null || step.StepId != offer.StepId || step.Kind != offer.Kind)
-                    throw new InvalidOperationException("동결 제안의 대상 단계가 변경되었습니다.");
+                if (!IsOfferCurrent(offer, catalog)) reported = null;
                 pending = true;
             }
             else
@@ -114,7 +110,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
                     return ReadTraitGrowthProgressCore(false);
                 throw new InvalidOperationException("성장 진행 조회 중 원본이 반복해서 변경되었습니다.");
             }
-            return new TraitGrowthProgressSnapshot(run, pending ? TraitGrowthProgressStatus.ChoiceRequired : TraitGrowthProgressStatus.ReadyToContinue, offer);
+            return new TraitGrowthProgressSnapshot(run, pending ? TraitGrowthProgressStatus.ChoiceRequired : TraitGrowthProgressStatus.ReadyToContinue, reported);
+        }
+
+        /// <summary>
+        /// 동결 제안이 지금도 그 대상의 다음 성장 단계인지 본다. 대상 보유 기록이 없거나 단계·종류가 다르면 낡은 제안이다.
+        /// 제안이 걸린 동안 일반 플레이에서는 노드·상점·메인 특화가 막혀 닿지 않고, 정의 변경(에디터 DB 실시간 반영)으로 닿는다.
+        /// </summary>
+        private bool IsOfferCurrent(TraitGrowthOffer offer, TraitGrowthCatalog catalog)
+        {
+            if (!_buffers.CharacterReadSink.TryGetOwned(offer.OwnedId, out var target)) return false;
+            var basis = UnitSpecAdapter.ReadUnit(_units.GetUnit(target.CharacterKey));
+            var step = TraitGrowthRules.NextStep(target, EffectiveTraitProgression.Resolve(basis, target, catalog));
+            return step != null && step.StepId == offer.StepId && step.Kind == offer.Kind;
         }
 
         public TraitGrowthProgressSnapshot PrepareNextTraitGrowthOffer()
@@ -126,6 +134,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             int handled = _buffers.TraitGrowthResultReadSink.HandledCommandNumber;
             int acknowledged = _buffers.TraitGrowthViewReadSink.AcknowledgedResultNumber;
             var catalog = ReadValidatedGrowthCatalog();
+            // 진행 읽기가 "제안 없음"이라 했는데 Buffer에 제안이 남아 있으면 낡은 제안이다. 같은 규칙으로 다시 확인한 뒤 버린다.
+            var stale = _buffers.TraitGrowthStateReadSink.ActiveOffer;
+            if (stale != null)
+            {
+                if (IsOfferCurrent(stale, catalog)) return ReadTraitGrowthProgress();
+                _buffers.TraitGrowthOperations.DiscardOffer(progress.RunId, revision, stale);
+            }
             if (!FindNext(catalog, out var target, out var step))
                 return ReadTraitGrowthProgress();
             var profile = ReadProfile(target);
@@ -196,12 +211,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             return new TraitGrowthOperationPreparation(run, revision, offer, decision, record);
         }
 
-        private TraitGrowthCatalog ReadCatalog()
-        {
-            var tables = _query as IHasTraitGrowthTables;
-            return TraitGrowthDefinitionAdapter.Build(tables?.CategoryTraitProgressions, tables?.TraitGrowthDefinitions,
-                _query.CategoryConfigTableQuery.Config.DefaultTraits);
-        }
+        private TraitGrowthCatalog ReadCatalog() => TraitGrowthDefinitionAdapter.ReadCatalog(_query);
 
         private TraitGrowthCatalog ReadValidatedGrowthCatalog()
         {
@@ -263,8 +273,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             if (initialLevel < 1)
                 throw new ArgumentOutOfRangeException(nameof(initialLevel));
             RequireReady();
-            if (RunEnded)
-                return RosterAcquireResult.Failure(RosterAcquireFailureReason.RunEnded);
+            var blocked = AcquisitionBlocked();
+            if (blocked != null) return blocked;
             var expectedRun = _buffers.RunProgressReadSink.RunId;
             long expectedRevision = _buffers.CharacterReadSink.RosterRevision;
             var owned = _buffers.CharacterReadSink.Owned.ToArray();
@@ -299,11 +309,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
 
         private RosterAcquireResult Publish(CharacterAcquisitionDecision decision)
         {
-            if (RunEnded)
-                return RosterAcquireResult.Failure(RosterAcquireFailureReason.RunEnded);
+            var blocked = AcquisitionBlocked();
+            if (blocked != null) return blocked;
             return decision.Succeeded
                 ? _buffers.CharacterWriteSink.Acquire(decision.Requests)
                 : RosterAcquireResult.Failure(decision.FailureReason);
+        }
+
+        private RosterAcquireResult AcquisitionBlocked()
+        {
+            if (RunEnded) return RosterAcquireResult.Failure(RosterAcquireFailureReason.RunEnded);
+            return _buffers.CombatStateReadSink.PendingDefeat != null
+                ? RosterAcquireResult.Failure(RosterAcquireFailureReason.DefeatDecisionPending) : null;
         }
 
         private bool RunEnded => _buffers.RunProgressReadSink.Outcome != RunOutcome.InProgress;

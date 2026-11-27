@@ -282,6 +282,47 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(battle.Buffers.CombatStateReadSink.Current.CommandState.Reinforcements.IsEnabled, Is.False);
         }
 
+        [TestCase(0, false, 1)]
+        [TestCase(1, false, 0)]
+        [TestCase(0, true, 1)]
+        public void BossPool_SpawnsAroundTargetUpToRegularEnemyLimit(int regularCount, bool secondBoss, int expected)
+        {
+            var config = ConfiguredMovementBattle.Config;
+            var database = new CoreIntegrationTestData(config);
+            var anchor = new CellCoord(3, 5);
+            database.SetUnit(StationaryEnemy(EntityKey.Unit_Stage1Boss, CategoryKey.Boss));
+            var placements = new List<EntityPlacement>
+            {
+                new EntityPlacement(EntityKey.Unit_Stage1Boss, anchor, Rotation4.R0, isVictoryTarget: true)
+            };
+            if (regularCount > 0)
+                placements.Add(new EntityPlacement(EntityKey.Unit_Demon, new CellCoord(0, 4), Rotation4.R0));
+            if (secondBoss)
+                placements.Add(new EntityPlacement(EntityKey.Unit_Stage1Boss, new CellCoord(0, 4), Rotation4.R0));
+            var pool = new NexusReinforcementSpec(new[] { new NexusReinforcementEntry(EntityKey.Unit_Demon, 3) },
+                1, rangePadding: 1, fieldEnemyLimit: 1, spawnIntervalTurns: 1);
+            database.SetStage(new StageRootData(1101, 1, StageMapRole.Boss,
+                new CombatStageDetail(17, "field", 1, 0, 1, placements.ToArray(),
+                    Array.Empty<EntityKey>(), Array.Empty<EntityPlacement>(), EntityKey.None, CellCoord.Zero, Rotation4.R0,
+                    CellCoord.Zero, Rotation4.R0, null, objectiveKind: BattleObjectiveKind.DesignatedBossDefeated,
+                    nexusReinforcements: pool)));
+            using var battle = new ConfiguredMovementBattle(config, database: database);
+            battle.Submit(battle.EndPlayerTurn());
+            Assert.That(battle.Core.CombatAdvance.AdvanceCombat(), Is.True);
+            Assert.That(battle.Buffers.CombatResultReadSink.TryGetLatest(out var result), Is.True);
+            var state = battle.Buffers.CombatStateReadSink.Current.CommandState;
+            var events = result.Events.OfType<CombatReinforcementEvent>().ToArray();
+            Assert.That(state.Reinforcements.NexusId, Is.EqualTo(state.Objective.TargetEntityId));
+            Assert.That(state.Reinforcements.Records.Count, Is.EqualTo(expected));
+            Assert.That(events.Length, Is.EqualTo(expected));
+            foreach (var wave in events)
+            {
+                Assert.That(wave.NexusId, Is.EqualTo(state.Objective.TargetEntityId));
+                var cell = wave.Created.Anchor.Value;
+                Assert.That(Math.Max(Math.Abs(cell.X - anchor.X), Math.Abs(cell.Y - anchor.Y)), Is.EqualTo(1));
+            }
+        }
+
         private static UnitData StationaryEnemy(EntityKey key, CategoryKey category) =>
             new(key, UnitRole.Regular, UnitOwnerEligibility.EnemyOnly, 1, 1, 1, 0, 0, category,
                 1, 1, Array.Empty<UnitTraitData>(), targetingMethodKey: 1,

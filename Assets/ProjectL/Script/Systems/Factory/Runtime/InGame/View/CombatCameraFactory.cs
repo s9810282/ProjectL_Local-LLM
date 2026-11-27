@@ -34,7 +34,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 var selection = new CombatCameraSelection(catalog, snapshot);
                 var session = new CombatCameraSession(window, view, selection);
 #if UNITY_EDITOR
-                session.WatchEditorSettings(binding.EditorSettings);
+                session.BindEditorSettings(binding.EditorSettings);
 #endif
                 return session;
             }

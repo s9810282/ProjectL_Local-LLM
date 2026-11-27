@@ -112,7 +112,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Entry
                 _lastSpawnSeconds = elapsedSeconds;
                 _effects.Play(_generation, drop.Target.GroundPose);
                 if (_epoch != epoch) return;
-                if (_landedDepths.Add(drop.Timing.Depth)) _audio.Play(SfxEvent.StageDeploy);
+                if (_landedDepths.Add(drop.Timing.Depth)) _audio.Play(UiEvent.NodeDeploy);
             }
             if (!allLanded) return;
             if (_effects.IsComplete(_generation))

@@ -39,7 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 // 앞선 이동과 같은 공격에서 새로 생긴 지형을 반영한 현재 점유·환경·바인딩으로 다음 칸을 검사한다.
                 admitted(AttackForcedMovement.CanEnterUnit(input, arrival.Environment, arrival.Bindings, projected.Values, arrival.CurrentStructures,
-                    id, from, to));
+                    id, from, to, arrival.GimmickReservations));
                 yield return "AttackForcedAdmission";
             }
 

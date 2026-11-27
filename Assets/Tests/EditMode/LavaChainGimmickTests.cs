@@ -152,6 +152,26 @@ namespace ProjectL.Tests.Core
             Assert.That(changed.State.EnvironmentProgress.RandomState, Is.EqualTo(input.State.EnvironmentProgress.RandomState));
         }
 
+        [Test]
+        public void HeadStopsBeforeTheDesignatedBossInsteadOfDefeatingIt()
+        {
+            // 지정 보스 목표는 강제 이동 면역이라 접촉하면 즉사(즉시 승리)였다. 구조물처럼 머리를 막는다(사용자 결정 2026-11-22).
+            var input = Warned(new CellCoord(2, 3));
+            var boss = CombatCommandTestData.Character(50, EntityKey.Unit_Demon, new CellCoord(4, 2), Owner.Enemy);
+            var s = input.State;
+            var state = new CombatCommandState(s.BoardWidth, s.BoardHeight, s.Phase, s.Structures, s.Turn, s.Environment,
+                s.EnvironmentProgress, s.WallBlocking, BattleObjective.DesignatedBoss(boss.EntityId), s.Allocation, gimmicks: s.Gimmicks);
+            input = CombatCommandTestData.With(input, characters: input.Characters.Append(boss).ToArray(), state: state);
+
+            var result = At(input, 3, StageGimmickBoundaryPhase.Scheduled);
+
+            Assert.That(result.Events.OfType<CombatLavaChainEvent>().Single().HeadPath,
+                Is.EqualTo(new[] { new CellCoord(0, 2), new CellCoord(1, 2), new CellCoord(2, 2), new CellCoord(3, 2) }));
+            Assert.That(result.Events.OfType<CombatLavaChainContactEvent>().Any(c => c.RecipientId == boss.EntityId), Is.False);
+            Assert.That(CombatCommandComposition.Project(result).Characters.Single(c => c.EntityId == boss.EntityId).Health.IsDead,
+                Is.False);
+        }
+
         internal static CombatCommandInput World(CombatCommandInput source, LavaChainGimmickState prepared = null)
         {
             var definitions = new StageGimmickSpec[] { new LavaChainGimmickSpec(new CellCoord(0, 2), 3, 1, 1) };

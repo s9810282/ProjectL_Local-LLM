@@ -17,13 +17,22 @@ namespace ProjectL.Tests.Core
     public sealed class ArtifactSoulBufferCalculationTests
     {
         [Test]
-        public void DeferredSoulSpawnAndCountdown_PreserveExistingFieldAndIds()
+        public void EquippedAltars_SpawnPerInstanceAndExpireAfterFourFactionTurns()
         {
             var field = Field(1);
             var calculator = TwoAltars();
             var result = calculator.PlanDeaths(field, new[] { DeathAt(2, new CellCoord(3, 1)) }, true);
-            Assert.That(result.Final, Is.SameAs(field));
-            Assert.That(calculator.PlanCountdown(field).Final, Is.SameAs(field));
+            Assert.That(field.Entries.Select(s => s.Id), Is.EqualTo(new long[] { 1, 2 }));
+            Assert.That(result.Final.Entries.Select(s => s.Id), Is.EqualTo(new long[] { 1, 2, 3, 4 }));
+            var remaining = result.Final;
+            for (int turns = 4; turns > 0; turns--)
+            {
+                Assert.That(remaining.Entries.Where(s => s.Id >= 3).Select(s => s.RemainingFactionTurns),
+                    Is.EqualTo(new[] { turns, turns }));
+                remaining = calculator.PlanCountdown(remaining).Final;
+            }
+            Assert.That(remaining.Entries.Select(s => s.Id), Is.EqualTo(new long[] { 1, 2 }));
+            Assert.That(remaining.NextSoulId, Is.EqualTo(5));
         }
 
         [TestCase(0)]

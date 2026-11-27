@@ -24,6 +24,9 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev;
 #endif
+#if UNITY_EDITOR
+using ProjectL.Systems.DataBaseSystem.Editor;
+#endif
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.ArtifactPreparation;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat;
@@ -44,19 +47,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
     /// 맡는 것: 런타임 생성·소유, 수명 단계 1회 호출, 시작 구간 전환 1회, 매 프레임 Tick, 오류 경계 소유, 종료 1회.
     /// 맡지 않는 것: 규칙·상태(Core), Job 등록 판단(CombatPlan), 화면·입력(View), 구간 사이 전환(전투 Plan의 이탈 연쇄), 서비스 찾기 창구.
     /// 첫 오류가 보고되면 다음 Tick·전환을 호출하지 않습니다. 복구는 새 런타임(재생 재시작)으로만 합니다.
-    /// 개발 설정(에디터·개발 빌드): 개발 진입이 켜지면 Core 공개 서비스로 새 Run·시작 아이템 지급·챕터를 준비하고, 전투 정의는 운영과 같은 DB 정의(Database)를 씁니다.
+    /// 개발 설정(에디터·개발 빌드): Core 공개 서비스로 새 Run·시작 아이템 지급·시작 아티팩트 배치·챕터를 준비하며, 운영 DB 정의를 씁니다.
+    /// NonCombat 직접 시작은 지정한 루트의 맵을 준비하고 기존 Stage 입력·착지·팝업 경로로 진입합니다.
     /// 개발 고정 정의(Fixture) 모드는 2026-10-28 사용자 지시로 지웠습니다. 그 정의 클래스는 시험용으로만 남아 있습니다.
     /// 전투 대상은 CombatEntry에 전달하며 선택 확정·준비·활성화는 골격 진입 수명이 맡습니다(설계 §8.2·§22, W12·W23).
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class GameBootstrap : MonoBehaviour, IGameStartReceiver
     {
-        /// <summary>시작할 수 있는 구간입니다. 값은 Build Settings 순서(Lobby → StageSelect → Combat)와 같습니다(2026-10-15 변경, 옛 값 0 = Combat·2 = Lobby).</summary>
+        /// <summary>기존 Lobby·Stage·Combat 저장값을 유지합니다. NonCombat은 개발용 Stage 진입 옵션이며 씬 번호가 아닙니다.</summary>
         private enum StartLifeCycle
         {
             Lobby = 0,
             Stage = 1,
-            Combat = 2
+            Combat = 2,
+            NonCombat = 3
         }
 
         /// <summary>
@@ -96,7 +101,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         [SerializeField] private int devLoadoutKey = 1;
         [Tooltip("EnterChapter에 넘길 StageMap 키. Dev Battle Stage가 PlacedStage면 쓰지 않는다(지정 스테이지의 맵)")]
         [SerializeField] private int devChapterKey = 1;
-        [Tooltip("EnterBattle에 요청할 노드 번호. 시작 노드는 1, 깊이 1의 첫 노드는 2다. 선택은 Core 수락 때 확정된다")]
+        [Tooltip("개발 전투·비전투에서 요청할 노드 번호. 시작 노드는 1, 깊이 1의 첫 노드는 2다. 선택은 Core 수락 때 확정된다")]
         [SerializeField] private int devNodeId = 2;
         [Tooltip("개발 전투 스테이지. Node = 진입 노드의 스테이지, Boss = 현재 맵의 보스 전투 스테이지 정의, Selected = 아래 Dev Stage Key의 전투 스테이지 정의, PlacedStage = 아래 Dev Stage Data를 Dev Node Id 노드에 놓고 진입")]
         [SerializeField] private DevBattleStage devBattleStage = DevBattleStage.Node;
@@ -104,8 +109,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         [SerializeField] private int devStageKey;
         [Tooltip("Dev Battle Stage가 PlacedStage일 때, 이 전투 스테이지를 Dev Node Id 노드에 놓고 진입한다. 챕터는 그 스테이지의 맵이다. DB 스테이지 루트 표에 등록된 일반 전투 스테이지여야 한다")]
         [SerializeField] private CombatStageData devStageData;
-        [Tooltip("새 Run 직후 지급할 아이템(키·수량). 개발 전투 또는 Play From Boot 챕터 직접 시작에서 쓴다. 이 PC에서만 바꾸려면 Play From Boot 설정을 쓴다")]
+        [Tooltip("NonCombat 직접 시작에서 사용할 일반 회복·상점·강화 스테이지 루트 SO. 이 루트의 맵에서 Dev Node Id에 배치하고 진입합니다")]
+        [SerializeField] private StageRootDataSO devNoncombatStage;
+        [Tooltip("새 Run 직후 지급할 아이템(키·수량). 개발 전투·비전투 또는 Play From Boot 챕터 직접 시작에서 쓴다. 이 PC에서만 바꾸려면 Play From Boot 설정을 쓴다")]
         [SerializeField] private DevStartingItem[] devStartingItems = Array.Empty<DevStartingItem>();
+        [Tooltip("시작할 때 아티팩트 보드에 놓을 아티팩트 ID(DB 아티팩트 정의). 순서대로 보드의 첫 빈자리에 자동으로 놓으며, 놓인 아티팩트의 효과가 전투에 적용된다. 시작 아이템과 같은 개발 시작에서 쓴다")]
+        [SerializeField] private int[] devStartingArtifacts = Array.Empty<int>();
 #pragma warning restore CS0414
 
         private RuntimeFaultBoundary _faults;
@@ -125,6 +134,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         private int _devEntryNodeId;
         // 개발 직행 진입을 아직 요청하지 못했는지입니다. 진입의 일시적 사전 조건이 맞을 때까지 Update가 다시 봅니다(TryRequestDevEntry).
         private bool _devEntryWaiting;
+        private DevNoncombatEntry _devNoncombatEntry;
 #endif
         private GameObject _globalUICanvas;
         private IUISystemService _ui;
@@ -175,6 +185,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
                 }
 
                 IServiceModule database = DataBaseFactory.Create(databaseCatalog);
+#if UNITY_EDITOR
+                // 재생 중 DB SO 수정을 같은 재생에 반영합니다(에디터 전용, DB SO 실시간 반영 계획 Ta.4). 다시 읽기는 부트와 같은 생성 함수입니다.
+                DataBaseLiveReload.Begin(databaseCatalog, database, DataBaseFactory.Create);
+#endif
                 CreateGlobalUI();
                 // 이번 재생의 자동 시작 설정을 고정한다. 에디터 덮어쓰기 외에는 기존 동작을 유지한다.
                 bool autoStartTutorial = true;
@@ -197,8 +211,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
 #endif
                 _runtime.Initialize();
                 var audio = _runtime.GetService(SystemGroupsService.Global).AudioServiceCommand;
-                audio.SetPreset(AmbgmEvent.BGM, 0);
-                if (!audio.IsPlaying(AmbgmEvent.BGM)) audio.Play(AmbgmEvent.BGM);
+                audio.Play(AmbgmEvent.Title);
                 BindUILifeCycle();
                 _globalUI.ShowTitle();
 
@@ -227,11 +240,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
                 ContinueStartup();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 TryRequestDevEntry();
+                if (!_faults.IsFaulted && !_shutdownStarted && _devNoncombatEntry != null && _devNoncombatEntry.Tick())
+                    _devNoncombatEntry = null;
 #endif
                 if (_bootEntry != null && _bootEntry.IsRejected)
                 {
-                    // 비전투 노드는 거절이 아니라 준비 Job의 예외(F1)이고, 개발 진입은 ResolveDevEntryNode가 전투 노드로 보정한다.
-                    // 그래서 여기 오는 거절은 Core가 준 사유 그대로 남긴다.
+                    // 비전투 노드는 Core가 UnsupportedStageType으로 거절한다. 개발 진입은 ResolveDevEntryNode가 전투 노드로 보정하므로
+                    // 여기 오는 거절은 드물며 Core가 준 사유 그대로 남긴다.
                     Debug.Log($"[GameBootstrap] 전투 진입 거절: {_bootEntry.Result.FailureReason}, {_bootEntry.Result.NavigationFailureReason}");
                     _bootEntry = null;
                 }
@@ -271,7 +286,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
                 }
                 if (!_gameStartRequested) return;
                 titleUI.SetCanStart(false);
-                _ui.CloseUI(UIId.Title);
+                // 로딩 화면이 완전히 덮기 전에는 타이틀을 유지합니다.
+                // 씬 교체 때 Boot의 타이틀이 함께 해제되고 UISystem.BindScene이 이력을 정리합니다.
             }
             _startupPending = false;
             PrepareDevProgress();
@@ -300,23 +316,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             var bindUI = (ISystemBindScene)_ui;
             var bindCameras = (ISystemBindScene)global.RenderServiceCommand.CoreGroup.CameraGroup;
 
-            // 씬별 진입 노드 표입니다. 순서 값의 원본은 SceneNodeOrder 한 곳이다. 같은 순서 안에서는 이 표의 위에서부터 돈다.
-            var nodes = new (int Scene, int Priority, Action Run)[]
-            {
-                (SceneIndices.Stage, SceneNodeOrder.BindSceneUI, bindUI.BindScene),
-                (SceneIndices.Combat, SceneNodeOrder.BindSceneUI, bindUI.BindScene),
-                (SceneIndices.Lobby, SceneNodeOrder.BindSceneUI, bindUI.BindScene),
-                (SceneIndices.Stage, SceneNodeOrder.BindCameras, bindCameras.BindScene),
-                (SceneIndices.Combat, SceneNodeOrder.BindCameras, bindCameras.BindScene),
-                (SceneIndices.Lobby, SceneNodeOrder.BindCameras, bindCameras.BindScene),
-                (SceneIndices.Combat, SceneNodeOrder.PrepareCombatDeck, PrepareCombatDeckUI),
-                (SceneIndices.Combat, SceneNodeOrder.OpenSceneUI, OpenCombatUI),
-                (SceneIndices.Stage, SceneNodeOrder.OpenSceneUI, OpenStageUI),
-                (SceneIndices.Lobby, SceneNodeOrder.OpenSceneUI, ShowLobbyUI),
-            };
             var loading = global.LodingServiceCommand.LodingRegisterService;
-            foreach (var node in nodes)
-                loading.RegisterSceneEnterLoaded(node.Scene, new LodingNode(node.Priority, node.Run));
+            void RegisterScene(int sceneIndex, Action openUI)
+            {
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.BindSceneUI, bindUI.BindScene));
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.BindCameras, bindCameras.BindScene));
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.OpenSceneUI, openUI));
+            }
+
+            RegisterScene(SceneIndices.Lobby, ShowLobbyUI);
+            foreach (int sceneIndex in SceneIndices.StageScenes)
+                RegisterScene(sceneIndex, OpenStageUI);
+            foreach (int sceneIndex in SceneIndices.CombatScenes)
+            {
+                RegisterScene(sceneIndex, OpenCombatUI);
+                loading.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.PrepareCombatDeck, PrepareCombatDeckUI));
+            }
         }
 
         private void OpenStageUI()
@@ -375,6 +390,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             _shutdownStarted = true;
             _startupPending = false;
             _isRunning = false;
+#if UNITY_EDITOR
+            // 종료 중에는 표를 바꿔 끼우지 않습니다. 재생 끝(ExitingPlayMode)에도 스스로 끕니다.
+            DataBaseLiveReload.End();
+#endif
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _devNoncombatEntry = null;
+            _devEntryWaiting = false;
+#endif
             if (titleUI != null) titleUI.UnbindStart(this);
             try
             {
@@ -452,7 +475,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             bool chapterStart = startLifeCycle == StartLifeCycle.Stage && _devStageChapterKey > 0;
-            if (!chapterStart && (!useDevProgress || startLifeCycle != StartLifeCycle.Combat))
+            bool noncombatStart = startLifeCycle == StartLifeCycle.NonCombat;
+            if (!chapterStart && !noncombatStart && (!useDevProgress || startLifeCycle != StartLifeCycle.Combat))
                 return;
 
             IInGameCoreSystemGroupService core = _runtime.GetService(SystemGroupsService.InGame).CoreGroup;
@@ -460,7 +484,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             // 지정 스테이지 배치는 Run을 만들기 전에 루트를 찾는다. 잘못된 입력이면 Run 없이 멈춘다(설계 DS7).
             int chapterKey = chapterStart ? _devStageChapterKey : devChapterKey;
             ChapterStagePin pin = null;
-            if (!chapterStart && devBattleStage == DevBattleStage.PlacedStage)
+            StageRootData noncombatStage = null;
+            if (noncombatStart)
+            {
+                noncombatStage = DevStageRootLookup.FindNoncombat(databaseCatalog, devNoncombatStage);
+                chapterKey = noncombatStage.MapKey;
+                pin = new ChapterStagePin(new StageNodeId(devNodeId), new StageKey(noncombatStage.StageKey));
+                Debug.Log($"[GameBootstrap] 비전투 스테이지 {devNoncombatStage.name}(키 {noncombatStage.StageKey}, 맵 {chapterKey})를 노드 {devNodeId}에 놓고 진입합니다.");
+            }
+            else if (!chapterStart && devBattleStage == DevBattleStage.PlacedStage)
             {
                 if (devStageData == null)
                     throw new InvalidOperationException(
@@ -485,19 +517,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             if (granted != null)
                 Debug.Log($"[GameBootstrap] 개발 시작 아이템 지급: {DevStartingItemGrant.Describe(startingItems, granted)}");
 
+            // 아티팩트 보드는 부트 때 한 번 준비되고(ContinueStartup이 IsReady를 기다림) 새 Run이 다시 만들지 않는다.
+            // 전투는 보드에 놓인 아티팩트의 효과만 읽으므로, 전투 진입 전에 Core 배치로 놓는다.
+            var artifactBuffers = _runtime.GetService(BufferSystemKey.Buffer);
+            string placed = DevStartingArtifactPlacement.Apply(core.Artifacts, artifactBuffers.ArtifactReadSink,
+                artifactBuffers.ArtifactEditResultReadSink, devStartingArtifacts ?? Array.Empty<int>());
+            if (placed != null)
+                Debug.Log($"[GameBootstrap] 개발 시작 아티팩트 배치: {placed}");
+
             // 지정 스테이지 배치면 Core가 새 그래프의 노드 하나에 그 스테이지를 놓는다. 놓을 수 없으면 Core가 예외로 멈춘다.
-            ChapterProgressionResult chapter = core.ChapterProgression.EnterChapter(chapterKey, pin);
+            // Play From Boot의 2장 시작은 1장 보스 보상을 얻고 다음 맵으로 넘어온 시점이다.
+            ChapterProgressionResult chapter = chapterStart && chapterKey == 2
+                ? ((IDevelopmentChapterStart)core.ChapterProgression).EnterDevelopmentChapterAfterBoss(1, chapterKey)
+                : core.ChapterProgression.EnterChapter(chapterKey, pin);
             if (!chapter.Accepted)
                 throw new InvalidOperationException(
                     $"[GameBootstrap] Dev chapter entry was rejected. Chapter: {chapterKey}, reason: {chapter.FailureReason}");
-            // 챕터 직접 시작은 맵의 시작 지점에 머문다. 전투 직접 시작만 진입 노드를 고른다.
-            if (!chapterStart)
+            // 비전투는 실제 맵 준비 뒤 정상 입력을 제출한다. 챕터 직접 시작은 시작 지점에 머문다.
+            if (noncombatStart)
+            {
+                var buffers = _runtime.GetService(BufferSystemKey.Buffer);
+                var tools = _runtime.GetService(SystemGroupsService.InGame).ViewGroup.DevelopmentTools;
+                _devNoncombatEntry = new DevNoncombatEntry(tools, buffers.StageViewReadSink,
+                    buffers.StageViewWriteSink, buffers.StageCommandResults, buffers.RunProgressReadSink.RunId,
+                    chapterKey, devNodeId, noncombatStage.StageKey, buffers.StageProgressReadSink.GetStages(chapterKey));
+            }
+            else if (!chapterStart)
             {
                 _devEntryChapterKey = chapterKey;
                 _devEntryNodeId = ResolveDevEntryNode(chapterKey);
             }
 
 #else
+            if (startLifeCycle == StartLifeCycle.NonCombat)
+                throw new InvalidOperationException("[GameBootstrap] NonCombat 직접 시작은 에디터·개발 빌드 전용입니다.");
             if (useDevProgress && startLifeCycle == StartLifeCycle.Combat)
                 Debug.LogWarning("[GameBootstrap] Dev battle settings apply only in the editor or development builds.");
 #endif
@@ -509,7 +562,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         /// </summary>
         /// <remarks>
         /// 일반 노드의 스테이지는 Run마다 Regular 스테이지(상점·강화·이벤트 포함)에서 무작위로 뽑혀 고정 번호가 비전투일 수 있고,
-        /// Core는 비전투 노드의 전투 진입을 거절하지 않고 예외로 멈춥니다(BattleEntryService.ValidateCombatTarget → 준비 Job → F1). 보스·지정 스테이지도 노드는 그대로 들어가고
+        /// Core는 비전투 노드의 전투 진입을 UnsupportedStageType으로 거절합니다(BattleEntryService.ValidateCombatTarget). 보스·지정 스테이지도 노드는 그대로 들어가고
         /// 전투 정의만 바꾸므로 같은 문제를 겪습니다. 맵 그래프는 Buffer에서 읽기만 하고, 진입 판단은 지금처럼 Core가 합니다.
         /// </remarks>
         private int ResolveDevEntryNode(int chapterKey)
@@ -627,16 +680,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
                 throw new InvalidOperationException(
                     "[GameBootstrap] Play From Boot 설정의 Dev Stage Data 에셋을 찾지 못했습니다. 설정 창에서 다시 고르세요.");
             devStageData = stageData;
+            bool usesNoncombat = start == StartLifeCycle.NonCombat;
+            if (!GameBootstrapEditorOverrides.TryReadDevNoncombatStage(out StageRootDataSO noncombatStage) && usesNoncombat)
+                throw new InvalidOperationException(
+                    "[GameBootstrap] Play From Boot의 Dev Noncombat Stage 에셋을 찾지 못했습니다. 설정 창에서 다시 고르세요.");
+            devNoncombatStage = noncombatStage;
             // 저장값을 읽지 못하면 이 호출이 예외로 시작을 멈춘다(위 열거형 검사와 같다).
             devStartingItems = GameBootstrapEditorOverrides.DevStartingItems;
+            devStartingArtifacts = GameBootstrapEditorOverrides.DevStartingArtifacts;
 
             // 씬 값과 다르게 시작한다는 사실을 한 번 남긴다(혼동 방지).
-            if (start == StartLifeCycle.Stage)
+            if (usesNoncombat)
+                Debug.Log($"[GameBootstrap] 에디터 덮어쓰기 사용(ProjectL > Play From Boot 설정): 시작 NonCombat, " +
+                    $"루트 {(devNoncombatStage != null ? devNoncombatStage.name : "없음")}, 로드아웃 {devLoadoutKey}, 노드 {devNodeId}, 시작 아이템 {devStartingItems.Length}줄, 시작 아티팩트 {devStartingArtifacts.Length}개");
+            else if (start == StartLifeCycle.Stage)
                 Debug.Log($"[GameBootstrap] 에디터 덮어쓰기 사용(ProjectL > Play From Boot 설정): 시작 Chapter {stageChapterKey}, " +
-                    $"로드아웃 {devLoadoutKey}, 시작 아이템 {devStartingItems.Length}줄");
+                    $"로드아웃 {devLoadoutKey}, 시작 아이템 {devStartingItems.Length}줄, 시작 아티팩트 {devStartingArtifacts.Length}개");
             else
                 Debug.Log($"[GameBootstrap] 에디터 덮어쓰기 사용(ProjectL > Play From Boot 설정): 시작 {startLifeCycle}, " +
-                    $"개발 진입 {(useDevProgress ? "켬" : "끔")}(로드아웃 {devLoadoutKey}, 챕터 {devChapterKey}, 노드 {devNodeId}, 전투 스테이지 {devBattleStage}{DescribeDevStage()}, 시작 아이템 {devStartingItems.Length}줄)");
+                    $"개발 진입 {(useDevProgress ? "켬" : "끔")}(로드아웃 {devLoadoutKey}, 챕터 {devChapterKey}, 노드 {devNodeId}, 전투 스테이지 {devBattleStage}{DescribeDevStage()}, 시작 아이템 {devStartingItems.Length}줄, 시작 아티팩트 {devStartingArtifacts.Length}개)");
         }
 
         // 덮어쓰기 로그의 전투 스테이지 뒤에 붙일 구절이다. 지정 스테이지는 키, 지정 스테이지 배치는 에셋 이름이다.
@@ -662,6 +724,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             RequireBuildScene(SceneIndices.Boot, SceneIndices.BootPath);
             RequireBuildScene(SceneIndices.Stage, SceneIndices.StagePath);
             RequireBuildScene(SceneIndices.Combat, SceneIndices.CombatPath);
+            RequireBuildScene(SceneIndices.StageChapter2, SceneIndices.StageChapter2Path);
+            RequireBuildScene(SceneIndices.CombatChapter2, SceneIndices.CombatChapter2Path);
             RequireBuildScene(SceneIndices.Lobby, SceneIndices.LobbyPath);
         }
 
@@ -679,6 +743,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             switch (start)
             {
                 case StartLifeCycle.Stage:
+                case StartLifeCycle.NonCombat:
                     return LifeCycleKeys.Stage;
                 case StartLifeCycle.Lobby:
                     return LifeCycleKeys.Lobby;

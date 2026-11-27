@@ -47,15 +47,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
                             ? _shop.PurchaseTraining(data.Context, data.OwnedId, data.TraitKey, data.ExpectedRank)
                             : _shop.Purchase(data.Context, data.OfferId);
                         if (_results.HandledShopCommandNumber >= command.Number) return true;
-                        var first = new ShopCommandResult(command.Number, data.Context,
-                            kind, data.OfferId, purchase, null, data.OwnedId, data.TraitKey, data.ExpectedRank);
-                        // 완료가 예외를 던져도 이미 반영한 구매의 증거를 먼저 남긴다.
-                        _store.InstallShopResult(first);
-                        if (!purchase.Succeeded) return true;
-                        var completion = _shop.CompleteShop(data.Context);
-                        if (StillOwnsReceipt(first))
-                            _store.InstallShopResult(new ShopCommandResult(command.Number, data.Context,
-                                kind, data.OfferId, purchase, completion, data.OwnedId, data.TraitKey, data.ExpectedRank));
+                        _store.InstallShopResult(new ShopCommandResult(command.Number, data.Context,
+                            kind, data.OfferId, purchase, null, data.OwnedId, data.TraitKey, data.ExpectedRank));
                         return true;
                     case ShopViewCommandKind.Complete:
                         var result = _shop.CompleteShop(data.Context);
@@ -72,13 +65,5 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
                 _executing = false;
             }
         }
-
-        private bool StillOwnsReceipt(ShopCommandResult expected)
-            => _results.TryGetShopResult(out var current) &&
-               current.RequestNumber == expected.RequestNumber && current.Context == expected.Context &&
-               current.Kind == expected.Kind && current.OfferId == expected.OfferId &&
-               current.OwnedId == expected.OwnedId && current.TraitKey == expected.TraitKey &&
-               current.ExpectedRank == expected.ExpectedRank &&
-               ReferenceEquals(current.PurchaseResult, expected.PurchaseResult) && current.CompletionResult == null;
     }
 }

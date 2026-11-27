@@ -120,13 +120,31 @@ namespace ProjectL.Tests.Core
             Assert.That(CombatCommandComposition.Project(result).Characters.Select(c => c.Health.CurrentHealth), Is.All.EqualTo(80));
         }
 
-        internal static CombatCommandInput Input(RockfallGimmickSpec spec = null)
+        [Test]
+        public void GimmickOccupiedCellsAreExcluded()
+        {
+            // 사슬 머리 같은 기믹 확정 점유 칸은 운석·분출처럼 낙석 후보에서도 빠진다(설계 B1, 사용자 결정 2026-11-22).
+            var head = new CellCoord(7, 7);
+            var input = At(Input(new RockfallGimmickSpec(minimumRockCount: 64, maximumRockCount: 64),
+                new LavaChainGimmickState(new StageGimmickId(2), head, 99), new LavaChainGimmickSpec(head, 4, 1, 1)), 2);
+            var warned = CombatGimmickCalculator.TryAdvance(input, new StageGimmickBoundary(Owner.Player, 2));
+            var cells = warned.Events.OfType<CombatRockfallEvent>().Single().Final.WarnedCells;
+            Assert.That(cells.Count, Is.EqualTo(63));
+            Assert.That(cells, Has.No.Member(head));
+        }
+
+        internal static CombatCommandInput Input(RockfallGimmickSpec spec = null,
+            StageGimmickState extraState = null, StageGimmickSpec extraSpec = null)
         {
             var source = CombatCommandTestData.Input();
-            var state = source.State.With(gimmicks: new StageGimmickStateSet(new StageGimmickState[] {
-                new RockfallGimmickState(new StageGimmickId(1), RockfallGimmickPhase.Cooldown, 2, Array.Empty<CellCoord>()) }));
+            var rock = new RockfallGimmickState(new StageGimmickId(1), RockfallGimmickPhase.Cooldown, 2, Array.Empty<CellCoord>());
+            var state = source.State.With(gimmicks: new StageGimmickStateSet(extraState == null
+                ? new StageGimmickState[] { rock } : new StageGimmickState[] { rock, extraState }));
+            var specs = extraSpec == null
+                ? new StageGimmickSpec[] { spec ?? new RockfallGimmickSpec() }
+                : new StageGimmickSpec[] { spec ?? new RockfallGimmickSpec(), extraSpec };
             var battle = new CombatBattleFacts(8, 42, 2, 2, Array.Empty<CharacterInstanceId>(), 0,
-                Array.Empty<CellCoord>(), new StageGimmickSpec[] { spec ?? new RockfallGimmickSpec() });
+                Array.Empty<CellCoord>(), specs);
             return new CombatCommandInput(1, source.Kind, source.ActorId, source.Aim, state, source.Characters,
                 source.Profiles, source.Main, source.Owned, source.SoulCounts, source.Souls, source.Artifacts, battle: battle,
                 battleInstanceId: 1, expectedBattleInstanceId: 1, expectedControllerTurnSequence: 1);

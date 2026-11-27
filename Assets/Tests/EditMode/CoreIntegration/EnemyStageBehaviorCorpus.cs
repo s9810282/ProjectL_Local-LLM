@@ -12,12 +12,14 @@ using ProjectL.Systems.DataBaseSystem;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Artifact.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
+using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase;
 using ProjectL.Systems.Factory.DBFactory;
 using ProjectL.Systems.Factory.Runtime.Buffer;
 using ProjectL.Systems.Factory.Runtime.InGame.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
@@ -44,7 +46,7 @@ namespace ProjectL.Tests.CoreIntegration
     /// 판단은 바꾸지 않는다. 적 결정은 운영 준비 경로와 같은 Utility 세션(<see cref="CombatCommandCalculator.AdvanceUtility(CombatCommandInput, IReadOnlyList{IMovementTileRule})"/>)으로 얻고 운영 게시기로 게시한다.
     /// 결과는 <c>PROJECTL_ENEMY_AI_RAW</c> 폴더의 TSV 셋과 시험 출력 요약이다.
     /// </summary>
-    public sealed class EnemyStageBehaviorCorpus
+    public sealed partial class EnemyStageBehaviorCorpus
     {
         private static readonly IMovementTileRule[] Rules =
         {
@@ -71,21 +73,54 @@ namespace ProjectL.Tests.CoreIntegration
             Item
         }
 
+        [Test]
+        public void HoldReevaluationCountsOnlyActorsHeldInAnEarlierDecisionOfThisSide()
+        {
+            var actor = new EntityId(11);
+            var other = new EntityId(12);
+            var first = new EnemyDecisionDiagnostics(captureAlternatives: true);
+            first.BeginActor(actor, default, 0, false);
+            first.RecordHold(actor, EnemyHoldReason.ExchangeLoss);
+            var next = new EnemyDecisionDiagnostics(captureAlternatives: true);
+            next.BeginActor(other, default, 0, false);
+            next.RecordHold(other, EnemyHoldReason.NoReachableTarget);
+            next.BeginActor(actor, default, 0, false);
+            var held = new HashSet<EntityId>();
+            Assert.That(CountHoldReevaluations(first, held), Is.Zero);
+            Assert.That(CountHoldReevaluations(next, held), Is.EqualTo(1));
+            Assert.That(CountHoldReevaluations(next, new HashSet<EntityId>()), Is.Zero);
+        }
+
         [Test, Timeout(900000), Explicit("Production-stage enemy behaviour corpus (enemy AI foundation redesign R-0).")]
         public void MeasureProductionStages()
         {
             RequireFullRegression();
             var catalog = AssetDatabase.LoadAssetAtPath<DatabaseCatalogSO>("Assets/ProjectL/DataBaseSO/DatabaseCatalogSO.asset");
             var production = (IDataBaseQueryContext)DataBaseFactory.Create(catalog);
-            var stages = CombatStages(production);
+            var stages = FilterStages(CombatStages(production), Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_STAGES"));
             var artifact = RepresentativeArtifact(production);
+            var (settings, partition) = MeasurementTuning(production, Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_TUNING"));
+            // core = 진단 비교용 부분집합(전진·후퇴 각본, 로드아웃 없음). 비우면 모든 각본·로드아웃이다.
+            bool coreSubset = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_SUBSET") == "core";
+            var scripts = coreSubset ? new[] { Script.HoldBack, Script.Advance } : (Script[])Enum.GetValues(typeof(Script));
+            var loadouts = coreSubset ? new[] { Loadout.None } : (Loadout[])Enum.GetValues(typeof(Loadout));
+            bool measureCost = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_CAPTURE") == "phase-cost";
+            string folder = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_RAW");
+            if (measureCost)
+            {
+                Assert.That(folder, Is.Not.Null.And.Not.Empty);
+                Assert.That(new EnemyDecisionSideCache().VerifyHits, Is.False, "비용 측정 시 캐시 재계산 검증을 끕니다.");
+                new CorpusRun(production, stages.First(), Script.Advance, Loadout.None, artifact, partition: partition,
+                    measureCost: true, settings: settings).Execute();
+            }
             var runs = new List<RunRecord>();
             var errors = new List<string>();
             foreach (var stage in stages)
-            foreach (Script script in Enum.GetValues(typeof(Script)))
-            foreach (Loadout loadout in Enum.GetValues(typeof(Loadout)))
+            foreach (var script in scripts)
+            foreach (var loadout in loadouts)
             {
-                var run = new CorpusRun(production, stage, script, loadout, artifact);
+                var run = new CorpusRun(production, stage, script, loadout, artifact, partition: partition, measureCost: measureCost,
+                    settings: settings);
                 try
                 {
                     run.Execute();
@@ -100,17 +135,62 @@ namespace ProjectL.Tests.CoreIntegration
 
             string summary = Summarize(runs, artifact);
             TestContext.Out.WriteLine(summary);
-            string folder = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_RAW");
             if (!string.IsNullOrEmpty(folder))
             {
                 Directory.CreateDirectory(folder);
                 WriteRuns(Path.Combine(folder, "corpus-runs.tsv"), runs);
                 WriteLines(Path.Combine(folder, "corpus-decisions.tsv"), DecisionRow.Header, runs.SelectMany(r => r.Decisions).Select(d => d.ToString()));
+                if (measureCost)
+                {
+                    WriteLines(Path.Combine(folder, "corpus-sides.tsv"),
+                        "stage\tscript\tloadout\tround\tdecisions\torderingActors\tevaluatedActors\tholds\tholdReevaluations\tpreviews\tfollowupPreviews\texpanded\tdetailedTicks\tdetailedBytes\tleanTicks\tleanBytes",
+                        runs.SelectMany(SideCostRows));
+                    File.WriteAllLines(Path.Combine(folder, "corpus-cost-runtime.txt"), new[]
+                    {
+                        $"frequency={Stopwatch.Frequency}", $"allocationCalibration={AllocationCalibration.Value}",
+                        $"unity={UnityEngine.Application.unityVersion}", $"cpu={UnityEngine.SystemInfo.processorType}",
+                        $"os={Environment.OSVersion}", $"warmupStage={stages.First().StageKey}"
+                    });
+                }
                 WriteLines(Path.Combine(folder, "corpus-actors.tsv"), ActorRow.Header, runs.SelectMany(r => r.Actors).Select(a => a.ToString()));
                 WriteLines(Path.Combine(folder, "corpus-candidates.tsv"), CandidateRow.Header, runs.SelectMany(r => r.Candidates).Select(c => c.ToString()));
                 File.WriteAllText(Path.Combine(folder, "corpus-summary.txt"), summary);
             }
             Assert.That(errors, Is.Empty, "Some corpus runs could not be measured:\n" + string.Join("\n", errors));
+        }
+
+        private static readonly Lazy<long> AllocationCalibration = new(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            var allocation = new byte[4096];
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            GC.KeepAlive(allocation);
+            return bytes;
+        });
+
+        private static int CountHoldReevaluations(EnemyDecisionDiagnostics decision, HashSet<EntityId> earlierHolds)
+        {
+            int count = 0;
+            for (int i = 0; i < decision.ActorRecordCount; i++)
+                if (earlierHolds.Contains(decision.GetActorRecord(i).ActorId)) count++;
+            for (int i = 0; i < decision.HoldCount; i++)
+                earlierHolds.Add(decision.GetHold(i).ActorId);
+            return count;
+        }
+
+        private static IEnumerable<string> SideCostRows(RunRecord run)
+        {
+            var sides = run.Decisions.ToLookup(d => d.Round);
+            for (int round = 1; round <= run.EnemySides; round++)
+            {
+                var side = sides[round];
+                yield return string.Join("\t", run.StageKey, run.Script, run.Loadout, round, side.Count(),
+                    side.Sum(d => d.OrderingActors), side.Sum(d => d.EvaluatedActors), side.Sum(d => d.Holds),
+                    side.Sum(d => d.HoldReevaluations), side.Sum(d => d.Previews), side.Sum(d => d.FollowupPreviews),
+                    side.Sum(d => d.Expanded), side.Sum(d => d.DetailedTicks),
+                    AllocationCalibration.Value >= 4096 ? side.Sum(d => d.DetailedBytes) : -1, side.Sum(d => d.LeanTicks),
+                    AllocationCalibration.Value >= 4096 ? side.Sum(d => d.LeanBytes) : -1);
+            }
         }
 
         /// <summary>
@@ -441,6 +521,29 @@ namespace ProjectL.Tests.CoreIntegration
                 .OrderBy(s => s.StageKey).ToArray();
         }
 
+        // 측정할 스테이지다. 비우면 전체, "map1"·"map2"는 그 맵, 그 밖에는 쉼표나 세미콜론으로 나눈 스테이지 키다.
+        private static IReadOnlyList<StageRootData> FilterStages(IReadOnlyList<StageRootData> stages, string filter)
+        {
+            if (string.IsNullOrEmpty(filter)) return stages;
+            if (filter.StartsWith("map", StringComparison.Ordinal))
+                return stages.Where(s => s.MapKey == int.Parse(filter.Substring(3), CultureInfo.InvariantCulture)).ToArray();
+            var keys = new HashSet<int>(filter.Split(',', ';').Select(k => int.Parse(k.Trim(), CultureInfo.InvariantCulture)));
+            var selected = stages.Where(s => keys.Contains(s.StageKey)).ToArray();
+            if (selected.Length != keys.Count) throw new ArgumentException($"없는 스테이지 키가 있습니다: {filter}");
+            return selected;
+        }
+
+        // 측정 조정값이다. 비우거나 "default"면 계약 기본값으로 운영 계산기(분할 0)를 쓴다.
+        // "production"이면 운영 DB의 적 AI 조정값(EnemyAiTuning)으로 운영 준비 경로와 같은 세션(분할 1)을 쓴다.
+        private static (EnemyDecisionSettings settings, int partition) MeasurementTuning(IDataBaseQueryContext production, string tuning)
+        {
+            if (string.IsNullOrEmpty(tuning) || tuning == "default") return (null, 0);
+            if (tuning != "production") throw new ArgumentException($"알 수 없는 조정값 선택입니다: {tuning}");
+            var settings = (production.InGameQuery as IHasEnemyAiTuningTable)?.EnemyAiTuning?.Tuning.ToSettings()
+                ?? throw new InvalidOperationException("운영 DB에 적 AI 조정값 표가 없습니다.");
+            return (settings, 1);
+        }
+
         // 효과가 있는 운영 Artifact 정의 중 ID가 가장 작은 것이다. 같은 정의를 모든 스테이지에 놓는다.
         private static ArtifactDefinitionData RepresentativeArtifact(IDataBaseQueryContext production)
         {
@@ -459,9 +562,15 @@ namespace ProjectL.Tests.CoreIntegration
             private readonly ArtifactDefinitionData _artifact;
             // 운영 준비 경로처럼 적 진영 캐시를 쓴다(계획 R-5). 핸들은 실행 하나에 하나이고, 진영이 바뀌면 핸들이 스스로 비운다.
             private readonly EnemyDecisionSideCache _sideCache;
+            private readonly EnemyDecisionSideCache _leanCache;
             // 0이면 운영 계산기(AdvanceUtility)로, 1 이상이면 세션을 그 분할로 돌리고 준비 실행(AdvancePrepared)으로 정산한다.
             private readonly int _partition;
+            // 분할 1 이상의 세션 경로가 쓰는 조정값이다. null이면 기본값이다(운영 조정값 측정은 DB 값을 넘긴다).
+            private readonly EnemyDecisionSettings _settings;
+            // 마지막 결정에서 세션 단계 하나가 가장 오래 걸린 틱이다(분할 1 이상일 때만 잰다).
+            private long _largestStepTicks;
             private readonly List<string> _traces;
+            internal Action<int, int, CombatCommandInput, string> CaptureInput { get; set; }
             private ProductionBattle _battle;
             private IInGameCoreSystemGroupService _core;
             private IBufferQuery _buffers;
@@ -469,15 +578,20 @@ namespace ProjectL.Tests.CoreIntegration
             internal RunRecord Record { get; }
 
             internal CorpusRun(IDataBaseQueryContext production, StageRootData stage, Script script, Loadout loadout,
-                ArtifactDefinitionData artifact, bool useSideCache = true, int partition = 0, List<string> traces = null)
+                ArtifactDefinitionData artifact, bool useSideCache = true, int partition = 0, List<string> traces = null,
+                bool measureCost = false, EnemyDecisionSettings settings = null)
             {
+                if (settings != null && partition <= 0)
+                    throw new ArgumentException("조정값은 세션 경로(분할 1 이상)에서만 넘길 수 있습니다.", nameof(settings));
                 _production = production;
                 _stage = stage;
                 _script = script;
                 _loadout = loadout;
                 _artifact = artifact;
                 _sideCache = useSideCache ? new EnemyDecisionSideCache() : null;
+                if (measureCost) _leanCache = new EnemyDecisionSideCache();
                 _partition = partition;
+                _settings = settings;
                 _traces = traces;
                 Record = new RunRecord(stage.StageKey, stage.MapKey, stage.MapRole.ToString(), script.ToString(), loadout.ToString());
             }
@@ -557,6 +671,8 @@ namespace ProjectL.Tests.CoreIntegration
                     var enemiesAtSideStart = LivingIds(Owner.Enemy);
                     Record.EnemyDeathsPlayerWindow += enemiesAtPlayerStart.Count(id => !enemiesAtSideStart.Contains(id));
                     ClassifyDeaths(enemiesAtPlayerStart.Where(id => !enemiesAtSideStart.Contains(id)), lastSide, round - 1, "player");
+                    // 진영 경계 처리(기믹 정산 등)에서 전투가 끝날 수 있다. AdvanceTo는 끝나면 그대로 돌아온다.
+                    if (IsFinished()) break;
                     var playersAtSideStart = LivingIds(Owner.Player);
                     lastSide = PlaySide(round, _battle.EnemyInput, _battle.Publisher);
                     var enemiesAfterSide = LivingIds(Owner.Enemy);
@@ -567,6 +683,7 @@ namespace ProjectL.Tests.CoreIntegration
                     AdvanceTo(CombatControllerPhase.Player);
                     var enemiesAfterBoundary = LivingIds(Owner.Enemy);
                     ClassifyDeaths(enemiesAfterSide.Where(id => !enemiesAfterBoundary.Contains(id)), lastSide, round, "boundary");
+                    if (IsFinished()) break;
                 }
                 Record.Finished = IsFinished();
             }
@@ -618,6 +735,8 @@ namespace ProjectL.Tests.CoreIntegration
                 var state = _buffers.CombatStateReadSink;
                 Dictionary<EntityId, ActorRow> actors = null;
                 var acted = new HashSet<EntityId>();
+                var earlierHolds = new HashSet<EntityId>();
+                int ordinal = 0;
                 for (int guard = 0; guard < 128; guard++)
                 {
                     var command = state.Current.CommandState;
@@ -631,12 +750,42 @@ namespace ProjectL.Tests.CoreIntegration
                     actors ??= _traces == null ? MeasureReach(round, input) : new Dictionary<EntityId, ActorRow>();
                     var diagnostics = new EnemyDecisionDiagnostics(captureAlternatives: true);
                     var before = CacheCounts.Of(_sideCache);
-                    long start = Stopwatch.GetTimestamp();
-                    var transition = Decide(input, diagnostics);
-                    double latency = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+                    ordinal++;
+                    bool measureBytes = _leanCache != null && AllocationCalibration.Value >= 4096;
+                    var lean = _leanCache == null ? null : new EnemyDecisionDiagnostics();
+                    CombatCommandTransition replay = null;
+                    long leanTicks = -1, leanBytes = -1;
+                    bool leanFirst = (ordinal + round) % 2 == 0;
+                    if (lean != null && leanFirst)
+                        replay = TimedDecision(input, lean, _leanCache, measureBytes, out leanTicks, out leanBytes);
+                    var transition = TimedDecision(input, diagnostics, _sideCache, measureBytes, out long ticks, out long bytes);
+                    long largestStep = _largestStepTicks;
+                    if (lean != null && !leanFirst)
+                        replay = TimedDecision(input, lean, _leanCache, measureBytes, out leanTicks, out leanBytes);
+                    if (lean != null)
+                    {
+                        var selected = new EnemyDecisionDiagnostics { SelectedAim = diagnostics.SelectedAim };
+                        Assert.That(Trace(replay, lean), Is.EqualTo(Trace(transition, selected)), $"{Record.StageKey}/{round}/{ordinal}");
+                    }
+                    double latency = ticks * 1000.0 / Stopwatch.Frequency;
                     Require(transition.Accepted, "적 결정 거절: " + transition.Reason);
                     var row = DescribeDecision(round, input, transition, diagnostics, latency);
+                    row.Ordinal = ordinal;
+                    row.OrderingActors = diagnostics.OrderingActorCount;
+                    row.EvaluatedActors = diagnostics.ActorRecordCount;
+                    row.Holds = diagnostics.HoldCount;
+                    row.HoldReevaluations = CountHoldReevaluations(diagnostics, earlierHolds);
+                    row.FollowupPreviews = diagnostics.FollowupPreviewCalls;
+                    row.DetailedTicks = ticks;
+                    row.DetailedBytes = bytes;
+                    row.LeanTicks = leanTicks;
+                    row.LeanBytes = leanBytes;
+                    row.LargestStepTicks = largestStep;
+                    row.UnpreparedLandings = diagnostics.UnpreparedLandings;
+                    row.LandingBasePasses = diagnostics.LandingBasePasses;
                     row.Cache = CacheCounts.Of(_sideCache) - before;
+                    CaptureInput?.Invoke(round, ordinal, input, Trace(transition,
+                        new EnemyDecisionDiagnostics { SelectedAim = diagnostics.SelectedAim }));
                     Observe(transition, diagnostics, actors);
                     Record.Candidates.AddRange(CandidateRows(round, Record.Decisions.Count, transition, diagnostics));
                     _traces?.Add(Trace(transition, diagnostics));
@@ -662,17 +811,32 @@ namespace ProjectL.Tests.CoreIntegration
                 return actors;
             }
 
-            // 운영 계산기(분할 0) 또는 운영 준비 경로와 같은 세션·준비 실행(분할 1 이상)으로 적 결정 하나를 정산한다.
-            private CombatCommandTransition Decide(CombatCommandInput input, EnemyDecisionDiagnostics diagnostics)
+            private CombatCommandTransition TimedDecision(CombatCommandInput input, EnemyDecisionDiagnostics diagnostics,
+                EnemyDecisionSideCache cache, bool measureBytes, out long ticks, out long bytes)
             {
-                if (_partition <= 0) return CombatCommandCalculator.AdvanceUtility(input, Rules, diagnostics, _sideCache);
-                using var session = new EnemyDecisionSession(input, Rules, EnemyDecisionSettings.Default, diagnostics, _sideCache);
+                long before = measureBytes ? GC.GetAllocatedBytesForCurrentThread() : 0;
+                long start = Stopwatch.GetTimestamp();
+                var transition = Decide(input, diagnostics, cache);
+                ticks = Stopwatch.GetTimestamp() - start;
+                bytes = measureBytes ? GC.GetAllocatedBytesForCurrentThread() - before : -1;
+                return transition;
+            }
+
+            // 운영 계산기(분할 0) 또는 운영 준비 경로와 같은 세션·준비 실행(분할 1 이상)으로 적 결정 하나를 정산한다.
+            private CombatCommandTransition Decide(CombatCommandInput input, EnemyDecisionDiagnostics diagnostics, EnemyDecisionSideCache cache)
+            {
+                _largestStepTicks = -1;
+                if (_partition <= 0) return CombatCommandCalculator.AdvanceUtility(input, Rules, diagnostics, cache);
+                _largestStepTicks = 0;
+                using var session = new EnemyDecisionSession(input, Rules, _settings ?? EnemyDecisionSettings.Default, diagnostics, cache);
                 while (true)
                 {
                     for (int guard = 0; !session.IsReady; guard++)
                     {
                         Require(guard < 4_000_000, "적 결정이 끝나지 않았습니다.");
+                        long stepStart = Stopwatch.GetTimestamp();
                         for (int i = 0; i < _partition && !session.IsReady; i++) session.Step();
+                        _largestStepTicks = Math.Max(_largestStepTicks, Stopwatch.GetTimestamp() - stepStart);
                     }
                     var decision = session.Decision;
                     var transition = CombatCommandCalculator.AdvancePrepared(input, decision, Rules);
@@ -846,6 +1010,9 @@ namespace ProjectL.Tests.CoreIntegration
                     Core = _runtime.GetService(InGameSystemGroupServiceKey.Core);
                     Buffers = _runtime.GetService(BufferSystemKey.Buffer);
                     _source.Buffers = Buffers;
+                    // 아이템 난수는 RunId와 전투 번호에서 파생된다. 같은 스테이지의 재생은 같은 Run에서 시작한다.
+                    var runId = new RunId(new Guid(stage.StageKey, 0, 0, new byte[8]));
+                    ((IRunProgressBufferStore)Buffers.RunProgressReadSink).InstallRunId(runId);
                     Require(Core.Characters.InitializeRoster(1).Succeeded, "로스터 초기화");
                     CoreIntegrationTestData.InstallDeck(Buffers);
                     if (artifact != null)
@@ -913,7 +1080,11 @@ namespace ProjectL.Tests.CoreIntegration
             internal bool TrySubmit(CombatViewCommandData command, out string reason)
             {
                 int number = Buffers.CombatViewWriteSink.Submit(command);
-                Require(Core.CombatCommands.ProcessNextCommand(), "명령 처리");
+                if (!Core.CombatCommands.ProcessNextCommand())
+                {
+                    var current = Buffers.CombatStateReadSink.Current.CommandState;
+                    throw new InvalidOperationException($"명령 처리 (전투 {current.Phase}, 진영 {current.Turn.ControllerPhase}, Run {Buffers.RunProgressReadSink.Outcome})");
+                }
                 Require(Buffers.CombatResultReadSink.TryGetLatest(out var result) && result.CommandNumber == number, "명령 결과");
                 reason = result.Reason;
                 return result.Accepted;
@@ -989,6 +1160,16 @@ namespace ProjectL.Tests.CoreIntegration
                 taunt?.SourceUnitId.Value ?? 0, transition.Outcome.Outcome, transition.FinalState.Turn.ControllerPhase,
                 transition.FinalState.Turn.ControllerTurnSequence));
             text.Append('\n').Append(string.Join(",", transition.Events.Select(e => e.Kind)));
+            var state = transition.FinalState;
+            text.Append($"\nrng env={state.EnvironmentProgress.RandomState} item={state.ItemRandomState} " +
+                $"summon={state.Allocation.SummonRandomState} reinforcement={state.Reinforcements.RandomState}");
+            foreach (var occurrence in transition.Events)
+            {
+                if (occurrence is IEnvironmentRandomEvidence evidence && evidence.FinalRandomState.HasValue)
+                    text.Append($" {occurrence.Kind}:{evidence.ExpectedRandomState}>{evidence.FinalRandomState}");
+                if (occurrence is CombatEnvironmentRandomEvent draw)
+                    text.Append($" {draw.ExpectedState}>{draw.FinalState}[{draw.ChoiceIndex}/{draw.ChoiceCount}]");
+            }
             foreach (var final in transition.Characters.Characters.Select(change => change.Final).Concat(transition.Characters.Created))
                 text.Append('\n').Append($"char {final.EntityId.Value} {final.Area} {Cell(final.Anchor)} hp={final.Health.CurrentHealth} " +
                     $"use={final.ActionUse} statuses={final.StatusEffects.Entries.Count}");
@@ -1043,7 +1224,6 @@ namespace ProjectL.Tests.CoreIntegration
             foreach (var fact in builder.Build().Facts)
             {
                 if (fact.Cell.HasValue) cells.Add(fact.Cell.Value);
-                if (fact.HaboobRegion != null) cells.UnionWith(fact.HaboobRegion);
             }
             return cells;
         }
@@ -1338,7 +1518,8 @@ namespace ProjectL.Tests.CoreIntegration
         {
             internal const string Header = "stage\tscript\tloadout\tround\tkind\tactor\tactorKey\tfrom\tto\tretreat\tfieldRetreat\thazardOrigin\t" +
                 "work\texpanded\tpreviews\tgeneratedAttacks\tgeneratedMoves\tcapHits\tlatencyMs\tfieldEnemies\t" +
-                "forecastHits\tforecastMisses\tthreatHits\tthreatMisses";
+                "forecastHits\tforecastMisses\tthreatHits\tthreatMisses\tordinal\torderingActors\tevaluatedActors\tholds\tholdReevaluations\t" +
+                "followupPreviews\tdetailedTicks\tdetailedBytes\tleanTicks\tleanBytes\tlargestStepTicks\tunpreparedLandings\tlandingBasePasses";
 
             private readonly RunRecord _run;
             internal int Round { get; }
@@ -1361,6 +1542,21 @@ namespace ProjectL.Tests.CoreIntegration
             // 결정 입력의 필드 적 유닛 수다(지연을 적 수 구간으로 묶는다, 계획 R-5).
             internal int FieldEnemies { get; }
             internal CacheCounts Cache { get; set; }
+            internal int Ordinal { get; set; }
+            internal int OrderingActors { get; set; }
+            internal int EvaluatedActors { get; set; }
+            internal int Holds { get; set; }
+            internal int HoldReevaluations { get; set; }
+            internal int FollowupPreviews { get; set; }
+            internal long DetailedTicks { get; set; }
+            internal long DetailedBytes { get; set; }
+            internal long LeanTicks { get; set; }
+            internal long LeanBytes { get; set; }
+            // 세션 단계 하나의 최대 틱이다. 운영 계산기 경로(분할 0)는 단계를 볼 수 없어 -1이다.
+            internal long LargestStepTicks { get; set; } = -1;
+            // 토네이도 착지 예보(설계 TL8): 준비 단계 밖에서 계산한 착지 열쇠 수와 기본 착지 집합 계산 횟수다.
+            internal int UnpreparedLandings { get; set; }
+            internal int LandingBasePasses { get; set; }
 
             internal DecisionRow(RunRecord run, int round, string kind, long actor, string actorKey, CellCoord? from,
                 int work, int expanded, int previews, int generatedAttacks, int generatedMoves, int capHits, double latencyMs, int fieldEnemies)
@@ -1383,7 +1579,9 @@ namespace ProjectL.Tests.CoreIntegration
 
             public override string ToString() => string.Join("\t", _run.StageKey, _run.Script, _run.Loadout, Round, Kind, Actor, ActorKey,
                 Cell(From), Cell(To), Retreat, FieldRetreat, HazardOrigin, Work, Expanded, Previews, GeneratedAttacks, GeneratedMoves, CapHits,
-                LatencyMs.ToString("0.000", CultureInfo.InvariantCulture), FieldEnemies, Cache);
+                LatencyMs.ToString("0.000", CultureInfo.InvariantCulture), FieldEnemies, Cache, Ordinal, OrderingActors,
+                EvaluatedActors, Holds, HoldReevaluations, FollowupPreviews, DetailedTicks, DetailedBytes, LeanTicks, LeanBytes,
+                LargestStepTicks, UnpreparedLandings, LandingBasePasses);
         }
 
         /// <summary>진단 기록 한 줄이다: 행위자의 대기 항목(후보 칸이 비어 있음) 또는 후보 하나의 항목(계획 R-5).</summary>

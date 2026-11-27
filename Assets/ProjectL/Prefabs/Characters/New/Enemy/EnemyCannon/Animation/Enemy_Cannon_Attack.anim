@@ -308970,7 +308970,7 @@ AnimationClip:
     floatParameter: 0
     intParameter: 0
     messageOptions: 0
-  - time: 0.70000005
+  - time: 0.9
     functionName: ClipEvent
     data: 
     objectReferenceParameter: {fileID: 0}

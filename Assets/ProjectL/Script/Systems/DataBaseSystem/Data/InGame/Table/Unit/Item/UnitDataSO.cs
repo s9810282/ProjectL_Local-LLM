@@ -30,6 +30,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Item
         [SerializeField] private bool canBasicAttack = true;
         [Tooltip("강제 이동만 막으며 피해는 그대로 받습니다.")]
         [SerializeField] private bool isForcedMovementImmune;
+        [SerializeField] private bool isDebuffImmune;
 
         [Header("Footprint")]
         [SerializeField, Min(1)] private int footprintWidth = 1;
@@ -97,7 +98,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Item
                 traitData,
                 targetingMethod != null ? targetingMethod.MethodKey : 0,
                 new AttackOcclusionSpec(wallDelivery, wallPropagation),
-                new UnitBehaviorSpec(canMoveVoluntarily, canBasicAttack, isForcedMovementImmune),
+                new UnitBehaviorSpec(canMoveVoluntarily, canBasicAttack, isForcedMovementImmune, isDebuffImmune),
                 killReward: ReadKillReward());
             return data;
         }

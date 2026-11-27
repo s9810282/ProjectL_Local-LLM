@@ -18,6 +18,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7444928382a949d487ef7950954266ee, type: 2}
   - {fileID: 11400000, guid: ed87079dd3f1407ea43af397b8868958, type: 2}
   - {fileID: 11400000, guid: 875effbe106f4a118a3b8eabf7979390, type: 2}
+  - {fileID: 11400000, guid: 2d4496ca05654b7980b090ece30c9a9b, type: 2}
+  - {fileID: 11400000, guid: 695527876b914afcbcac05897d19846d, type: 2}
+  - {fileID: 11400000, guid: 97565b40f2ad4863a33af86cf5f5bae4, type: 2}
+  - {fileID: 11400000, guid: 1c0a88f6215e4cc4817da39cf9d265a7, type: 2}
+  - {fileID: 11400000, guid: 175ef144fff64f41a7878d1a15109b5f, type: 2}
+  - {fileID: 11400000, guid: 67ae98ddf3b34519a2812beb0826bb46, type: 2}
   unitRecruitCostGold: 600
   itemCategoryWeight: 2
   unitCategoryWeight: 1

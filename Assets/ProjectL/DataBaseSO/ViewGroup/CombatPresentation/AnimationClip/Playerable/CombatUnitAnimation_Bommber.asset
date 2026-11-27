@@ -13,9 +13,43 @@ MonoBehaviour:
   m_Name: CombatUnitAnimation_Bommber
   m_EditorClassIdentifier: 
   attack:
+    pre:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
     main:
       body: {fileID: 7400000, guid: 7200ba486340e91469ce87d3bfc9f4f2, type: 2}
       mount: {fileID: 7400000, guid: 498fceb5253c45d40a8998215004cb1b, type: 2}
+      companions: []
+    post:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    events: []
+    animSpeed: 1
+    blendIn:
+      enabled: 0
+      seconds: 0.1
+    blendBetween:
+      enabled: 0
+      seconds: 0.1
+    blendOut:
+      enabled: 0
+      seconds: 0.1
+  motionStart: 0
+  motionStartDelay: 0
+  hit:
+    pre:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    main:
+      body: {fileID: 7400000, guid: ebda55849174e064bb3136874f3a0288, type: 2}
+      mount: {fileID: 7400000, guid: 4e9e74057a6f7fb45b2d91a589485bb1, type: 2}
+      companions: []
+    post:
+      body: {fileID: 0}
+      mount: {fileID: 0}
       companions: []
     events: []
     animSpeed: 1
@@ -29,30 +63,4 @@ MonoBehaviour:
       enabled: 0
       seconds: 0.1
   attackAnimationStartMode: 0
-  attackAnimationStartKind: 310
   attackAnimationStartDelaySeconds: 0
-  hit:
-    main:
-      body: {fileID: 7400000, guid: ebda55849174e064bb3136874f3a0288, type: 2}
-      mount: {fileID: 7400000, guid: 4e9e74057a6f7fb45b2d91a589485bb1, type: 2}
-      companions: []
-    events: []
-    animSpeed: 1
-    blendIn:
-      enabled: 0
-      seconds: 0.1
-    blendBetween:
-      enabled: 0
-      seconds: 0.1
-    blendOut:
-      enabled: 0
-      seconds: 0.1
-  attackClip: {fileID: 7400000, guid: 7200ba486340e91469ce87d3bfc9f4f2, type: 2}
-  attackSpeed: 1
-  attackCompanionClips:
-  - {fileID: 7400000, guid: 498fceb5253c45d40a8998215004cb1b, type: 2}
-  hitDelay: 0
-  shots: []
-  hitClip: {fileID: 7400000, guid: ebda55849174e064bb3136874f3a0288, type: 2}
-  hitCompanionClips:
-  - {fileID: 7400000, guid: 4e9e74057a6f7fb45b2d91a589485bb1, type: 2}

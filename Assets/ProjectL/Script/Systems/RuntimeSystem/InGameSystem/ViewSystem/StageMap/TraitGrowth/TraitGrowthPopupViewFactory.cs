@@ -24,22 +24,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
         private readonly IUISystemService _ui;
         private readonly RuntimeFaultBoundary _faults;
         private readonly IAudioSystemService _audio;
+        private readonly StageMapViewNotice _notice;
 
         internal TraitGrowthPopupViewFactory(ITraitGrowthStateReadSink offers, ITraitGrowthResultReadSink results,
             ITraitGrowthViewWriteSink writer, ITraitGrowthRequestSubmitter requests,
             IStageTraitGrowthFacts facts, ICharacterBufferReadSink characters, IUnitVisualTableQuery units,
             ITraitVisualTableQuery traits, IUISystemService ui, RuntimeFaultBoundary faults, IStageOfferTextTableQuery texts,
-            IAudioSystemService audio)
+            IAudioSystemService audio, StageMapViewNotice notice, ITraitGrowthDescriptionReadSink settings)
         {
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             _results = results ?? throw new ArgumentNullException(nameof(results));
             _writer = writer ?? throw new ArgumentNullException(nameof(writer));
             _requests = requests ?? throw new ArgumentNullException(nameof(requests));
             _facts = facts ?? throw new ArgumentNullException(nameof(facts));
-            _models = new TraitGrowthPopupModelBuilder(units, traits, characters, texts);
+            _models = new TraitGrowthPopupModelBuilder(units, traits, characters, texts, settings);
             _ui = ui ?? throw new ArgumentNullException(nameof(ui));
             _faults = faults ?? throw new ArgumentNullException(nameof(faults));
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+            _notice = notice ?? throw new ArgumentNullException(nameof(notice));
         }
 
         internal TraitGrowthPopupController Create(IStageOfferDisplay screen, PopupInputSession input,
@@ -48,7 +50,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitG
             if (_faults.IsFaulted)
                 throw new InvalidOperationException("[TraitGrowthPopup] 정지한 런타임에는 팝업을 만들 수 없습니다.");
             return new TraitGrowthPopupController(_offers, _results, _writer, _requests, _facts, _models,
-                _ui, screen, input, host, _faults, _audio);
+                _ui, screen, input, host, _faults, _audio, _notice);
         }
     }
 }

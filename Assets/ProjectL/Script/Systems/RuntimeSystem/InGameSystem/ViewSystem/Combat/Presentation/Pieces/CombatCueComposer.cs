@@ -11,7 +11,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>
     /// 큐가 내는 창구 묶음입니다(범용 연출 구조 설계 G6). 넘기지 않은 창구의 큐는 항목을 넣지 않습니다(사실 사건·낙석·특성 발동 큐는 소리 창구 없이 만듦 — 그 소리는 사건 소리 표가 냄).
     /// 유닛 소리(공격·피격·사망)는 큐가 아니라 그 유닛 외형의 소리 줄이라 이 묶음이 줄을 들고 옵니다(유닛 소리 설계 US2, 계획 TP-8).
-    /// 공격 조립(클립 근접·클립 원거리·코드 모션)은 공격 시작이 <see cref="ForAttack"/> 하나로 만든 묶음을 받습니다(평가 C4-08 2단계, 작은 묶음 설계 SB1).
+    /// 공격 조립(클립 근접·클립 원거리·범위)은 공격 시작이 <see cref="ForAttack"/> 하나로 만든 묶음을 받습니다(평가 C4-08 2단계, 작은 묶음 설계 SB1).
     /// 원거리 클립의 탄별 시점은 창구가 아니라 조립 하나의 시점 사실이라 기준 시점 표(<see cref="CombatCueAnchors.ProjectileTimings"/>)에 둡니다.
     /// </summary>
     internal sealed class CombatCueSinks
@@ -93,7 +93,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 {
                     CombatUnitSoundCue row = set.Rows[i];
                     // 효과음 칸이 연결 대기(피격)면 항목을 넣지 않습니다(옛 피격 소리 목록과 같음).
-                    if (CombatEventSounds.UnitSound(set.Slot, row.Sound).Kind == CombatSoundCueKind.None)
+                    if (CombatEventSounds.SoundOf(set, row).Kind == CombatSoundCueKind.None)
                         continue;
                     if (anchors.TryStart(row.Anchor, row.ContactFilter, row.Delay, out start))
                         composition.Add(new CombatEventSoundPiece(unitSound, () => unitSound.CueOf(set, row)), start);

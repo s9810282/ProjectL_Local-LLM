@@ -55,6 +55,10 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         [Tooltip("켜면 낸 자리에 남깁니다. 끄면(기본) 몸 자리(ActorBody·SubjectBody) 이펙트가 그 유닛의 위치를 따라갑니다(위치만, 회전은 낼 때 그대로). "
             + "따라가던 유닛 표시가 사라지면 이펙트도 바로 멈춥니다. 다른 자리는 늘 낸 자리에 남습니다.")]
         [SerializeField] private bool stayInPlace;
+        [Tooltip("켜면 낸 뒤 끝날 때까지 행위자의 그 이벤트 지점 Transform 위치·회전을 따라갑니다(무기 끝 트레일 등, 무기 부착 이펙트 설계 WA1). "
+            + "위치·회전 보정은 지점 기준으로 유지됩니다. ActorEventPoint에서만 켤 수 있고 Stay In Place와 함께 켤 수 없습니다. "
+            + "행위자 표시가 숨으면 그리기만 끄고, 사라지면 바로 멈춥니다(몸 자리 따라가기와 같은 규칙).")]
+        [SerializeField] private bool attachToEventPoint;
         [Tooltip("자리 기준 위치 보정입니다. x = 오른쪽, y = 위, z = 그 자리의 앞이고, 앞이 무엇인지는 자리마다 다릅니다(자리 설명 참고). "
             + "월드 단위이며 필드 배율을 따르지 않습니다. 0이면 자리 그대로입니다.")]
         [SerializeField] private Vector3 positionOffset;
@@ -77,10 +81,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         internal CombatEffectCueEntry(EffectType effect, CombatCueAnchor anchor, float delay, CombatCuePoint point,
             Vector3 positionOffset = default, Vector3 rotationOffset = default, bool stayInPlace = false,
             CombatEffectEnd end = CombatEffectEnd.Natural, float endSeconds = 0f, int eventPoint = 0, float riderYOffset = 0f,
-            CombatContactFilter contactFilter = CombatContactFilter.Every, CombatEventPointRotation eventPointRotation = CombatEventPointRotation.Point)
+            CombatContactFilter contactFilter = CombatContactFilter.Every, CombatEventPointRotation eventPointRotation = CombatEventPointRotation.Point,
+            bool attachToEventPoint = false)
         {
             this.contactFilter = contactFilter;
             this.eventPointRotation = eventPointRotation;
+            this.attachToEventPoint = attachToEventPoint;
             this.effect = effect;
             this.anchor = anchor;
             this.delay = delay;
@@ -95,7 +101,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         }
 
         internal CombatEffectCue ToCue() => new(effect, anchor, delay, point, positionOffset, rotationOffset, stayInPlace, end, endSeconds, eventPoint,
-            riderYOffset, contactFilter, eventPointRotation);
+            riderYOffset, contactFilter, eventPointRotation, attachToEventPoint);
     }
 
     /// <summary>카메라 흔들림 큐 입력입니다. 값은 Framework 카메라 효과(<c>CameraShakeData</c>)를 만들 칸만 둡니다(설계 G2).</summary>
@@ -176,7 +182,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         internal CombatEffectCue(EffectType effect, CombatCueAnchor anchor, float delay, CombatCuePoint point,
             Vector3 positionOffset = default, Vector3 rotationOffset = default, bool stayInPlace = false,
             CombatEffectEnd end = CombatEffectEnd.Natural, float endSeconds = 0f, int eventPoint = 0, float riderYOffset = 0f,
-            CombatContactFilter contactFilter = CombatContactFilter.Every, CombatEventPointRotation eventPointRotation = CombatEventPointRotation.Point)
+            CombatContactFilter contactFilter = CombatContactFilter.Every, CombatEventPointRotation eventPointRotation = CombatEventPointRotation.Point,
+            bool attachToEventPoint = false)
         {
             if (!CombatPresentationEffectRules.IsPlayable(effect))
                 throw new ArgumentOutOfRangeException(nameof(effect), effect, CombatPresentationEffectRules.PlayableRule);
@@ -194,6 +201,13 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                     "이벤트 지점 자리는 회전(Point·Actor)을 골라야 합니다(옛 큐면 메뉴 ProjectL > Combat > 클립 칸 옮기기 (1)을 실행하세요).");
             // 회전 칸은 ActorEventPoint에서만 뜻이 있습니다. 다른 자리의 값은 보관하지 않습니다(입력 칸에 남아 있어도 무시).
             EventPointRotation = point == CombatCuePoint.ActorEventPoint ? eventPointRotation : CombatEventPointRotation.Point;
+            // 지점에 붙이기는 지점 Transform이 있는 자리에서만 뜻이 있고, 낸 자리에 남기기와는 서로 반대입니다(무기 부착 이펙트 계획 TP-2).
+            // 회전 Actor와는 함께 됩니다: 낼 때 행위자 방향을 쓰고, 그 뒤로는 지점 기준으로 그 차이를 유지합니다.
+            if (attachToEventPoint && point != CombatCuePoint.ActorEventPoint)
+                throw new ArgumentException("이벤트 지점에 붙이기(Attach To Event Point)는 ActorEventPoint에서만 켭니다.", nameof(attachToEventPoint));
+            if (attachToEventPoint && stayInPlace)
+                throw new ArgumentException("이벤트 지점에 붙이기(Attach To Event Point)와 Stay In Place는 함께 켤 수 없습니다.", nameof(attachToEventPoint));
+            AttachesToEventPoint = attachToEventPoint;
             if (!System.Enum.IsDefined(typeof(CombatEffectEnd), end))
                 throw new ArgumentOutOfRangeException(nameof(end), end, "정의된 이펙트 끝이어야 합니다.");
             // 시간 끝만 초를 씁니다. 다른 끝의 초는 뜻이 없어 보관하지 않습니다(입력 칸에 남아 있어도 무시).
@@ -234,6 +248,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         /// 다른 자리(지점·칸·접촉)는 늘 낸 자리에 남습니다. 이 판단의 원본은 이 속성 하나입니다.
         /// </summary>
         internal bool FollowsUnit => !StaysInPlace && Point is CombatCuePoint.ActorBody or CombatCuePoint.SubjectBody;
+
+        /// <summary>
+        /// 낸 뒤 행위자의 그 이벤트 지점 Transform 위치·회전을 따라가는지입니다(입력 칸 <c>attachToEventPoint</c>, 무기 부착 이펙트 설계 WA1).
+        /// <see cref="CombatCuePoint.ActorEventPoint"/>에서만 참일 수 있어 <see cref="FollowsUnit"/>(몸 위치, 위치만)과 함께 참이 되지 않습니다.
+        /// </summary>
+        internal bool AttachesToEventPoint { get; }
 
         /// <summary>자리 기준 위치 보정입니다(x 오른쪽·y 위·z 자리의 앞, 월드 단위).</summary>
         internal Vector3 PositionOffset { get; }

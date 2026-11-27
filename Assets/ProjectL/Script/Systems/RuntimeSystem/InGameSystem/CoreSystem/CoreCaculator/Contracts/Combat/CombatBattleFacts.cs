@@ -29,6 +29,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public LevelProgressionSpec Progression { get; }
         public StageClearRewardSpec ClearRewards { get; }
         public NexusReinforcementSpec NexusReinforcements { get; }
+        public TailBossPatternSpec TailBossPatternSpec { get; }
         /// <summary>
         /// 전환 입구다. 아군 줄 수로 줄 구역을 만든다. 적 줄 수는 받기만 하고 쓰지 않는다.
         /// 새 코드는 <see cref="PlayerDeploymentZone"/>을 받는 생성자를 쓴다.
@@ -38,10 +39,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             int drawCursor,
             IReadOnlyList<CellCoord> railCells = null, IReadOnlyList<StageGimmickSpec> gimmicks = null,
             IReadOnlyList<CategorySpec> categories = null, LevelProgressionSpec progression = default, StageClearRewardSpec clearRewards = null,
-            NexusReinforcementSpec nexusReinforcements = null)
+            NexusReinforcementSpec nexusReinforcements = null, TailBossPatternSpec tailBossPatternSpec = null)
             : this(reserveCapacity, timelineSeed,
                 playerDeploymentDepth < 0 ? throw new ArgumentException("전투 입력 값이 잘못되었습니다.") : PlayerDeploymentZone.Rows(playerDeploymentDepth),
-                drawOrder, drawCursor, railCells, gimmicks, categories, progression, clearRewards, nexusReinforcements)
+                drawOrder, drawCursor, railCells, gimmicks, categories, progression, clearRewards, nexusReinforcements, tailBossPatternSpec)
         {
         }
 
@@ -51,7 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             int drawCursor,
             IReadOnlyList<CellCoord> railCells = null, IReadOnlyList<StageGimmickSpec> gimmicks = null,
             IReadOnlyList<CategorySpec> categories = null, LevelProgressionSpec progression = default, StageClearRewardSpec clearRewards = null,
-            NexusReinforcementSpec nexusReinforcements = null)
+            NexusReinforcementSpec nexusReinforcements = null, TailBossPatternSpec tailBossPatternSpec = null)
         {
             if (reserveCapacity < 0 || playerZone == null ||
                 drawCursor < 0 || drawCursor > drawOrder.Count)
@@ -65,6 +66,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             Progression = progression;
             ClearRewards = clearRewards;
             NexusReinforcements = nexusReinforcements;
+            TailBossPatternSpec = tailBossPatternSpec;
         }
     }
 }

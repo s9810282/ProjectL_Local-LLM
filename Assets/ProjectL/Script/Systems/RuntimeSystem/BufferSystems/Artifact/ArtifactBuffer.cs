@@ -1,5 +1,7 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Artifact;
@@ -17,6 +19,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
     public interface IArtifactInitializationWriteSink : IServiceModule
     {
         bool TryInitialize(ArtifactState initialState);
+        bool TryInitialize(ArtifactState initialState, IReadOnlyList<ArtifactDefinition> definitions);
     }
 
     public interface IArtifactEditWriteSink : IServiceModule
@@ -86,11 +89,15 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
         public ArtifactActionResult? LastEditResult { get; private set; }
         public ArtifactPlacementPreview? LastPreview { get; private set; }
 
-        public bool TryInitialize(ArtifactState initialState)
+        public bool TryInitialize(ArtifactState initialState) =>
+            TryInitialize(initialState, Array.Empty<ArtifactDefinition>());
+
+        public bool TryInitialize(ArtifactState initialState, IReadOnlyList<ArtifactDefinition> definitions)
         {
             if (initialState == null) throw new ArgumentNullException(nameof(initialState));
             if (_current.IsInitialized) return false;
-            _current = new ArtifactBufferSnapshot(initialState);
+            if (definitions == null) throw new ArgumentNullException(nameof(definitions));
+            _current = new ArtifactBufferSnapshot(initialState, definitions.ToDictionary(definition => definition.ArtifactId));
             return true;
         }
 
@@ -101,7 +108,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
 
             // 검증과 복사를 모두 마친 뒤 상태와 결과를 함께 게시한다.
             ArtifactBufferSnapshot next = proposal.Result.Succeeded
-                ? new ArtifactBufferSnapshot(proposal.State!) : _current;
+                ? _current.WithState(proposal.State!) : _current;
             _current = next;
             LastEditResult = proposal.Result;
             LastPreview = null;

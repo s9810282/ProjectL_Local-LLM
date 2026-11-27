@@ -16,6 +16,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         [SerializeField] private TMP_Text levelText;
         [Tooltip("공용 설명창의 표시 위치입니다. 전투 정보창에서는 아이콘 내부에 연결합니다.")]
         [SerializeField] private RectTransform tooltipAnchor;
+        [SerializeField] private GameObject lockedOverlay;
 
         internal Button Button => button;
         internal RectTransform TooltipAnchor => tooltipAnchor;
@@ -45,13 +46,16 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 if (levelBadge == null || levelText == null)
                     throw new InvalidOperationException($"[UnitAbilitySlot] '{owner.name}': {field}.levelBadge·levelText 참조가 필요합니다.");
                 Transform badge = levelBadge.transform;
-                if (badge.parent != button.transform || icon.transform.IsChildOf(badge) ||
+                bool validBadgeParent = badge.parent == button.transform || badge.parent == icon.transform;
+                if (!validBadgeParent || icon.transform.IsChildOf(badge) ||
                     levelText.transform.parent != badge || levelBadge.raycastTarget || levelText.raycastTarget)
-                    throw new InvalidOperationException($"[UnitAbilitySlot] '{owner.name}': {field}.levelBadge는 버튼의 별도 자식이며 levelText를 포함해야 합니다. 두 그래픽의 Raycast Target은 꺼야 합니다.");
+                    throw new InvalidOperationException($"[UnitAbilitySlot] '{owner.name}': {field}.levelBadge는 버튼이나 아이콘의 직계 자식이며 levelText를 포함해야 합니다. 두 그래픽의 Raycast Target은 꺼야 합니다.");
             }
+            if (lockedOverlay != null && lockedOverlay.transform.parent != button.transform)
+                throw new InvalidOperationException($"[UnitAbilitySlot] '{owner.name}': {field}.lockedOverlay는 버튼의 직계 자식이어야 합니다.");
         }
 
-        internal void Render(UnitCardTraitContent content, bool visible)
+        internal void Render(UnitCardTraitContent content, bool visible, bool showLocked = false)
         {
             Content = visible ? content : default;
             Sprite sprite = Content.Icon;
@@ -65,7 +69,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 levelText.text = label;
                 levelBadge.gameObject.SetActive(label.Length > 0);
             }
-            if (button.gameObject.activeSelf != visible) button.gameObject.SetActive(visible);
+            bool locked = !visible && showLocked;
+            if (lockedOverlay != null)
+            {
+                button.interactable = visible;
+                if (lockedOverlay.activeSelf != locked) lockedOverlay.SetActive(locked);
+            }
+            bool showSlot = visible || locked;
+            if (button.gameObject.activeSelf != showSlot) button.gameObject.SetActive(showSlot);
         }
 
         /// <summary>목록 갱신 때만 호출합니다. 버튼의 자식 인덱스를 따라 복제본의 참조를 연결합니다.</summary>
@@ -84,7 +95,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 levelText = levelText == null ? null :
                     MapTransform(levelText.transform, button.transform, clone.transform).GetComponent<TMP_Text>(),
                 tooltipAnchor = tooltipAnchor == null ? null :
-                    (RectTransform)MapTransform(tooltipAnchor, button.transform, clone.transform)
+                    (RectTransform)MapTransform(tooltipAnchor, button.transform, clone.transform),
+                lockedOverlay = lockedOverlay == null ? null :
+                    MapTransform(lockedOverlay.transform, button.transform, clone.transform).gameObject
             };
         }
 

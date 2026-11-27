@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: StageMapBackground_Chapter2
   m_EditorClassIdentifier: 
   chapterKey: 2
-  backgroundPrefab: {fileID: 40109347, guid: f747f6006e7cfe444a4c3a991495f1f4, type: 3}
+  backgroundPrefab: {fileID: 8143257729711335580, guid: 057fc5b3f273d2d4697faa4c8c3d9de2, type: 3}

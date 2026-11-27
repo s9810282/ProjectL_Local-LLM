@@ -3,6 +3,7 @@ using System;
 using UnityEditor;
 using UnityEngine;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
 {
@@ -13,7 +14,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
     /// <remarks>
     /// Boot 씬에 저장된 값은 공용 기본값으로 그대로 두고, 켜져 있을 때만 이번 재생의 인스턴스 값을 바꿉니다.
     /// 빌드에는 들어가지 않습니다. 열거형은 에디터 어셈블리에서 쓸 수 있도록 정수로 저장합니다
-    /// (시작 구간 0 = Lobby, 1 = Stage, 2 = Combat). 전투 정의 선택(Fixture/Database)은 Fixture 모드를 지우며 걷었다(2026-10-28).
+    /// (시작 구간 0 = Lobby, 1 = Stage, 2 = Combat, 3 = NonCombat). 전투 정의 선택(Fixture/Database)은 Fixture 모드를 지우며 걷었다(2026-10-28).
     /// 그때 쓰던 EditorPrefs 키(DevBattleDefinition·DevMapWidth·DevMapHeight·DevPlayerDeploymentDepth·DevEnemyDeploymentDepth)는 읽지 않고 남는다.
     /// </remarks>
     public static class GameBootstrapEditorOverrides
@@ -27,7 +28,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             set => EditorPrefs.SetBool(Prefix + nameof(Enabled), value);
         }
 
-        /// <summary>0 = Lobby, 1 = Stage, 2 = Combat(Build Settings 순서). 기본값은 Lobby입니다.</summary>
+        /// <summary>0 = Lobby, 1 = Stage, 2 = Combat, 3 = NonCombat(개발용 Stage 진입). 기본값은 Lobby입니다.</summary>
         public static int StartLifeCycle
         {
             get => EditorPrefs.GetInt(Prefix + nameof(StartLifeCycle), 0);
@@ -110,6 +111,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
         }
 
         private const string DevStageDataGuidKey = Prefix + "DevStageDataGuid";
+        private const string DevNoncombatStageGuidKey = Prefix + "DevNoncombatStageGuid";
+
+        /// <summary>비전투 직접 시작의 루트 SO입니다. 상세 SO를 공유하는 챕터도 루트 GUID로 구분합니다.</summary>
+        public static StageRootDataSO DevNoncombatStage
+        {
+            get => TryReadDevNoncombatStage(out StageRootDataSO stage) ? stage : null;
+            set
+            {
+                string path = value != null ? AssetDatabase.GetAssetPath(value) : string.Empty;
+                if (string.IsNullOrEmpty(path))
+                {
+                    EditorPrefs.DeleteKey(DevNoncombatStageGuidKey);
+                    return;
+                }
+                EditorPrefs.SetString(DevNoncombatStageGuidKey, AssetDatabase.AssetPathToGUID(path));
+            }
+        }
+
+        /// <summary>미지정은 null/true, 저장된 루트를 찾지 못하면 null/false입니다. 사용 시점에 필수 여부를 판단합니다.</summary>
+        public static bool TryReadDevNoncombatStage(out StageRootDataSO stage)
+        {
+            string guid = EditorPrefs.GetString(DevNoncombatStageGuidKey, string.Empty);
+            if (string.IsNullOrEmpty(guid))
+            {
+                stage = null;
+                return true;
+            }
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            stage = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<StageRootDataSO>(path);
+            return stage != null;
+        }
 
         /// <summary>
         /// 전투 스테이지가 지정 스테이지 배치(3)일 때 노드에 놓을 전투 스테이지입니다. 에셋 GUID로 저장하며, null이면 키를 지웁니다.
@@ -192,11 +224,65 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
             return false;
         }
 
+        /// <summary>
+        /// 시작할 때 아티팩트 보드에 놓을 아티팩트 ID입니다(배치 순서 = 목록 순서). 키 하나에 JSON으로 담고, 키가 없으면 빈 목록입니다.
+        /// 빈 목록을 쓰면 키를 지웁니다. 저장값을 읽지 못하면 재생 시작이 멈추도록 예외를 던집니다(시작 아이템과 같음).
+        /// </summary>
+        public static int[] DevStartingArtifacts
+        {
+            get
+            {
+                if (TryReadDevStartingArtifacts(out int[] ids))
+                    return ids;
+                throw new InvalidOperationException(
+                    "[Play From Boot] 시작 아티팩트 설정을 읽지 못했습니다. 설정 창에서 비우고 다시 고르세요.");
+            }
+            set
+            {
+                if (value == null || value.Length == 0)
+                {
+                    EditorPrefs.DeleteKey(Prefix + nameof(DevStartingArtifacts));
+                    return;
+                }
+                EditorPrefs.SetString(Prefix + nameof(DevStartingArtifacts),
+                    JsonUtility.ToJson(new StoredArtifacts { ids = (int[])value.Clone() }));
+            }
+        }
+
+        /// <summary>설정 창용 읽기입니다. 저장값을 읽지 못하면 false이고 목록은 비웁니다.</summary>
+        public static bool TryReadDevStartingArtifacts(out int[] ids)
+        {
+            string json = EditorPrefs.GetString(Prefix + nameof(DevStartingArtifacts), string.Empty);
+            if (string.IsNullOrEmpty(json))
+            {
+                ids = Array.Empty<int>();
+                return true;
+            }
+            try
+            {
+                ids = JsonUtility.FromJson<StoredArtifacts>(json)?.ids;
+            }
+            catch (ArgumentException)
+            {
+                ids = null;
+            }
+            if (ids != null)
+                return true;
+            ids = Array.Empty<int>();
+            return false;
+        }
+
         // JsonUtility는 배열을 바로 읽지 못하므로 감싸서 저장한다.
         [Serializable]
         private sealed class StoredItems
         {
             public DevStartingItem[] items;
+        }
+
+        [Serializable]
+        private sealed class StoredArtifacts
+        {
+            public int[] ids;
         }
     }
 }

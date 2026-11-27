@@ -788,3 +788,63 @@ D1은 조립 위치 분리다. 이동·배치·공격 구현 이전은 D2~D4이�
 - `Factory/DBFactory/Group/ViewDataBaseFactory.cs:84`: `new PlayerSkillVisualTable(…GetDataBase<PlayerSkillVisualDataTableSO>()).ExportServices(builder)` 한 줄 + using. 에셋(`ViewGroup.asset` 끝 한 줄)과 한 커밋이어야 DB 생성이 됩니다.
 - `Factory/Runtime/InGame/View/CombatSceneInputFactory.cs`: 스킬 버튼 배경 조회 `CombatPlayerSkillAvailabilityTracker` 생성 줄(:84)과 `CombatSceneInput` 끝 인자, 스킬 모드 `CombatPlayerSkillInteraction` 생성 줄(:179)과 `CombatInteraction` 끝 인자, `CreateSceneInteraction` 끝 인자 `playerSkills`(null 검사). 줄 작성자는 모두 용근입니다.
 - 참고(Factory 밖, 민형님 줄 무변경): 곡사 출발 접선 줄이 있는 `Presentation/Attack/CombatShotPath.cs`에 꺾인 선 함수(`FillPathLengths`·`PathPoint`·`PathTangent`)만 더했고, `CombatAttackPlayback.cs`에 경로 발사 입구 `FirePath`만 더했습니다.
+
+## 60. 2026-11-19 진입 연출 — 이동 플랫폼을 Object와 함께 나중에 보임 (미전달)
+
+- `Factory/Runtime/InGame/View/CombatBoardEntryFactory.cs`: `Create` 넷째 인자 `FieldPlatformPresenter platforms`, 진입 연출 생성자에 그대로 넘김.
+- `Factory/Runtime/InGame/View/CombatSceneDisplayFactory.cs:180`: `CombatBoardEntryFactory.Create(field, units, objects, platforms, …)` — 이미 만들어 둔 플랫폼 표시를 넘기는 인자 하나.
+- 동작: 진입 연출이 플랫폼 몸의 Renderer를 끄고, 구조물이 다 선 뒤 Object와 같은 순간에 다시 켭니다(사용자 결정). 줄 작성자는 모두 용근입니다.
+
+## 61. 2026-11-23 여러 칸 대상 조준 — 공격 조준 생성 줄에 전투 상태 인자 (미전달)
+
+- `Factory/Runtime/InGame/View/CombatSceneInputFactory.cs:179`: `new AttackTargetingInteraction(inputWrite, inputRead, state, …)` — 셋째 인자 `state`(`ICombatStateBufferReadSink`, 이 함수가 이미 받는 값)를 넘깁니다. 공격 조준이 여러 칸 구조물(본부 등)의 점유 칸을 읽어, 사거리에 일부만 든 대상의 어느 칸을 눌러도 조준되게 합니다(2026-11-23 사용자). 줄 작성자는 용근입니다. 컴파일 미확인.
+
+## 62. 2026-11-23 이동 드래그 원본 숨김 — 이동 표시 생성 줄 인자 하나 줄임 (미전달)
+
+- `Factory/Runtime/InGame/View/CombatSceneDisplayFactory.cs:118`: `new CombatMovementPlanningPresenter(field, units.Presentation, ghost, pointer)` — 넷째 인자 `fieldConfig`를 뺐습니다. 이동 드래그 동안 원본을 흐리던 값(`movementOriginalOpacity`)을 걷고 원본 모델을 숨기게 바꿔, 이 표시가 필드 설정을 더 읽지 않습니다(2026-11-23 사용자). 줄 작성자는 용근입니다. 컴파일 미확인.
+- 같은 날 §63에서 이 줄에 인자 둘이 다시 붙었습니다(이펙트 창구·필드 설정).
+
+## 63. 2026-11-23 이동 드래그 SelectArrow 모드 — 이펙트 창구를 먼저 만들고 이동 표시에 넘김, SelectTileArrow 이펙트 등록 (미전달)
+
+- `Factory/Runtime/InGame/View/CombatSceneDisplayFactory.cs:119-122`: 이펙트 창구 `new CombatEffectWindow(...)` 줄(인자 그대로)을 기차 표시 뒤에서 이동 표시 생성 줄 바로 앞으로 옮기고, `new CombatMovementPlanningPresenter(field, units.Presentation, ghost, pointer, effects, fieldConfig)` — 다섯째 `effects`·여섯째 `fieldConfig`를 넘깁니다. 필드 설정의 이동 드래그 표시가 `SelectArrow`면 드래그 동안 원본을 그대로 두고 커서가 가리키는 칸에 칸 선택 화살표 이펙트를 띄웁니다(2026-11-23 사용자, [이동 고스트 설계 D8](../specs/2026-10-13-movement-planning-feedback-design.md)). 기본값 `Default`면 지금(원본 숨김 + 고스트)과 같습니다. 줄 작성자는 용근입니다.
+- Render 이펙트(민형님 영역, 연결만): `EffectType` 끝에 `SelectTileArrow = 51`, 항목 `DataBaseSO/RenderGroup/EffectTable/Items/SelectTileArrow.asset`(+ `.meta`, 프리팹 = `Render/Effect/BackGroundEffect/SelectTileArrow/SelectTileArrow.prefab`, 풀 처음 0·최대 4), `EffectDataTable.asset` 끝에 한 줄. 프리팹은 고치지 않았습니다(루트에 `ParticleStopNotifier`가 이미 있음). 불가 칸 빨간 덧칠은 그 셰이더(`Select Tile Ping`)의 재질 값 `_Tint`·`_Edge`를 그리기 색 덮어쓰기로 바꿉니다 — 셰이더 값 이름을 바꾸면 덧칠이 안 됩니다(경고 한 번).
+- 컴파일 미확인. `EffectType.cs`·항목 에셋·표 에셋은 한 커밋이어야 합니다(항목만 있으면 정의 안 된 51번).
+
+## 64. 2026-11-24 보스 패턴 정보창 — View DB 표 하나 연결, 정보창 매퍼·피드백 묶음·입력 묶음 생성 줄 (미전달)
+
+전투 정보창에 특성이 아닌 보스 패턴(2장 꼬리 보스의 지형 분쇄·꼬리 휩쓸기, 1장 음파 보스의 음파·포효)을 능력 칸으로 보입니다([설계](../specs/2026-11-23-combat-boss-pattern-unit-info-design.md), [계획 §4.3·§4.4](../plans/2026-11-23-combat-boss-pattern-unit-info-plan.md)). 컴파일 미확인입니다.
+
+- **View DB 연결 줄(민형님 연결 줄, 더하기만):**
+  - `ServiceKeys/DBFactory/Group/ViewTableKey.cs`: `BossPatternVisual`(`IBossPatternVisualTableQuery`) 한 칸.
+  - `DataBaseSystem/Queries/ViewDataBase/ViewDataBase.cs`: 계약 속성·속성·생성자 조회 세 줄.
+  - `Factory/DBFactory/Group/ViewDataBaseFactory.cs`: `new BossPatternVisualTable(dataBaseGroup.GetDataBase<BossPatternVisualDataTableSO>())` 한 줄 + using.
+  - 표 에셋 `DataBaseSO/ViewGroup/StageBossPatternVisual/BossPatternVisualDataTable.asset`이 `ViewGroup.asset` 끝에 들어 있습니다. 코드와 한 커밋이어야 합니다(없으면 DB 생성 실패).
+- **`Factory/Runtime/InGame/View/CombatSceneDisplayFactory.cs`:**
+  - 정보창 매퍼 `new CombatInspectionInfoMapper(…, tables.Items, tables.BossPatterns)` — 끝 인자 하나.
+  - 입력 피드백 묶음 `new CombatInputFeedback(…, tailBoss, selectionDisplay)` — 끝 인자 하나(선택 표시가 새 계약 `ICombatInspectionRangeFeedback`의 주인), 위 주석 "주인 일곱" → "주인들".
+- **`Factory/Runtime/InGame/View/CombatSceneInputFactory.cs`:**
+  - 범위 답 기억 `new CombatUnitRangeAnswers()` 하나를 만들어 유닛 호버(끝 인자)와 새 배경 소유자 `new CombatSelectedUnitRangeRequest(inputWrite, inputRead, state, feedback.InspectionRange, rangeAnswers, gate)`에 넘깁니다.
+  - `new CombatInteraction(…, skill, selectedRange)` — 끝 인자 하나.
+- 줄 작성자는 용근입니다. Framework·GlobalSystem 파일은 바꾸지 않았습니다.
+
+## 65. 2026-11-26 소울 드랍 영혼 칸 호버 설명 — 환경 호버 생성 줄에 인자 둘 (미전달)
+
+소울 드랍 아티팩트가 적 사망 칸에 남긴 영혼에 마우스를 올리면 벽·기둥·낭떠러지와 같은 공용 Hover 설명 창(`IUITextPresentation.ShowHover`)이 나옵니다(2026-11-26 호진 요청). 컴파일 미확인입니다.
+
+- `Factory/Runtime/InGame/View/CombatSceneInputFactory.cs`:
+  - `CreateEnvironmentHover(…, sources.Characters, sources.State)` — 끝 인자 하나(Buffer 전투 읽기 창구). 영혼 필드는 `CombatStateData` 밖, 읽기 창구의 `SoulField`에만 있습니다.
+  - 그 안의 `new CombatEnvironmentText(…, tables.Traits, tables.SoulField, state, …)` — 영혼 외형 설정과 읽기 창구 인자 둘.
+- `Factory/Runtime/InGame/View/CombatEnvironmentDescriptionFactory.cs`: 설명 틀 묶음 끝에 `SoulFieldVisual.Description` 틀 하나(토큰 `{회복량}`·`{남은턴}`).
+- View DB 연결 줄·ServiceKeys·Framework·GlobalSystem은 바꾸지 않았습니다. 이름·설명 문구는 `SoulFieldVisual_Default` 에셋의 새 칸입니다. 에셋에 칸이 아직 저장되지 않았으면 코드 기본값(제목 "영혼"·기본 문구)이 쓰이고, 문구를 비우면 설명 창을 열지 않습니다.
+
+## 66. 2026-11-27 1장 보스 음파·포효 예고 끊기 — 피드백 묶음·환경 호버·연결 입력 묶음 생성 줄 (미전달)
+
+1장 보스 음파·포효 경고가 이제 벽·잔해 앞에서 끊깁니다. 닿는 범위는 Core가 줍니다: 예고 사건의 그 순간 값, 그리고 새 미리보기 조회 `Stage1BossForecast = 18`([설계](../specs/2026-11-27-combat-sound-wave-forecast-blocking-design.md) WB1~WB8·§9 WR1~WR7, [계획](../plans/2026-11-27-combat-sound-wave-forecast-blocking-plan.md) §6·§7). 처음(음파만)에는 이름이 `SoundWave…`였고, 같은 날 포효로 넓히며 아래 이름으로 바꿨습니다. Unity 확인은 사용자가 했습니다(2026-11-27, 두 번).
+
+- **`Factory/Runtime/InGame/View/CombatSceneDisplayFactory.cs`:** 입력 피드백 묶음 `new CombatInputFeedback(…, tailBoss, selectionDisplay, stage1Boss)` — 끝 인자 하나입니다. 이미 만들던 1장 보스 경고 표시 `FieldStage1BossPresenter`가 새 계약 둘(예보 답 넘기기 `ICombatStage1BossForecastFeedback`·닿는 범위 읽기 `ICombatStage1BossReach`)의 주인입니다.
+- **`Factory/Runtime/InGame/View/CombatSceneInputFactory.cs`:**
+  - 환경 호버 안 `new CombatEnvironmentText(…, feedback.TailBossInspection, feedback.Stage1BossReach, characters, …)` — 인자 하나. 음파·포효 경고 칸 호버가 경고 표시와 같은 닿는 범위로 자릅니다.
+  - 배경 조회 한 줄 `new CombatStage1BossForecastTracker(sources.InputRead, sources.InputWrite, feedback.Stage1BossForecast)`. 포효 예고·플랫폼 예보 조회와 같은 꼴입니다.
+  - `new CombatSceneInput(…, platformForecast, stage1BossForecast)` — 끝 인자 하나.
+- 줄 작성자는 용근입니다. ServiceKeys·View DB 연결 줄·Framework·GlobalSystem은 바꾸지 않았습니다.
+- 새 Buffer 미리보기 종류와 Core 쪽 변경은 Core 전달 문서 §5.120·§5.121에 있습니다.

@@ -13,6 +13,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// <summary>Run이 이미 끝났다.</summary>
         RunEnded,
         /// <summary>포기할 활성 전투가 없다.</summary>
-        NoActiveBattle
+        NoActiveBattle,
+        /// <summary>일반 패배가 먼저 게시되어 마지막 결과 재생과 패배 선택을 기다리고 있다.</summary>
+        DefeatDecisionPending
     }
 }

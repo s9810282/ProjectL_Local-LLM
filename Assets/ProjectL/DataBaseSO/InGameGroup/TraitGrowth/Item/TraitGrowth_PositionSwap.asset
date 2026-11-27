@@ -22,9 +22,7 @@ MonoBehaviour:
   rank3:
     rid: 1200
   displayName: "위치 교대"
-  description: "이동 범위 안의 아군과 위치를 교대합니다."
   enhancedName: ""
-  enhancedDescription: ""
   references:
     version: 2
     RefIds:

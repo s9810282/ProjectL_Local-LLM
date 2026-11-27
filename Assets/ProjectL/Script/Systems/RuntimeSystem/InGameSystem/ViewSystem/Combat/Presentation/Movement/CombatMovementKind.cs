@@ -14,6 +14,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         Forced = 1,
 
         /// <summary>날려 보내는 밀림(작렬)입니다. 성질은 밀림과 같고 걸음 모양만 다릅니다(작렬 View 설계 CV5).</summary>
-        Flung = 2
+        Flung = 2,
+
+        /// <summary>
+        /// 용암 분출이 솟구쳐 날린 착지입니다(용암 분출 View 설계 LE4). 성질은 밀림과 같고(돌지 않음), 넉백 젖힘은 하지 않으며 걸음 모양만 높은 호입니다.
+        /// 걸음 사건만으로는 일반 밀림과 구분되지 않아 결과 시작 해석(<c>CombatLaunchMoves</c>)을 받는 판정(<c>CombatMovementKinds.Of(step, launches)</c>)만 이 값을 돌려줍니다.
+        /// </summary>
+        Launched = 3
     }
 }

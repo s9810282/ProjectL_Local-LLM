@@ -2,6 +2,9 @@ using System;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageMap.Item;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.StageView;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev;
+#endif
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionInput;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
@@ -11,7 +14,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
     {
         internal StageMapViewInputServices(StageMapViewData mapData, IStageMapInteractionFeedback feedback,
             StageNodeAvailabilityReader nodeAvailability, IStageViewBufferReadSink requests,
-            IStageViewBufferWriteSink requestWriter, IStageSelectionReceiverSlot slot, IInputLayerService layers)
+            IStageViewBufferWriteSink requestWriter, IStageSelectionReceiverSlot slot, IInputLayerService layers
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            , IDevelopmentTools developmentTools = null
+#endif
+            )
         {
             MapData = mapData ?? throw new ArgumentNullException(nameof(mapData));
             Feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -20,6 +27,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             RequestWriter = requestWriter ?? throw new ArgumentNullException(nameof(requestWriter));
             Slot = slot ?? throw new ArgumentNullException(nameof(slot));
             Layers = layers ?? throw new ArgumentNullException(nameof(layers));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DevelopmentTools = developmentTools;
+#endif
         }
 
         internal StageMapViewData MapData { get; }
@@ -34,5 +44,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         internal IStageViewBufferWriteSink RequestWriter { get; }
         internal IStageSelectionReceiverSlot Slot { get; }
         internal IInputLayerService Layers { get; }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal IDevelopmentTools DevelopmentTools { get; }
+#endif
     }
 }

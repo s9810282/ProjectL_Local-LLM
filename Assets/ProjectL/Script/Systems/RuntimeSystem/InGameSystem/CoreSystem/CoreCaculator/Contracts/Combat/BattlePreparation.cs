@@ -36,6 +36,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// <summary>전투 동안 바뀌지 않는 유닛별 특성 설정값이다(설명 수치 공개 설계 SP3).</summary>
         public BattleTraitSettings TraitSettings { get; }
         public NexusReinforcementSpec NexusReinforcements { get; }
+        public TailBossPatternSpec TailBossPatternSpec { get; }
+        public UnitSpec TailBossDefinition { get; }
 
         /// <summary>
         /// 전환 입구다. 아군 줄 수로 줄 구역을 만든다. 적 줄 수는 받기만 하고 쓰지 않는다.
@@ -48,10 +50,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             CellCoord[] railCells = null, StageGimmickSpec[] stageGimmicks = null,
             MovementEnvironmentFacts environment = null, EnvironmentSemanticBindings environmentBindings = null,
             IReadOnlyList<ObstacleContentProfile> obstacleContents = null,
-            WallBlockingSpec wallBlocking = null, NexusReinforcementSpec nexusReinforcements = null)
+            WallBlockingSpec wallBlocking = null, NexusReinforcementSpec nexusReinforcements = null,
+            TailBossPatternSpec tailBossPatternSpec = null, UnitSpec tailBossDefinition = null)
             : this(boardWidth, boardHeight, reserveCapacity, timelineSeed, initialPhase, drawOrder, drawCursor,
                 PlayerDeploymentZone.Rows(playerDeploymentDepth), traitSettings, railCells, stageGimmicks, environment, environmentBindings,
-                obstacleContents, wallBlocking, nexusReinforcements)
+                obstacleContents, wallBlocking, nexusReinforcements, tailBossPatternSpec, tailBossDefinition)
         {
         }
 
@@ -65,7 +68,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             CellCoord[] railCells = null, StageGimmickSpec[] stageGimmicks = null,
             MovementEnvironmentFacts environment = null, EnvironmentSemanticBindings environmentBindings = null,
             IReadOnlyList<ObstacleContentProfile> obstacleContents = null,
-            WallBlockingSpec wallBlocking = null, NexusReinforcementSpec nexusReinforcements = null)
+            WallBlockingSpec wallBlocking = null, NexusReinforcementSpec nexusReinforcements = null,
+            TailBossPatternSpec tailBossPatternSpec = null, UnitSpec tailBossDefinition = null)
         {
             if (boardWidth < 1)
                 throw new ArgumentOutOfRangeException(nameof(boardWidth));
@@ -86,6 +90,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 throw new ArgumentOutOfRangeException(nameof(playerZone));
             TraitSettings = traitSettings ?? throw new ArgumentNullException(nameof(traitSettings));
             NexusReinforcements = nexusReinforcements;
+            tailBossPatternSpec?.ValidateBoardHeight(boardHeight);
+            TailBossPatternSpec = tailBossPatternSpec;
+            TailBossDefinition = tailBossDefinition;
 
             var copy = new CharacterInstanceId[drawOrder.Count];
             var ids = new HashSet<CharacterInstanceId>();
@@ -138,7 +145,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             CombatPreparation combat, IReadOnlyList<StructureCombatFacts> structures = null,
             long? nextEntityId = null, CombatCommandState commandState = null, BattleObjective objective = null,
             EnvironmentProgressFacts environmentProgress = null, RunDeckSnapshot membership = null, long rosterRevision = 0,
-            PlayerSkillBattleState playerSkill = null)
+            PlayerSkillBattleState playerSkill = null, uint? itemRandomSeed = null)
         {
             if (characters == null)
                 throw new ArgumentNullException(nameof(characters));
@@ -175,7 +182,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             var allocation = commandState?.Allocation ?? computed;
             if (commandState != null && environmentProgress != null && !commandState.EnvironmentProgress.SameValues(environmentProgress))
                 throw new ArgumentException("전투 준비의 초기 환경 진행값과 명령 상태의 진행값이 다릅니다.", nameof(commandState));
-            var reinforcements = InitialReinforcements(combat, Structures);
+            var reinforcements = InitialReinforcements(combat, objective, copy, Structures);
             playerSkill ??= commandState?.PlayerSkill;
             if (playerSkill != null &&
                 (playerSkill.LastUsedControllerTurnSequence != 0 || playerSkill.RemainingUses != playerSkill.Definition.StageUseLimit ||
@@ -184,32 +191,67 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                      c.Owner == Owner.Player && c.OwnershipRole == CharacterOwnershipRole.Main &&
                      c.CharacterKey == playerSkill.Definition.MainCharacterKey)))
                 throw new ArgumentException("초기 스킬 상태는 준비한 메인과 최대 사용량에 일치해야 합니다.", nameof(playerSkill));
+            var tailBossPattern = InitialTailBossPattern(combat, objective, copy, Structures);
             CommandState = commandState ?? new CombatCommandState(combat.BoardWidth, combat.BoardHeight, combat.InitialPhase, Structures,
                 new CombatTurnFacts(StagePhase.Deployment, enemyOrigins: copy.Where(c => c.Owner == Owner.Enemy && c.Area == CharacterRuntimeArea.Field)
                     .Select(c => new CombatEnemyOrigin(c.EntityId, c.Anchor.Value, c.Rotation.Value)).ToArray()),
                 combat.Environment, environmentProgress: environmentProgress, wallBlocking: combat.WallBlocking,
-                objective: objective, allocation: allocation, itemRandomState: unchecked((uint)combat.TimelineSeed),
-                reinforcements: reinforcements, playerSkill: playerSkill);
+                objective: objective, allocation: allocation, itemRandomState: itemRandomSeed ?? unchecked((uint)combat.TimelineSeed),
+                reinforcements: reinforcements, playerSkill: playerSkill, tailBossPattern: tailBossPattern);
             var expected = new CombatCommandState(combat.BoardWidth, combat.BoardHeight, combat.InitialPhase, Structures,
                 CommandState.Turn, combat.Environment, CommandState.EnvironmentProgress, combat.WallBlocking,
-                objective, allocation, CommandState.ItemRandomState, gimmicks: CommandState.Gimmicks,
-                reinforcements: reinforcements, playerSkill: playerSkill, thornBombs: ThornBombStateSet.Empty);
+                objective, allocation, itemRandomSeed ?? CommandState.ItemRandomState, gimmicks: CommandState.Gimmicks,
+                reinforcements: reinforcements, playerSkill: playerSkill, thornBombs: ThornBombStateSet.Empty,
+                tailBossPattern: tailBossPattern);
             if (!expected.SameValues(CommandState))
                 throw new ArgumentException("전투 준비와 명령 조회값이 다릅니다.", nameof(commandState));
         }
 
-        private static NexusReinforcementState InitialReinforcements(CombatPreparation combat,
-            IReadOnlyList<StructureCombatFacts> structures)
+        private static TailBossPatternState InitialTailBossPattern(CombatPreparation combat, BattleObjective objective,
+            IReadOnlyList<CharacterCombatFacts> characters, IReadOnlyList<StructureCombatFacts> structures)
+        {
+            if (combat.TailBossPatternSpec == null) return null;
+            var boss = characters.SingleOrDefault(c => c.EntityId == objective?.TargetEntityId);
+            if (objective?.Kind != BattleObjectiveKind.DesignatedBossDefeated || boss == null ||
+                boss.Owner != Owner.Enemy || boss.Area != CharacterRuntimeArea.Field || boss.Health.IsDead ||
+                !TailBossBodyAdmission.IsSquare(boss.Anchor.Value, boss.OccupiedCells))
+                throw new ArgumentException("꼬리 보스 패턴은 필드의 살아 있는 적 승리 대상에 연결해야 합니다.", nameof(objective));
+
+            var cells = boss.OccupiedCells;
+            if (cells.Any(cell => cell.X < 0 || cell.X >= combat.BoardWidth || cell.Y < 0 || cell.Y >= combat.BoardHeight) ||
+                characters.Any(c => c != boss && c.OccupiedCells.Any(cells.Contains)) ||
+                structures.Any(s => s.OccupiedCells.Any(cells.Contains)) ||
+                combat.Environment.Tiles.Any(tile => tile.Active && (tile is MovingPlatformFact platform
+                    ? cells.Any(platform.Occupies)
+                    : cells.Contains(tile.Cell) && (tile is StaticTerrainFact or DestinationTileModifierFact ||
+                        combat.EnvironmentBindings.TerrainSourceIds.Contains(tile.Id)))))
+                throw new ArgumentException("꼬리 보스의 전체 본체는 비어 있는 일반 바닥에 놓여야 합니다.", nameof(combat));
+            return new TailBossPatternState(objective.TargetEntityId);
+        }
+
+        private static NexusReinforcementState InitialReinforcements(CombatPreparation combat, BattleObjective objective,
+            IReadOnlyList<CharacterCombatFacts> characters, IReadOnlyList<StructureCombatFacts> structures)
         {
             if (combat.NexusReinforcements == null)
                 return NexusReinforcementState.Disabled;
 
-            var nexuses = structures.Where(s => s.Owner == Owner.Enemy && s.Definition.Key == EntityKey.Structure_Headquarters &&
-                !s.Health.IsDead).ToArray();
-            if (nexuses.Length != 1)
-                throw new ArgumentException("넥서스 증원은 살아 있는 적 본부 하나에 연결해야 합니다.", nameof(structures));
+            EntityId source;
+            if (objective?.Kind == BattleObjectiveKind.DesignatedBossDefeated)
+            {
+                source = objective.TargetEntityId;
+                if (NexusReinforcementGeometry.LivingBossCells(source, characters).Count == 0)
+                    throw new ArgumentException("증원은 필드의 살아 있는 지정 보스에 연결해야 합니다.", nameof(objective));
+            }
+            else
+            {
+                var nexuses = structures.Where(s => s.Owner == Owner.Enemy && s.Definition.Key == EntityKey.Structure_Headquarters &&
+                    !s.Health.IsDead).ToArray();
+                if (nexuses.Length != 1)
+                    throw new ArgumentException("넥서스 증원은 살아 있는 적 본부 하나에 연결해야 합니다.", nameof(structures));
+                source = nexuses[0].EntityId;
+            }
 
-            return new NexusReinforcementState(nexuses[0].EntityId, unchecked((uint)combat.TimelineSeed ^ 0x4E585350u),
+            return new NexusReinforcementState(source, unchecked((uint)combat.TimelineSeed ^ 0x4E585350u),
                 Array.Empty<NexusReinforcementRecord>());
         }
     }

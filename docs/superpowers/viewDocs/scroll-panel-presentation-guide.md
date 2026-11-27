@@ -1,4 +1,4 @@
-# 두루마리 자식 UI 프리팹 사용 안내 (2026-11-02)
+# 두루마리 자식 UI 프리팹 사용 안내 (2026-11-18 양끝 이미지 갱신)
 
 구현: Codex / Phase 1~4. **컴파일 미확인, Unity 표시·재생 미확인.**
 
@@ -90,10 +90,13 @@ private void OnScrollClosed()
 
 - `ScrollPanelPresentation`: 진행도·상승 위치·마스크·입력 허용 및 배경 복원.
 - `ScrollPaperGraphic`: 종이 본체와 양 끝의 접힌 그림을 탑뷰 메시로 배치. 내용 UI는 그리지 않음.
-- `ProjectL/UI/ScrollPaper`: 아틀라스의 색·투명도와 UI 마스크 표시. 음영은 그림에 포함하며 실제 3D 카메라를 사용하지 않음.
-- `Resources/View/ScrollPanel/CartoonScrollAtlas.png`: 3072×2048 투명 아틀라스. 왼쪽 75%는 크림색 본체, 오른쪽 25%는 갈색 외곽선·접힘 단면이 있는 세로 말림. `PaperShadow.png`와 공용 Material을 함께 사용.
+- `ProjectL/UI/ScrollPaper`: 종이 본체·양끝의 색·투명도와 UI 마스크 표시. 음영은 그림에 포함하며 실제 3D 카메라를 사용하지 않음. 메시의 UV 0~0.75는 `_MainTex`, 0.75~1은 `_RollTex`로 그린다. 기존 메시가 좌우 반전·말림 위치를 소유한다.
+- `Resources/View/ScrollPanel/CartoonScrollAtlas.png`: 3072×2048 투명 아틀라스. 왼쪽 75%의 크림색 본체를 계속 사용한다. 옛 오른쪽 25% 말림 그림은 원본에 보존하되 현재 공용 Material에서는 사용하지 않는다. `PaperShadow.png`와 공용 Material을 함께 사용.
+- `Resources/View/ScrollPanel/Scroll_End.png`: 2026-11-18 사용자 제공 양끝 이미지. `ScrollPaperUI.mat`의 `Rolled Ends`에 연결한다. `Rolled Ends UV Rect`는 투명 여백을 제외할 영역이며, 현재 원본 326×1024 중 x=31~237, 위쪽 기준 y=55~915를 사용한다. PNG 원본은 바꾸지 않고 NPOT 리사이즈만 끈다. 다른 그림으로 교체할 때 Material의 텍스처와 이 영역을 함께 맞춘다.
 - 외형 원본은 `tools/scroll-panel/cartoon-scroll-atlas.svg`. SVG를 3072×2048 투명 PNG로 내보낸다. Unity PNG importer는 sRGB·알파 투명·Clamp·Bilinear·MipMap 없음·최대 4096·비압축이다. 기존 WornPaperAlbedo/Relief는 보존하지만 현재 Material에서는 사용하지 않음.
 - 기존 Canvas/카메라/레이어/UISystem/입력 서비스는 변경하지 않음. 공유 Material을 런타임에 수정하거나 매 프레임 생성하지 않음.
+
+2026-11-18 양끝 교체 확인: Unity 프리팹 모드에서 새 말림 이미지가 양옆에 표시되는 것을 확인했다. 종이 메시·연출 C#·소유 화면 프리팹은 수정하지 않았다. 컴파일 미확인, 실제 열림/닫힘 재생은 사용자 확인 항목이다.
 
 검정 배경은 화면 포인터를 가린다. 게임 단축키와 Core 명령 차단은 기존 입력 소유자의 책임이며 Graphic raycast만으로 대체하지 않는다.
 

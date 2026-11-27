@@ -15,13 +15,36 @@ MonoBehaviour:
   traitVisualData:
     key: 300
     displayName: "\uD76C\uC0DD"
+    growthName: "\uD76C\uC0DD"
+    growthDescription: "\uC801 \uD134\uC5D0 {\uBC18\uACBD}\uCE78 \uC774\uB0B4\uC758
+      \uC544\uAD70\uC774 \uCE58\uBA85\uC801\uC778 \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74
+      \uB300\uC2E0 \uD53C\uD574\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \n\uAC01 \uD134\uB9C8\uB2E4
+      \uCD5C\uB300 {\uCD5C\uB300\uBC1C\uB3D9\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4.\n\uD53C\uD574
+      \uCC98\uB9AC \uD6C4 \uC0DD\uC874 \uC2DC \uBCF4\uD638\uB9C9 +{\uBCF4\uD638\uB9C9\uB7C9}"
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 6e7f4a0fb6172c54f84059361a7aaaba, type: 3}
-    description: "\uC801 \uD134\uC5D0 \uC8FC\uBCC0 2\uCE78 \uC544\uAD70\uC774 \uCE58\uBA85\uC801\uC778
-      \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74 \n\uB300\uC2E0 \uD53C\uD574\uB97C \uBC1B\uC2B5\uB2C8\uB2E4.
-      \n\uD134\uB9C8\uB2E4 \uCD5C\uB300 1\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
-    defenseReductionDescription: 
+    description: "\uC801 \uD134\uC5D0 {\uBC18\uACBD}\uCE78 \uC774\uB0B4\uC758 \uC544\uAD70\uC774
+      \uCE58\uBA85\uC801\uC778 \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74 \uB300\uC2E0
+      \uD53C\uD574\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \n\uAC01 \uD134\uB9C8\uB2E4 \uCD5C\uB300
+      {\uCD5C\uB300\uBC1C\uB3D9\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4.\n\uD53C\uD574
+      \uCC98\uB9AC \uD6C4 \uC0DD\uC874 \uC2DC \uBCF4\uD638\uB9C9 +{\uBCF4\uD638\uB9C9\uB7C9}"
+    additionalEffectDescription: "\uB300\uC2E0 \uBC1B\uC740 \uD53C\uD574\uB85C\uB294
+      \uC0AC\uB9DD\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: "\uD53C\uD574 \uCC98\uB9AC \uD6C4 \uBCF4\uD638\uB9C9: {0} \u2192
       {2} (+{1})"
+    rankDescriptionFormat: "\uC801 \uD134\uC5D0 \uC8FC\uBCC0 {\uBC18\uACBD}\uCE78
+      \uC544\uAD70\uC774 \uCE58\uBA85\uC801\uC778 \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74
+      \uB300\uC2E0 \uD53C\uD574\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \uD134\uB9C8\uB2E4
+      \uCD5C\uB300 {\uCD5C\uB300\uBC1C\uB3D9\uD69F\uC218}\uD68C \uBC1C\uB3D9\uD569\uB2C8\uB2E4.\n\uC0AC\uB9DD
+      \uBC29\uC9C0: {2}\n\uD53C\uD574 \uCC98\uB9AC \uD6C4 \uBCF4\uD638\uB9C9: {0}"
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
     rankEffectFormat: "\uB300\uC2E0 \uBC1B\uC740 \uD53C\uD574\uB85C \uC0AC\uB9DD
       \uBC29\uC9C0: {0} \u2192 {1}"
     activations:
@@ -43,7 +66,6 @@ MonoBehaviour:
       cues:
         effects: []
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions:
       - actor: 1
         place: 1
@@ -64,6 +86,37 @@ MonoBehaviour:
       positionSwap:
         enabled: 0
         waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects:
     - condition: 0
       effect:

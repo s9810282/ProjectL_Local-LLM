@@ -1,3 +1,4 @@
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
@@ -17,6 +18,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public string Title { get; }
         public string PrimaryText { get; }
         public string SecondaryText { get; }
+        /// <summary>그림 칸에 마우스를 올렸을 때 표시할 문구입니다. 비면 호버를 사용하지 않습니다.</summary>
+        public string IconTooltipText { get; }
         /// <summary>유닛 상품의 상단 오른쪽 레벨입니다. 비어 있으면 칸을 끕니다.</summary>
         public string UnitLevelText { get; }
         /// <summary>유닛 상품의 초상화 아래 보유 수입니다. 비어 있으면 칸을 끕니다.</summary>
@@ -28,21 +31,25 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public bool IsButtonEnabled { get; }
         /// <summary>이미 구매·적용한 항목입니다. UI는 완료 표시를 합니다.</summary>
         public bool IsCompleted { get; }
+        internal UnitInfoPreview UnitPreview { get; }
 
         internal StageOfferCardContent(Sprite icon, string title, string primaryText, string secondaryText,
             string buttonText, bool isButtonEnabled, bool isCompleted, string kindText = null,
-            string unitLevelText = null, string unitOwnedText = null)
+            string unitLevelText = null, string unitOwnedText = null, string iconTooltipText = null,
+            UnitInfoPreview unitPreview = default)
         {
             Icon = icon;
             Title = title ?? string.Empty;
             PrimaryText = primaryText ?? string.Empty;
             SecondaryText = secondaryText ?? string.Empty;
+            IconTooltipText = iconTooltipText ?? string.Empty;
             UnitLevelText = unitLevelText ?? string.Empty;
             UnitOwnedText = unitOwnedText ?? string.Empty;
             ButtonText = buttonText ?? string.Empty;
             IsButtonEnabled = isButtonEnabled;
             IsCompleted = isCompleted;
             KindText = kindText ?? string.Empty;
+            UnitPreview = unitPreview;
         }
     }
 }

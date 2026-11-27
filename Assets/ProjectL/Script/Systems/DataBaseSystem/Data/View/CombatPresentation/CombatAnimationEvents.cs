@@ -5,7 +5,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 {
     /// <summary>
     /// 전투 클립의 애니메이션 이벤트 이름표이자, 전투 재생이 맡을 Animator의 자리 표시입니다(클립 설계 AC2, 계획 P1 A).
-    /// 클립마다 시작·첫 이벤트·끝을 하나씩 찍고, 필요할 때만 <see cref="ClipEvent2"/>·<see cref="ClipEvent3"/>를 더합니다.
+    /// 클립마다 시작·첫 이벤트·끝을 하나씩 찍고, 필요할 때만 <see cref="ClipEvent2"/>~<see cref="ClipEvent5"/>를 더합니다.
     /// 시각은 DB가 클립에서 읽고(<see cref="CombatClipEvents.ReadTimings"/>) 전투 재생이 그 시각에 연출을 시작합니다.
     /// </summary>
     /// <remarks>
@@ -36,6 +36,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 
         /// <summary>선택 세 번째 연출 시점의 이름표입니다. 두 번째 시점 없이 사용할 수도 있습니다.</summary>
         public void ClipEvent3() => ReportCall();
+
+        /// <summary>선택 네 번째 연출 시점의 이름표입니다(특수 공격 동작 설계 SA7). 앞 번호 없이 사용할 수도 있습니다.</summary>
+        public void ClipEvent4() => ReportCall();
+
+        /// <summary>선택 다섯 번째 연출 시점의 이름표입니다(특수 공격 동작 설계 SA7). 앞 번호 없이 사용할 수도 있습니다.</summary>
+        public void ClipEvent5() => ReportCall();
 
         /// <summary>끝 이벤트의 이름표입니다. 이 시각이 재생 길이입니다. 애니메이션 창에서 고르는 이름표이며 실행 중에는 불리지 않습니다(Animator 이벤트를 끔, 설계 AC2).</summary>
         public void ClipEnd() => ReportCall();

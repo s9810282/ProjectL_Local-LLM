@@ -41,5 +41,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (_follower != null)
                 _follower.MoveTo(_use, position);
         }
+
+        /// <summary>
+        /// 그 이펙트 그리기에 색 덮어쓰기를 겁니다(이동 고스트 설계 D7). <paramref name="fill"/>은 재질마다 불리고, 덮어쓸 값을 블록에 채우면 참을 돌려줍니다.
+        /// 거두거나 끝나면 받침이 지웁니다. 재질 하나라도 덮어썼으면 참이고, 이미 끝났으면 거짓입니다.
+        /// </summary>
+        internal bool SetOverride(System.Func<Material, MaterialPropertyBlock, bool> fill) =>
+            _follower != null && _follower.SetOverride(_use, fill);
+
+        /// <summary>그 이펙트에 건 색 덮어쓰기를 지웁니다. 이미 끝났거나 받침이 다른 이펙트를 받았으면 아무것도 하지 않습니다.</summary>
+        internal void ClearOverride()
+        {
+            if (_follower != null)
+                _follower.ClearOverride(_use);
+        }
     }
 }

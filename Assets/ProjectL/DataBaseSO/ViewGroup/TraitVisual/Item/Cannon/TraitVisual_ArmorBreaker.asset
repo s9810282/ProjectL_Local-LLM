@@ -15,9 +15,31 @@ MonoBehaviour:
   traitVisualData:
     key: 390
     displayName: "\uBC29\uC5B4\uAD6C \uBD80\uC218\uAE30"
+    growthName: "\uBC29\uC5B4\uAD6C \uBD80\uC218\uAE30"
+    growthDescription: "\uC801\uC5D0\uAC8C \uACF5\uACA9\uC744 \uC801\uC911\uC2DC\uD0AC
+      \uB54C\uB9C8\uB2E4 \uB300\uC0C1\uC758 \uB0A8\uC740 \uBC29\uC5B4\uB825\uC774
+      {\uBC29\uC5B4\uB825\uAC10\uC18C\uC728}% \uAC10\uC18C\uD569\uB2C8\uB2E4. \n\uD6A8\uACFC\uB294
+      \uC2A4\uD14C\uC774\uC9C0 \uC885\uB8CC\uAE4C\uC9C0 \uC911\uCCA9\uB429\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 15ef09efe5554b6429a2d924455f9eae, type: 3}
-    description: "적에게 공격을 적중시킬 때마다 \n대상의 남은 방어력이 10% 감소합니다. \n효과는 스테이지 종료까지 중첩됩니다."
-    rankValueFormat: "방어력 감소 {0}% → {2}% (+{1}%)"
+    description: "\uC801\uC5D0\uAC8C \uACF5\uACA9\uC744 \uC801\uC911\uC2DC\uD0AC
+      \uB54C\uB9C8\uB2E4 \n\uB300\uC0C1\uC758 \uB0A8\uC740 \uBC29\uC5B4\uB825\uC774
+      {\uBC29\uC5B4\uB825\uAC10\uC18C\uC728}% \uAC10\uC18C\uD569\uB2C8\uB2E4. \n\uD6A8\uACFC\uB294
+      \uC2A4\uD14C\uC774\uC9C0 \uC885\uB8CC\uAE4C\uC9C0 \uC911\uCCA9\uB429\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: "\uBC29\uC5B4\uB825 \uAC10\uC18C {0}% \u2192 {2}% (+{1}%)"
+    rankDescriptionFormat: "\uACF5\uACA9\uC774 \uC801\uC911\uD560 \uB54C\uB9C8\uB2E4
+      \uB300\uC0C1\uC758 \uB0A8\uC740 \uBC29\uC5B4\uB825\uC774 {0}% \uAC10\uC18C\uD569\uB2C8\uB2E4.\n\uD6A8\uACFC\uB294
+      \uC2A4\uD14C\uC774\uC9C0 \uC885\uB8CC\uAE4C\uC9C0 \uC911\uCCA9\uB429\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 120
       direction: 0
@@ -36,19 +58,57 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 14
+        - effect: 33
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
+      positionSwap:
+        enabled: 0
+        waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

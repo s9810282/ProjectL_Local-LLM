@@ -21,11 +21,9 @@ MonoBehaviour:
     rid: 1100
   rank3:
     rid: 1200
+  allowUnchangedRankValues: 0
   displayName: "\uC9C4\uC9C0 \uAD6C\uCD95"
-  description: "\uC790\uC2E0\uC744 \uC81C\uC678\uD55C \uC8FC\uBCC0 1\uCE78 \uC544\uAD70\uC774
-    \uBC1B\uB294 \uD53C\uD574\uB97C 50% \uC904\uC785\uB2C8\uB2E4."
   enhancedName: 
-  enhancedDescription: 
   references:
     version: 2
     RefIds:
@@ -35,12 +33,12 @@ MonoBehaviour:
       type: {class: EntrenchmentTraitAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Trait, asm: ProjectL.Systems}
       data:
         radiusCells: 1
-        damageReductionPercent: 50
+        damageReductionPercent: 30
     - rid: 1100
       type: {class: EntrenchmentRankAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item, asm: ProjectL.Systems}
       data:
-        damageReductionPercent: 56
+        damageReductionPercent: 45
     - rid: 1200
       type: {class: EntrenchmentRankAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item, asm: ProjectL.Systems}
       data:
-        damageReductionPercent: 62
+        damageReductionPercent: 60

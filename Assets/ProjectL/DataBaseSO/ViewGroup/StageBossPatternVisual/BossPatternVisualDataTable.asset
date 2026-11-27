@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7171936457c24bb09b18e180132457dd, type: 3}
+  m_Name: BossPatternVisualDataTable
+  m_EditorClassIdentifier: 
+  databaseItems:
+  - {fileID: 11400000, guid: 7aac3869ac5646f588229f3397509fef, type: 2}
+  - {fileID: 11400000, guid: 9f89386c878a4e25b90f19be8af82a42, type: 2}
+  - {fileID: 11400000, guid: 1ae4b7ccd51c49388f0de133ff6b5375, type: 2}
+  - {fileID: 11400000, guid: 81c3267a3ffe4e4b97db7452f4e8f909, type: 2}
+  - {fileID: 11400000, guid: 93e69beead834c14b0a4327015f4e734, type: 2}

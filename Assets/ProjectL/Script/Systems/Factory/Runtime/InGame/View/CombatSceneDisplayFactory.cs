@@ -17,6 +17,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Hud;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Turn;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Interaction;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
@@ -33,7 +34,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
     internal static class CombatSceneDisplayFactory
     {
         /// <summary>
-        /// 씬 로드 때(Combat Enter <c>SceneNodeOrder.CombatBackdrop</c>, 카메라 다시 연결보다 먼저) 세울 배경 맵의 주인을 만듭니다(배경 설계 BD1·BD3).
+        /// 전투 씬 바인딩에서 쓸 배경 표시를 조립합니다.
         /// 부모는 필드 칸 루트입니다. 필드 구성은 이 Transform을 옮기지 않으므로 필드보다 먼저 세워도 위치가 같습니다.
         /// 씬 전체 참조 검사는 표시를 만들 때(<see cref="Create"/>) 합니다.
         /// </summary>
@@ -46,7 +47,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             if (root.Field == null)
                 throw new InvalidOperationException("[CombatSceneDisplayFactory] 배경을 세울 필드가 씬 루트에 연결되지 않았습니다.");
             // 필드 설정은 바닥 타일을 칸 경계에 맞출 칸 간격을 읽는 데 씁니다(타일 맞춤 계획 b.7).
-            return new StageViewPropPresenter(tables.StageProps, root.Field.CellsRoot, tables.Field);
+            return new StageViewPropPresenter(root.Field.CellsRoot, tables.Field);
         }
 
         /// <summary>씬 연결 한 번에 사용할 표시를 조립합니다. 설치·재설치·해제 순서는 Display가 정합니다.</summary>
@@ -63,8 +64,11 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
         /// <param name="backdrop">
         /// 이미 세운 배경 맵입니다. 바닥 타일·낙석·등장 연출의 배경 참조만 넘깁니다. null이어도 공용 시점은 씬 바인딩에서 받습니다.
         /// </param>
+        /// <param name="rebuild">
+        /// 같은 씬에서 재시도하거나 DB SO 변경을 다시 반영할 때 넘깁니다. 진입 연출은 생략하고 전달된 카메라 시점이 있으면 복구합니다.
+        /// </param>
         internal static CombatSceneDisplay Create(CombatSceneRoot root, CombatDisplayTables tables, CombatDisplayServices services,
-            StageViewPropPresenter backdrop = null)
+            StageViewPropPresenter backdrop = null, CombatDisplayRebuildSeed rebuild = null)
         {
             if (root == null)
                 throw new ArgumentNullException(nameof(root));
@@ -92,12 +96,12 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             try
             {
                 root.FieldUnits.ValidateActionCursorReference();
-                if (root.TurnCost != null)
-                    services.UI.CloseUI(ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.UIId.TurnCost);
                 var turnDisplay = new CombatTurnDisplayPresenter(root.TurnDisplay, audio);
                 root.Completion.Configure(tables.Units);
                 var selection = new CombatSelectionState();
                 root.UnitInfo.Configure(tables.Units, tables.Traits, services.UI, tables.Categories, selection, tables.UnitStatuses);
+                // 유닛 정보창이 열려 있는 동안 덱 카드 패널을 내립니다. 둘 다 같은 Combat 씬 루트의 참조라 수명이 같습니다.
+                root.DeckCards.BindLoweringSource(root.UnitInfo);
                 FieldView field = root.Field;
                 FieldUnitPresenter units = root.FieldUnits;
                 CombatHud hud = root.Hud;
@@ -108,11 +112,15 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 // 포인터 매퍼는 이동 초안·고스트가 화면 좌표를 설 자리로 바꾸는 데 써서 먼저 만듭니다(설계 P9).
                 // 스냅 켜짐·감도는 실행 중 Inspector 변경을 읽도록 값 대신 루트 참조를 넘깁니다(계획 TP-2).
                 var pointer = new CombatPointerMapper(field, root.WorldCamera, root.InnerCellInset, root);
+                // 클립 공격의 이벤트 타이밍 이펙트 창구입니다(이펙트 설계 EF1·EF6). 받침은 필드 표면에 두고, 큐의 실제 효과 시작 자리는 유지합니다(EF1).
+                // 이동 드래그 SelectArrow 모드의 칸 선택 화살표도 이 창구로 내서 이동 표시보다 먼저 만듭니다(이동 고스트 설계 D7).
+                var effects = new CombatEffectWindow(services.Effects, field.CellsRoot,
+                    id => units.TrackSurfacePresence(id, field.Mapper), position => field.Mapper.OnSurface(position));
                 // 입력 피드백은 유닛 HUD 일시 피드백과 표시 창구만 받습니다(연출 조립 설계 §9 I-2, B13). 둘은 units가 한 번 만들어 소유합니다.
-                var movementPlanning = new CombatMovementPlanningPresenter(field, units.Presentation, ghost, fieldConfig, pointer);
+                var movementPlanning = new CombatMovementPlanningPresenter(field, units.Presentation, ghost, pointer, effects, fieldConfig);
                 var placement = new CombatPlacementFeedback(field, ghost, units, pointer, lifetime);
                 // 궤적 경로 구성은 필드(캔버스)·표시 창구(외형·무기)·유닛 위치 읽기만 받습니다(공격 궤적 설계 TJ2, 계획 P4·P7).
-                var attack = new CombatAttackFeedback(field, units.HudFeedback, new CombatAttackTrajectory(field, units.Presentation, units),
+                var attack = new CombatAttackFeedback(field, units, new CombatAttackTrajectory(field, units.Presentation, units),
                     snapshot, lifetime);
                 var actions = new CombatActionButtonsDisplay(root.ActionPanel, lifetime);
                 // 가방은 재고 스냅숏을 받아 그리기만 한다. 외형 표는 씬 연결 때 한 번 넘긴다(가방 설계 P1·P3).
@@ -127,27 +135,39 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 units.ConfigureMovementAppearance(colors);
                 // 사건 Presenter의 연출 값 묶음입니다(View 3라운드 W9-3). 포효 줌·흔들림, 피격·사망·기차 흔들림 값(카메라 연출 조각 설계 K5·K6·K8·K9)도 여기 있고,
                 // 기차 재생이 같은 카메라 연출 값을 씁니다. 원본은 View DB 설정 표입니다.
-                CombatEventPresentationValues eventValues = CombatEventPresentationValues.From(presentation);
+                CombatEventPresentationValues eventValues = CombatEventPresentationValues.From(presentation, tables.LavaEruption, tables.Terrains);
                 var objects = new FieldObjectPresenter(field.CellsRoot, tables.Objects, tables.Environments);
                 var terrain = new FieldTerrainPresenter(field.CellsRoot, tables.Terrains, tables.Environments,
-                    CombatTileCollapseSettings.From(presentation));
-                var railway = new FieldRailwayPresenter(field.CellsRoot, tables.Railway, services.Effects);
-                // 클립 공격의 이벤트 타이밍 이펙트 창구입니다(이펙트 설계 EF1·EF6). 받침은 필드 표면에 두고, 큐의 실제 효과 시작 자리는 유지합니다(EF1).
-                var effects = new CombatEffectWindow(services.Effects, field.CellsRoot,
-                    id => units.TrackSurfacePresence(id, field.Mapper), position => field.Mapper.OnSurface(position));
+                    CombatTileCollapseSettings.From(presentation), presentation.PillarDebris);
+                var railway = new FieldRailwayPresenter(field.CellsRoot, tables.Railway, services.Effects, audio, meshes, fieldConfig);
                 ghost.Configure(tables.Units, fieldConfig, colors);
 
                 // 특성 흔적 지형(땅 다지기·먼지 연막) 표시입니다. 외형은 특성 외형 표의 흔적 칸입니다(특성 시스템 View 설계 TS7).
                 var trails = new FieldTrailPresenter(field.CellsRoot, tables.Traits);
+                var souls = new FieldSoulPresenter(field.CellsRoot, tables.SoulField);
                 // 움직이는 토네이도 표시입니다(토네이도 View 설계 TN3). 외형은 지형 외형 표의 Tornado 줄입니다.
                 var tornado = new FieldTornadoPresenter(field.CellsRoot, tables.Terrains, meshes, colors);
                 // 낙석 표시입니다(낙석 View 설계 RF2). 외형은 낙석 표현 표, 터널 폭발 자리와 돌 출발 능선은 맵 프랍 안의 오브젝트입니다.
                 var rockfall = new FieldRockfallPresenter(field, tables.Rockfall, backdrop?.RockfallTunnel, backdrop?.RockfallRidgeStart, backdrop?.RockfallRidgeEnd,
                     backdrop?.RockfallTunnelExplosionEnabled ?? true);
+                // 메테오 경고·불길 표시입니다(메테오 View 설계 MT2). 불길은 칸마다 이펙트를 같은 창구로 냅니다.
+                var meteor = new FieldMeteorPresenter(field, tables.Meteor, effects);
+                // 용암 분출 경고 표시입니다(용암 분출 View 설계 LE3). 외형은 용암 분출 표현 표입니다.
+                var lavaEruption = new FieldLavaEruptionPresenter(field, tables.LavaEruption);
+                var lavaChain = new FieldLavaChainPresenter(field, tables.LavaChain, colors);
                 // 하붑 구름 표시입니다(하붑 View 계획 HP-17). 칸마다 연기 이펙트를 같은 창구로 냅니다.
                 var haboob = new FieldHaboobPresenter(tables.Haboob, effects);
+                // 1장 보스 음파·포효 경고 표시입니다(1장 보스 패턴 View 설계 SW2). 외형은 1장 보스 표현 표입니다.
+                var stage1Boss = new FieldStage1BossPresenter(field, tables.Stage1Boss, audio);
+                // 백염 불꽃·방향·경로 표시입니다(백염 View 설계 WF3). 모습이 이펙트면 같은 창구로 냅니다(설계 WF10).
+                var whiteFlame = new FieldWhiteFlamePresenter(field, tables.WhiteFlame, effects, meshes, colors);
+                // 챕터 2 꼬리 보스 경고·꼬리·휩쓸기 범위 표시입니다(꼬리 보스 View 설계 TB2). 외형은 꼬리 보스 표현 표입니다.
+                var tailBoss = new FieldTailBossPresenter(field, tables.TailBoss, units.Presentation.SetStance);
+                // 이동 플랫폼 표시입니다(기둥·플랫폼 View 설계 PP4). 외형은 플랫폼 표현 표, 예보 끝 자리 강조는 이 필드에 둡니다.
+                var platforms = new FieldPlatformPresenter(field.CellsRoot, tables.Platform, field);
                 // 필드 표시 창구입니다(View 3라운드 W9-3). 특성 미리보기와 같은 함수로 만듭니다(평가 C4-02).
-                CombatFieldEventPorts fieldPorts = CreateFieldPorts(field, objects, terrain, trails, tornado, rockfall, haboob);
+                CombatFieldEventPorts fieldPorts = CreateFieldPorts(field, objects, terrain, trails, tornado, rockfall, meteor, lavaEruption, lavaChain, haboob, stage1Boss, whiteFlame, platforms,
+                    tailBoss, souls);
                 CombatEventPlaybackComposition eventComposition = CombatEventPlaybackFactory.Create(field, units, eventValues,
                     audio, tables.SoundPresets, tables.CueSources, camera, effects, fieldPorts, railway,
                     root.WorldCamera != null ? root.WorldCamera : Camera.main, presentation, turnDisplay.ShowEnemyTurnStart);
@@ -159,26 +179,34 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                     root.WorldCamera != null ? root.WorldCamera : Camera.main);
                 unitHudLayer.AttachUISystem(services.UI);
                 events.BindStructureDamage(CombatStructureDamageFactory.Create(units.DamageTemplate, unitHudLayer, units.DamageScreenScale));
-                units.Configure(tables.Units, fieldConfig.FieldUnitScale, tables.UnitStatuses, tables.Traits, unitHudLayer, tables.Items);
-                // 자세 연결은 나머지 조립 뒤 시작하고, 아래 실패 정리에서 반드시 복원합니다.
-                cameraSession.Begin();
+                units.Configure(tables.Units, fieldConfig.FieldUnitScale, tables.UnitStatuses, tables.Traits, unitHudLayer);
+                // 자세 연결은 나머지 조립 뒤 시작하고, 아래 실패 정리에서 반드시 복원합니다. 다시 세우기면 이어 받은 시점으로 맞춥니다(계획 TP-9).
+                cameraSession.Begin(rebuild?.CameraView);
                 // 선택이 바뀔 때 알림은 표시를 만든 뒤 BindSelectionChanged로 겁니다(생성 인자는 null).
                 var inspection = new CombatInspectionPresenter(selection, events.InspectionFacts,
-                    new CombatInspectionInfoMapper(tables.Units, tables.Traits, tables.Categories, tables.UnitStatuses), root.UnitInfo, null);
+                    new CombatInspectionInfoMapper(tables.Units, tables.Traits, tables.Categories, tables.PlayerSkills,
+                        tables.UnitStatuses, tables.Items, tables.BossPatterns),
+                    root.UnitInfo, new CombatInputSounds(audio, tables.SoundPresets), null);
                 events.BindInspectionRendered(inspection.Refresh);
-                var deferredDisplay = new CombatEntryDeferredDisplay(railway, tornado, rockfall, haboob, events);
+                var deferredDisplay = new CombatEntryDeferredDisplay(railway, tornado, rockfall, meteor, lavaEruption, lavaChain, haboob, stage1Boss, whiteFlame, events);
                 var entry = new CombatEntryPresentation(
-                    CombatBoardEntryFactory.Create(field, units, objects, terrain, backdrop, presentation, camera, effects,
-                        deferredDisplay, railway, audio),
-                    new CombatDeploymentPresentation(services.UI, root.TurnDisplay, root.DeckCards, audio), deferredDisplay);
+                    CombatBoardEntryFactory.Create(field, units, objects, platforms, terrain, backdrop, presentation, camera, effects,
+                        deferredDisplay, railway, audio, events.SpawnEffects),
+                    new CombatDeploymentPresentation(services.UI, root.TurnDisplay, root.DeckCards, audio), deferredDisplay,
+                    new CombatBossIntroPresentation(tables.ViewStages, services.Directors, root.gameObject.scene, audio), hudSurfaces.Present);
+                // 같은 씬에서 전투 표시를 다시 만들면 첫 그리기 전에 진입 연출을 끝난 상태로 둡니다.
+                if (rebuild != null)
+                    entry.StartSettled();
                 // 바닥 타일 높이 표(backdrop?.TileSurface)는 씬 로드 때 배경이 맞춤 뒤 만든 것입니다(타일 높이 설계 TH2). 타일 방식이 아니면 null이고 필드 표시가 바탕을 0으로 둡니다(계획 P10).
                 var fieldDisplay = new CombatFieldDisplay(field: field, config: fieldConfig, colors: colors, areaOutlines: areaOutlines,
                     meshes: meshes, tileSurface: backdrop?.TileSurface, objects: objects, terrain: terrain, railway: railway,
-                    trails: trails, tornado: tornado, rockfall: rockfall, haboob: haboob, deferredDisplay: deferredDisplay);
+                    trails: trails, tornado: tornado, rockfall: rockfall, meteor: meteor, lavaEruption: lavaEruption, lavaChain: lavaChain,
+                    haboob: haboob, stage1Boss: stage1Boss, whiteFlame: whiteFlame, platforms: platforms, tailBoss: tailBoss, souls: souls, deferredDisplay: deferredDisplay);
                 var selectionDisplay = new CombatSelectionDisplay(selection, inspection, unitHudLayer, field, units, events.InspectionFacts,
-                    snapshot, pointer, lifetime);
-                // 입력 피드백 계약의 주인 일곱을 묶습니다. 어느 주인이 어느 계약을 맡는지는 묶음 생성자 한 곳이 정합니다(씬 표시 나누기 계획 TP-1).
-                var feedback = new CombatInputFeedback(pointer, placement, field, attack, events, movementPlanning, hudSurfaces);
+                    snapshot, pointer, lifetime, tailBoss);
+                // 입력 피드백 계약의 주인들을 묶습니다. 어느 주인이 어느 계약을 맡는지는 묶음 생성자 한 곳이 정합니다(씬 표시 나누기 계획 TP-1).
+                var feedback = new CombatInputFeedback(pointer, placement, field, attack, events, movementPlanning, hudSurfaces, platforms, tailBoss,
+                    selectionDisplay, stage1Boss);
                 var display = new CombatSceneDisplay(
                     lifetime: lifetime,
                     snapshot: snapshot,
@@ -224,7 +252,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
         /// </summary>
         internal static CombatFieldEventPorts CreateFieldPorts(FieldView field, FieldObjectPresenter objects,
             FieldTerrainPresenter terrain, FieldTrailPresenter trails, FieldTornadoPresenter tornado, FieldRockfallPresenter rockfall,
-            FieldHaboobPresenter haboob)
+            FieldMeteorPresenter meteor, FieldLavaEruptionPresenter lavaEruption, FieldLavaChainPresenter lavaChain, FieldHaboobPresenter haboob, FieldStage1BossPresenter stage1Boss,
+            FieldWhiteFlamePresenter whiteFlame, FieldPlatformPresenter platform, FieldTailBossPresenter tailBoss, FieldSoulPresenter souls)
         {
             if (field == null)
                 throw new ArgumentNullException(nameof(field));
@@ -238,8 +267,20 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 throw new ArgumentNullException(nameof(tornado));
             if (rockfall == null)
                 throw new ArgumentNullException(nameof(rockfall));
+            if (meteor == null)
+                throw new ArgumentNullException(nameof(meteor));
+            if (lavaEruption == null)
+                throw new ArgumentNullException(nameof(lavaEruption));
             if (haboob == null)
                 throw new ArgumentNullException(nameof(haboob));
+            if (stage1Boss == null)
+                throw new ArgumentNullException(nameof(stage1Boss));
+            if (whiteFlame == null)
+                throw new ArgumentNullException(nameof(whiteFlame));
+            if (platform == null)
+                throw new ArgumentNullException(nameof(platform));
+            if (tailBoss == null)
+                throw new ArgumentNullException(nameof(tailBoss));
 
             // 각 필드 표시의 콜백은 매개변수 이름으로 연결합니다.
             return new CombatFieldEventPorts(
@@ -251,6 +292,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 showTerrainChange: terrain.ShowChanged,
                 // 특성 흔적은 사건 시점에 놓거나 지웁니다(특성 시스템 View 설계 TS7). 결과 끝 Refresh가 최종 사실로 다시 맞춥니다.
                 showTrail: trails.Show,
+                // 꼬리 보스 분쇄가 일반 칸에 만든 새 낭떠러지는 사건 시점에 보입니다(꼬리 보스 View 계획 Tc.3). 결과 끝 Refresh가 최종 사실로 다시 맞춥니다.
+                showTerrainAdded: terrain.ShowAdded,
                 // 필드 외형 연출(토네이도 생성·축소, 약한 지반 무너짐)입니다. 무너짐은 떨리는 동안만 다음 사건을 막습니다(타일 교체 설계 TR8).
                 tickAppearance: deltaTime =>
                 {
@@ -266,7 +309,21 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
                 },
                 tornado: tornado,
                 rockfall: rockfall,
-                haboob: haboob);
+                meteor: meteor,
+                lavaEruption: lavaEruption,
+                lavaChain: lavaChain,
+                haboob: haboob,
+                stage1Boss: stage1Boss,
+                whiteFlame: whiteFlame,
+                souls: souls,
+                platform: platform,
+                tailBoss: tailBoss,
+                // 기둥 지형 바뀜은 사건 시점에 칸을 바꿉니다(기둥·플랫폼 View 설계 PP3). 결과 끝 Refresh가 최종 사실로 다시 맞춥니다.
+                showPillarTerrain: terrain.ShowPillarTerrain,
+                // 붕괴 클립을 잔해로 바꾸는 순간 잔해 전용 외형을 사건 54보다 먼저 보입니다(2026-11-22 사용자).
+                showPillarDebris: terrain.ShowPillarDebris,
+                // 붕괴가 취소로 끝나면(연출 취소·해제) 숨겨 둔 잔해만 드러냅니다(2026-11-22 검토 L3).
+                revealPillarDebris: terrain.RevealPillarDebris);
         }
 
     }

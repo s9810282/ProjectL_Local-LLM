@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 332c90a102c94b7a8171a3f0065dc12d, type: 3}
+  m_Name: UnitVisual_DemonScythe
+  m_EditorClassIdentifier: 
+  unitVisualData:
+    key: 33
+    prefab: {fileID: 8247087935643543475, guid: b053936b073f6eb488079b41efdd74ad, type: 3}
+    displayName: "\uC545\uB9C8 \uB0AB \uAE30\uBCD1"
+    description: 
+    timelineIcon: {fileID: 0}
+    infoIcon: {fileID: 21300000, guid: 16fc28929b23f114b86da65c0da93259, type: 3}
+    hudCanvasYOffset: 0
+    mainPortraitOffset: {x: 0, y: -30}
+    mainPortraitScale: 1
+    attackPresentation: {fileID: 11400000, guid: 3ce031ca2bd64fbfaedaab95933f0636, type: 2}
+    reactionPresentation: {fileID: 11400000, guid: a8abfc172c494b67874ae1d73d6c310a, type: 2}
+    animationPresentation: {fileID: 11400000, guid: d9cf05a648c609542b10d5b995527328, type: 2}
+    unitSoundPreset: 5
+    obstacleHitCues:
+      effects: []
+      shakes: []
+    structureHitCues:
+      effects: []
+      shakes: []
+    structureDestroyedCues:
+      effects: []
+      shakes: []
+    obstacleDestroyedCues:
+      effects: []
+      shakes: []
+    attackSounds:
+    - sound: 16
+      anchor: 6
+      contactFilter: 1
+      delay: 0
+    hitSounds: []
+    deathSounds:
+    - sound: 5
+      anchor: 1
+      contactFilter: 1
+      delay: 0

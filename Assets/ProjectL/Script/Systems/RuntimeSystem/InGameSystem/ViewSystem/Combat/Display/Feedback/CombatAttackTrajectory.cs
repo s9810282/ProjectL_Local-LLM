@@ -47,6 +47,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private bool _shown;
         private Drawn _last;
         private readonly List<Line> _lastLines = new();
+        // 공격자 출발 칸 덮어쓰기입니다(고스트 공격 설계 GA4 b.7). 덮어쓴 공격자는 그 칸 표면에서 출발하고, 나머지 위치는 실제 표시를 읽습니다.
+        private readonly OriginOverride _origins;
 
         internal CombatAttackTrajectory(ICombatTrajectoryCanvas canvas, CombatUnitPresentationWindow presentation,
             ICombatUnitPlacementReader placements)
@@ -54,13 +56,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _canvas = canvas ?? throw new ArgumentNullException(nameof(canvas));
             _presentation = presentation ?? throw new ArgumentNullException(nameof(presentation));
             _placements = placements ?? throw new ArgumentNullException(nameof(placements));
+            _origins = new OriginOverride(this);
         }
+
+        /// <summary>
+        /// 그 공격자의 궤적 출발 칸을 덮어씁니다(고스트 공격 설계 GA4 b.7). null이면 지웁니다. 다음 그리기부터 적용합니다.
+        /// 공격자 하나만 덮어씁니다(고스트는 한 번에 하나).
+        /// </summary>
+        internal void SetAttackOrigin(EntityId attackerId, CellCoord? cell) => _origins.Set(attackerId, cell);
 
         /// <summary>
         /// 공격 가능 응답의 궤적입니다. 가능 응답은 끊지 않습니다.
         /// 대상마다 긋는 종류(직선)는 <see cref="IsLineTarget"/> 대상마다 한 줄이고(궤적 대상별 선 설계 PT2), 그런 대상이 없거나
         /// 대상마다 긋지 않는 종류는 실제 공격과 같은 목표점(<see cref="CombatAttackStyle.TryTarget"/>)으로 한 줄입니다(곡사 = 주 칸,
         /// 직선 = 주 칸 또는 방향 앞 가장 먼 영향 칸). 근접 외형·표시 없는 공격자·주 칸 없는 곡사는 지웁니다.
+        /// 넓은 주 대상은 직선이면 실제 탄처럼 그 대상 가운데까지 잇고(<see cref="CombatAttackTarget.TryWideTarget"/>), 곡사는 실제 착탄·스플래시 중심이 주 칸이라 그대로 주 칸입니다.
         /// </summary>
         internal void Show(EntityId attackerId, in AttackPreview preview)
         {
@@ -133,7 +143,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             FieldGridMapper mapper = _canvas.Mapper;
             CombatAttackStyle style = CombatAttackStyles.Of(settings.Kind);
             if (mapper == null || cells.Count == 0 || style.DrawsArc
-                || !style.TryResolveTrajectoryOrigin(casterId, settings, _presentation, _placements, mapper, out Vector3 origin, out _))
+                || !style.TryResolveTrajectoryOrigin(casterId, settings, _placements, mapper, out Vector3 origin, out _))
             {
                 Clear();
                 return;
@@ -226,8 +236,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         }
 
         /// <summary>
-        /// 선을 받는 대상마다 목표점(월드, 바닥)을 모읍니다(설계 PT2). 주 대상은 실제 탄과 같은 목표점(주 칸)이고,
-        /// 직접 지정 칸 대상은 그 대상이 서 있는 위치입니다. 같은 대상은 한 번만, 주 대상 선도 한 번만(끝이 늘 주 칸이라), 순서는 응답 순서입니다.
+        /// 선을 받는 대상마다 목표점(월드, 바닥)을 모읍니다(설계 PT2). 주 대상은 실제 탄과 같은 목표점(주 칸, 넓은 대상이면 그 대상 가운데 — 설계 §10)이고,
+        /// 직접 지정 칸 대상은 그 대상이 서 있는 위치입니다. 같은 대상은 한 번만, 주 대상 선도 한 번만(주 대상은 하나라), 순서는 응답 순서입니다.
         /// </summary>
         private void CollectLineTargets(in AttackPreview preview, in Shot shot, FieldGridMapper mapper)
         {
@@ -259,10 +269,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>
         /// 실제 공격과 같은 목표점입니다(구현 평가 P-V1). 목표 칸은 실제 타격 칸(끌어오기면 도착 칸)이고, 관통이면 탄이 사라지는 점입니다
         /// (관통·죽음의 손 View 설계 §3.2, 실제 탄과 같은 함수 <see cref="CombatAttackStyle.TryShotTarget"/>).
+        /// 넓은 주 대상이면 주 대상이 차지한 칸(<see cref="CombatAttackTarget.AimCells"/>)으로 실제 탄과 같이 그 대상 가운데입니다(직선만, 설계 §10).
         /// </summary>
         private static bool TryShotTarget(in AttackPreview preview, in Shot shot, FieldGridMapper mapper, out Vector3 target) =>
             shot.Style.TryShotTarget(CombatAttackTarget.DeliveryCell(preview), preview.AttackDirection, preview.AffectedCells.Span,
-                preview.PiercingShot, mapper, shot.Origin, out target);
+                CombatAttackTarget.AimCells(preview).Span, preview.PiercingShot, mapper, shot.Origin, out target);
 
         /// <summary>
         /// 대상이 서 있는 위치(월드)입니다. 표시 위치를 읽지 못하는 대상(구조물·장애물·꺼진 표시)은 차지한 칸 중심들의 평균입니다(설계 P3).
@@ -371,7 +382,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         /// <summary>
         /// 공격자의 공격 종류 전략과 출발 기준점입니다. 근접 외형·표시 없는 공격자는 false(궤적 없음, 설계 TJ4)입니다.
-        /// 출발 기준점은 종류의 전략이 답합니다(곡사 = 무기 총구(공격 클립이 있으면 유닛 위치), 직선 = 유닛 위치, View 3라운드 W8).
+        /// 출발 기준점은 종류의 전략이 답합니다(곡사·직선 모두 유닛 위치, View 3라운드 W8 — 곡사 무기 총구 길은 코드 모션과 함께 걷음, 포효 설계 RA8).
         /// </summary>
         private bool TryResolveShot(EntityId attackerId, FieldGridMapper mapper, out Shot shot)
         {
@@ -380,7 +391,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return false;
 
             CombatAttackStyle style = CombatAttackStyles.Of(settings.Kind);
-            if (!style.TryResolveTrajectoryOrigin(attackerId, settings, _presentation, _placements, mapper, out Vector3 origin, out float arcHeight))
+            if (!style.TryResolveTrajectoryOrigin(attackerId, settings, _origins, mapper, out Vector3 origin, out float arcHeight))
                 return false;
             shot = new Shot(style, origin, settings.ProjectileHeight, arcHeight);
             return true;
@@ -453,6 +464,35 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             public override bool Equals(object obj) => obj is Drawn other && Equals(other);
 
             public override int GetHashCode() => HashCode.Combine(_attackerId, _arc, _arcHeight, _blocked);
+        }
+
+        /// <summary>
+        /// 출발 칸 덮어쓰기를 먼저 보고, 없으면 실제 표시 위치를 읽는 위치 읽기입니다. 궤적 출발점(공격 종류 전략)이 이 계약 하나만 받기 때문에 감쌉니다.
+        /// </summary>
+        private sealed class OriginOverride : ICombatUnitPlacementReader
+        {
+            private readonly CombatAttackTrajectory _owner;
+            private EntityId _attacker;
+            private CellCoord? _cell;
+
+            internal OriginOverride(CombatAttackTrajectory owner) => _owner = owner;
+
+            internal void Set(EntityId attackerId, CellCoord? cell)
+            {
+                _attacker = cell.HasValue ? attackerId : EntityId.Empty;
+                _cell = cell;
+            }
+
+            public bool TryGetPlacedPosition(EntityId id, out Vector3 position)
+            {
+                FieldGridMapper mapper = _owner._canvas.Mapper;
+                if (_cell.HasValue && !_attacker.IsEmpty && id == _attacker && mapper != null && mapper.IsInside(_cell.Value))
+                {
+                    position = mapper.CellSurfaceToWorld(_cell.Value);
+                    return true;
+                }
+                return _owner._placements.TryGetPlacedPosition(id, out position);
+            }
         }
     }
 }

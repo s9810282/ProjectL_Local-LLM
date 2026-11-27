@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b291e51f6e014a5ba479f88873dc46dd, type: 3}
+  m_Name: Stage1BossVisual_Default
+  m_EditorClassIdentifier: 
+  roarMarkPrefab: {fileID: 998281707338859533, guid: df2ce639ef48d634bb433a84601745ed, type: 3}
+  roarMarkScale: 1
+  roarMarkLift: 0.05
+  waveWarningCues:
+    effects: []
+    shakes: []
+  waveImpactCues:
+    effects: []
+    shakes: []
+  roarWarningCues:
+    effects: []
+    shakes: []
+  stompCues:
+    effects:
+    - effect: 15
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 0
+      endSeconds: 0
+    shakes:
+    - strength: 0.5
+      seconds: 0.3
+      shape: 2
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+  debrisBreakCues:
+    effects:
+    - effect: 18
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 1
+      endSeconds: 1.5
+    shakes: []
+  waveWindEffect: 49
+  waveWindOffset: {x: 0, y: 1.8, z: 2}
+  waveWindRotation: {x: -90, y: 0, z: 0}
+  waveWindSpeed: 12
+  waveHitDelay: 0.05
+  wavePushDelay: 0
+  roarHitDelay: 0.05
+  roarPushDelay: 0
+  speakerPrefab: {fileID: 2912715885862202920, guid: fa5b68ac6b061174ab3b9fa25d72a868, type: 3}
+  speakerIdleClip: {fileID: 7400000, guid: 66ba03c979494d444a0cb0e8638b1030, type: 2}
+  speakerAttackClip: {fileID: 7400000, guid: e9e7c237efd491d48bd680a09da0a8fa, type: 2}
+  speakerSpawnClip: {fileID: 7400000, guid: 1dabd5526e177384b994e57fd3ed4b2b, type: 2}
+  speakerRowOffset: 0.5
+  speakerInitialColumns: feffffff02000000
+  speakerMoveSeconds: 0.6
+  speakerMoveSmooth: 1
+  waveDisplayName: "\uC74C\uD30C \uC608\uACE0"
+  waveWarningDescription: "\uC801 \uD134\uC774 \uB05D\uB0A0 \uB54C \uBCF4\uC2A4\uC758
+    \uC74C\uD30C\uAC00 \uC774 \uC5F4\uC744 \uC704\uC5D0\uC11C \uC544\uB798\uB85C
+    \uD6D1\uC2B5\uB2C8\uB2E4. {\uD53C\uD574} \uD53C\uD574\uB97C \uBC1B\uACE0 {\uBC00\uCE58\uAE30\uAC70\uB9AC}\uCE78
+    \uBC00\uB824\uB0A9\uB2C8\uB2E4. \uBCBD\uC774\uB098 \uC794\uD574 \uC544\uB798\uC5D0
+    \uC788\uC73C\uBA74 \uB9C9\uC544 \uC90D\uB2C8\uB2E4."
+  roarDisplayName: "\uD3EC\uD6A8 \uC608\uACE0"
+  roarWarningDescription: "\uC801 \uD134\uC774 \uB05D\uB0A0 \uB54C \uBCF4\uC2A4\uC758
+    \uD3EC\uD6A8\uAC00 \uC774 \uCE78\uC744 \uCE69\uB2C8\uB2E4. \uC544\uAD70\uC740
+    \uD53C\uD574\uB97C \uBC1B\uACE0 \uC544\uB798\uB85C {\uBC00\uCE58\uAE30\uAC70\uB9AC}\uCE78
+    \uBC00\uB824\uB0A9\uB2C8\uB2E4. \uC794\uD574 \uBC14\uB85C \uC704\uC5D0 \uC11C
+    \uC788\uC73C\uBA74 \uC794\uD574\uC5D0\uC11C \uBA48\uCDA5\uB2C8\uB2E4."

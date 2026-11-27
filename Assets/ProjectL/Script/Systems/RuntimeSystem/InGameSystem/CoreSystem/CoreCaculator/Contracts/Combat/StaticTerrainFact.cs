@@ -12,23 +12,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         Wall = 3,
         WeakGround = 4,
         Cliff = 5,
-        FilledCliff = 6
+        FilledCliff = 6,
+        Fumarole = 7,
+        // 8은 폐기한 굳은 용암의 직렬화 값입니다.
+        Quicksand = 9
     }
 
-    /// <summary>지형의 종류와 약한 지반 한 칸의 누적 진입 상태를 보관하는 불변 사실이다.</summary>
+    /// <summary>정적 지형의 종류와 설정, 약한 지반의 누적 진입 상태를 보관하는 불변 사실이다.</summary>
     public sealed class StaticTerrainFact : MovementTileFact
     {
         public const string Key = "static-terrain";
         public StaticTerrainKind Kind { get; }
         public int EntryThreshold { get; }
         public long EntryCount { get; }
+        public TurnEndTerrainDefinition EndOccupancy { get; }
+        private readonly StaticTerrainFact _collapsedGround;
         public int RemainingEntries => Kind != StaticTerrainKind.WeakGround || EntryCount >= EntryThreshold
             ? 0 : EntryThreshold - (int)EntryCount;
         public bool PendingCollapse => Active && Kind == StaticTerrainKind.WeakGround && EntryCount >= EntryThreshold;
         public override bool TriggersArrivalRule => false;
 
         public StaticTerrainFact(long id, CellCoord cell, StaticTerrainKind kind, bool active,
-            IReadOnlyList<Owner> knownTo, int entryThreshold = 0, long entryCount = 0)
+            IReadOnlyList<Owner> knownTo, int entryThreshold = 0, long entryCount = 0,
+            TurnEndTerrainDefinition endOccupancy = null)
             : base(id, cell, Key, 0, active, knownTo)
         {
             if (!Enum.IsDefined(typeof(StaticTerrainKind), kind))
@@ -44,9 +50,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             {
                 throw new ArgumentException("약한 지반 이외의 지형에는 진입 한도와 누적 횟수를 지정할 수 없습니다.");
             }
+            TurnEndTerrainDefinition.ValidateFor(kind, endOccupancy);
             Kind = kind;
             EntryThreshold = entryThreshold;
             EntryCount = entryCount;
+            EndOccupancy = endOccupancy;
         }
 
         /// <summary>실제 캐릭터 진입 한 번을 누적하며 붕괴 처리는 행동 종료 경계에 맡긴다.</summary>
@@ -62,7 +70,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         {
             if (!PendingCollapse)
                 throw new InvalidOperationException("붕괴 예정인 약한 지반만 낭떠러지로 바꿀 수 있습니다.");
-            return new StaticTerrainFact(Id, Cell, StaticTerrainKind.Cliff, Active, KnownTo);
+            return new StaticTerrainFact(this);
+        }
+
+        // 자연 낭떠러지와 붕괴한 지반을 구분하고, 한도를 넘긴 마지막 진입까지 보존한다.
+        private StaticTerrainFact(StaticTerrainFact pending)
+            : this(pending.Id, pending.Cell, StaticTerrainKind.Cliff, pending.Active, pending.KnownTo)
+        {
+            _collapsedGround = pending;
+        }
+
+        internal StaticTerrainFact RemoveEntries(int count)
+        {
+            var ground = Kind == StaticTerrainKind.WeakGround ? this : _collapsedGround;
+            if (ground == null || !ground.Active || count < 1 || ground.EntryCount < count) return null;
+            var remaining = new StaticTerrainFact(Id, Cell, StaticTerrainKind.WeakGround, Active, KnownTo,
+                ground.EntryThreshold, ground.EntryCount - count);
+            return remaining.PendingCollapse ? remaining.Collapse() : remaining;
         }
 
         /// <summary>
@@ -94,11 +118,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public bool IsPillarFillSuccessor(StaticTerrainFact final) =>
             Active && Kind == StaticTerrainKind.Cliff && final != null && FillCliff().SameValues(final);
 
+        internal StaticTerrainFact CoverFumarole()
+        {
+            if (!Active || Kind != StaticTerrainKind.Fumarole)
+                throw new InvalidOperationException("잔해는 활성 분기공만 덮을 수 있습니다.");
+            return new StaticTerrainFact(Id, Cell, Kind, false, KnownTo, endOccupancy: EndOccupancy);
+        }
+
+        internal bool IsCoveredFumaroleSuccessor(StaticTerrainFact next) =>
+            Active && Kind == StaticTerrainKind.Fumarole && next != null && !next.Active && next.Kind == Kind &&
+            next.Id == Id && next.Cell == Cell && SameEndOccupancy(next) && KnownTo.SequenceEqual(next.KnownTo);
+
         public override bool SameValues(MovementTileFact other) =>
             SameSourceValues(other) && other is StaticTerrainFact terrain && Kind == terrain.Kind &&
-            EntryThreshold == terrain.EntryThreshold && EntryCount == terrain.EntryCount;
+            EntryThreshold == terrain.EntryThreshold && EntryCount == terrain.EntryCount && SameEndOccupancy(terrain) &&
+            (_collapsedGround == null ? terrain._collapsedGround == null : _collapsedGround.SameValues(terrain._collapsedGround));
+
+        public bool IsTurnEndPlacement() => Kind is StaticTerrainKind.Fumarole or StaticTerrainKind.Quicksand;
+
+        public override string SuccessorFailure(MovementTileFact final)
+        {
+            if (final is not StaticTerrainFact terrain) return IdentityChangeFailure;
+            if (!IsTurnEndPlacement() && !terrain.IsTurnEndPlacement()) return null;
+            return Kind == terrain.Kind && Id == terrain.Id && Cell == terrain.Cell && Active == terrain.Active &&
+                SameEndOccupancy(terrain) ? null : IdentityChangeFailure;
+        }
 
         public override MovementTileFact WithKnownTo(IReadOnlyList<Owner> knownTo) =>
-            new StaticTerrainFact(Id, Cell, Kind, Active, knownTo, EntryThreshold, EntryCount);
+            _collapsedGround == null ? new StaticTerrainFact(Id, Cell, Kind, Active, knownTo, EntryThreshold, EntryCount, EndOccupancy) :
+            ((StaticTerrainFact)_collapsedGround.WithKnownTo(knownTo)).Collapse();
+
+        private bool SameEndOccupancy(StaticTerrainFact other) =>
+            EndOccupancy == null ? other.EndOccupancy == null : EndOccupancy.SameValues(other.EndOccupancy);
     }
 }

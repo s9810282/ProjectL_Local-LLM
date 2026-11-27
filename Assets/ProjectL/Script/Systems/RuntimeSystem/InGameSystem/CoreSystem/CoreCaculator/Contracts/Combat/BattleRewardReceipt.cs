@@ -13,6 +13,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int StageWidthIndex { get; }
         public int KillGoldEarned { get; }
         public int ClearGold { get; }
+        public int ItemBonusGold { get; }
         public int TotalGoldEarned { get; }
         public int ClearFame { get; }
         public IReadOnlyList<CharacterInstanceId> ClearParticipantIds { get; }
@@ -21,12 +22,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public BattleRewardReceipt(long battleInstanceId, int stageDepth, int stageWidthIndex, int killGoldEarned,
             int clearGold, int clearFame, IReadOnlyList<CharacterInstanceId> clearParticipantIds,
             IReadOnlyList<CharacterRewardReceipt> characters)
+            : this(battleInstanceId, stageDepth, stageWidthIndex, killGoldEarned, clearGold, clearFame,
+                clearParticipantIds, characters, 0)
+        {
+        }
+
+        public BattleRewardReceipt(long battleInstanceId, int stageDepth, int stageWidthIndex, int killGoldEarned,
+            int clearGold, int clearFame, IReadOnlyList<CharacterInstanceId> clearParticipantIds,
+            IReadOnlyList<CharacterRewardReceipt> characters, int itemBonusGold)
         {
             if (battleInstanceId < 1) throw new ArgumentOutOfRangeException(nameof(battleInstanceId));
             if (stageDepth < 1 || stageWidthIndex < 0 || stageWidthIndex == int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(stageDepth));
             if (killGoldEarned < 0 || clearGold < 0 || clearFame < 0)
                 throw new ArgumentOutOfRangeException(nameof(killGoldEarned));
+            if (itemBonusGold < 0)
+                throw new ArgumentOutOfRangeException(nameof(itemBonusGold));
             ClearParticipantIds = Array.AsReadOnly((clearParticipantIds ?? throw new ArgumentNullException(nameof(clearParticipantIds))).ToArray());
             Characters = Array.AsReadOnly((characters ?? throw new ArgumentNullException(nameof(characters))).ToArray());
             if (ClearParticipantIds.Any(id => id.IsEmpty) || ClearParticipantIds.Distinct().Count() != ClearParticipantIds.Count ||
@@ -39,7 +50,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             StageWidthIndex = stageWidthIndex;
             KillGoldEarned = killGoldEarned;
             ClearGold = clearGold;
-            TotalGoldEarned = checked(killGoldEarned + clearGold);
+            ItemBonusGold = itemBonusGold;
+            TotalGoldEarned = checked(killGoldEarned + clearGold + itemBonusGold);
             ClearFame = clearFame;
         }
     }

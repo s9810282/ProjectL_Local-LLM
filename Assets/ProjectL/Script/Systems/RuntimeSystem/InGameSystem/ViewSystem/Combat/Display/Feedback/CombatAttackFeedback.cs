@@ -29,6 +29,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     {
         private readonly FieldView _field;
         private readonly CombatUnitHudFeedback _hud;
+        private readonly FieldUnitPresenter _units;
+        private HashSet<EntityId> _outlinedTargets = new();
+        private HashSet<EntityId> _nextOutlinedTargets = new();
         private readonly CombatAttackTrajectory _trajectory;
         private readonly CombatKnockbackPreview _knockback;
         private readonly CombatDisplaySnapshot _snapshot;
@@ -46,11 +49,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private bool _skillPathShown;
 
         /// <param name="snapshot">호버 범위 원점 유닛을 찾는 완료 표시 목록입니다.</param>
-        internal CombatAttackFeedback(FieldView field, CombatUnitHudFeedback hud, CombatAttackTrajectory trajectory,
+        internal CombatAttackFeedback(FieldView field, FieldUnitPresenter units, CombatAttackTrajectory trajectory,
             CombatDisplaySnapshot snapshot, CombatDisplayLifetime lifetime)
         {
             _field = field != null ? field : throw new ArgumentNullException(nameof(field));
-            _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+            _units = units != null ? units : throw new ArgumentNullException(nameof(units));
+            _hud = units.HudFeedback;
             _trajectory = trajectory ?? throw new ArgumentNullException(nameof(trajectory));
             _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
             _lifetime = lifetime ?? throw new ArgumentNullException(nameof(lifetime));
@@ -76,18 +80,58 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (!_lifetime.IsReleased) _trajectory.Clear();
         }
 
+        void ICombatAttackTrajectoryFeedback.SetAttackOrigin(EntityId attackerId, CellCoord? cell)
+        {
+            if (!_lifetime.IsReleased) _trajectory.SetAttackOrigin(attackerId, cell);
+        }
+
         #endregion
 
         #region 넉백 미리보기 (ICombatKnockbackPreviewFeedback, 넉백 미리보기 설계 KB3)
 
         void ICombatKnockbackPreviewFeedback.ShowKnockbackPreview(in AttackPreview preview)
         {
-            if (!_lifetime.IsReleased) _knockback.ShowAim(preview);
+            if (_lifetime.IsReleased) return;
+            _knockback.ShowAim(preview);
+            ShowPillarFalls(preview);
         }
 
         void ICombatKnockbackPreviewFeedback.ClearKnockbackPreview()
         {
-            if (!_lifetime.IsReleased) _knockback.ClearAim();
+            if (_lifetime.IsReleased) return;
+            _knockback.ClearAim();
+            ClearPillarFalls();
+        }
+
+        // 이 공격으로 부서질 기둥의 충격 칸(채우기)과 잔해·메움 칸(테두리)입니다(기둥·플랫폼 View 설계 PP6). 넉백 미리보기와 같은 때 그리고 지웁니다.
+        // 칸은 Core 가상 공격 결과(PillarFalls)만 씁니다. 깔릴 유닛의 예상 체력은 공격 미리보기의 대상 예상 체력이 이미 보입니다.
+        private readonly List<CellCoord> _pillarImpactCells = new();
+        private readonly List<CellCoord> _pillarDebrisCells = new();
+
+        private void ShowPillarFalls(in AttackPreview preview)
+        {
+            _pillarImpactCells.Clear();
+            _pillarDebrisCells.Clear();
+            IReadOnlyList<PillarFallPreview> falls = preview.PillarFalls;
+            for (int i = 0; i < falls.Count; i++)
+            {
+                IReadOnlyList<CellCoord> impact = falls[i].ImpactCells;
+                for (int c = 0; c < impact.Count; c++) _pillarImpactCells.Add(impact[c]);
+                IReadOnlyList<PillarTerrainPreview> terrain = falls[i].TerrainChanges;
+                for (int c = 0; c < terrain.Count; c++) _pillarDebrisCells.Add(terrain[c].Cell);
+            }
+            if (_pillarImpactCells.Count > 0) _field.SetLayerCells(FieldHighlightLayer.PillarImpact, _pillarImpactCells);
+            else _field.ClearLayer(FieldHighlightLayer.PillarImpact);
+            if (_pillarDebrisCells.Count > 0) _field.SetLayerCells(FieldHighlightLayer.PillarDebris, _pillarDebrisCells);
+            else _field.ClearLayer(FieldHighlightLayer.PillarDebris);
+        }
+
+        private void ClearPillarFalls()
+        {
+            if (_pillarImpactCells.Count == 0 && _pillarDebrisCells.Count == 0) return;
+            _pillarImpactCells.Clear();
+            _pillarDebrisCells.Clear();
+            _field.ClearLayer(FieldHighlightLayer.PillarImpact | FieldHighlightLayer.PillarDebris);
         }
 
         #endregion
@@ -237,12 +281,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         void ICombatAttackRangeFeedback.ShowAttackHealthPreview(in AttackPreview attack)
         {
-            if (!_lifetime.IsReleased) _hud.ShowAttackHealthPreview(attack);
+            if (_lifetime.IsReleased) return;
+            _hud.ShowAttackHealthPreview(attack);
+            _nextOutlinedTargets.Clear();
+            if (attack.CanAttack)
+                foreach (AttackTargetPreview target in attack.Targets.Span)
+                    if (target.IsDirectHit && _nextOutlinedTargets.Add(target.TargetId))
+                        _units.SetAttackPreviewOutline(target.TargetId, true);
+
+            foreach (EntityId id in _outlinedTargets)
+                if (!_nextOutlinedTargets.Contains(id))
+                    _units.SetAttackPreviewOutline(id, false);
+            (_outlinedTargets, _nextOutlinedTargets) = (_nextOutlinedTargets, _outlinedTargets);
+            _nextOutlinedTargets.Clear();
         }
 
         void ICombatAttackRangeFeedback.ClearAttackHealthPreview()
         {
-            if (!_lifetime.IsReleased) _hud.ClearAttackHealthPreview();
+            if (_lifetime.IsReleased) return;
+            _hud.ClearAttackHealthPreview();
+            foreach (EntityId id in _outlinedTargets)
+                _units.SetAttackPreviewOutline(id, false);
+            _outlinedTargets.Clear();
         }
 
         void ICombatAttackRangeFeedback.ShowAttackBlockers(IReadOnlyList<AttackBlockedContact> contacts)

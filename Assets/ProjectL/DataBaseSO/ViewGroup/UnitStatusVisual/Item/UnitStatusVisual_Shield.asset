@@ -15,11 +15,13 @@ MonoBehaviour:
   unitStatusVisualData:
     effectKey: 7
     displayName: "\uBCF4\uD638\uB9C9"
-    icon: {fileID: 21300000, guid: 9de71b5f943333a4ebce55cefdc890f2, type: 3}
+    icon: {fileID: -1848168464, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
     descriptionTemplate: "\uD604\uC7AC \uC801\uC6A9 \uAC00\uB2A5\uD55C \uC608\uC0B0
       {0}"
     whileEffect:
       effect: 8
       positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
       rotationOffset: {x: 0, y: 0, z: 0}
     restartOn: f0000000
+    whileAppearance: {fileID: 0}

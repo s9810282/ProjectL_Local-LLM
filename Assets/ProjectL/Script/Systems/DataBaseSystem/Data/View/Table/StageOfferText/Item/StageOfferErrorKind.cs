@@ -15,6 +15,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
         NoEffect = 9,
         AlreadyResolved = 10,
         SelectionChanged = 11,
-        CannotChooseNow = 12
+        CannotChooseNow = 12,
+        /// <summary>같은 유닛 중복 또는 갈래별 서브 보유 수 한도로 고용할 수 없습니다. 글 표에 행이 없으면 기본 글입니다.</summary>
+        OwnershipLimit = 13
     }
 }

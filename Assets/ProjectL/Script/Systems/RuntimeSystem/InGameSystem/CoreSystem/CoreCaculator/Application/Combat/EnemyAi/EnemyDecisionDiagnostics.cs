@@ -140,6 +140,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         public int WorkUnits { get; internal set; }
+        /// <summary>이 결정의 순위 계산에 실제로 참여한 행위자 수다. 분할 재개는 다시 세지 않는다.</summary>
+        internal int OrderingActorCount { get; set; }
         public int ExpandedNodes { get; internal set; }
         public int GeneratedAttacks { get; internal set; }
         public int GeneratedMoves { get; internal set; }
@@ -149,6 +151,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         public int CacheHits { get; internal set; }
         public int RejectedAttempts { get; internal set; }
         public int CapHits { get; internal set; }
+        /// <summary>이 결정의 토네이도 착지 기억이다(토네이도 착지 예보 설계 TL8). 날림이 없는 결정도 빈 기억을 가진다.</summary>
+        internal StageGimmicks.HazardLandingMemo Landings { get; set; }
+        /// <summary>준비 단계 밖에서 착지 기본 집합·이어 평가를 새로 계산한 수다(계획 TP-2). 준비한 열쇠에서는 0이어야 한다.</summary>
+        public int UnpreparedLandings => Landings?.Unprepared ?? 0;
+        /// <summary>판 전체를 보며 착지 기본 집합을 만든 수다(결정마다 많아야 한 번).</summary>
+        public int LandingBasePasses => Landings?.BasePasses ?? 0;
         public int AlternativeCount { get; private set; }
         internal AttackAim? SelectedAim { get; set; }
         internal EnemyDecision LastRejectedDecision { get; private set; }

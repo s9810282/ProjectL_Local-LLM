@@ -7,18 +7,11 @@ using UnityEngine.UI;
 namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
 {
     /// <summary>
-    /// 로비 정적 표시 프리팹의 검사입니다. 다른 View 표와 같은 뜻의 검사는 <see cref="ViewPrefabRules"/>를 부르고,
+    /// 로비 방 프리팹의 검사입니다. 다른 View 표와 같은 뜻의 검사는 <see cref="ViewPrefabRules"/>를 부르고,
     /// 로비만의 요구(모든 노드 Transform 값, 허용 컴포넌트·LOD, 방의 시설 셋)만 여기에 둡니다. Layer는 검사하지 않습니다.
     /// </summary>
     internal static class LobbyVisualPrefabRules
     {
-        /// <summary>DB 생성 때 정적 표시 프리팹의 원본·루트·구조를 검사합니다.</summary>
-        internal static void Validate(GameObject prefab, string slotName)
-        {
-            ValidateReference(prefab, slotName);
-            ValidateStructure(prefab, slotName);
-        }
-
         /// <summary>
         /// DB 생성 때 방 프리팹을 검사합니다. 시설은 종류마다 정확히 하나이고(수는 <see cref="LobbyFacilityKinds"/>),
         /// 저마다 같은 객체에 활성 BoxCollider 하나를 갖고 서로 중첩하지 않아야 합니다(TP-R13).
@@ -26,9 +19,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
         /// </summary>
         internal static void ValidateRoom(GameObject room, string slotName)
         {
-            ValidateReference(room, slotName, allowAuthoredRootTransform: true);
+            ValidateReference(room, slotName);
             Transform root = room.transform;
             LobbyFacilityView[] facilities = room.GetComponentsInChildren<LobbyFacilityView>(true);
+            HashSet<BoxCollider> colliders = ValidateFacilities(root, facilities, slotName);
+            ValidateStructure(room, slotName, component =>
+                component is LobbyFacilityView || component is BoxCollider box && colliders.Contains(box) ||
+                IsRoomUiComponent(component));
+        }
+
+        internal static HashSet<BoxCollider> ValidateFacilities(Transform root, LobbyFacilityView[] facilities, string slotName)
+        {
             if (facilities.Length != LobbyFacilityKinds.Count)
                 throw Invalid(slotName, $"방에는 시설 종류({string.Join(", ", LobbyFacilityKinds.All)})마다 하나씩, 모두 {LobbyFacilityKinds.Count}개가 필요합니다.");
 
@@ -70,9 +71,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
                 }
             }
 
-            ValidateStructure(room, slotName, component =>
-                component is LobbyFacilityView || component is BoxCollider box && colliders.Contains(box) ||
-                IsRoomUiComponent(component));
+            return colliders;
         }
 
         /// <summary>
@@ -95,7 +94,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
             }
         }
 
-        /// <summary>로비 방의 시설 안내 UI만 허용하며 바닥과 공용 모델 규칙에는 적용하지 않습니다.</summary>
+        /// <summary>로비 방의 시설 안내 UI만 허용합니다. 방 구조 검사의 추가 허용 판단에만 씁니다.</summary>
         private static bool IsRoomUiComponent(Component component)
         {
             Type type = component.GetType();
@@ -104,19 +103,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
                 type == typeof(GraphicRaycaster) || type == typeof(TextMeshProUGUI);
         }
 
-        /// <summary>방과 순수 모델이 공유하는 프리팹 원본/루트 조건입니다.</summary>
-        private static void ValidateReference(GameObject prefab, string slotName, bool allowAuthoredRootTransform = false)
+        /// <summary>방 프리팹의 원본/루트 조건입니다. 방은 저작한 루트 위치·회전·크기를 유지하므로 루트 단위 변환은 요구하지 않습니다.</summary>
+        private static void ValidateReference(GameObject prefab, string slotName)
         {
             string owner = Owner(slotName);
             ViewPrefabRules.RequirePrefabAsset(prefab, owner);
             // 루트 Transform 값은 구조 검사(ValidateStructure)가 모든 노드와 함께 봅니다(N-30).
             ViewPrefabRules.RequireActiveRoot(prefab, owner);
-            if (!allowAuthoredRootTransform)
-                ViewPrefabRules.RequireIdentityRoot(prefab, owner);
         }
 
         /// <summary>추가 저작 컴포넌트의 허용 판단은 부르는 쪽이 넘깁니다.</summary>
-        private static void ValidateStructure(GameObject prefab, string slotName, Func<Component, bool> allowAdditional = null)
+        private static void ValidateStructure(GameObject prefab, string slotName, Func<Component, bool> allowAdditional)
         {
             Transform root = prefab.transform;
             bool hasActiveRenderer = false;
@@ -179,7 +176,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
             if (type != typeof(Transform) && type != typeof(MeshFilter) &&
                 type != typeof(MeshRenderer) && type != typeof(LODGroup))
             {
-                if (allowAdditional == null || !allowAdditional(component))
+                if (!allowAdditional(component))
                     throw Invalid(slotName, $"'{nodeName}'의 컴포넌트 {type.Name}은 표시 구성에서 허용하지 않습니다.");
             }
         }

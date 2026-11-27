@@ -8,7 +8,6 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
 {
     internal interface ILobbyVisualTableQuery : IServiceModule
     {
-        LobbyModelData Models { get; }
         LobbyBoardData Board { get; }
         LobbyMotionData Motion { get; }
         LobbyCharacterPresentationData CharacterPresentation { get; }
@@ -17,7 +16,6 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
 
     internal sealed class LobbyVisualTable : ILobbyVisualTableQuery, IExportSystemServices
     {
-        public LobbyModelData Models { get; }
         public LobbyBoardData Board { get; }
         public LobbyMotionData Motion { get; }
         public LobbyCharacterPresentationData CharacterPresentation { get; }
@@ -39,10 +37,8 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
 
                 switch (item)
                 {
-                    case LobbyModelDataSO models:
-                        if (Models != null) throw Duplicate(nameof(Models));
-                        Models = ReadData<LobbyModelData>(models, nameof(Models));
-                        Models.Validate();
+                    case LobbyModelDataSO:
+                        // 이전 카탈로그에 남아 있는 방 프리팹 역할입니다.
                         break;
                     case LobbyBoardDataSO board:
                         if (Board != null) throw Duplicate(nameof(Board));
@@ -69,13 +65,10 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
                 }
             }
 
-            if (Models == null) throw Missing(nameof(Models));
             if (Board == null) throw Missing(nameof(Board));
             if (Motion == null) throw Missing(nameof(Motion));
             if (CharacterPresentation == null) throw Missing(nameof(CharacterPresentation));
             if (FacilityHover == null) throw Missing(nameof(FacilityHover));
-            // 방 프리팹 검사는 LobbyVisualPrefabRules 한 곳이 맡습니다. 글자 셰이더 검사는 호출 순서에 기대지 않습니다(N-58).
-            FacilityHover.ValidateLabels(Models.RoomPrefab);
         }
 
         private static T ReadData<T>(DatabaseItem item, string role) where T : class, IData =>

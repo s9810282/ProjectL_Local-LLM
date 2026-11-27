@@ -16,6 +16,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         public int IncomingDamage { get; }
         public CombatDamageKind Kind { get; }
         public CharacterCombatFacts Recipient { get; }
+        public IReadOnlyList<CellCoord> ReceiverCells { get; }
         public EntityId? DamageSourceId { get; }
         public IReadOnlyList<CharacterCombatFacts> Characters { get; }
 
@@ -25,11 +26,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         }
 
         public IncomingDamageEffectContext(int incomingDamage, CombatDamageKind kind, CharacterCombatFacts recipient,
-            IReadOnlyList<CharacterCombatFacts> characters, EntityId? damageSourceId = null)
+            IReadOnlyList<CharacterCombatFacts> characters, EntityId? damageSourceId = null, IReadOnlyList<CellCoord> receiverCells = null)
         {
             if (!Enum.IsDefined(typeof(CombatDamageKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
             Kind = kind;
             Recipient = recipient;
+            ReceiverCells = receiverCells ?? recipient?.OccupiedCells;
             DamageSourceId = damageSourceId;
             Characters = Array.AsReadOnly((characters ?? throw new ArgumentNullException(nameof(characters))).ToArray());
             if (incomingDamage < 0) throw new ArgumentOutOfRangeException(nameof(incomingDamage));

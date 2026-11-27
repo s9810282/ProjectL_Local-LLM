@@ -15,6 +15,6 @@ MonoBehaviour:
   recoveryOptionVisualData:
     optionId: 3
     displayName: "\uCCB4\uB825 \uBAA8\uB450 \uD68C\uBCF5"
-    icon: {fileID: -1866592043, guid: b92e33e8fe6ffd64ba752425a8f63d51, type: 3}
-    description: "\uB204\uAD6C\uD558\uB098 \uC8FD\uC5B4\uB3C4 \uBAA8\uB97C\uC815\uB3C4\uC758
-      \uB9DB\uC774\uB85C\uB2E4..."
+    icon: {fileID: 1563027884, guid: c445c15399610ad4da23d62b026ea34e, type: 3}
+    description: "\uC758\uBB38\uC758 \uBE44\uC57D.\n\uCCB4\uB825\uC774 \uC804\uBD80
+      \uD68C\uBCF5\uB429\uB2C8\uB2E4."

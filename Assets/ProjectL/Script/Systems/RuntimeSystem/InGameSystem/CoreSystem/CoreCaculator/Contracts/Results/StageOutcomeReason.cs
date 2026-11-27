@@ -9,5 +9,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         PlayerMainCharacterDied = 4,
         VoluntaryAbandonment = 5,
         DesignatedBossDefeated = 6, // 지정 보스 처치 승리 이유
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        DevelopmentVictory = 7,
+#endif
     }
 }

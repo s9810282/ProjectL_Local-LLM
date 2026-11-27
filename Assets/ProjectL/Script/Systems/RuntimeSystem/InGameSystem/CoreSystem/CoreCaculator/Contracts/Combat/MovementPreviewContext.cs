@@ -36,6 +36,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public uint? EnvironmentRandomState { get; }
         public IReadOnlyList<TornadoAreaFact> VisibleTornadoAreas { get; }
         internal IReadOnlyList<CellCoord> GimmickBlockingCells { get; }
+        internal CellCoord? ExposedTailCell { get; }
         public IReadOnlyList<ObstacleContentProfile> ObstacleContents { get; }
         public CharacterCombatFacts Mover { get; }
         public CharacterCombatFacts PositionSwapPassenger { get; }
@@ -66,7 +67,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             IReadOnlyList<(EffectOriginKey Origin, int Attack, int MaxHealth, int Heal, int Duration)> artifactInputs = null,
             EnvironmentSemanticBindings environmentBindings = null, IReadOnlyList<ObstacleContentProfile> obstacleContents = null, IReadOnlyList<CombatAttackProfile> ownedProfiles = null,
             uint? environmentRandomState = null, CharacterCombatFacts positionSwapPassenger = null, IReadOnlyList<Commands.StageGimmicks.StageGimmickSpec> gimmickDefinitions = null,
-            IReadOnlyList<CellCoord> gimmickBlockingCells = null)
+            IReadOnlyList<CellCoord> gimmickBlockingCells = null, CellCoord? exposedTailCell = null)
         {
             if (battleInstanceId < 1) throw new ArgumentOutOfRangeException(nameof(battleInstanceId));
             if (observer != Owner.Player && observer != Owner.Enemy)
@@ -98,6 +99,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             // 생성 경계에서도 필터링하여 호출자가 숨겨진 원본을 넘겨도 공개 문맥에 남기지 않는다.
             VisibleEnvironment = (visibleEnvironment ?? MovementEnvironmentFacts.Empty).VisibleTo(observer);
             EnvironmentRandomState = environmentRandomState;
+            ExposedTailCell = exposedTailCell;
             VisibleTornadoAreas = admission == null || gimmickDefinitions == null ? Array.Empty<TornadoAreaFact>() : TornadoAreaFact.Read(admission, gimmickDefinitions, observer);
             GimmickBlockingCells = gimmickBlockingCells == null || gimmickBlockingCells.Count == 0
                 ? Array.Empty<CellCoord>() : Array.AsReadOnly(gimmickBlockingCells.ToArray());

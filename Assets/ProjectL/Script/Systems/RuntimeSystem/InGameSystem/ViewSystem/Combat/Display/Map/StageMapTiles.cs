@@ -20,26 +20,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// </remarks>
     internal static class StageMapTiles
     {
-        private const string RootName = "MapTileRoot";
-
         /// <summary>
-        /// 배경 아래에 타일 루트를 <see cref="CombatMapTilesData.Offset"/> 자리에 만들고, 칸마다 그 종류의 프리팹을 하나씩 만듭니다.
+        /// 타일 루트를 <see cref="CombatMapTilesData.Offset"/> 자리에 맞추고, 칸마다 그 종류의 프리팹을 하나씩 만듭니다.
         /// 칸 자리는 루트 기준 <see cref="CombatMapTilesData.CenterOf"/>이고, 회전은 <see cref="CombatMapTilesData.RotationAt"/>입니다.
         /// </summary>
-        /// <param name="placed">만든 타일입니다. 타일 맵 칸 [가로, 세로]이고 크기는 <see cref="CombatMapTilesData.Columns"/> × <see cref="CombatMapTilesData.Rows"/>입니다.</param>
-        /// <returns>만든 타일 루트입니다.</returns>
-        internal static GameObject Build(Transform backdrop, CombatMapTilesData tiles, out Transform[,] placed)
+        /// <returns>만든 타일을 타일 맵 좌표 [가로, 세로]로 돌려줍니다.</returns>
+        internal static Transform[,] Populate(Transform rootTransform, CombatMapTilesData tiles)
         {
-            if (backdrop == null)
-                throw new ArgumentNullException(nameof(backdrop));
+            if (rootTransform == null)
+                throw new ArgumentNullException(nameof(rootTransform));
             if (tiles == null)
                 throw new ArgumentNullException(nameof(tiles));
 
-            var root = new GameObject(RootName);
-            Transform rootTransform = root.transform;
-            rootTransform.SetParent(backdrop, false);
             rootTransform.localPosition = tiles.Offset;
-            placed = new Transform[tiles.Columns, tiles.Rows];
+            var placed = new Transform[tiles.Columns, tiles.Rows];
             int seed = Guid.NewGuid().GetHashCode();
             bool square = Mathf.Approximately(tiles.TileSize.x, tiles.TileSize.y);
             for (int row = 0; row < tiles.Rows; row++)
@@ -61,7 +55,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     placed[column, row] = tile.transform;
                 }
             }
-            return root;
+            return placed;
         }
     }
 }

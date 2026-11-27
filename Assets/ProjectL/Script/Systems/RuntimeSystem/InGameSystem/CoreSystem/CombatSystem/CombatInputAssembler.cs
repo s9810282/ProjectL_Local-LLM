@@ -52,7 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             if (request == null) throw new ArgumentNullException(nameof(request));
             RequireBound();
             stamp = null;
-            if (!_combat.HasBattle || _combat.Completion != null) return null;
+            if (!_combat.HasBattle || _combat.Completion != null || _combat.PendingDefeat != null) return null;
             var source = new EnemyDecisionSourceStamp(_combat, _characters, _definitions, _loadout,
                 _artifacts.Current, _items.Current, _currency.Amount, _fame.Amount);
             if (!IsCurrent(source)) return null;
@@ -105,7 +105,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             var context = new CombatBattleFacts(battle.ReserveCapacity, battle.TimelineSeed,
                 battle.PlayerZone, battle.DrawOrder, battle.DrawCursor,
                 battle.RailCells, battle.StageGimmicks, definitions.Categories, definitions.Progression, definitions.ClearRewards,
-                battle.NexusReinforcements);
+                battle.NexusReinforcements, definitions.Stage.TailBossPatternSpec);
             return new CombatCommandInput(request.Number, request.Kind, request.ActorId,
                 request.Aim, battle.CommandState, characters,
                 OwnedUnitSpecResolver.BuildProfiles(definitions.AttackProfiles, owned, definitions.TraitGrowth), main, owned,

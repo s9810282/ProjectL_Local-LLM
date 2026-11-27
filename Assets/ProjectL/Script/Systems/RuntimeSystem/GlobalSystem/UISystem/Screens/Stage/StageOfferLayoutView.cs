@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common.ScrollPanel;
@@ -14,19 +15,43 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     /// 카드는 프리팹에 미리 놓인 것만 쓰고 런타임에 만들지 않습니다(공통 레이아웃 설계 SO1·SO4).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class StageOfferLayoutView : MonoBehaviour, IUIInputReceiver
+    public sealed class StageOfferLayoutView : StageOfferLayoutBase, IUIInputReceiver
     {
         private const int ExitSlot = -1;
         [Tooltip("두루마리를 사용하는 이벤트·증강 화면에 연결합니다. 필수 여부는 소유 화면이 검사합니다.")]
         [SerializeField] private ScrollPanelPresentation scrollPresentation;
 
-        internal ScrollPanelPresentation ScrollPresentation => scrollPresentation;
+        internal override ScrollPanelPresentation ScrollPresentation => scrollPresentation;
+
+        [Tooltip("종이를 접고 펴는 위젯입니다. 이벤트·아이템 상점·용병 고용 화면(StageOfferUI)은 필수, 증강 화면은 비워 둡니다. 필수 여부는 소유 화면이 검사합니다.")]
+        [SerializeField] private ScrollPopupMinimizeControl minimizeControl;
+
+        internal override ScrollPopupMinimizeControl MinimizeControl => minimizeControl;
 
         [SerializeField] private TMP_Text eventNameText;
         [Tooltip("대상 유닛·훈련 상태 안내입니다. 비어 있으면 숨기고 제목 아래의 빈 공간으로 카드 영역을 위로 당깁니다.")]
         [SerializeField] private TMP_Text eventDescText;
-        [Tooltip("위쪽 유닛 얼굴입니다. 증강 화면(TraitUI)만 연결하고 이벤트 스테이지는 비워 둡니다. 그릴 얼굴이 없으면 꺼집니다.")]
+        [Tooltip("위쪽 유닛 얼굴입니다. 증강 화면(TraitGrowthUI)의 Layout에만 연결하고 이벤트 스테이지는 비워 둡니다. 그릴 얼굴이 없으면 꺼집니다.")]
         [SerializeField] private Image unitFace;
+        [SerializeField] private OwnedUnitInfoButton unitInfoButton;
+
+        internal void BindUnitInfo(NonCombatUnitInfoUI detail)
+        {
+            if (unitInfoButton == null)
+            {
+                StageUIConfigurationWarning.Report(this, "증강 화면 유닛 인포 버튼",
+                    "Inspector의 Unit Info Button (unitInfoButton)에 초상화 옆 OwnedUnitInfoButton을 연결하세요.");
+                return;
+            }
+            unitInfoButton.Bind(detail);
+        }
+
+        internal void BindUnitOfferInfo(NonCombatUnitInfoUI detail)
+        {
+            if (detail == null) throw new ArgumentNullException(nameof(detail));
+            for (int i = 0; i < cards.Count; i++) cards[i].ValidateUnitOfferInfo();
+            for (int i = 0; i < cards.Count; i++) cards[i].BindUnitOfferInfo(detail);
+        }
         [SerializeField] private TMP_Text goldText;
         [Tooltip("GoldText가 비면 함께 꺼집니다.")]
         [SerializeField] private GameObject goldBackground;
@@ -40,14 +65,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         [SerializeField] private float cardSpacing = 60f;
         [Tooltip("카드가 칸을 넘칠 때만 켜지는 스크롤입니다. Content는 카드들의 부모입니다. 넘치지 않는 화면(증강)은 비워도 됩니다.")]
         [SerializeField] private ScrollRect cardScroll;
-        [SerializeField] private GameObject errorPanel;
-        [Tooltip("ErrorPanel의 CanvasGroup입니다. 알파로 사라지며, Blocks Raycasts를 꺼서 켜진 동안에도 뒤의 카드를 누를 수 있습니다.")]
-        [SerializeField] private CanvasGroup errorGroup;
-        [SerializeField] private TMP_Text errorText;
-        [Tooltip("안내를 그대로 보여 주는 시간(초)입니다.")]
-        [SerializeField, Min(0f)] private float errorHoldSeconds = 2f;
-        [Tooltip("안내가 천천히 사라지는 시간(초)입니다.")]
-        [SerializeField, Min(0f)] private float errorFadeSeconds = 0.5f;
 
         private IStageOfferInput _input;
         private UIInputBinding _exitBinding;
@@ -55,14 +72,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private Vector2 _cardAreaPosition;
         private int _visibleCardCount;
         private int _fittedCardCount = -1;
-        private float _errorElapsed;
         private bool _prepared;
         private bool _interactable;
         private bool _canExit;
 
+        // 실패 안내는 레이아웃이 갖지 않고 컨트롤러가 Global의 공용 안내창으로 냅니다.
         private bool HasRequiredReferences => eventNameText != null && eventDescText != null && goldText != null &&
-            goldBackground != null && exitButton != null && exitLabel != null && HasAllCards &&
-            errorPanel != null && errorGroup != null && errorText != null;
+            goldBackground != null && exitButton != null && exitLabel != null && HasAllCards;
 
         private bool HasAllCards
         {
@@ -77,11 +93,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             }
         }
 
-        // 시간은 안내가 켜진 동안만 잽니다.
-        private void Awake() => enabled = false;
-
         /// <summary>소유 화면의 Awake가 부릅니다. 참조가 빠졌으면 씬 연결 때 구성 검사(<see cref="Validate"/>)가 F1로 알리도록 미룹니다.</summary>
-        internal void TryPrepare(UIBase owner)
+        internal override void TryPrepare(UIBase owner)
         {
             if (_prepared || !HasRequiredReferences) return;
             PrepareCore(owner);
@@ -91,7 +104,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         /// 소유 화면의 Open이 부릅니다. 준비 전에 필수 구성을 검사하고, 빠졌으면 바로 예외입니다.
         /// 구성 검사를 거치지 않은 경로에서도 그리기의 원인 없는 NRE 대신 누락을 알립니다(평가 N-44).
         /// </summary>
-        internal void Prepare(UIBase owner)
+        internal override void Prepare(UIBase owner)
         {
             if (_prepared) return;
             Validate();
@@ -112,17 +125,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 cards[i].Bind(this, i);
                 cards[i].BindOwner(owner);
             }
-            HideError();
             SetVisible(false);
         }
 
         /// <summary>필수 참조와 구성을 검사합니다. 상태 변경 전에 부릅니다.</summary>
-        internal void Validate()
+        internal override void Validate()
         {
             if (!HasRequiredReferences)
-                throw new InvalidOperationException($"[StageOfferLayoutView] '{name}'의 글·골드·나가기·카드·안내 참조가 필요합니다.");
-            if (errorGroup.gameObject != errorPanel || !errorText.transform.IsChildOf(errorPanel.transform))
-                throw new InvalidOperationException($"[StageOfferLayoutView] '{name}'의 errorGroup은 ErrorPanel에, errorText는 그 안에 있어야 합니다.");
+                throw new InvalidOperationException($"[StageOfferLayoutView] '{name}'의 글·골드·나가기·카드 참조가 필요합니다.");
             for (int i = 0; i < cards.Count; i++) cards[i].Validate();
             if (cardScroll == null) return;
             if (cardScroll.content == null || cardScroll.viewport == null)
@@ -134,12 +144,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             }
         }
 
-        internal void SetVisible(bool visible)
+        internal override void SetVisible(bool visible)
         {
             bool wasVisible = gameObject.activeSelf;
             if (!visible)
             {
-                HideError();
                 _fittedCardCount = -1;
                 if (scrollPresentation != null) scrollPresentation.ResetHidden();
             }
@@ -147,15 +156,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (visible && !wasVisible && scrollPresentation != null) scrollPresentation.PlayOpen();
         }
 
-        internal void BindInput(IStageOfferInput input) => _input = input;
+        internal override void BindInput(IStageOfferInput input) => _input = input;
 
-        internal void Render(StageOfferPopupModel model)
+        internal override void BindHover(IUITextPresentation text)
+        {
+            if (text == null) throw new ArgumentNullException(nameof(text));
+            for (int i = 0; i < cards.Count; i++) cards[i].BindHover(text);
+        }
+
+        internal override void Render(StageOfferPopupModel model)
         {
             if (model.Cards.Count > cards.Count)
                 throw new InvalidOperationException($"[StageOfferLayoutView] '{name}'에 놓인 카드 {cards.Count}장보다 많은 {model.Cards.Count}장을 그릴 수 없습니다.");
             if (model.Portrait != null && unitFace == null)
                 throw new InvalidOperationException($"[StageOfferLayoutView] '{name}'에 unitFace 참조가 없어 유닛 얼굴을 그릴 수 없습니다.");
 
+            if (unitInfoButton != null) unitInfoButton.Render(model.PortraitOwnedId, _interactable);
             eventNameText.text = model.EventName;
             RenderSelectionPrompt(model.EventDescription);
             if (unitFace != null)
@@ -197,51 +213,17 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _cardArea.anchoredPosition = _cardAreaPosition + Vector2.up * shift;
         }
 
-        internal void SetInteractable(bool interactable)
+        internal override void SetInteractable(bool interactable)
         {
             _interactable = interactable;
             RefreshInteractability();
         }
 
         /// <summary>키보드·컨트롤러 Submit이 같은 수신자로 오도록 첫 카드에 초점을 둡니다. 카드가 없으면 그대로입니다.</summary>
-        internal void FocusFirstCard()
+        internal override void FocusFirstCard()
         {
             EventSystem events = EventSystem.current;
             if (events != null && _visibleCardCount > 0) events.SetSelectedGameObject(cards[0].ActionButton.gameObject);
-        }
-
-        internal void ShowError(string message)
-        {
-            if (string.IsNullOrEmpty(message))
-            {
-                HideError();
-                return;
-            }
-
-            errorText.text = message;
-            errorGroup.alpha = 1f;
-            errorPanel.SetActive(true);
-            _errorElapsed = 0f;
-            enabled = true;
-        }
-
-        private void Update()
-        {
-            _errorElapsed += Time.unscaledDeltaTime;
-            float fading = _errorElapsed - errorHoldSeconds;
-            if (fading < 0f) return;
-            if (fading >= errorFadeSeconds)
-            {
-                HideError();
-                return;
-            }
-            errorGroup.alpha = 1f - fading / errorFadeSeconds;
-        }
-
-        private void HideError()
-        {
-            if (errorPanel != null) errorPanel.SetActive(false);
-            enabled = false;
         }
 
         private void RenderCards(IReadOnlyList<StageOfferCardContent> contents)
@@ -285,6 +267,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void RefreshInteractability()
         {
+            if (unitInfoButton != null) unitInfoButton.SetCanInspect(_interactable);
             bool canExit = _interactable && _canExit;
             if (exitButton != null) exitButton.interactable = canExit;
             if (!canExit) _exitBinding?.OnHoverExit();

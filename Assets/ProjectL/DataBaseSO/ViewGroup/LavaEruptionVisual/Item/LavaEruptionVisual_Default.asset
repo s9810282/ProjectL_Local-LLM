@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ff31383add64ce2bf206299354d3b83, type: 3}
+  m_Name: LavaEruptionVisual_Default
+  m_EditorClassIdentifier: 
+  warningMarkPrefab: {fileID: 6193402875516620471, guid: 85754e8091324c6598440cea04041ab6, type: 3}
+  warningMarkSize: 1
+  warningMarkLift: 0.01
+  warningCues:
+    effects: []
+    shakes: []
+  burstCues:
+    effects:
+    - effect: 36
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      attachToEventPoint: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 1
+      endSeconds: 1.5
+    shakes:
+    - strength: 0.6
+      seconds: 0.3
+      shape: 2
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+  armDelaySeconds: 1
+  cancelCues:
+    effects: []
+    shakes: []
+  launchCues:
+    effects: []
+    shakes: []
+  launchHopHeight: 1.5
+  launchHopSeconds: 0.6
+  displayName: "\uC6A9\uC554 \uBD84\uCD9C"
+  warningDescription: "\uACE7 \uC6A9\uC554\uC774 \uC19F\uAD6C\uCE60 \uCE78\uC785\uB2C8\uB2E4. 
+    \uC9C4\uC601 \uD134\uC774 {\uBD84\uCD9C\uAE4C\uC9C0}\uBC88 \uB05D\uB098\uBA74
+    \uBD84\uCD9C\uD569\uB2C8\uB2E4. \n\uBC94\uC704 \uB0B4\uC5D0 \uC788\uC73C\uBA74
+    \uBC18\uACBD {\uBC18\uACBD}\uCE78 \uC548 \uB79C\uB364\uD55C \uC704\uCE58\uB85C
+    \uD295\uACA8\uB098\uBA70, \uCD5C\uB300 \uCCB4\uB825\uC758 {\uD53C\uD574\uC728}%\uB97C
+    \uC783\uC2B5\uB2C8\uB2E4. \n\uC0DD\uC874 \uC2DC \uB2E4\uC74C \uC790\uC2E0\uC758
+    \uD134\uBD80\uD130 {\uC720\uC9C0}\uD134 \uB3D9\uC548 \uACF5\uACA9\uB825\uC774
+    {\uBC30\uC728}%\uAC00 \uB429\uB2C8\uB2E4."

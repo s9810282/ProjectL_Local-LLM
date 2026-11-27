@@ -91,17 +91,36 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// </summary>
         internal void Show(Vector3 anchor, Vector3 direction, Color? color = null, float tipOffset = 0f)
         {
+            Place(anchor, direction, _length, _width, color, tipOffset);
+        }
+
+        /// <summary>
+        /// 길이·너비를 이번 표시에서만 정해 그립니다(보스 패턴 큰 화살표 — 경고 묶음마다 크기가 다름, 큰 화살표 설계 BA1).
+        /// 꼭지는 <paramref name="tip"/>이고, 생성 때 받은 길이·너비는 바꾸지 않습니다. 메시는 그대로이고 자세·배율만 바꿉니다.
+        /// </summary>
+        internal void ShowSized(Vector3 tip, Vector3 direction, float length, float width, Color color)
+        {
+            if (!float.IsFinite(length) || length <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(length));
+            if (!float.IsFinite(width) || width <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(width));
+            Place(tip, direction, length, width, color, 0f);
+        }
+
+        // 꼭지를 anchor에서 진행 방향으로 tipOffset만큼 옮긴 자리에 두고, 삼각형 메시를 길이·너비에 맞게 늘립니다.
+        private void Place(Vector3 anchor, Vector3 direction, float length, float width, Color? color, float tipOffset)
+        {
             if (_gameObject == null)
                 throw new InvalidOperationException("[FieldArrowhead] 해제한 화살촉은 표시할 수 없습니다.");
             Vector3 forward = new Vector3(direction.x, 0f, direction.z).normalized;
             if (forward == Vector3.zero)
                 throw new ArgumentException("[FieldArrowhead] 화살촉 방향이 비어 있습니다.", nameof(direction));
 
-            float scaleZ = _length / MeshLength;
+            float scaleZ = length / MeshLength;
             Vector3 tip = anchor + (forward * tipOffset);
             _gameObject.transform.SetLocalPositionAndRotation(tip - (forward * (MeshRadius * scaleZ)),
                 Quaternion.LookRotation(forward, Vector3.up));
-            _gameObject.transform.localScale = new Vector3(_width / MeshWidth, 1f, scaleZ);
+            _gameObject.transform.localScale = new Vector3(width / MeshWidth, 1f, scaleZ);
             if (color.HasValue)
                 SetColor(color.Value);
             _shown = true;

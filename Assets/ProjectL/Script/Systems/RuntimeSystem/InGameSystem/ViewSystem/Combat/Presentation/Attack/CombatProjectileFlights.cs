@@ -15,7 +15,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// 공격 재생이 부를 때 모든 풀을 한 프레임 진행하며, 취소·해제 때 정리합니다. 클립 공격이 쏜 투사체(출처 발사)도 같은 풀로 날리고 기록합니다.
     /// </summary>
     /// <remarks>
-    /// 무엇을 어디로 쏘고 언제 맞는지는 공격 재생(<see cref="CombatAttackPlayback"/>)과 코드 모션이 정합니다. 이 클래스는 풀을 내주고 날리기·진행·회수만 합니다.
+    /// 무엇을 어디로 쏘고 언제 맞는지는 공격 재생(<see cref="CombatAttackPlayback"/>)과 공격 종류 전략이 정합니다. 이 클래스는 풀을 내주고 날리기·진행·회수만 합니다.
     /// 같은 프리팹을 쓰는 공격은 풀 하나를 함께 쓰고, 진행하는 곳도 이 클래스 하나라 같은 투사체를 두 번 진행하지 않습니다.
     /// </remarks>
     internal sealed class CombatProjectileFlights
@@ -40,11 +40,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _generation = generation ?? throw new ArgumentNullException(nameof(generation));
         }
 
-        /// <summary>출처 발사로 날고 있는 투사체가 있는지입니다. 코드 모션이 없을 때 공격 재생이 진행할지 정합니다(계획 P12).</summary>
+        /// <summary>출처 발사로 날고 있는 투사체가 있는지입니다. 공격 재생이 진행할지 정합니다(계획 P12).</summary>
         internal bool HasShots => _shots.Count > 0;
 
         /// <summary>그 프리팹의 투사체 풀입니다. 처음 부를 때 만듭니다.</summary>
-        internal CombatProjectilePool PoolOf(GameObject prefab)
+        private CombatProjectilePool PoolOf(GameObject prefab)
         {
             if (prefab == null) throw new ArgumentNullException(nameof(prefab));
             if (!_pools.TryGetValue(prefab, out CombatProjectilePool pool))
@@ -104,10 +104,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
         /// <summary>
         /// 출처 발사 꺾인 직선 한 발입니다(클립 공격의 스킬 사건 51, 전투 스킬 View 설계 SK3). 접촉 순간 규칙은 <see cref="FireLinear"/>와 같고,
-        /// 진행률은 전체 길이 비율입니다.
+        /// 진행률은 전체 길이 비율입니다. <paramref name="removed"/>는 각각의 도착 또는 손잡이 회수 뒤에 부르는 정리 콜백입니다.
         /// </summary>
         internal ICombatShot FirePath(GameObject prefab, IReadOnlyList<Vector3> points, float speed, Vector3 up, CombatProjectileEasing easing,
-            IReadOnlyList<(float Time, Action Reached)> contacts, Action arrived, int version)
+            IReadOnlyList<(float Time, Action Reached)> contacts, Action arrived, int version, Action removed)
         {
             if (contacts == null) throw new ArgumentNullException(nameof(contacts));
             for (int i = 0; i < contacts.Count; i++)
@@ -119,7 +119,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                     throw new ArgumentException("맞는 진행률은 오름차순이어야 합니다.", nameof(contacts));
             }
             CombatProjectilePool pool = PoolOf(prefab);
-            var shot = new Shot(this, pool, contacts, arrived, version);
+            var shot = new Shot(this, pool, contacts, arrived, version, removed);
             shot.Hold(pool.FirePath(points, speed, up, shot.Advance, shot.Arrive, easing));
             return shot;
         }
@@ -178,13 +178,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private static void RunCleanup(params Action[] actions) =>
             CleanupErrors.RunAll("[CombatProjectileFlights] 투사체 정리에 실패했습니다.", actions);
 
-        /// <summary>출처 발사 한 발입니다. 맞는 순간마다 한 번씩(진행률 순), 도착·회수 뒤에는 콜백이 없습니다.</summary>
+        /// <summary>출처 발사 한 발입니다. 접촉은 진행률 순이며 정리 콜백은 도착·회수에 한 번 실행합니다.</summary>
         private sealed class Shot : ICombatShot
         {
             private readonly CombatProjectileFlights _owner;
             private readonly CombatProjectilePool _pool;
             private readonly IReadOnlyList<(float Time, Action Reached)> _contacts;
             private readonly Action _arrived;
+            private readonly Action _removed;
             private readonly int _version;
             private CombatProjectileLease _lease;
             // 다음에 알릴 맞는 순간입니다. 같은 순간을 매 프레임 다시 알리지 않는 커서입니다.
@@ -192,12 +193,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             private bool _done;
 
             internal Shot(CombatProjectileFlights owner, CombatProjectilePool pool, IReadOnlyList<(float Time, Action Reached)> contacts,
-                Action arrived, int version)
+                Action arrived, int version, Action removed = null)
             {
                 _owner = owner;
                 _pool = pool;
                 _contacts = contacts;
                 _arrived = arrived;
+                _removed = removed;
                 _version = version;
             }
 
@@ -219,10 +221,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             internal void Arrive()
             {
                 if (_done) return;
-                // 지난 세대의 투사체도 도착하면 기록에서 뺍니다(콜백은 부르지 않음).
-                bool current = _version == _owner._generation();
+                // 풀에서 투사체를 화면에서 내린 뒤 들어옵니다. 지난 세대라면 정리 후 접촉·도착 통지를 건너뜁니다.
                 Finish();
-                if (!current) return;
+                _removed?.Invoke();
+                if (_version != _owner._generation()) return;
                 // 아직 알리지 않은 순간은 도착 때 먼저 알립니다. 콜백이 세대를 바꾸면 남은 순간과 도착을 알리지 않습니다.
                 while (_nextContact < _contacts.Count)
                 {
@@ -237,7 +239,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 if (_done) return;
                 CombatProjectileLease lease = _lease;
                 Finish();
-                _pool.Recall(lease);
+                try
+                {
+                    _pool.Recall(lease);
+                }
+                finally
+                {
+                    _removed?.Invoke();
+                }
             }
 
             internal void Forget()

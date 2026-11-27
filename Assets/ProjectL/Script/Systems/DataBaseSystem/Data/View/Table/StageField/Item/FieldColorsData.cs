@@ -70,9 +70,49 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         [Tooltip("곧 포효할 보스의 포효 범위입니다.\n쓰이는 곳: 포효 카운터가 1 이하로 남은 보스가 있을 때, 전투 국면의 플레이어 턴에(배치 국면·적 턴·결과 재생 중 제외, 행동 중이 아니어도 보임). 그 범위로 밀릴 유닛의 화살표·도착 칸은 넉백 색입니다.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 공격·이동 범위 아래입니다.")]
         [SerializeField] private Color roarForecastColor = new(0.6f, 0.34901962f, 0.90196085f, 1f);
 
+        [Header("플랫폼 예보 색 (기둥·플랫폼 View 설계 PP6)")]
+        [Tooltip("다음 턴 경계에 이동 플랫폼이 멈출 칸입니다(Core 예보의 끝 자리, 다른 정보로 바뀔 수 있음).\n쓰이는 곳: 플랫폼이 있는 전투의 플레이어 턴(행동 중이 아니어도 보임). 끝 자리에는 진행 방향 화살표가 함께 나옵니다.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 공격·이동 범위 아래입니다.")]
+        [SerializeField] private Color platformForecastColor = new(0.95f, 0.65f, 0.25f, 1f);
+
+        [Header("기둥 충격 색 (기둥·플랫폼 View 설계 PP6)")]
+        [Tooltip("공격 호버에서 이 공격으로 부서질 기둥이 덮칠 칸(채우기)과 잔해 벽·메운 바닥으로 바뀔 칸(테두리)입니다. 쓰이는 곳: 기둥을 부술 공격을 조준하는 동안. 그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
+        [SerializeField] private Color pillarImpactColor = new(1f, 0.45f, 0.2f, 1f);
+
         [Header("낙석 경고 색 (낙석 View 계획 RP-16)")]
         [Tooltip("낙석이 떨어질 칸입니다.\n쓰이는 곳: 낙석 경고가 있는 동안 늘(범위를 보는 동안에도 남음). 칸 위 느낌표는 이미지 색 그대로라, 이 값을 바꾸면 느낌표 이미지(Sprites/rockfall_warning.png)도 함께 맞춥니다.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
         [SerializeField] private Color rockfallWarningColor = new(0.918f, 0.278f, 0.271f, 1f);
+
+        [Header("메테오 색 (메테오 View 계획 TP-6)")]
+        [Tooltip("운석이 떨어질 칸입니다(경고 운석마다 3×3 등 Core가 정한 자리 전체).\n쓰이는 곳: 메테오 경고가 있는 동안 늘(범위를 보는 동안에도 남음).\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
+        [SerializeField] private Color meteorWarningColor = new(1f, 0.35f, 0.1f, 1f);
+        [Tooltip("운석이 떨어진 자리의 불길 칸입니다. 들어오거나 그 안에서 턴을 마치면 화상이 걸립니다.\n쓰이는 곳: 불길이 남아 있는 동안 늘.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 공격·이동 범위 층보다 아래에 그려집니다.")]
+        [SerializeField] private Color meteorFlameColor = new(1f, 0.6f, 0.15f, 1f);
+
+        [Header("용암 분출 색 (용암 분출 View 계획 TP-6)")]
+        [Tooltip("용암이 솟구칠 칸입니다(경고 십자마다 가운데 + 상하좌우 다섯 칸).\n쓰이는 곳: 용암 분출 경고가 있는 동안 늘(범위를 보는 동안에도 남음).\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
+        [SerializeField] private Color lavaEruptionWarningColor = new(1f, 0.75f, 0.1f, 1f);
+
+        [Header("1장 보스 패턴 색 (1장 보스 패턴 View 계획 TP-5)")]
+        [Tooltip("1장 보스 음파가 지나갈 열입니다(Core가 플레이어 턴 시작에 고정한 열 전체, 보스 칸은 뺌).\n쓰이는 곳: 음파 예고가 있는 동안 늘(유닛이 움직이거나 조준해도 그대로).\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 벽·잔해에서 끊지 않고 열 끝까지 칠합니다.")]
+        [SerializeField] private Color soundWaveWarningColor = new(0.2f, 0.85f, 0.9f, 1f);
+        [Tooltip("1장 보스 포효가 칠 부채꼴입니다(Core가 플레이어 턴 시작에 고정한 칸 그대로).\n쓰이는 곳: 포효 예고가 있는 플레이어 턴부터 그 적 턴 끝 정산까지.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 기본값은 옛 포효 예고 색과 같습니다.")]
+        [SerializeField] private Color stage1RoarWarningColor = new(0.6f, 0.34901962f, 0.90196085f, 1f);
+
+        [Header("백염 색 (백염 View 계획 TP-6)")]
+        [Tooltip("백염이 다음 진영 끝에 지나갈 두 칸(가운데·도착)입니다. 방향이 정해진 불꽃마다 두 칸씩 칠합니다.\n쓰이는 곳: 백염 예고 방향이 있는 동안 늘(진영 끝 순간 꺼지고 다음 예고에서 다시 켜짐).\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 검은 불꽃의 두 칸은 확정 화상, 흰 불꽃의 두 칸은 그 칸 유닛이 불꽃을 얻을 때만 화상입니다.")]
+        [SerializeField] private Color whiteFlamePathColor = new(0.75f, 0.6f, 1f, 0.45f);
+
+        [Header("용암 사슬 색")]
+        [Tooltip("용암 사슬 머리가 다음 발동에 지나갈 것으로 Core가 예고한 칸입니다(머리 칸 제외, 벽·구조물 직전까지).\n쓰이는 곳: 사슬 경고가 있는 동안 늘(사슬이 뻗기 시작하면 꺼짐). 칸마다 바닥 느낌표가 함께 놓입니다.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 기본값은 옛 경고 화살표 색과 같습니다.")]
+        [SerializeField] private Color lavaChainWarningColor = new(1f, 0.42f, 0.08f, 1f);
+
+        [Header("꼬리 보스 색 (꼬리 보스 View 계획 TP-4)")]
+        [Tooltip("지형 분쇄 경고의 중심 칸입니다(Core가 아군 턴 시작에 고정한 칸). 다음 적 턴 시작에 꼬리가 이 칸을 뚫고 낭떠러지로 만듭니다.\n쓰이는 곳: 경고부터 분쇄 맞는 순간까지.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
+        [SerializeField] private Color tailShatterCenterColor = new(0.95f, 0.15f, 0.1f, 1f);
+        [Tooltip("지형 분쇄 경고 중심 둘레의 불길 칸입니다(중심과 따로 칠함).\n쓰이는 곳: 경고부터 분쇄 맞는 순간까지.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색.")]
+        [SerializeField] private Color tailShatterFireColor = new(1f, 0.55f, 0.1f, 1f);
+        [Tooltip("꼬리 휩쓸기 범위입니다(보스 둘레 반경 안 칸, 칸마다 밀림 방향 화살표).\n쓰이는 곳: 휩쓸기 예약이 있는 동안·보스 호버 때·휩쓸기 사건 동안.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 범위가 커서 공격·이동 범위 층 아래에 그립니다.")]
+        [SerializeField] private Color tailSweepAreaColor = new(0.6f, 0.35f, 0.95f, 1f);
 
         [Header("플레이어 스킬 색 (전투 스킬 View 설계 SK2)")]
         [Tooltip("스킬 모드에서 다음 점으로 고를 수 있는 칸입니다(Core가 준 후보, 마탄은 고른 점에 따라 바뀜).\n쓰이는 곳: R·스킬 버튼으로 스킬 모드에 들어가 점을 고르는 동안.\n그리기: GridOutline = 테두리·채우기 / CellPrefab = 칸 색. 공격 범위와 같은 자리에 그려지고, 테두리는 시전자 칸에서 열리지 않습니다(시전자가 선택 유닛과 다를 수 있어서).")]
@@ -125,7 +165,19 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
         public Color NexusReinforcementRangeColor => nexusReinforcementRangeColor;
         public Color GimmickHoverRangeColor => gimmickHoverRangeColor;
         public Color RoarForecastColor => roarForecastColor;
+        public Color PlatformForecastColor => platformForecastColor;
+        public Color PillarImpactColor => pillarImpactColor;
         public Color RockfallWarningColor => rockfallWarningColor;
+        public Color MeteorWarningColor => meteorWarningColor;
+        public Color MeteorFlameColor => meteorFlameColor;
+        public Color LavaEruptionWarningColor => lavaEruptionWarningColor;
+        public Color SoundWaveWarningColor => soundWaveWarningColor;
+        public Color Stage1RoarWarningColor => stage1RoarWarningColor;
+        public Color WhiteFlamePathColor => whiteFlamePathColor;
+        public Color LavaChainWarningColor => lavaChainWarningColor;
+        public Color TailShatterCenterColor => tailShatterCenterColor;
+        public Color TailShatterFireColor => tailShatterFireColor;
+        public Color TailSweepAreaColor => tailSweepAreaColor;
         public Color SkillCandidateColor => skillCandidateColor;
         public Color SkillPointColor => skillPointColor;
         /// <summary>칸 채우기 불투명도입니다. 모든 채우기가 함께 쓰고, 강조 색 알파에 곱합니다.</summary>
@@ -163,7 +215,19 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item
             RequireColor(nexusReinforcementRangeColor, nameof(nexusReinforcementRangeColor));
             RequireColor(gimmickHoverRangeColor, nameof(gimmickHoverRangeColor));
             RequireColor(roarForecastColor, nameof(roarForecastColor));
+            RequireColor(platformForecastColor, nameof(platformForecastColor));
+            RequireColor(pillarImpactColor, nameof(pillarImpactColor));
             RequireColor(rockfallWarningColor, nameof(rockfallWarningColor));
+            RequireColor(meteorWarningColor, nameof(meteorWarningColor));
+            RequireColor(meteorFlameColor, nameof(meteorFlameColor));
+            RequireColor(lavaEruptionWarningColor, nameof(lavaEruptionWarningColor));
+            RequireColor(soundWaveWarningColor, nameof(soundWaveWarningColor));
+            RequireColor(stage1RoarWarningColor, nameof(stage1RoarWarningColor));
+            RequireColor(whiteFlamePathColor, nameof(whiteFlamePathColor));
+            RequireColor(lavaChainWarningColor, nameof(lavaChainWarningColor));
+            RequireColor(tailShatterCenterColor, nameof(tailShatterCenterColor));
+            RequireColor(tailShatterFireColor, nameof(tailShatterFireColor));
+            RequireColor(tailSweepAreaColor, nameof(tailSweepAreaColor));
             RequireColor(skillCandidateColor, nameof(skillCandidateColor));
             RequireColor(skillPointColor, nameof(skillPointColor));
             RequireColor(trajectoryColor, nameof(trajectoryColor));

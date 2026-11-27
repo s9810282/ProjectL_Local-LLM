@@ -6,10 +6,12 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domai
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Contexts;
@@ -42,13 +44,44 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>
-        /// 조준을 고를 수 있는 사거리다: 지형 보정 기본 사거리에 끌어오기 추가 사거리를 더한다.
+        /// 흰 불꽃은 사거리를 고정한다. 일반 조준은 지형을 반영한 기본 사거리에 끌어오기 추가 사거리를 더한다.
         /// 지정(<see cref="Selection"/>)과 범위 칸(<see cref="RangeCells"/>)이 이 식 하나를 쓴다.
         /// </summary>
         internal static int SelectionRange(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
             MovementEnvironmentFacts environment = null, bool includePreHitMovement = true) =>
-            PullAttackCalculator.SelectionRange(actor, profile, EnvironmentTerrainRules.AppointRange(input, actor, environment),
-                includePreHitMovement);
+            EffectiveRanges(actor, profile, EnvironmentTerrainRules.AppointRange(input, actor, environment), includePreHitMovement).Selection;
+
+        // 흰 불꽃의 고정 사거리는 지형과 끌어오기 보정을 모두 덮어쓴다. 병과는 현재 전투 병과를 쓴다.
+        internal static (int Basic, int Selection) EffectiveRanges(CharacterCombatFacts actor, CombatAttackProfile profile,
+            int terrainRange, bool includePreHitMovement = true)
+        {
+            if (FixedWhiteFlameRange(actor) is int fixedRange) return (fixedRange, fixedRange);
+            return (terrainRange, PullAttackCalculator.SelectionRange(actor, profile, terrainRange, includePreHitMovement));
+        }
+
+        internal static int BasicRange(CombatCommandInput input, CharacterCombatFacts actor, MovementEnvironmentFacts environment = null) =>
+            FixedWhiteFlameRange(actor) ?? EnvironmentTerrainRules.AppointRange(input, actor, environment);
+
+        private static int? FixedWhiteFlameRange(CharacterCombatFacts actor) =>
+            HasWhiteFlame(actor) ? (actor.Stats.CombatCategoryKey == CategoryKey.Cannon ? 2 : 1) : (int?)null;
+
+        private static bool HasWhiteFlame(CharacterCombatFacts character)
+        {
+            var statuses = character.StatusEffects.Entries;
+            for (int i = 0; i < statuses.Count; i++)
+                if (statuses[i] is WhiteFlameStatus) return true;
+            return false;
+        }
+
+        internal static bool ProtectsAgainstHostileDirectAim(CharacterCombatFacts character) =>
+            character.Area == CharacterRuntimeArea.Field && !character.Health.IsDead && HasWhiteFlame(character);
+
+        internal static bool ProtectsAgainstDirectAimFrom(Owner attacker, CharacterCombatFacts character) =>
+            AimHostility.AreHostile(attacker, character.Owner) && ProtectsAgainstHostileDirectAim(character);
+
+        internal static IEnumerable<CellCoord> CharacterAimCells(CharacterCombatFacts character, TailBossPatternState pattern) =>
+            TailBossGeometry.TryGetExposedTail(pattern, character, out var tail)
+                ? character.OccupiedCells.Append(tail) : character.OccupiedCells;
 
         /// <summary>
         /// 차례·국면과 무관한 유닛 쪽 공격 조건이다: 필드에 살아 있음, 기본 공격 가능, 여러 칸 유닛 보류.
@@ -58,12 +91,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             var failure = IntrinsicUnitReadiness(input, unit);
             if (failure != AttackFailureReason.None) return failure;
-            return input.Characters.Any(DefersMultiCellAttack)
+            return input.Characters.Any(character => DefersMultiCellAttack(input, character))
                 ? AttackFailureReason.DeferredMultiCellUnit : AttackFailureReason.None;
         }
 
-        internal static bool DefersMultiCellAttack(CharacterCombatFacts unit) =>
-            unit.Area == CharacterRuntimeArea.Field && unit.OccupiedCells.Count != 1;
+        internal static bool DefersMultiCellAttack(CombatCommandInput input, CharacterCombatFacts unit) =>
+            unit.Area == CharacterRuntimeArea.Field && !FixedBossBodyAdmission.SupportsFieldUnit(input, unit);
 
         internal static AttackFailureReason IntrinsicUnitReadiness(CombatCommandInput input, CharacterCombatFacts unit)
         {
@@ -118,6 +151,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             internal CombatDamageKind DamageKind { get; }
             internal EffectAttackSweepContribution? Sweep { get; }
 
+            internal bool CanTargetStructure(StructureCombatFacts target)
+            {
+                if (Sweep.HasValue && !DeadHandAttackCalculator.AllowsStructure(_actor, target)) return false;
+                return AttackTargetEligibility.CanTargetStructure(_actor, target,
+                    _input.EnvironmentBindings.ObstacleEntityIds.Contains(target.EntityId), Policy);
+            }
+
             internal SelectionPreparation(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
                 MovementEnvironmentFacts environment, bool includePreHitMovement = true, CombatDamageKind damageKind = CombatDamageKind.OrdinaryAttack)
             {
@@ -131,8 +171,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var bindings = CombatCommandEffects.Capture(actor, profile);
                 Sweep = engine.EvaluateAttackSweep(bindings, new AttackSweepEffectContext(damageKind)).Contribution;
                 Policy = EffectiveTargetingPolicy(engine.EvaluateAttackTargeting(bindings).Policy, Sweep.HasValue);
-                BasicRange = EnvironmentTerrainRules.AppointRange(input, actor, _environment);
-                Range = PullAttackCalculator.SelectionRange(actor, profile, BasicRange, includePreHitMovement);
+                (BasicRange, Range) = EffectiveRanges(actor, profile, EnvironmentTerrainRules.AppointRange(input, actor, _environment),
+                    includePreHitMovement);
             }
 
             internal void RequireSource(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
@@ -159,7 +199,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>이동 후 현재 개체를 같은 지정 경로로 검사하되 추가 사거리와 사전 이동 계획은 다시 사용하지 않는다.</summary>
         internal static IEnumerable<string> ContinuationSelectionSteps(CombatCommandInput input, CharacterCombatFacts actor,
             CombatAttackProfile profile, EntityId expectedTargetId, MovementEnvironmentFacts environment, WallGeometry walls,
-            AttackElevation elevation, Action<AttackSelectionEvaluation> completed)
+            AttackElevation elevation, Action<AttackSelectionEvaluation> completed, AttackContactPart expectedPart = AttackContactPart.Body)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (actor == null) throw new ArgumentNullException(nameof(actor));
@@ -189,12 +229,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (!actor.Anchor.HasValue || !target.Anchor.HasValue)
                 throw new InvalidOperationException("후속 공격의 생존 필드 개체에 위치가 없습니다.");
 
-            var current = WithAim(input, AttackAim.ForCell(target.Anchor.Value));
+            var cell = target.Anchor.Value;
+            if (expectedPart == AttackContactPart.Tail && !TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, target, out cell))
+            {
+                completed(AttackSelectionEvaluation.Failure(AttackFailureReason.InvalidPrimaryTarget));
+                yield break;
+            }
+            if (expectedPart == AttackContactPart.Body && input.Aim.Cell is CellCoord original && target.OccupiedCells.Contains(original))
+                cell = original;
+            var current = WithAim(input, AttackAim.ForCell(cell));
             var preparation = PrepareSelection(current, actor, profile, environment, includePreHitMovement: false);
             AttackSelectionEvaluation evaluation = null;
             foreach (var phase in SelectionSteps(current, actor, profile, null, environment, walls, elevation,
                 value => evaluation = value, preparation)) yield return phase;
-            if (evaluation.FailureReason == AttackFailureReason.None && evaluation.Selection.SelectedTargetId != expectedTargetId)
+            if (evaluation.FailureReason == AttackFailureReason.None && (evaluation.Selection.SelectedTargetId != expectedTargetId ||
+                evaluation.Selection.SelectedPart != expectedPart))
                 throw new InvalidOperationException("후속 공격의 지정 대상이 원래 대상과 다릅니다.");
             completed(evaluation);
             yield return "ContinuationSelectionComplete";
@@ -225,12 +274,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var structures = new List<StructureCombatFacts>();
             foreach (var candidate in input.State.Structures)
             {
-                if (!preparation.Sweep.HasValue && AttackTargetEligibility.CanTargetStructure(actor, candidate,
-                    input.EnvironmentBindings.ObstacleEntityIds.Contains(candidate.EntityId), policy)) structures.Add(candidate);
+                if (preparation.CanTargetStructure(candidate)) structures.Add(candidate);
                 yield return "SelectionStructureEligibility";
             }
-            KeyValuePair<EntityId, AttackTargetRole>[] targets = null;
-            foreach (var phase in AttackTargetResolver.CollectSteps(selected, eligible, structures, value => targets = value))
+            AttackTargetContact[] targets = null;
+            foreach (var phase in AttackTargetResolver.CollectSteps(selected, eligible, structures, input.State.TailBossPattern, value => targets = value))
                 yield return phase;
             // 벽 형상은 공개 지형 원본을, 고저는 이 연산의 관찰 환경을 읽는다.
             if (walls == null)
@@ -247,11 +295,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 yield break;
             }
 
-            EntityId selectedTargetId = EntityId.Empty;
+            AttackTargetContact primary = default;
             var emptyFailure = profile.Method.ChoiceMode == TargetingChoiceMode.All
                 ? AttackFailureReason.UnresolvedEmptyAll : AttackFailureReason.NoEligibleTargets;
             if (primaryFailure == AttackFailureReason.None)
-                selectedTargetId = PrimaryTargetOf(targets);
+                primary = PrimaryContactOf(targets);
 
             // 위치 없는 지정이 실패해도 실제로 도달한 표시 칸을 남긴다.
             AttackCellSelection reachable = null;
@@ -276,7 +324,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 completed(AttackSelectionEvaluation.Failure(AttackFailureReason.BlockedByWall, blocked));
                 yield break;
             }
-            foreach (var phase in AttackTargetResolver.CollectSteps(reachable, eligible, structures, value => targets = value))
+            foreach (var phase in AttackTargetResolver.CollectSteps(reachable, eligible, structures, input.State.TailBossPattern, value => targets = value))
                 yield return phase;
             if (!selected.PrimaryCell.HasValue && targets.Length == 0)
             {
@@ -296,7 +344,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     yield break;
                 }
             }
-            var resolved = new ResolvedAttackSelection(selected, reachable, targets, eligible, structures, policy, selectedTargetId);
+            var resolved = new ResolvedAttackSelection(selected, reachable, targets, eligible, structures, policy, primary.Key, primary.Part,
+                usesDeadHand: preparation.Sweep.HasValue);
             PullAttackEvaluation pull = null;
             if (preparation?.IncludesPreHitMovement ?? true)
                 foreach (var phase in PullAttackCalculator.EvaluateSteps(input, actor, profile, resolved,
@@ -331,11 +380,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var structures = new List<StructureCombatFacts>();
             foreach (var candidate in input.State.Structures)
             {
-                if (!preparation.Sweep.HasValue && AttackTargetEligibility.CanTargetStructure(actor, candidate,
-                    input.EnvironmentBindings.ObstacleEntityIds.Contains(candidate.EntityId), policy)) structures.Add(candidate);
+                if (preparation.CanTargetStructure(candidate)) structures.Add(candidate);
             }
-            KeyValuePair<EntityId, AttackTargetRole>[] targets = null;
-            targets = AttackTargetResolver.CollectDirect(selected, eligible, structures);
+            AttackTargetContact[] targets = null;
+            targets = AttackTargetResolver.CollectDirect(selected, eligible, structures, input.State.TailBossPattern);
             // 벽 형상은 공개 지형 원본을, 고저는 이 연산의 관찰 환경을 읽는다.
             if (walls == null)
                 foreach (var phase in WallGeometryBuilder.BuildSteps(input.State.BoardWidth, input.State.BoardHeight,
@@ -350,11 +398,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 return AttackSelectionEvaluation.Failure(primaryFailure);
             }
 
-            EntityId selectedTargetId = EntityId.Empty;
+            AttackTargetContact primary = default;
             var emptyFailure = profile.Method.ChoiceMode == TargetingChoiceMode.All
                 ? AttackFailureReason.UnresolvedEmptyAll : AttackFailureReason.NoEligibleTargets;
             if (primaryFailure == AttackFailureReason.None)
-                selectedTargetId = PrimaryTargetOf(targets);
+                primary = PrimaryContactOf(targets);
 
             // 위치 없는 지정이 실패해도 실제로 도달한 표시 칸을 남긴다.
             AttackCellSelection reachable = null;
@@ -376,7 +424,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 return AttackSelectionEvaluation.Failure(AttackFailureReason.BlockedByWall, blocked);
             }
-            targets = AttackTargetResolver.CollectDirect(reachable, eligible, structures);
+            targets = AttackTargetResolver.CollectDirect(reachable, eligible, structures, input.State.TailBossPattern);
             if (!selected.PrimaryCell.HasValue && targets.Length == 0)
             {
                 CellCoord[] empty = null;
@@ -393,7 +441,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     return AttackSelectionEvaluation.Failure(deliveryFailure);
                 }
             }
-            var resolved = new ResolvedAttackSelection(selected, reachable, targets, eligible, structures, policy, selectedTargetId);
+            var resolved = new ResolvedAttackSelection(selected, reachable, targets, eligible, structures, policy, primary.Key, primary.Part,
+                usesDeadHand: preparation.Sweep.HasValue);
             PullAttackEvaluation pull = null;
             if (preparation?.IncludesPreHitMovement ?? true)
                 foreach (var phase in PullAttackCalculator.EvaluateSteps(input, actor, profile, resolved,
@@ -405,10 +454,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         environment ?? input.State.Environment, aim ?? input.Aim, sweepCells) : null));
         }
 
-        /// <summary>대상 점유와 무관한 지정 칸을 계산한다. 실행과 예상 위협이 같은 사거리·각도·지형 제한을 쓴다.</summary>
+        /// <summary>지정 칸을 계산한다. 실행과 예상 위협이 같은 사거리·각도·지형·직접 지정 제한을 쓴다.</summary>
         internal static IEnumerable<string> SelectionCellSteps(CombatCommandInput input, CharacterCombatFacts actor,
             CombatAttackProfile profile, AttackAim aim, int range, AttackTargetingPolicy policy,
-            Action<AttackCellSelection, AttackFailureReason> completed, Action<AttackCellSelection> captureSweepCells = null)
+            Action<AttackCellSelection, AttackFailureReason> completed, Action<AttackCellSelection> captureSweepCells = null,
+            EntityId vacatingTarget = default)
         {
             AttackCellSelection raw = null;
             AttackFailureReason failure = default;
@@ -416,9 +466,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 aim, (value, reason) => { raw = value; failure = reason; })) yield return phase;
             if (failure == AttackFailureReason.None && raw.PrimaryCell is CellCoord primary)
             {
-                if (!input.State.IsInside(primary)) failure = AttackFailureReason.OutOfBounds;
-                else if (!CanDesignate(input, actor, primary)) failure = AttackFailureReason.HaboobDesignationBlocked;
-                else if (policy.ExcludesAdjacentDirectCells && CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, primary))
+                failure = input.State.IsInside(primary) ? DirectAimFailure(input, actor, primary, vacatingTarget) : AttackFailureReason.OutOfBounds;
+                if (failure == AttackFailureReason.None && policy.ExcludesAdjacentDirectCells &&
+                    CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, primary))
                     failure = AttackFailureReason.AppointCellRejected;
             }
             if (failure != AttackFailureReason.None) { completed(null, failure); yield break; }
@@ -449,16 +499,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private static (AttackCellSelection, AttackFailureReason) SelectionCellsDirect(CombatCommandInput input, CharacterCombatFacts actor,
             CombatAttackProfile profile, AttackAim aim, int range, AttackTargetingPolicy policy,
-            Action<AttackCellSelection> captureSweepCells = null)
+            Action<AttackCellSelection> captureSweepCells = null,
+            EntityId vacatingTarget = default)
         {
             AttackCellSelection raw = null;
             AttackFailureReason failure = default;
             (raw, failure) = AttackSelectionResolver.ResolveDirect(profile.Method, range, actor.Anchor.Value, actor.Owner, aim);
             if (failure == AttackFailureReason.None && raw.PrimaryCell is CellCoord primary)
             {
-                if (!input.State.IsInside(primary)) failure = AttackFailureReason.OutOfBounds;
-                else if (!CanDesignate(input, actor, primary)) failure = AttackFailureReason.HaboobDesignationBlocked;
-                else if (policy.ExcludesAdjacentDirectCells && CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, primary))
+                failure = input.State.IsInside(primary) ? DirectAimFailure(input, actor, primary, vacatingTarget) : AttackFailureReason.OutOfBounds;
+                if (failure == AttackFailureReason.None && policy.ExcludesAdjacentDirectCells &&
+                    CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, primary))
                     failure = AttackFailureReason.AppointCellRejected;
             }
             if (failure != AttackFailureReason.None) { return (null, failure); }
@@ -681,7 +732,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private static AttackFailureReason ValidatePrimary(CombatCommandInput input, CharacterCombatFacts actor,
             CombatAttackProfile profile, AttackCellSelection selected,
-            KeyValuePair<EntityId, AttackTargetRole>[] targets, AttackTargetingPolicy policy, WallGeometry walls)
+            AttackTargetContact[] targets, AttackTargetingPolicy policy, WallGeometry walls)
         {
             if (!selected.PrimaryCell.HasValue) return AttackFailureReason.None;
             CellCoord primary = selected.PrimaryCell.Value;
@@ -706,7 +757,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             // 주변의 유효 대상이 빈 칸이나 아군 중심 지정의 자격을 대신하지 않습니다.
             bool occupied = false;
             foreach (var c in input.Characters)
-                if (c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead && Holds(c.OccupiedCells, primary)) { occupied = true; break; }
+                if (c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead && (Holds(c.OccupiedCells, primary) ||
+                    TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var tail) && tail == primary)) { occupied = true; break; }
             if (!occupied)
                 foreach (var s in input.State.Structures)
                     if (!s.Health.IsDead && Holds(s.OccupiedCells, primary)) { occupied = true; break; }
@@ -719,15 +771,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             return false;
         }
 
-        private static EntityId PrimaryTargetOf(IReadOnlyList<KeyValuePair<EntityId, AttackTargetRole>> targets)
+        private static EntityId PrimaryTargetOf(AttackTargetContact[] targets)
         {
             EntityId found = EntityId.Empty;
             bool any = false;
-            for (int i = 0; i < targets.Count; i++)
+            for (int i = 0; i < targets.Length; i++)
             {
                 if (targets[i].Value != AttackTargetRole.Primary) continue;
                 if (any) throw new InvalidOperationException("Sequence contains more than one element");
                 found = targets[i].Key;
+                any = true;
+            }
+            return found;
+        }
+
+        private static AttackTargetContact PrimaryContactOf(AttackTargetContact[] targets)
+        {
+            AttackTargetContact found = default;
+            bool any = false;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i].Value != AttackTargetRole.Primary) continue;
+                if (any) throw new InvalidOperationException("Sequence contains more than one matching element");
+                found = targets[i];
                 any = true;
             }
             return found;
@@ -754,19 +820,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var c in input.Characters)
             {
                 if (!AttackTargetEligibility.CanTargetCharacter(actor, c, policy)) continue;
+                bool inRange = false;
                 var occupied = c.OccupiedCells;
                 for (int i = 0; i < occupied.Count; i++)
-                    if (mask.Contains(occupied[i])) { if (idSet.Add(c.EntityId)) idList.Add(c.EntityId); break; }
+                    if (mask.Contains(occupied[i])) { inRange = true; break; }
+                if (!inRange && TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var exposedTail) &&
+                    mask.Contains(exposedTail)) inRange = true;
+                if (inRange && idSet.Add(c.EntityId)) idList.Add(c.EntityId);
             }
-            if (!preparation.Sweep.HasValue)
-                foreach (var st in input.State.Structures)
-                {
-                    if (!AttackTargetEligibility.CanTargetStructure(actor, st,
-                        input.EnvironmentBindings.ObstacleEntityIds.Contains(st.EntityId), policy)) continue;
-                    var occupied = st.OccupiedCells;
-                    for (int i = 0; i < occupied.Count; i++)
-                        if (basicMask.Contains(occupied[i])) { if (idSet.Add(st.EntityId)) idList.Add(st.EntityId); break; }
-                }
+            foreach (var st in input.State.Structures)
+            {
+                if (!preparation.CanTargetStructure(st)) continue;
+                var occupied = st.OccupiedCells;
+                for (int i = 0; i < occupied.Count; i++)
+                    if (basicMask.Contains(occupied[i])) { if (idSet.Add(st.EntityId)) idList.Add(st.EntityId); break; }
+            }
             idList.Sort();
             var ids = idList.ToArray();
             IEnumerable<AttackAim> candidates = profile.Method.ChoiceMode == TargetingChoiceMode.Single
@@ -797,12 +865,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         character = c;
                     }
                 StructureCombatFacts structure = null;
-                foreach (var st in input.State.Structures)
-                    if (st.EntityId == id)
-                    {
-                        if (structure != null) throw new InvalidOperationException("Sequence contains more than one matching element");
-                        structure = st;
-                    }
+                if (!preparation.Sweep.HasValue)
+                    foreach (var st in input.State.Structures)
+                        if (st.EntityId == id)
+                        {
+                            if (structure != null) throw new InvalidOperationException("Sequence contains more than one matching element");
+                            structure = st;
+                        }
                 if (FinishingShotApplication.Qualifies(input, actor, character, structure)) defeatList.Add(id);
             }
             var instantDefeat = defeatList.ToArray();
@@ -821,13 +890,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 return UnitAttackRangeResult.Failure(AttackFailureReason.StageEnded, input.ActorId);
             var unit = input.Characters.SingleOrDefault(c => c.EntityId == input.ActorId);
             if (unit == null) return UnitAttackRangeResult.Failure(AttackFailureReason.EntityNotFound, input.ActorId);
+            var boss = Stage1BossPatternFacts.Read(input, unit);
             var environment = input.State.Environment.VisibleTo(Owner.Player);
             var moveCells = CombatMovementCalculator.UnitMoveCells(input, unit, environment);
             var failure = UnitReady(input, unit);
-            if (failure != AttackFailureReason.None) return UnitAttackRangeResult.Failure(failure, input.ActorId, moveCells);
-            var profile = CombatCommandCalculator.RequiredProfile(input, unit);
+            // 일시적 제한으로 범위가 비어도 정의를 읽을 수 있다. 이 경로에는 프로필을 강제하지 않는다.
+            var profile = failure == AttackFailureReason.None
+                ? CombatCommandCalculator.RequiredProfile(input, unit)
+                : input.FindProfile(unit);
+            var attackMethod = profile?.Definition.Behavior.CanBasicAttack == true
+                ? new UnitAttackMethodFacts(profile.Method, profile.Occlusion)
+                : null;
+            if (failure != AttackFailureReason.None)
+                return UnitAttackRangeResult.Failure(failure, input.ActorId, moveCells, boss, attackMethod);
             var policy = new CombatEffectEngine().EvaluateAttackTargeting(CombatCommandEffects.Capture(unit, profile)).Policy;
-            return UnitAttackRangeResult.Success(unit.EntityId, RangeCells(input, unit, profile, policy, environment), moveCells);
+            return UnitAttackRangeResult.Success(unit.EntityId,
+                RangeCells(input, unit, profile, policy, environment), moveCells, boss, attackMethod);
         }
 
         /// <summary>
@@ -845,7 +923,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// </summary>
         internal static CellCoord[] BasicShapeCells(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
             MovementEnvironmentFacts environment) =>
-            new AppointRangeCalculator().CalculateRangeCells(profile.Method, EnvironmentTerrainRules.AppointRange(input, actor, environment),
+            new AppointRangeCalculator().CalculateRangeCells(profile.Method, BasicRange(input, actor, environment),
                 actor.Anchor.Value, actor.Owner).OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
 
         private static CellCoord[] RangeCells(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
@@ -863,17 +941,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static bool IsRangeCell(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,
             AttackTargetingPolicy policy, CellCoord cell) =>
             input.State.IsInside(cell) &&
-            (profile.Method.ChoiceMode != TargetingChoiceMode.Single || CanDesignate(input, actor, cell)) &&
+            (profile.Method.ChoiceMode != TargetingChoiceMode.Single || DirectAimFailure(input, actor, cell) == AttackFailureReason.None) &&
             CombatAttackDelivery.ValidateAim(profile, actor.Anchor.Value, cell) == AttackFailureReason.None &&
             (!policy.ExcludesAdjacentDirectCells || !CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, cell));
 
-        private static bool CanDesignate(CombatCommandInput input, CharacterCombatFacts actor, CellCoord primary)
+        private static AttackFailureReason DirectAimFailure(CombatCommandInput input, CharacterCombatFacts actor,
+            CellCoord primary, EntityId vacatingTarget = default)
         {
-            var entries = input.State.Gimmicks.Entries;
-            for (int i = 0; i < entries.Count; i++)
-                if (entries[i] is HaboobGimmickState h && !HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary))
-                    return false;
-            return true;
+            var gimmicks = input.State.Gimmicks.Entries;
+            for (int g = 0; g < gimmicks.Count; g++)
+                if (gimmicks[g] is HaboobGimmickState h && !HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary))
+                    return AttackFailureReason.HaboobDesignationBlocked;
+            for (int i = 0; i < input.Characters.Count; i++)
+            {
+                var target = input.Characters[i];
+                if (target.EntityId == vacatingTarget || !ProtectsAgainstDirectAimFrom(actor.Owner, target)) continue;
+                if (CharacterAimCells(target, input.State.TailBossPattern).Contains(primary))
+                    return AttackFailureReason.AppointCellRejected;
+            }
+            return AttackFailureReason.None;
         }
 
         internal static CombatCommandInput WithAim(CombatCommandInput input, AttackAim aim) =>

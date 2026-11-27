@@ -1,0 +1,264 @@
+fileFormatVersion: 2
+guid: 4f5a25e089e614e458b3f3885b74125d
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 1024
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Chest_9
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 40
+        width: 1160
+        height: 1130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36ddb5f4e4c02b84c8e4ef89d8353ecc
+      internalID: -925975320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Chest_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 348
+        width: 4
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ae63ac97d41ac540ab9e48ad0a262b9
+      internalID: -314751093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Chest_34
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 346
+        width: 4
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4d310a032a6ecea4c9a6094c8fc86b76
+      internalID: -1808120334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Chest_35
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 347
+        width: 5
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2bc06052521c5be428123ea059feb249
+      internalID: 526714360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: b7294d51fdb3d48438dff27e1f193f3f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Chest_0: 75655716
+      Chest_1: 2140282279
+      Chest_10: -1233016018
+      Chest_11: 37908498
+      Chest_12: 1406239497
+      Chest_13: 200662220
+      Chest_14: 2092979602
+      Chest_15: -35898848
+      Chest_16: 901160821
+      Chest_17: 942871046
+      Chest_18: -864141525
+      Chest_19: 1064604915
+      Chest_2: -442316119
+      Chest_20: -945125901
+      Chest_21: -1711131060
+      Chest_22: -1042758141
+      Chest_23: -835236387
+      Chest_24: 771127277
+      Chest_25: 274964781
+      Chest_26: 1618575367
+      Chest_27: -766859760
+      Chest_28: -534016286
+      Chest_29: -554054339
+      Chest_3: -1075543698
+      Chest_30: -476571962
+      Chest_31: -632977524
+      Chest_32: -511033668
+      Chest_33: -314751093
+      Chest_34: -1808120334
+      Chest_35: 526714360
+      Chest_36: 632575745
+      Chest_37: -798510972
+      Chest_38: 404828583
+      Chest_39: -222967815
+      Chest_4: -14116827
+      Chest_40: 1053320349
+      Chest_41: 685859517
+      Chest_42: 26734666
+      Chest_43: -1140653424
+      Chest_44: -149549440
+      Chest_45: 1911394320
+      Chest_46: -172060168
+      Chest_47: 302900470
+      Chest_48: -1696492500
+      Chest_49: -2010272255
+      Chest_5: -1170341194
+      Chest_50: 874357350
+      Chest_51: 2045707176
+      Chest_52: 1690490331
+      Chest_53: 305619366
+      Chest_54: 1719643288
+      Chest_55: 792657345
+      Chest_56: -22978203
+      Chest_57: 1520213562
+      Chest_58: 125916124
+      Chest_6: -447068475
+      Chest_7: -16276695
+      Chest_8: -540010797
+      Chest_9: -925975320
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

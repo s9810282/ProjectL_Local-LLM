@@ -85,6 +85,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             OriginFacts = originFacts;
             ExpectedAfterMove = expectedAfterMove;
         }
+        internal bool MatchesCurrent(CharacterCombatFacts current) => current.EntityId == EntityId &&
+            MovementUndoResult.IsPlacementEffectChange(ExpectedAfterMove, current);
+
+        internal MovementUndoParticipant WithOriginFacts(MovementUndoOriginFacts origin) => ReferenceEquals(origin, OriginFacts)
+            ? this : new MovementUndoParticipant(ExpectedAfterMove, origin, Restoration.Rotation,
+                Restoration.RestoresActionUse, Restoration.DistanceReverted);
+
         public bool SameValues(MovementUndoParticipant other) => other != null && Restoration.SameValues(other.Restoration) &&
             OriginFacts.SameValues(other.OriginFacts) && ExpectedAfterMove.SameValues(other.ExpectedAfterMove);
     }
@@ -98,7 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         private protected MovementEffectReceipt(MovementEffectId movement, EffectOriginKey origin, EntityId recipientId,
             EffectOwnerKind sourceKind = EffectOwnerKind.Trait)
         {
-            if (!movement.IsValid || !origin.IsValid || origin.Kind != sourceKind || origin.OwnerInstanceId < 1 || recipientId.IsEmpty)
+            if (!movement.IsValid || !origin.IsValid || origin.Kind != sourceKind ||
+                origin.OwnerInstanceId < 1 && sourceKind != EffectOwnerKind.Terrain || recipientId.IsEmpty)
                 throw new ArgumentException("이동 역산에는 유효한 이동·출처·수신자가 필요합니다.");
             Movement = movement;
             Origin = origin;
@@ -112,6 +120,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// <summary>역산 대상 기여분의 현재 값만 검사합니다. 수신자의 다른 체력·아이템·상태는 검사하지 않습니다.</summary>
         public bool MatchesGuard(CharacterCombatFacts current)
         {
+            if (this is MovementRecoveryReceipt recovery) return recovery.MatchesCharacter(current);
             if (current == null) return this is MovementExposureReceipt;
             if (current.EntityId != RecipientId) return false;
             return this switch
@@ -120,20 +129,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     .SingleOrDefault()?.HeldAttackBonus == gain.ExpectedHeldAmount,
                 MovementStationaryReceipt flag => current.Stats.TraitStatuses.ToArray().OfType<StationaryFireTraitStatusSnapshot>()
                     .SingleOrDefault()?.MovedThisOwnTurn == flag.ExpectedMoved,
-                MovementShieldReceipt shield => SameStatus(current.StatusEffects.Entries.OfType<ShieldStatus>()
-                    .SingleOrDefault(s => s.Origin == Origin), shield.ExpectedStatus) &&
-                    (!shield.ExpectedDefenseBonus.HasValue || current.TraitEffects.CohesionDefenseBonus == shield.ExpectedDefenseBonus.Value),
+                MovementShieldReceipt shield => shield.MatchesShield(current.StatusEffects.Entries.OfType<ShieldStatus>()
+                    .SingleOrDefault(s => s.Origin == Origin)),
                 MovementExposureReceipt exposure => current.StatusEffects.Entries.OfType<WeaknessExposureStatus>()
                     .Where(s => s.Movement == Movement && s.Origin.Value.Kind == Origin.Kind &&
                         s.Origin.Value.OwnerInstanceId == Origin.OwnerInstanceId && s.Origin.Value.DefinitionKey == Origin.DefinitionKey)
                     .All(s => s.SameValues(exposure.ExpectedStatus)),
-                MovementTrailReceipt => true,
+                MovementTrailReceipt or MovementWeakGroundReceipt => true,
                 MovementFireReceipt fire => fire.ExpectedStatus.SameValues(current.StatusEffects.Entries.OfType<FireStatus>().SingleOrDefault()),
                 _ => false
             };
         }
 
-        private static bool SameStatus(AppliedStatus a, AppliedStatus b) => a == null ? b == null : a.SameValues(b);
         private protected void RequireProducer(TraitKey key)
         {
             if (Origin.OwnerInstanceId != Movement.ActorId.Value || Origin.DefinitionKey != (int)key)
@@ -142,8 +149,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     }
 
     /// <summary>
-    /// 이동의 기믹 도착 효과가 바꾼 화상 하나다(예: 운석 불길 진입). 어떤 기믹의 도착 효과인지는
-    /// 그 기믹의 도착 규칙이 판단해 만들며, 영수증은 기믹 출처와 화상 부여분만 보장한다.
+    /// 이전 결과를 읽는 소비자를 위한 화상 출처 정보다. 새로 부여·갱신된 화상은 해당 이동을 확정한다.
     /// </summary>
     public sealed class MovementFireReceipt : MovementEffectReceipt
     {
@@ -154,16 +160,49 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             : base(movement, (expectedStatus ?? throw new ArgumentNullException(nameof(expectedStatus))).Origin.Value,
                 recipientId, EffectOwnerKind.StageGimmick)
         {
-            if (previousStatus != null && (previousStatus.SameValues(expectedStatus) ||
-                    previousStatus.RemainingAffectedSideStarts > expectedStatus.RemainingAffectedSideStarts))
+            if (!IsChangedByEntry(previousStatus, expectedStatus))
                 throw new ArgumentException("화상 역산에는 이동으로 달라진 기믹 도착 효과의 부여분이 필요합니다.");
             PreviousStatus = previousStatus;
             ExpectedStatus = expectedStatus;
         }
 
+        private static bool IsChangedByEntry(FireStatus before, FireStatus after) =>
+            after.CanReplace(before) && !after.SameValues(before);
+
         public override bool SameValues(MovementEffectReceipt other) => other is MovementFireReceipt fire &&
             SameContribution(fire) && ExpectedStatus.SameValues(fire.ExpectedStatus) &&
             (PreviousStatus == null ? fire.PreviousStatus == null : PreviousStatus.SameValues(fire.PreviousStatus));
+    }
+
+    /// <summary>한 이동의 실제 진입 횟수와 마지막으로 확인된 지형 원본이다.</summary>
+    public sealed class MovementWeakGroundReceipt : MovementEffectReceipt
+    {
+        public StaticTerrainFact ExpectedSource { get; }
+        public int Entries { get; }
+
+        internal MovementWeakGroundReceipt(MovementEffectId movement, StaticTerrainFact expected, int entries)
+            : base(movement, new EffectOriginKey(EffectOwnerKind.Terrain, 0, (int)StaticTerrainKind.WeakGround, "weak-ground"),
+                movement.ActorId, EffectOwnerKind.Terrain)
+        {
+            if (expected == null || entries < 1) throw new ArgumentException("취소할 지반과 양수 진입 횟수가 필요합니다.");
+            ExpectedSource = expected;
+            Entries = entries;
+        }
+
+        internal bool TryRestore(StaticTerrainFact current, out StaticTerrainFact restored)
+        {
+            restored = ExpectedSource.SameValues(current) ? current.RemoveEntries(Entries) : null;
+            return restored != null;
+        }
+
+        public bool Proves(StaticTerrainFact before, StaticTerrainFact after) =>
+            TryRestore(before, out var restored) && restored.SameValues(after);
+
+        public override bool SameContribution(MovementEffectReceipt other) => base.SameContribution(other) &&
+            ExpectedSource.Id == ((MovementWeakGroundReceipt)other).ExpectedSource.Id;
+
+        public override bool SameValues(MovementEffectReceipt other) => SameContribution(other) &&
+            Entries == ((MovementWeakGroundReceipt)other).Entries && ExpectedSource.SameValues(((MovementWeakGroundReceipt)other).ExpectedSource);
     }
 
     public sealed class MovementExposureReceipt : MovementEffectReceipt
@@ -315,6 +354,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             PreviousDefenseBonus = previousDefenseBonus;
             ExpectedDefenseBonus = expectedDefenseBonus;
         }
+
+        // 인접 방어력과 자격은 현재 배치에서 다시 계산한다. 소모·초기화 이력과 교대 실드는 그대로 검사한다.
+        internal bool MatchesShield(ShieldStatus current)
+        {
+            if (ExpectedStatus == null) return current == null;
+            return TraitShieldGrant.IsPresenceManagedShield(Origin) ? ExpectedStatus.SameBudgetHistory(current) : ExpectedStatus.SameValues(current);
+        }
+
         public override bool SameValues(MovementEffectReceipt other) => SameContribution(other) && Origin == other.Origin &&
             PreviousDefenseBonus == ((MovementShieldReceipt)other).PreviousDefenseBonus && ExpectedDefenseBonus == ((MovementShieldReceipt)other).ExpectedDefenseBonus &&
             (PreviousStatus == null ? ((MovementShieldReceipt)other).PreviousStatus == null : PreviousStatus.SameValues(((MovementShieldReceipt)other).PreviousStatus)) &&

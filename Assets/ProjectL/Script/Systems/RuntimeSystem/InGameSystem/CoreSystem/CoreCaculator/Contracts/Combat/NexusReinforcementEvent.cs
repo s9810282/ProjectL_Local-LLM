@@ -3,7 +3,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat
 {
-    /// <summary>넥서스 증원으로 만든 개체의 주변 효과 적용 전 사실이다.</summary>
+    /// <summary>본부 또는 지정 보스의 증원으로 만든 개체의 주변 효과 적용 전 사실이다.</summary>
     public sealed class CombatReinforcementEvent : CombatEvent
     {
         public EntityId NexusId { get; }
@@ -14,7 +14,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             : base(CombatEventKind.Reinforced)
         {
             if (nexusId.IsEmpty)
-                throw new ArgumentException("증원 넥서스 ID가 필요합니다.", nameof(nexusId));
+                throw new ArgumentException("증원 원본의 개체 ID가 필요합니다.", nameof(nexusId));
             Record = record ?? throw new ArgumentNullException(nameof(record));
             Created = created ?? throw new ArgumentNullException(nameof(created));
             if (Created.EntityId != Record.EntityId)

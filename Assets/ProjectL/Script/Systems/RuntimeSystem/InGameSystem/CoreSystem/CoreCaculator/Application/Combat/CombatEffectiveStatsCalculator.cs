@@ -3,7 +3,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Rules;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Definitions;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
@@ -15,13 +15,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// <summary>현재 기본값과 보유 기여분에 대상의 디버프를 적용합니다.</summary>
     public static class CombatEffectiveStatsCalculator
     {
+        // 특성 규칙은 무상태라 하나를 공유한다(ICombatTraitRule 계약).
+        private static readonly CohesionTraitRule CohesionRule = new CohesionTraitRule();
+
         /// <summary>임시 기여를 포함한 공개 공격력에 보급 기여와 위압을 반영합니다. 피해 전용 배율은 포함하지 않습니다.</summary>
         public static int AttackPower(CharacterCombatFacts character)
         {
             if (character == null) throw new ArgumentNullException(nameof(character));
             int power = checked(character.Stats.EffectiveAttackPower +
                 character.HeldEnvironment.SuppliesAttackBonus);
-            return AppliedStatusRules.ApplyAttackDecrease(power, character.StatusEffects);
+            return ApplyAttackModifiers(power, character.StatusEffects);
+        }
+
+        /// <summary>공격력 배율과 위압을 한 번에 내린다. 집중 등 피해 전용 추가분은 공격력 배율에 포함하지 않는다.</summary>
+        internal static int ApplyAttackModifiers(int power, StatusEffectSet statuses, int additionalDamage = 0)
+        {
+            if (power < 0) throw new ArgumentOutOfRangeException(nameof(power));
+            if (additionalDamage < 0) throw new ArgumentOutOfRangeException(nameof(additionalDamage));
+            if (statuses == null) throw new ArgumentNullException(nameof(statuses));
+            int multiplier = statuses.Entries.OfType<LavaEruptionAttackStatus>().SingleOrDefault(s => s.IsActive)?.MultiplierPercent ?? 100;
+            int decrease = statuses.Entries.OfType<AttackDecreaseStatus>().SingleOrDefault()?.ReductionPercent ?? 0;
+            // 보급을 더한 공격력에 두 배율을 적용하고 마지막에 한 번만 내린다.
+            return checked((int)(checked(((long)power * multiplier + (long)additionalDamage * 100) * (100 - decrease)) / 10000));
         }
 
         /// <summary>기존 원본에서 특성 공격 기여분을 계산합니다.</summary>
@@ -51,7 +66,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         public static int PhysicalDefense(CharacterCombatFacts character)
         {
             if (character == null) throw new ArgumentNullException(nameof(character));
-            return AppliedStatusRules.ApplyDefenseDecrease(ApplyItemPenalty(character, ItemStatKind.PhysicalDefense, checked(character.Stats.PhysicalDefense + character.TraitEffects.CohesionDefenseBonus), 0), character.StatusEffects);
+            return CalculatePhysicalDefense(character, character.TraitEffects.CohesionDefenseBonus);
         }
 
         public static int PhysicalDefense(CombatCommandInput input, CharacterCombatFacts character)
@@ -66,9 +81,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (character == null) throw new ArgumentNullException(nameof(character));
             if (characters == null) throw new ArgumentNullException(nameof(characters));
-            int bonus = CohesionDefenseBonus(input, character, characters);
-            return AppliedStatusRules.ApplyDefenseDecrease(ApplyItemPenalty(character, ItemStatKind.PhysicalDefense,
-                checked(character.Stats.PhysicalDefense + bonus), 0), character.StatusEffects);
+            return CalculatePhysicalDefense(character, CohesionDefenseBonus(input, character, characters));
+        }
+
+        private static int CalculatePhysicalDefense(CharacterCombatFacts character, int cohesionDefense)
+        {
+            var statuses = character.StatusEffects;
+            long additiveDefense = (long)character.Stats.PhysicalDefense + cohesionDefense + AppliedStatusRules.DefenseIncrease(statuses);
+            long adjustedDefense = ApplyItemPenalty(character, ItemStatKind.PhysicalDefense, additiveDefense, 0);
+            long effectiveDefense = AppliedStatusRules.ApplyDefenseDecrease(adjustedDefense, statuses);
+            return statuses.Entries.OfType<DefenseOverrideStatus>().SingleOrDefault()?.Value ??
+                (int)Math.Min(int.MaxValue, effectiveDefense);
         }
 
         internal static int CohesionDefenseBonus(CombatCommandInput input, CharacterCombatFacts character,
@@ -76,8 +99,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (!global::ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.TraitStatusScan.Has(character.Stats.TraitStatuses, TraitKey.Cohesion)) return 0;
             var spec = CombatCommandCalculator.RequiredProfile(input, character, profileReads).Definition.Traits.ToArray().OfType<CohesionTraitSpec>().Single();
-            return new CohesionTraitRule().Defense(new CohesionTraitDefinition(spec.DefensePerAdjacentAlly, spec.ShieldAmountPerAlly,
-                spec.RadiusCells, spec.ResetEveryControllerTurnEnds), character, characters);
+            return CohesionRule.Defense(CohesionTraitDefinitionFactory.FromSpec(spec), character, characters);
         }
 
         internal static CombatEffectiveStatsSnapshot Snapshot(CharacterCombatFacts character) =>
@@ -86,11 +108,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static int ItemReduction(CharacterCombatFacts before, CharacterCombatFacts after, ItemStatKind stat) =>
             stat == ItemStatKind.Priority ? Priority(before) - Priority(after) : PhysicalDefense(before) - PhysicalDefense(after);
 
-        private static int ApplyItemPenalty(CharacterCombatFacts character, ItemStatKind stat, int value, int minimum)
+        private static long ApplyItemPenalty(CharacterCombatFacts character, ItemStatKind stat, long value, long minimum)
         {
             // 단계마다 하한을 적용하므로 많은 효과를 합산해도 오버플로가 발생하지 않는다.
             foreach (var effect in character.Items.Effects)
-                if (effect.Stat == stat) value = (int)Math.Max(minimum, (long)value - effect.Magnitude);
+                if (effect.Stat == stat) value = Math.Max(minimum, value - effect.Magnitude);
             return Math.Max(minimum, value);
         }
 

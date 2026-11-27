@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Test 1
   m_EditorClassIdentifier: 
   stageKey: 10002
-  mapKey: 1
+  mapKey: 2
   mapRole: 0
   stageData: {fileID: 11400000, guid: 156799791aa55154ba6e2d85387ed14a, type: 2}

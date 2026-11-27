@@ -28,6 +28,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView
         SkillForecast = 13,
         /// <summary>자격 아군 모두의 일반 행동 가능 여부를 한 번에 묻습니다(행위자 없음, 새 SSOT 설계 SN2).</summary>
         ActionAvailabilities = 14,
-        PlatformForecast = 15
+        PlatformForecast = 15,
+        /// <summary>그 경로로 이동했다고 보고(공개 시점) 그 자리에서의 공격 가능 범위. 응답에 이동 견적·승인 문맥도 함께 옵니다(고스트 공격 설계 GA1).</summary>
+        MoveAttackRange = 16,
+        /// <summary>그 경로로 이동했다고 보고(공개 시점) 그 조준으로 공격했을 때의 예상 결과. 응답에 이동 견적·승인 문맥도 함께 옵니다(고스트 공격 설계 GA1).</summary>
+        MoveAttack = 17,
+        /// <summary>지금 예약된 1장 보스 패턴(음파·포효)이 지금 상태에서 어디까지 닿는지(보스 아래 줄부터, 벽·잔해에서 멈춤) 예보합니다. 행위자 없음(음파 예고 끊기 설계 WB2·WR3).</summary>
+        Stage1BossForecast = 18
     }
 }

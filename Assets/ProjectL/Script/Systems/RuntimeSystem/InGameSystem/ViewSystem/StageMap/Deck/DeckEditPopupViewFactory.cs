@@ -29,7 +29,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
         {
             if (_faults.IsFaulted)
                 throw new InvalidOperationException("[DeckEditPopup] 정지한 런타임에는 팝업을 만들 수 없습니다.");
-            return new DeckEditPopupController(_deck, _ui, screen, departureScreen, input, host, canOpen, _faults, _notice);
+            // 같은 서비스를 조회 포트와 확정 포트(승인 예외)로 나눠 넘깁니다.
+            return new DeckEditPopupController(_deck, _deck, _ui, screen, departureScreen, input, host, canOpen, _faults, _notice);
         }
     }
 }

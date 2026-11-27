@@ -48,7 +48,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static CombatCommandTransition ApplyPendingReactions(CombatCommandTransition transition,
-            IReadOnlyList<IMovementTileRule> rules)
+            IReadOnlyList<IMovementTileRule> rules, IEnumerable<CombatEvent> previousEvents = null,
+            HashSet<CellCoord> reservations = null)
         {
             if (transition == null) throw new ArgumentNullException(nameof(transition));
             if (!transition.Accepted || transition.FinalState.Phase == CombatFlowPhase.Finished) return transition;
@@ -57,12 +58,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var steps = new List<CombatCommandTransition> { transition };
             var current = CombatCommandComposition.Project(transition);
             var roared = transition.Events.OfType<CombatRoarEvent>().Select(e => e.BossId).ToHashSet();
+            if (previousEvents != null)
+                roared.UnionWith(previousEvents.OfType<CombatRoarEvent>().Select(e => e.BossId));
             while (current.State.Phase != CombatFlowPhase.Finished)
             {
                 var next = PendingBosses(current).FirstOrDefault(id => !roared.Contains(id));
                 if (next.IsEmpty) break;
                 roared.Add(next);
-                var roar = TryRoar(current, next, rules);
+                var roar = TryRoar(current, next, rules, reservations);
                 steps.Add(roar);
                 current = CombatCommandComposition.Project(roar);
             }
@@ -73,7 +76,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 대기 중인 보스 하나가 포효한다. 피해 계산 전에 카운터를 0으로 되돌리고(G6-2, G6-5),
         /// 보스 프로필의 전체 지정(All)으로 반응 공격을 한다. 넉백은 보스의 Knockback Trait 기여를 쓴다(D4).
         /// </summary>
-        internal static CombatCommandTransition TryRoar(CombatCommandInput input, EntityId bossId, IReadOnlyList<IMovementTileRule> rules)
+        internal static CombatCommandTransition TryRoar(CombatCommandInput input, EntityId bossId,
+            IReadOnlyList<IMovementTileRule> rules, HashSet<CellCoord> reservations = null)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (!PendingBosses(input).Contains(bossId)) throw new InvalidOperationException("포효 대기 중인 보스가 아닙니다.");
@@ -86,7 +90,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             // 2단계: 반응 공격. 범위 안에 대상이 없으면 포효 사실만 남긴다.
             var attack = CombatAttackCalculator.Reaction(afterReset, rules,
-                afterReset.Characters.Single(c => c.EntityId == bossId), AttackAim.ForAll(), out var emptyArea);
+                afterReset.Characters.Single(c => c.EntityId == bossId), AttackAim.ForAll(), out var emptyArea, reservations);
             // 대상이 없어도 포효 범위 칸은 표시용으로 남긴다(View 요청, 2026-10-15 사용자 지시).
             var occurrence = attack == null ? new CombatRoarEvent(bossId, null, emptyArea)
                 : attack.Events.OfType<CombatRoarEvent>().Single(e => e.BossId == bossId);

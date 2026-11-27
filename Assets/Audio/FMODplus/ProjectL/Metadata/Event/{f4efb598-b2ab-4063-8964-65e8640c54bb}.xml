@@ -5,7 +5,7 @@
 			<value>SelectScreen</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>1</value>
 		</property>
 		<relationship name="folder">
 			<destination>{18d8f900-0fad-4dd7-8145-6d69121be780}</destination>
@@ -30,6 +30,9 @@
 		</relationship>
 		<relationship name="timeline">
 			<destination>{242d1e68-18a9-49e8-9f16-ce60fef9d0b0}</destination>
+		</relationship>
+		<relationship name="parameters">
+			<destination>{9e3c3bd8-deb4-440d-b459-85fcc928c268}</destination>
 		</relationship>
 		<relationship name="banks">
 			<destination>{813adef0-9eb0-4394-9c8c-13efbbeb3c03}</destination>
@@ -59,6 +62,10 @@
 	<object class="EventAutomatableProperties" id="{8c8bea28-08ef-4c37-a941-c71aeb68b98c}" />
 	<object class="MarkerTrack" id="{0ff792e5-7364-4fde-adee-67d7a28e864d}" />
 	<object class="GroupTrack" id="{fc736932-97d2-4986-af8d-66135246e43b}">
+		<relationship name="modules">
+			<destination>{f0cfaf31-d45d-4ee2-90c4-db30dccccb9f}</destination>
+			<destination>{56a031da-d982-4a45-bcf9-c7ec56ee1b73}</destination>
+		</relationship>
 		<relationship name="mixerGroup">
 			<destination>{c8991605-0199-41a5-b5a1-303148ae4e40}</destination>
 		</relationship>
@@ -66,6 +73,15 @@
 	<object class="Timeline" id="{242d1e68-18a9-49e8-9f16-ce60fef9d0b0}">
 		<relationship name="markers">
 			<destination>{5ddd762b-b8f0-41c5-9147-1a2faa0fec26}</destination>
+		</relationship>
+	</object>
+	<object class="ParameterProxy" id="{9e3c3bd8-deb4-440d-b459-85fcc928c268}">
+		<relationship name="modules">
+			<destination>{f0cfaf31-d45d-4ee2-90c4-db30dccccb9f}</destination>
+			<destination>{56a031da-d982-4a45-bcf9-c7ec56ee1b73}</destination>
+		</relationship>
+		<relationship name="preset">
+			<destination>{57062b02-16d9-4dc5-a5ee-005ea34a4566}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{0e601886-6bc8-4301-8406-5f873f049dd4}">
@@ -85,6 +101,19 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{6a05cdf2-478a-4001-8ec3-e1bbc350675d}" />
+	<object class="EventSound" id="{f0cfaf31-d45d-4ee2-90c4-db30dccccb9f}">
+		<property name="start">
+			<value>1</value>
+		</property>
+		<relationship name="event">
+			<destination>{379ef556-435e-4063-a438-4757f2524f10}</destination>
+		</relationship>
+	</object>
+	<object class="SingleSound" id="{56a031da-d982-4a45-bcf9-c7ec56ee1b73}">
+		<relationship name="audioFile">
+			<destination>{22138b12-7fae-4cd3-8261-595f281bbb36}</destination>
+		</relationship>
+	</object>
 	<object class="EventMixerGroup" id="{c8991605-0199-41a5-b5a1-303148ae4e40}">
 		<property name="volume">
 			<value>-10</value>

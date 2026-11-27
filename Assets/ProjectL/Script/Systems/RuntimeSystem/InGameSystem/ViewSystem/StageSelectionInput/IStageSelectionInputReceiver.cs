@@ -19,4 +19,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionI
         /// <summary>사용자가 취소 액션을 실행했습니다. 강제 종료와 구분합니다.</summary>
         void CancelRequested();
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal interface IStageSelectionDevelopmentInputReceiver
+    {
+        void DevelopmentGrantRunGoldRequested();
+        void DevelopmentNextChapterRequested();
+        /// <summary>그 챕터의 보스 전투로 바로 들어가 달라는 개발 단축키입니다(F8 = 1장, F9 = 2장 기본).</summary>
+        void DevelopmentBossEntryRequested(int chapterKey);
+    }
+#endif
 }

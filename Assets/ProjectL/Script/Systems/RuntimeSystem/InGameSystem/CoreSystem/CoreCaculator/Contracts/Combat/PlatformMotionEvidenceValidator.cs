@@ -40,31 +40,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 transition.FinalState.Phase is CombatFlowPhase.Automatic or CombatFlowPhase.Finished &&
                 transition.ActionUseSettlement == null &&
                 !transition.Events.Any(e => e.Kind == CombatEventKind.ControllerTurnStarted), "턴 시작과 분리된 처리 경계");
-            ValidateOrder(boundary, before);
+            // 순서는 실제 계산과 같은 규칙(전투 시드·경계 번호)으로 다시 만들어 대조한다.
+            Require(PlatformMotionRules.Order(before.Values, transition.Input.Battle, boundary.BoundaryCount).Select(p => p.Id)
+                .SequenceEqual(boundary.OrderedPlatformIds), "큰 플랫폼 우선 및 전투 시드로 정한 동률 순서");
             new Validation(transition, boundary, before, final).Run();
         }
 
         private static bool Due(CombatCommandInput input, int count) => PlatformMotionRules.IsPreludeDue(input.State, count);
-
-        private static void ValidateOrder(CombatPlatformBoundaryEvent boundary, Dictionary<long, MovingPlatformFact> platforms)
-        {
-            int drawIndex = 0;
-            var ordered = new List<long>();
-            foreach (var group in platforms.Values.OrderBy(p => p.Id).GroupBy(p => p.Spec.Length).OrderByDescending(g => g.Key))
-            {
-                var tied = group.Select(p => p.Id).ToArray();
-                for (int i = tied.Length - 1; i > 0; i--)
-                {
-                    Require(drawIndex < boundary.OrderingDraws.Count, "동률 순서 추첨 근거 누락");
-                    var draw = boundary.OrderingDraws[drawIndex++];
-                    Require(draw.ChoiceCount == i + 1, "동률 추첨 후보 수");
-                    (tied[i], tied[draw.ChoiceIndex]) = (tied[draw.ChoiceIndex], tied[i]);
-                }
-                ordered.AddRange(tied);
-            }
-            Require(drawIndex == boundary.OrderingDraws.Count && ordered.SequenceEqual(boundary.OrderedPlatformIds),
-                "큰 플랫폼 우선 및 기록된 동률 순서");
-        }
 
         private sealed class Validation
         {
@@ -81,7 +63,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             private int _passengerIndex;
             private int _stepIndex;
             private int _motionCount;
-            private int _orderingDraws;
             private uint _random;
             private bool _nontransportableAtStop;
 
@@ -121,17 +102,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     switch (occurrence)
                     {
                         case CombatEnvironmentRandomEvent draw:
-                            Require(draw.ExpectedState == _random, "환경 난수 소비의 기대값");
+                            // 순서는 공용 환경 난수를 쓰지 않는다. 난수는 이동 중 진입 효과만 소비한다.
+                            Require(_motionCount > 0 && draw.ExpectedState == _random, "환경 난수 소비의 기대값");
                             _random = draw.FinalState;
-                            if (_motionCount == 0)
-                            {
-                                Require(_orderingDraws < _boundary.OrderingDraws.Count &&
-                                    ReferenceEquals(draw, _boundary.OrderingDraws[_orderingDraws++]), "이동 전 순서 추첨");
-                            }
                             break;
                         case CombatPlatformMotionEvent motion:
                             EndMotion();
-                            Require(_orderingDraws == _boundary.OrderingDraws.Count && motion.BoundaryCount == _boundary.BoundaryCount &&
+                            Require(motion.BoundaryCount == _boundary.BoundaryCount &&
                                 motion.OrderIndex == _motionCount && _motionCount < _boundary.OrderedPlatformIds.Count &&
                                 motion.PlatformSourceId == _boundary.OrderedPlatformIds[_motionCount] &&
                                 _platforms[motion.PlatformSourceId].SameValues(motion.Expected), "순차 플랫폼 시작 기대값");

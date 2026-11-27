@@ -2,11 +2,13 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Enhancements;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Enhancements;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
@@ -107,6 +109,79 @@ namespace ProjectL.Tests.Core
             Assert.That(result.Accepted, Is.True, result.Reason);
             Assert.That(TraitCombatFixtures.Final(result, 3).Health.CurrentHealth, Is.EqualTo(62));
             Assert.That(Status(TraitCombatFixtures.Final(result, 1)).KillAttackBonus, Is.EqualTo(8));
+        }
+
+        [Test]
+        public void AlternatingPreview_UsesEachOwnersResolvedRankAndKillHistory()
+        {
+            var method = new TargetingMethodSpec(TargetingShape.CardinalLine, TargetingChoiceMode.Direction, TargetingSplash.None, 0);
+            var aim = AttackAim.ForDirection(AttackDirection.Right);
+            var input = CombatCommandTestData.Input(method, aim, empty: true);
+            var first = input.Characters.Single(c => c.EntityId == input.ActorId);
+            var second = CombatCommandTestData.Character(11, EntityKey.Unit_Akimbo, new CellCoord(1, 4), Owner.Player, 20);
+            var normal = new RampageTraitSpec(10, 0, 1);
+            var basis = CombatCommandTestData.Spec(EntityKey.Unit_Akimbo, 20, CategoryKey.Main, normal);
+            var growth = new TraitGrowthDefinition(normal, null, "", "", "", "", new TraitRankValues(TraitKey.Rampage, 2, 5));
+            var catalog = TraitGrowthFixtures.Catalog(category: CategoryKey.Main, definitions: new[] { growth });
+            input = TraitCombatFixtures.Characters(input, input.Characters.Concat(new[]
+            {
+                second, Enemy(2, 2, 3, 8, 1), Enemy(3, 3, 3, 6, 1), Enemy(4, 4, 3, 1, 100),
+                Enemy(5, 2, 4, 6, 1), Enemy(6, 4, 4, 1, 100)
+            }).ToArray());
+            var owned = input.Owned.Select(o => o.Id == second.OwnedId
+                ? o.WithGrowth(o.Growth.WithPurchase(TraitKey.Rampage)) : o).ToArray();
+            input = input.WithPersistentFacts(owned, input.ItemInventory, input.GoldBalance, input.FameBalance);
+            var firstSpec = OwnedUnitSpecResolver.Resolve(basis, owned.Single(o => o.Id == first.OwnedId), catalog);
+            var secondSpec = OwnedUnitSpecResolver.Resolve(basis, owned.Single(o => o.Id == second.OwnedId), catalog);
+            first = WithRampage(first, (RampageTraitSpec)firstSpec.Traits.Span[0], 2);
+            second = WithRampage(second, (RampageTraitSpec)secondSpec.Traits.Span[0], 7);
+            input = CombatCommandTestData.With(input,
+                characters: input.Characters.Select(c => c.EntityId == first.EntityId ? first : c.EntityId == second.EntityId ? second : c).ToArray(),
+                profiles: input.Profiles.Concat(new[]
+                {
+                    new CombatAttackProfile(firstSpec, method, first.OwnedId),
+                    new CombatAttackProfile(secondSpec, method, second.OwnedId)
+                }).ToArray());
+            var firstAttack = CombatCommandTestData.FreshCommand(input, CombatCommandKind.Attack, first.EntityId, aim);
+            var secondAttack = CombatCommandTestData.FreshCommand(input, CombatCommandKind.Attack, second.EntityId, aim);
+            var rules = Array.Empty<IMovementTileRule>();
+
+            AssertPreview(firstAttack, 4, 46);
+            AssertPreview(secondAttack, 6, 48);
+            AssertPreview(firstAttack, 4, 46);
+            AssertPreview(secondAttack, 6, 48);
+            Assert.That((Status(first).RankAttackBonus, Status(first).KillAttackBonus,
+                Status(second).RankAttackBonus, Status(second).KillAttackBonus), Is.EqualTo((0, 2, 5, 7)));
+
+            var result = TraitCombatFixtures.Attack(firstAttack);
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(TraitCombatFixtures.Final(result, 4).Health.CurrentHealth, Is.EqualTo(54));
+            Assert.That(Status(TraitCombatFixtures.Final(result, first.EntityId.Value)).KillAttackBonus, Is.EqualTo(16));
+            Assert.That(TraitCombatFixtures.Final(result, second.EntityId.Value).SameValues(second), Is.True);
+            Assert.That(result.Events.OfType<CombatEffectsEvent>().SelectMany(e => e.Traits)
+                .Where(t => t.TraitKey == TraitKey.Rampage)
+                .Select(t => (t.SourceUnitId, t.TraitActivationKind, t.Magnitude)),
+                Is.EqualTo(new[]
+                {
+                    (first.EntityId, TraitActivationKind.AttackGranted, 8),
+                    (first.EntityId, TraitActivationKind.AttackGranted, 6)
+                }));
+
+            void AssertPreview(CombatCommandInput attack, int target, int expectedDamage)
+            {
+                var preview = CombatCommandCalculator.Preview(attack, rules);
+                Assert.That(preview.CanAttack, Is.True);
+                Assert.That(preview.Targets.ToArray().Single(t => t.TargetId.Value == target).ExpectedDamage, Is.EqualTo(expectedDamage));
+            }
+
+            static CharacterCombatFacts Enemy(int id, int x, int y, int attack, int hp) =>
+                CombatCommandTestData.Character(id, EntityKey.Unit_Demon, new CellCoord(x, y), Owner.Enemy, attack)
+                    .WithHealth(new HealthStateSnapshot(hp, 100));
+
+            static CharacterCombatFacts WithRampage(CharacterCombatFacts actor, RampageTraitSpec spec, int kills) =>
+                RampageApplication.Reconcile(actor.With(health: new HealthStateSnapshot(39, 100), stats: actor.Stats.With(
+                    traitStatuses: new TraitStatusSnapshot[]
+                        { new RampageTraitStatusSnapshot(spec.BaseAttackBonus, spec.RankAttackBonus, spec.MovementBonus, kills) })), 0);
         }
 
         [Test]

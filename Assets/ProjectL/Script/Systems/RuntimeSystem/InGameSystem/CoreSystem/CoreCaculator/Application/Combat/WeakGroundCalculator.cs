@@ -19,6 +19,72 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static bool IsWeakGround(StaticTerrainFact ground, EnvironmentSemanticBindings bindings) =>
             ground.Active && ground.Kind == StaticTerrainKind.WeakGround && bindings.TerrainSourceIds.Contains(ground.Id);
 
+        internal static bool CollectReceipts(CombatCommandTransition transition, MovementEffectId movement, List<MovementEffectReceipt> effects)
+        {
+            var input = transition.Input;
+            if (!input.State.Environment.Tiles.OfType<StaticTerrainFact>().Any(t => IsWeakGround(t, input.EnvironmentBindings)))
+                return true;
+            var changes = transition.Events.OfType<CombatMovementSourceEvent>().Where(e => e.Expected is StaticTerrainFact)
+                .ToLookup(e => e.Expected.Id);
+            var arrivals = transition.Events.OfType<CombatCharacterEvent>().Where(e => e.Kind == CombatEventKind.Moved)
+                .ToLookup(e => e.Final.Anchor);
+            foreach (var original in input.State.Environment.Tiles.OfType<StaticTerrainFact>().Where(t => IsWeakGround(t, input.EnvironmentBindings)))
+            {
+                var current = original;
+                int entries = 0;
+                foreach (var change in changes[original.Id])
+                {
+                    if (!current.SameValues(change.Expected) || change.Final is not StaticTerrainFact next ||
+                        !current.IsGroundSuccessor(next, singleEntry: true)) return false;
+                    if (next.Kind == StaticTerrainKind.WeakGround) entries++;
+                    current = next;
+                }
+                if (entries != arrivals[original.Cell].Count() || current.PendingCollapse) return false;
+                if (entries == 0) continue;
+                var receipt = new MovementWeakGroundReceipt(movement, current, entries);
+                if (!receipt.Proves(current, original)) return false;
+                effects.Add(receipt);
+            }
+            return true;
+        }
+
+        // 진입·붕괴 또는 검증된 취소가 이어질 때만 아직 남은 이동의 기대 원본을 옮긴다.
+        internal static bool TryAdvanceGuards(CombatEvent occurrence, IEnumerable<MovementEffectReceipt> removed,
+            MovementUndoState records, out MovementUndoState result)
+        {
+            result = records;
+            if (occurrence is not CombatMovementSourceEvent { Expected: StaticTerrainFact before, Final: StaticTerrainFact after } ||
+                !(before.IsGroundSuccessor(after, singleEntry: true) ||
+                  removed != null && removed.OfType<MovementWeakGroundReceipt>().Any(r => r.Proves(before, after)))) return false;
+            if (!records.Checkpoints.Any(c => c.Participants.Any(p => p.OriginFacts.Cell == before.Cell) ||
+                c.Effects.OfType<MovementWeakGroundReceipt>().Any(r => r.ExpectedSource.Id == before.Id))) return true;
+            var updated = new List<MovementUndoCheckpoint>(records.Checkpoints.Count);
+            foreach (var record in records.Checkpoints)
+            {
+                var participants = record.Participants.Select(p => p.WithOriginFacts(p.OriginFacts.WithTerrainChange(before, after))).ToArray();
+                var receipts = record.Effects.Select(e => e is MovementWeakGroundReceipt ground && ground.ExpectedSource.SameValues(before)
+                    ? new MovementWeakGroundReceipt(record.Movement, after, ground.Entries) : e).ToArray();
+                updated.Add(participants.SequenceEqual(record.Participants) && receipts.SequenceEqual(record.Effects) ?
+                    record : new MovementUndoCheckpoint(record.Movement, participants, receipts));
+            }
+            result = records.WithCheckpoints(updated);
+            return true;
+        }
+
+        /// <summary>
+        /// 무너진 지반에 실제로 떨어진 개체가 있으면 그 원본에 진입을 보탠 이동을 모두 확정한다.
+        /// 취소로 낭떠러지가 약한 지반으로 돌아가도 추락 결과는 남으므로, 추락한 이동만이 아니라 붕괴에 기여한 이동도 되돌릴 수 없다.
+        /// </summary>
+        internal static MovementUndoState CommitFallenSources(IReadOnlyList<CombatEvent> stream, MovementUndoState records)
+        {
+            if (records.Checkpoints.Count == 0) return records;
+            var fallen = stream.OfType<CombatFallEvent>().Select(f => f.TerrainSourceId).ToHashSet();
+            if (fallen.Count == 0) return records;
+            var retained = records.Checkpoints.Where(c => !c.Effects.OfType<MovementWeakGroundReceipt>()
+                .Any(r => fallen.Contains(r.ExpectedSource.Id))).ToArray();
+            return retained.Length == records.Checkpoints.Count ? records : records.WithCheckpoints(retained);
+        }
+
         internal static void RegisterEntry(MovementProjection projection, EntityId characterId, CellCoord cell)
         {
             if (projection == null) throw new ArgumentNullException(nameof(projection));

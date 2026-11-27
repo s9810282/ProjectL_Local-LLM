@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Structure_Headquarters
   m_EditorClassIdentifier: 
   key: 20
-  footprintWidth: 2
-  footprintHeight: 2
+  footprintWidth: 3
+  footprintHeight: 3
   maxHealth: 30
   isAttackable: 0
   attackPower: 0

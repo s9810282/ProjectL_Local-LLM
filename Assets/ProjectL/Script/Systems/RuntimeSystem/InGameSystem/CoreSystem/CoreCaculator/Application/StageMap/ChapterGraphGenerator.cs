@@ -14,13 +14,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// 갈래 노드는 노드가 둘 이상인 층에서 다음 노드 둘 이상과 이어진 노드다. 노드 하나뿐인 층은 모두 지나가므로 세지 않는다.
     /// 배정: 고정 노드(개발 진입 고정·첫 층 스테이지) → 종류별 최소 개수 → 남은 자리는 종류 가중치 추첨
     /// → 선택한 종류의 연속 완화 → 종류 안에서 스테이지 키 균등 추첨(첫 층 스테이지는 추첨 후보에서 뺀다).
-    /// 종류는 출현 시작 깊이 이상의 노드에만 놓인다(고정 노드는 예외). 연속 완화 없이 WidthMin 1, 모든 시작 깊이 1,
-    /// 줄 바꾸기 확률 0, 최소 갈래 0이면 깊이 규칙이 없던 때와 같은 시드에서 같은 그래프를 만든다.
-    /// (그때의 Nearest 추가 연결은 늘 이미 이어진 노드를 골라 효과가 없었으므로, Nearest는 어떤 확률이었든 같다.)
+    /// 종류는 출현 시작 깊이 이상의 노드에만 놓인다(고정 노드는 예외). 비전투 스테이지 키는 깊이마다 한 번만 놓인다.
     /// </summary>
     public static class ChapterGraphGenerator
     {
-        // 난수는 쓰임마다 따로 둔다. 가중치·최소 개수를 바꿔도 모양이 같고, 후보를 늘려도 종류 배치가 같다.
+        // 난수는 쓰임마다 따로 둔다. 종류나 후보의 설정을 바꿔도 모양은 같다.
         private const int DistributionSeedMask = 0x5F3759DF;
         private const int StageKeySeedMask = 0x6C8E9CF5;
 
@@ -28,7 +26,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (spec == null) throw new ArgumentNullException(nameof(spec));
 
-            List<List<Node>> layers = BuildTopology(spec, new Random(spec.Seed));
+            var topologyRandom = new Random(spec.Seed);
+            int[] widths = spec.DrawWidths(topologyRandom);
+            List<List<Node>> layers = BuildTopology(spec, widths, topologyRandom);
             var middle = new List<Node>();
             for (int depth = 1; depth < layers.Count - 1; depth++) middle.AddRange(layers[depth]);
 
@@ -36,9 +36,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Node pinned = PlacePin(spec, layers, middle);
             if (pinned != null) fixedNodes.Add(pinned);
             if (spec.PlacesFirstStage) fixedNodes.Add(PlaceFirstStage(spec, layers));
-            AssignKinds(spec, middle, fixedNodes, new Random(unchecked(spec.Seed ^ DistributionSeedMask)));
-            ReduceConsecutiveKinds(middle, fixedNodes);
-            AssignStageKeys(spec, middle, fixedNodes, new Random(unchecked(spec.Seed ^ StageKeySeedMask)));
+            var placement = new ChapterStagePlacement(spec, widths);
+            foreach (Node node in fixedNodes) placement.Fix(node.Pool, node.Depth, node.StageKey);
+            string conflict = placement.FindConflict();
+            if (conflict != null) throw new ArgumentException(conflict, nameof(spec));
+            AssignKinds(spec, middle, fixedNodes, placement, new Random(unchecked(spec.Seed ^ DistributionSeedMask)));
+            ReduceConsecutiveKinds(middle, fixedNodes, placement);
+            AssignStageKeys(middle, fixedNodes, placement, new Random(unchecked(spec.Seed ^ StageKeySeedMask)));
             EnsureMinimums(spec, middle);
 
             var result = new List<ChapterGraphNode>();
@@ -50,15 +54,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         // 층 폭 → 층 사이 연결 → 맵당 최소 갈래 순서로 모양 전용 난수만 쓴다. 이 순서를 바꾸지 않는다.
         // 최소 갈래는 모든 연결 뒤에 돌므로 그 값을 바꿔도 앞의 폭·연결은 같다.
-        private static List<List<Node>> BuildTopology(ChapterGraphSpec spec, Random random)
+        private static List<List<Node>> BuildTopology(ChapterGraphSpec spec, int[] widths, Random random)
         {
             var layers = new List<List<Node>> { new() { new Node(1, 0, 0) } };
             int nextId = 2;
-            for (int depth = 1; depth < spec.DepthCount - 1; depth++)
+            for (int depth = 1; depth < widths.Length; depth++)
             {
-                // 첫 층을 하나로 만들 때도 폭은 뽑는다. 난수 횟수가 같아야 깊이 2부터의 폭이 켜고 꺼도 같다.
-                int count = random.Next(spec.WidthMax - spec.WidthMin + 1) + spec.WidthMin;
-                if (depth == 1 && spec.SingleFirstLayer) count = 1;
+                int count = widths[depth];
                 var layer = new List<Node>(count);
                 for (int width = 0; width < count; width++) layer.Add(new Node(nextId++, depth, width));
                 layers.Add(layer);
@@ -101,7 +103,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         // 섞기와 남은 자리 추첨은 분포 전용 난수만 쓴다. 섞기는 최소 개수와 무관하게 고정 노드 밖 모든 자리를 섞는다.
-        private static void AssignKinds(ChapterGraphSpec spec, List<Node> middle, List<Node> fixedNodes, Random random)
+        private static void AssignKinds(ChapterGraphSpec spec, List<Node> middle, List<Node> fixedNodes,
+            ChapterStagePlacement placement, Random random)
         {
             var slots = new List<Node>(middle.Count);
             foreach (Node node in middle) if (!fixedNodes.Contains(node)) slots.Add(node);
@@ -111,24 +114,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 (slots[i], slots[j]) = (slots[j], slots[i]);
             }
 
-            // 최소 배치는 시작 깊이가 깊은(놓일 곳이 좁은) 종류부터 섞인 순서의 빈 자리를 가져간다.
-            // 허용 자리가 "깊이 d 이상"으로 포개지므로 좁은 종류가 먼저 고르면 넓은 종류가 자리를 빼앗지 않는다.
-            // 시작 깊이가 같으면 종류 오름차순이라, 모두 1이면 깊이 규칙이 없던 때와 같은 자리를 고른다.
+            // 기존 시드 순서를 따르되, 나머지 최소 예약과 가중치 추첨이 모두 가능한 첫 자리를 확정한다.
             var order = new List<ChapterStagePool>(spec.StagePools);
             order.Sort((a, b) => a.Rule.MinDepth != b.Rule.MinDepth
                 ? b.Rule.MinDepth.CompareTo(a.Rule.MinDepth)
                 : a.Rule.Kind.CompareTo(b.Rule.Kind));
             foreach (ChapterStagePool pool in order)
             {
-                int need = pool.Rule.MinimumCount;
-                foreach (Node node in fixedNodes) if (node.Pool == pool) need--;
-                for (int i = 0; i < slots.Count && need > 0; i++)
+                foreach (Node slot in slots)
                 {
-                    if (slots[i].Pool != null || slots[i].Depth < pool.Rule.MinDepth) continue;
-                    slots[i].Pool = pool;
-                    need--;
+                    if (placement.Missing(pool) == 0) break;
+                    if (slot.Pool != null || placement.Remaining(pool, slot.Depth) == 0) continue;
+                    placement.ChangeReservation(pool, slot.Depth, 1);
+                    if (placement.FindConflict() == null) slot.Pool = pool;
+                    else placement.ChangeReservation(pool, slot.Depth, -1);
                 }
-                if (need > 0)
+                if (placement.Missing(pool) > 0)
                     throw new InvalidOperationException("최소 배치 자리가 부족합니다. 입력의 용량 검사와 생성 결과가 어긋났습니다.");
             }
 
@@ -138,21 +139,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (node.Pool != null) continue;
                 int totalWeight = 0;
                 foreach (ChapterStagePool pool in spec.StagePools)
-                    if (pool.Rule.MinDepth <= node.Depth) totalWeight += pool.Rule.Weight;
+                    if (placement.Remaining(pool, node.Depth) > 0) totalWeight += pool.Rule.Weight;
                 if (totalWeight == 0)
                     throw new InvalidOperationException($"깊이 {node.Depth}에 놓일 종류가 없습니다. 입력 검사와 생성 결과가 어긋났습니다.");
                 int roll = random.Next(totalWeight);
                 foreach (ChapterStagePool pool in spec.StagePools)
                 {
-                    if (pool.Rule.MinDepth > node.Depth) continue;
-                    if (roll < pool.Rule.Weight) { node.Pool = pool; break; }
+                    if (placement.Remaining(pool, node.Depth) == 0) continue;
+                    if (roll < pool.Rule.Weight)
+                    {
+                        placement.ChangeReservation(pool, node.Depth, 1);
+                        node.Pool = pool;
+                        break;
+                    }
                     roll -= pool.Rule.Weight;
                 }
             }
         }
 
         // 생성 중 임시 배정만 교환한다. 종류별 개수와 모양은 그대로이고, 난수도 추가로 쓰지 않는다.
-        private static void ReduceConsecutiveKinds(List<Node> middle, List<Node> fixedNodes)
+        private static void ReduceConsecutiveKinds(List<Node> middle, List<Node> fixedNodes, ChapterStagePlacement placement)
         {
             if (!middle.Exists(node => node.Pool.Rule.ReduceConsecutive)) return;
 
@@ -190,7 +196,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     {
                         Node a = movable[left];
                         Node b = movable[right];
-                        if (a.Pool == b.Pool || a.Depth < b.Pool.Rule.MinDepth || b.Depth < a.Pool.Rule.MinDepth) continue;
+                        if (a.Pool == b.Pool) continue;
+                        // 같은 층 교환은 종류별 예약 수가 그대로다. 다른 층에서는 빠지는 종류와 들어오는 종류가
+                        // 다르므로 도착 층의 들어오는 종류에 한 자리씩 남으면 교환 뒤 두 층이 모두 유효하다.
+                        if (a.Depth != b.Depth && (placement.Remaining(b.Pool, a.Depth) == 0 ||
+                            placement.Remaining(a.Pool, b.Depth) == 0)) continue;
 
                         (a.Pool, b.Pool) = (b.Pool, a.Pool);
                         long candidate = RepeatScore(middle, edges, incoming, outgoing);
@@ -202,6 +212,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     }
                 }
                 if (bestLeft == null) break;
+                if (bestLeft.Depth != bestRight.Depth)
+                {
+                    placement.ChangeReservation(bestLeft.Pool, bestLeft.Depth, -1);
+                    placement.ChangeReservation(bestRight.Pool, bestRight.Depth, -1);
+                    placement.ChangeReservation(bestRight.Pool, bestLeft.Depth, 1);
+                    placement.ChangeReservation(bestLeft.Pool, bestRight.Depth, 1);
+                }
                 (bestLeft.Pool, bestRight.Pool) = (bestRight.Pool, bestLeft.Pool);
                 score = bestScore;
             }
@@ -228,26 +245,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         // 키 추첨은 키 전용 난수로 노드 ID 순서에 한 번씩 한다. 후보가 하나여도 건너뛰지 않는다.
         // 건너뛰면 한 종류에 후보를 추가할 때 뒤 노드들의 다른 종류 키까지 바뀐다.
-        // 첫 층 스테이지는 그 종류의 후보에서 빼고 뽑는다(입력 검사가 다른 후보가 있음을 보장한다).
-        private static void AssignStageKeys(ChapterGraphSpec spec, List<Node> middle, List<Node> fixedNodes, Random random)
+        private static void AssignStageKeys(List<Node> middle, List<Node> fixedNodes, ChapterStagePlacement placement, Random random)
         {
             foreach (Node node in middle)
             {
                 if (fixedNodes.Contains(node)) continue;
-                IReadOnlyList<int> keys = DrawableKeys(spec, node.Pool);
-                node.StageKey = keys[random.Next(keys.Count)];
+                node.StageKey = placement.DrawReservedKey(node.Pool, node.Depth, random);
             }
-        }
-
-        private static IReadOnlyList<int> DrawableKeys(ChapterGraphSpec spec, ChapterStagePool pool)
-        {
-            if (spec.FirstStageKey == 0) return pool.StageKeys;
-            int index = -1;
-            for (int i = 0; i < pool.StageKeys.Count; i++) if (pool.StageKeys[i] == spec.FirstStageKey) index = i;
-            if (index < 0) return pool.StageKeys;
-            var keys = new List<int>(pool.StageKeys);
-            keys.RemoveAt(index);
-            return keys;
         }
 
         private static void EnsureMinimums(ChapterGraphSpec spec, List<Node> middle)

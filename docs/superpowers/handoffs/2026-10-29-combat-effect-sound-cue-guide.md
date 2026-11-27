@@ -1,4 +1,4 @@
-# 전투 이펙트·소리 창구 안내 (2026-10-29, 2026-11-01 이펙트 구조 2판·2026-11-12 소리 프리셋 원본·2026-11-17 새 클립 연결·클립 칸 다시 짜기·유닛 소리 반영, 미전달)
+# 전투 이펙트·소리 창구 안내 (2026-10-29, 2026-11-01 이펙트 구조 2판·2026-11-12 소리 프리셋 원본·2026-11-17 새 클립 연결·클립 칸 다시 짜기·유닛 소리·2026-11-18 특수 공격 동작·Event4·5 반영·2026-11-18 포효 = 보스 공격·코드 모션 걷기 반영·2026-11-22 1장 보스 패턴·모래지옥·분기공 반영·2026-11-23 근접 베기 이펙트·2026-11-24 본진 파괴 이펙트 반영, 미전달)
 
 > 보내는 사람: 용근(전투 View). 받는 사람: 전투 연출(이펙트·흔들림)을 넣는 사람, 사운드 작업자.
 > 기준: 사용자 커밋 `efa5e7d7`(이펙트 창구 확장 + 소리 창구 2차) 위에 [클립 칸 다시 짜기](../specs/2026-11-17-combat-unit-clip-slot-redesign-design.md)(시점 이름·접촉 고르기·이벤트 지점)와 [유닛 소리를 유닛마다](../specs/2026-11-17-combat-unit-sound-per-unit-design.md)(공격·피격·사망 소리 = 유닛 외형 줄)를 반영했습니다(2026-11-17).
@@ -13,10 +13,10 @@
 
 | 사건 | 이펙트·흔들림 칸 | 시점 | 이펙트 자리 | 소리(무엇 + 언제 한 줄) |
 |---|---|---|---|---|
-| 근접 공격 | 공격 묶음 `CombatPresentation/AttackSetting/CombatAttack_*`의 `cues`(effects·shakes) | Start · Event1~3 · Contact(Every·FirstHit) · End | ActorEventPoint · ActorBody, Contact·Every면 Contact(맞은 대상 몸 가운데) | 유닛 외형 `UnitVisual/Item/**/UnitVisual_*`의 `attackSounds` |
+| 근접 공격 | 공격 묶음 `CombatPresentation/AttackSetting/CombatAttack_*`의 `cues`(effects·shakes) | Start · Event1~5 · Contact(Every·FirstHit) · End | ActorEventPoint · ActorBody, Contact·Every면 Contact(맞은 대상 몸 가운데) | 유닛 외형 `UnitVisual/Item/**/UnitVisual_*`의 `attackSounds` |
 | 원거리 공격 | 같은 칸 | 같음(Contact = 투사체가 닿는 순간) | ActorEventPoint · ActorBody, Contact·Every면 Contact(닿은 점) | 같음 |
 | 투사체 비행·착탄 | 착탄 이펙트는 위 원거리 공격의 Contact 이펙트 | — | — | 투사체 부품 `CombatPresentation/Projectile/CombatProjectile_*`의 `flightSoundPreset`·`impactSoundPreset`(슬롯 대기) + `flightSoundDelay`·`impactSoundDelay` |
-| 피격(죽지 않을 때) | 반응 묶음 `CombatPresentation/HitSetting/CombatUnitReaction_Default`의 `hitCues`(effects·shakes·flash) | Start · Event1~3(피격 클립 표식 필요) · End | SubjectBody | 맞은 유닛 외형의 `hitSounds`(슬롯 대기) |
+| 피격(죽지 않을 때) | 반응 묶음 `CombatPresentation/HitSetting/CombatUnitReaction_Default`의 `hitCues`(effects·shakes·flash) | Start · Event1~5(피격 클립 표식 필요) · End | SubjectBody | 맞은 유닛 외형의 `hitSounds`(슬롯 대기) |
 | 사망 | 같은 반응 묶음의 `deathCues`(effects·shakes) | Start · End | SubjectBody | 죽는 유닛 외형의 `deathSounds` |
 
 - 공격 묶음은 여러 유닛이 같이 씁니다(어느 유닛이 어느 묶음인지는 §2.5 표, 또는 [사운드 안내](2026-10-28-combat-sound-guide-for-sound-worker.md) §5.2). 묶음을 고치면 그 유닛 모두에 적용됩니다.
@@ -34,6 +34,8 @@
 | 오브젝트 생성 | 칸 없음 | — | 같은 `objectSoundPreset`(슬롯 대기, Core가 이 사건을 아직 내지 않음) |
 | 장애물 피해(화약통·보급품) | 장애물 외형 `UnitVisual/Item/Object/UnitVisual_*`의 `obstacleHitCues` | EventCell | 같은 외형의 `unitSoundPreset`(-1이면 프리셋 없이, 나옴) |
 | 장애물 파괴 | 같은 외형의 `obstacleDestroyedCues` | EventCell | 같음 |
+| 적 구조물(본진 등) 피격 | 구조물 외형 `UnitVisual/Item/Stage1/Enemy/UnitVisual_Headquarters` 등의 `structureHitCues`(흔들림 없음·지연 0) | SubjectBody | 소리 칸 없음 |
+| 적 구조물(본진 등) 파괴(2026-11-24) | 같은 외형의 `structureDestroyedCues`. 파괴하는 피격의 `structureHitCues`와 함께 납니다. 몸 표시가 그 순간 사라지므로 **Stay In Place를 켜야** 합니다(끄면 Play 시작 때 멈춤) | SubjectBody(본진은 몸 상자가 없어 발밑 = 2×2 가운데 바닥) | 소리 칸 없음 |
 | 낭떠러지 추락(유닛·구조물) | 설정 표 `CombatPresentationSettings/Item/CombatPresentationSettings_Default`의 `fallCues` | EventCell | 같은 설정 표의 `fallSoundPreset`(유닛만, -1이면 프리셋을 바꾸지 않고 냄, 나옴) |
 | 약한 지반 붕괴 | 같은 설정 표의 `weakGroundCollapseCues` | EventCell | 같은 설정 표의 `weakGroundCollapseSoundPreset`(나옴). 진입 소리는 같은 표의 `weakGroundEntrySoundPresets`(큐 칸 없음) |
 | 아이템 발동 | 아이템 외형 `ConsumableItemVisual/Item/ConsumableItemVisual_*`의 `activationCues` | SubjectBody(소지자) | 같은 외형의 `itemSoundPreset`(슬롯 대기) |
@@ -45,13 +47,18 @@
 | 사건 | 칸 | 시점·자리 | 소리 |
 |---|---|---|---|
 | 토네이도 휩쓸림·착지 | 토네이도 연출 설정 `TerrainVisual/Item/TornadoPresentation_Default`의 `cues`(effects·shakes) | Start = 휩쓸리는 순간, End = 내려앉은 순간. 자리는 SubjectBody(그 순간 서 있는 몸). **지연은 0만** | 같은 설정의 `liftSoundPreset`·`landSoundPreset`(슬롯 대기). 발동 소리는 `Tornado` 슬롯(프리셋 없이, 나옴) |
+| 모래지옥 이동(2026-11-22) | 모래지옥 연출 설정 `TerrainVisual/Item/QuicksandPresentation_Default`의 `cues`(effects·shakes). 가라앉기·숨음·올라오기 시간·깊이도 같은 설정 | 옮겨지는 유닛마다(교환이면 둘 다). Start = 입구에서 가라앉기 시작, End = 출구에서 올라오기 끝. 자리는 SubjectBody(시작 = 떠나는 몸, 끝 = 도착 몸). **지연은 0만**(토네이도와 같은 이유). 그 쪽 모래지옥이 플레이어에게 숨어 있으면 내지 않음 | 같은 설정의 `sinkSoundPreset`·`riseSoundPreset`(슬롯 대기) |
+| 분기공 분출(2026-11-22) | 분기공 연출 설정 `TerrainVisual/Item/FumarolePresentation_Default`의 `cues`(effects·shakes). 분출 시작부터 맞기까지 `hitDelaySeconds`(기본 0.15초)도 같은 설정 | 턴 끝, 분기공에 서 있던 유닛마다(같은 턴 끝의 분기공은 함께). Start = 분출 시작만. 자리는 EventCell(그 유닛이 받은 분기공 칸) 또는 SubjectBody(그 유닛 몸). 지연·흔들림 됨. 기본값 = 이펙트 `Fumarole`(35)·EventCell 하나. 그 분기공이 플레이어에게 숨어 있으면 내지 않고 기다리지도 않음(맞는 것·보호막은 보임) | 같은 설정의 `eruptionSoundPreset`(슬롯 대기) |
 | 낙석 경고·착지 | 낙석 설정 `RockfallVisual/Item/RockfallVisual_Default`의 `warningCues`·`impactCues` | 경고 = Start, 자리는 맵 프리팹의 `RockfallTunnelBoom`(없으면 안 나옴). 착지 = End, 자리는 그 칸. 둘 다 EventCell | 같은 설정의 `warningSoundPreset`·`impactSoundPreset`(슬롯 대기) |
 | 하붑 구름 | 하붑 설정 `HaboobVisual/HaboobVisual_Default`의 `cloudEffect`·`cloudPositionOffset`·`cloudRotationOffset` | 구름 칸마다 켜 둡니다. 큐가 아니라 시점·지연·끝 칸이 없습니다. 칸 표면이 기준이고, 빠진 칸은 방출을 멈춰 서서히 사라집니다 | 하붑 설정 `relocationSoundPreset`(슬롯 대기) |
 | 기차 통과 | 레일 외형 `RailwayVisual/Item/RailwayVisual_Default`의 `effect` 하나 | 통과를 시작할 때 열차마다 하나. 열차를 따라 움직입니다 | `TrainCall`(프리셋 없이, 나옴) |
-| 보스 포효 카메라 | 설정 표 "카메라 연출" `roarZoomRatio`·`roarShake*` | 시점은 코드 고정(박치기 순간) | 보스 외형의 `attackSounds` 번호를 박치기 순간에 냄(줄의 시점·지연은 쓰지 않음) |
+| 보스 포효(2026-11-18부터 보스 공격 클립) | 이펙트·흔들림 = 보스 공격 묶음 `CombatPresentation/AttackSetting/CombatAttack_Stage1Boss`의 `cues`(근접 공격 칸과 같은 규칙). 카메라 = 설정 표 "카메라 연출" `roarZoomRatio`·`roarZoomSeconds`·`roarShake*` | 큐는 근접 공격과 같음. 카메라는 코드 고정: 줌인 = 공격 시작, 흔들림 = 맞는 순간, 줌 복귀 = 클립 끝 뒤(줌인·복귀 각 `roarZoomSeconds`) | 보스 외형의 `attackSounds` 줄을 그 시점·지연대로(보스 공격 클립 기준) |
+| 1장 보스 패턴(2026-11-22) | 값 표 `Stage1BossVisual/Item/Stage1BossVisual_Default`의 `waveWarningCues`·`waveImpactCues`·`roarWarningCues`·`stompCues`·`debrisBreakCues`(이펙트·흔들림). 잔해가 떨어질 때는 낙석 설정의 `impactCues`(낙석과 같은 조립) | 모두 EventCell(칸 표면, 보정은 큐 항목 칸). 음파 예고 = 예고 순간, 열마다 보스가 차지하지 않은 가장 위 칸. 음파 충격 = 떠나는 순간(확성기가 쏘는 순간 + `waveHitDelay`), 공격한 확성기마다 그 확성기 자리(앞 = 보드 아래쪽, 지금 비어 있음). 열을 따라 날아가는 음파 바람은 큐가 아니라 값 표 칸 `waveWindEffect`·`waveWindOffset`·`waveWindRotation`·`waveWindSpeed`(지금 민형님 `SoundWind`(49)·보정 (0, 1.8, 2)·회전 (−90, 0, 0)·12)이고, 대상은 바람이 닿을 때 맞음(계획 §5.19). 포효 예고 = 예고 순간, 부채꼴 맨 윗줄 가운데 칸. 발구르기 = 발이 닿는 순간(보스 클립 묶음 발구르기 줄 첫 이벤트), 보스 칸. 잔해 부서짐 = 잔해가 치워지는 순간, 그 잔해 칸 | [사운드 안내 §3](2026-10-28-combat-sound-guide-for-sound-worker.md#3-전투-소리-목록) "1장 보스" 줄. 충격 소리는 보스 외형 `attackSounds` 줄 |
 | 기차 카메라 | 설정 표 "카메라 연출" `trainShake*`·`trainZoom*` | 시점은 코드 고정(앞면이 필드에 들어올 때·나갈 때) | 위와 같음 |
 
-- 토네이도의 지연이 0이어야 하는 이유: 착지 칸은 들어 올림이 끝나는 순간 그립니다. 그 뒤에 남는 큐가 있으면 유닛이 휩쓸리기 전 칸으로 되돌아가 보입니다.
+- 토네이도·모래지옥의 지연이 0이어야 하는 이유: 도착 칸은 옮기기가 끝나는 순간 그립니다. 그 뒤에 남는 큐가 있으면 유닛이 옮기기 전 칸으로 되돌아가 보입니다(문구 원본 `CombatPresentationCueRules.RelocationNoDelayRule`).
+- 모래지옥 칸 자체의 소용돌이는 큐가 아니라 지형 외형 `TerrainVisual/Item/TerrainVisual_Quicksand`의 프리팹(`SandHell.prefab`, 반복 재생)입니다.
+- 분기공 칸의 바닥 판은 큐가 아니라 지형 외형 `TerrainVisual/Item/TerrainVisual_Fumarole`의 프리팹(임시 균열 판 `Prefabs/Default/Environment/Terrain_Fumarole.prefab`)입니다. 분출 이펙트(`Fumarole`)는 한 번 재생(약 4초)이라 기다리지 않고 스스로 끝납니다.
 - 기차 이펙트 칸은 큐 형식이 아니라 종류 하나만 고릅니다(시점·보정 없음). 지금 값은 Empty(없음)입니다.
 
 ### 1.4 이 안내에 없는 소리
@@ -72,6 +79,9 @@
 | 16 | `Smoke` | 풀 최대 32. 하붑 구름이 씁니다. **프리팹 레이어는 메인 카메라가 그리는 값이어야 보입니다**(레이어 18 `Blending`은 그리지 않아 0으로 바꿨습니다) |
 | 17 | `ArrowBoom` | 셰인 화살 착탄이 씁니다 |
 | 18 | `BoomSmall` | 해머 맞는 순간이 씁니다 |
+| 52 | `MeleeAttack` | 근접 베기(민형님 `MeleeAttack.prefab`, 2026-11-23 등록, 풀 최대 16). `CombatAttack_MeleeEffect`가 씁니다(§3, 무기 끝 지점에 붙음). Ring Buffer라 스스로 멈추지 않아 큐 끝을 Seconds로 둡니다 |
+| 53 | `Stage2BossTailEruption` | 2장 꼬리 보스 지형 분쇄의 중앙 칸 분출(`Render/Effect/AttackEffect/Stage2BossTailEruption/`, 2026-11-23 등록, 풀 최대 4, 반복 없음 1.9초). `TailBossVisual_Default.shatterCues`가 씁니다(시점 = 보스 꼬리 찌르기 ClipEvent + 동작 줄 지연, 자리 EventCell = 중앙 칸, 끝 Natural). 중앙 칸 타일이 사라지는 순간은 같은 기준의 `TailBossVisual.shatterTileVanishSeconds`라(2026-11-23), 타일을 가리는 이펙트(Falling Rocks 등)의 큐 지연과 함께 맞춥니다. |
+| 54 | `EnemyNexusBurst` | 적 본진 파괴(민형님 `Render/Effect/BackGroundEffect/EnemyNexusBurst/`, 2026-11-24 등록, 풀 처음 0·최대 2, 반복 없음 1.8초, 루트 `ParticleStopNotifier`는 자식까지 기다림). `UnitVisual_Headquarters.structureDestroyedCues`가 씁니다(Start · SubjectBody · Stay In Place · 끝 Natural). 위치·회전은 큐 보정, 크기는 프리팹 루트 배율(파티클 크기 방식 Hierarchy)로 맞춥니다 |
 
 그 밖의 값(5~15·19~)은 특성 발동·상태·노드 연출용입니다. 목록 원본은 `DataBaseSystem/Data/Render/Table/Effect/Enum/EffectType.cs`입니다.
 
@@ -84,7 +94,7 @@
 
 **프리팹 조건**
 
-- 자식 어딘가에 ParticleSystem이 있어야 합니다. 없으면 처음 낼 때 오류입니다.
+- **프리팹 루트**에 ParticleSystem과 `ParticleStopNotifier`가 있어야 합니다(자식에만 있으면 안 됨). 없으면 부트의 이펙트 표 생성에서 멈춥니다.
 - 끝은 파티클이 스스로 멈출 때 풀로 돌아갑니다. **반복(Loop) 파티클은 스스로 멈추지 않으므로** 결과 재생이 취소되거나 전투가 끝날 때까지 남습니다. 큐에는 반복하지 않는 파티클을 쓰세요.
 
 ### 2.2 이펙트 큐 항목의 칸
@@ -113,13 +123,15 @@
 | 시점 | 뜻 |
 |---|---|
 | `Start` | 그 연출이 시작하는 순간. 필드 사건 칸은 사건 순간, 토네이도는 휩쓸리는 순간 |
-| `Event1` | 동작의 기준 순간. 클립이면 본 단계 몸 클립의 `ClipEvent` 표식, 코드 모션이면 근접 타격·원거리 발사 순간. 공격 소리 줄의 기본값과 같은 순간입니다 |
-| `Event2`·`Event3` | 본 단계 몸 클립의 `ClipEvent2`·`ClipEvent3` 표식. **그 표식이 있는 클립을 가진 유닛만** 됩니다(코드 모션은 안 됨). 클립 묶음의 이벤트 줄 목록에 적지 않아도 표식만 있으면 됩니다 |
+| `Event1` | 동작의 기준 순간. 본 단계 몸 클립의 `ClipEvent` 표식(공격 표시가 있는 유닛은 공격 클립이 필수라 늘 있음 — 코드 모션 공격은 2026-11-18에 걷음). 공격 소리 줄의 기본값과 같은 순간입니다 |
+| `Event2`~`Event5` | 본 단계 몸 클립의 `ClipEvent2`~`ClipEvent5` 표식(Event4·5는 2026-11-18). **그 표식이 있는 클립을 가진 유닛만** 됩니다. 클립 묶음의 이벤트 줄 목록에 적지 않아도 표식만 있으면 됩니다. 스킬·특성 전용 동작(클립 묶음의 특수 공격 줄)을 쓰는 공격은 **그 줄의 클립** 표식을 봅니다 |
 | `Contact` | 맞는 순간입니다. 원거리 = 투사체가 닿는 순간(곡사 = 착지, 직선 = 몸에 닿는 순간), 근접 = 이벤트 줄마다 맞는 순간. `contactFilter`로 고릅니다: **Every** = 접촉마다(앞 탄·앞 줄 포함, 이펙트만·자리 Contact·지연 0), **FirstHit** = 공격당 한 번 첫 실제 피격(옛 `Hit` 시점, 지연 가능) |
-| `End` | 동작이 끝나는 순간(본 단계 클립 끝·코드 모션 끝·반응 끝·토네이도 착지) |
+| `End` | 동작이 끝나는 순간(본 단계 클립 끝·반응 끝·토네이도 착지) |
 
 - 옛 이름: `Cue` → `Event1`, `Cue2`·`Cue3` → `Event2`·`Event3`, `Hit` → `Contact`·`FirstHit`(2026-11-17, 에셋은 옮겨 둠).
 - 앞 단계(예: 카우보이 PullBack)·뒤 단계가 있는 동작에서도 Start·Event·End는 **본 단계** 클립 기준입니다.
+- **특수 공격 줄(2026-11-18, [특수 공격 동작 설계](../specs/2026-11-18-combat-special-attack-motion-design.md)):** 클립 묶음 `CombatUnitAnimation_*`의 `specialAttacks`에 스킬 키·특성 키 줄이 있으면 그 스킬·특성 공격은 그 줄의 클립으로 돕니다. 큐 시점은 그 클립의 표식으로 봅니다 — 스킬 줄은 스킬 외형 `PlayerSkillVisual_*`의 공격 표시 큐를 전투 진입 때, 특성 줄은 줄이 고른 공격 표시(비우면 유닛 자신의 공격 표시) 큐를 Play 시작 때 검사합니다. 특수 줄에는 소리 칸이 없습니다(스킬 공격은 유닛의 공격 소리 줄을 그 클립에 맞춰 냄, 특성 추가 공격은 소리 없음 — 특성 사운드 창구는 추후).
+- **범위 스킬의 투사체(2026-11-18):** 화약꽃처럼 경로 없는 범위 스킬도 공격 표시가 투사체 묶음이면 이벤트 줄마다 맞은 대상마다 한 발씩 날아갑니다. `Contact`·Every 이펙트는 대상마다 그 탄이 닿을 때 납니다.
 - 소리 줄도 같은 이름을 씁니다(소리는 Contact·Every를 쓸 수 없음).
 
 ### 2.4 자리(`point`)
@@ -146,11 +158,13 @@ Event Points 번호 규칙(옮기기 때 정함): 0 = 옛 발사 지점(총구),
 | `CombatAttack_Akimbo` | 에블린(있음 / 0~3) | 됨 |
 | `CombatAttack_Ballista` | 셰인(있음 / 0·1) | 됨 |
 | `CombatAttack_UndeadCannon` | 언데드 포병 25·84·85·86(있음 / 0·1) | 됨 |
+| `CombatAttack_DemonCannon`(2026-11-23) | 악마 대포 34(있음 / 0 = `EffectPoint`, 등 대포 뼈 끝) | 됨 |
 | `CombatAttack_Linear` | MainCharacter·로즈(있음 / 0·1) | 됨 |
 | `CombatAttack_Shotgun` | 와이엇(있음 / 0·1) | 됨 |
 | `CombatAttack_CactusCannon` | 조세핀(있음 / 0·1) | 됨 |
 | `CombatAttack_Hammer` | 찰리(클립 있음, 지점 없음) | 안 됨 |
-| `CombatAttack_Melee` | 언데드 광부·무덤지기·방패병·보스·웨이드와 특성 변형(클립 있음, 지점 없음), 소울이터(임시, 지점 있음), 아이비(클립 없음) | 안 됨 |
+| `CombatAttack_Melee` | 언데드 광부·무덤지기·방패병·웨이드와 특성 변형(클립 있음, 지점 없음), 소울이터(임시, 지점 있음), 아이비(외형 표 미등록, 클립 없음 — 등록하면 공격 클립 필수 규칙에서 멈춤) | 안 됨 |
+| `CombatAttack_Stage1Boss`(2026-11-18) | 보스(클립 있음, 지점 없음 — 포효 이펙트는 ActorBody) | 안 됨 |
 
 - 안 되는 묶음에서는 `ActorBody`나 Contact를 쓰거나, 프로그래머가 묶음을 나눠야 합니다.
 - **피격 클립:** 반응 묶음을 쓰는 유닛 중 피격 클립이 없는 것은 아이비(23)·소울이터(임시, 27) 둘뿐입니다. 반응 묶음 `CombatUnitReaction_Default`를 모든 유닛이 같이 쓰므로, 그 묶음의 피격 칸에서 Event1~3 시점은 아직 쓸 수 없습니다(피격 클립 없는 유닛 때문에 Play 시작 때 멈춤). 유닛마다 정하는 피격 **소리** 줄은 그 유닛의 피격 클립만 봅니다.
@@ -207,17 +221,24 @@ Play 시작 때 멈추면 콘솔의 예외 문구에 에셋 이름(또는 키)�
 | `CombatAttack_Shotgun` | `cues` | 이펙트 GunFire · Event1 · ActorEventPoint 0 · 회전 Actor |
 | `CombatAttack_Ballista` | `cues` | 이펙트 ArrowBoom · Contact · Every · Contact |
 | `CombatAttack_CactusCannon`·`CombatAttack_UndeadCannon` | `cues` | 이펙트 Boom · Contact · Every · Contact |
+| `CombatAttack_DemonCannon`(2026-11-23) | `cues` | 이펙트 Boom · Contact · Every · Contact · 끝 Seconds 2초(BOOM 자식 Smoke·Fire가 반복이라 자연 끝이면 남음) |
 | `CombatAttack_Hammer` | `cues` | 이펙트 BoomSmall · Contact · FirstHit · ActorBody · 위치 보정 (0, 0, 0.8) · 회전 보정 (-90, 0, 0) |
-| `CombatAttack_Linear`·`CombatAttack_Melee` | `cues` | 이펙트·흔들림 없음 |
+| `CombatAttack_Linear` | `cues` | 이펙트·흔들림 없음 |
+| `CombatAttack_Melee` | `cues` | 이펙트·흔들림 없음(2026-11-23 근접 베기 큐를 시험했다가 비움) |
+| `CombatAttack_MeleeEffect`(2026-11-23, 사용자가 `CombatAttack_Melee`를 복사) | `cues` | 이펙트 MeleeAttack · Event2(휘두름 시작 표식) · ActorEventPoint 0 · 회전 Point · **무기 지점에 붙음**(`Attach To Event Point`) · 회전 보정 (-90, 0, 0) · 끝 Seconds 1초. 쓰는 외형 = `UnitVisual_Demon`(광부)·`UnitVisual_Gravekeeper`(무덤지기)·`UnitVisual_Heavy`(헤비) — 프리팹마다 Event Points 0번 = 무기 아래 `EffectPoint`, 공격 클립마다 `ClipEvent2`가 있어야 함(없으면 부트 멈춤) |
+| `CombatAttack_Stage1Boss`(2026-11-18) | `cues` | 이펙트 Stage1Boss1 · Event1 · ActorBody(포효 이펙트, 옛 `TraitVisual_Roar` 360 줄에서 옮김) |
 | `CombatUnitReaction_Default` | `hitCues` | 이펙트 Hit · Start · SubjectBody. 흔들림 세기 0.15 · 0.15초 · Bump · Start. 플래시 빨강 0.4초 · Start |
 | 같음 | `deathCues` | 이펙트 Hit · Start · SubjectBody. 흔들림 세기 0.3 · 0.3초 · Explosion · Start |
 | `ObjectVisual_Mine` | `activationCues` | 이펙트 Boom · Start · EventCell · 회전 보정 (-90, 0, 0) |
 | `UnitVisual_PowderBarrel` | `obstacleDestroyedCues` | 이펙트 Boom · Start · EventCell · 회전 보정 (-90, 0, 0). `obstacleHitCues`는 비어 있음 |
+| `UnitVisual_Headquarters`(적 본진) | `structureHitCues` | 이펙트 Hit · Start · SubjectBody · Stay In Place |
+| 같음(2026-11-24) | `structureDestroyedCues` | 이펙트 EnemyNexusBurst · Start · SubjectBody · Stay In Place · 끝 Natural · 보정 0(위치·회전·크기는 Unity에서 맞출 값) |
 | 그 밖의 큐 칸 | — | 모두 비어 있습니다(깃발·배지·보급품·아이템 넷·추락·약한 지반·토네이도) |
 | 특성 외형 발동 줄(2026-11-01) | `cues` | 정리표 순간 줄 15(모두 끝 Natural), 위치 교환 440 = 9 · SubjectBody · 끝 UnitAction. 값 목록은 [호진님 View DB 칸 메모](2026-11-01-combat-effect-structure-hojin-share.md) §2 |
 | 상태 외형·특성 상시(2026-11-01) | `whileEffect`·`alwaysEffects` | 보호막 8(`restartOn` 240), 약점 노출 12, 희생 11·굳건한 의지 10(보유 동안) |
 | `RailwayVisual_Default` | `effect` | Empty |
-| 설정 표 "카메라 연출" | 포효·기차 | 포효 줌 0.85 · 흔들림 세기 1 · 1초 · Bump, 기차 흔들림 세기 1.01 · 1.5초 · Explosion · 줌 0.95(다가감 0.5초 · 돌아옴 0.4초) |
+| `Stage1BossVisual_Default`(2026-11-22) | 큐 칸 다섯 | 모두 비어 있습니다 |
+| 설정 표 "카메라 연출" | 포효·기차 | 포효 줌 0.85 · 줌 시간 0.5초 · 흔들림 세기 1 · 1초 · Bump, 기차 흔들림 세기 1.01 · 1.5초 · Explosion · 줌 0.95(다가감 0.5초 · 돌아옴 0.4초) |
 
 유닛 소리 줄(공격·피격·사망)의 지금 값은 [사운드 안내 §5](2026-10-28-combat-sound-guide-for-sound-worker.md)에 있습니다.
 
@@ -228,7 +249,7 @@ Play 시작 때 멈추면 콘솔의 예외 문구에 에셋 이름(또는 키)�
 
 ## 5. 범위 밖(칸이 없는 것)
 
-- 특성 연출(포효의 크기 변화·소환·가시·재생·끌어오기·넉백·표식), 진행·결과 화면, 걸음(뛰기) 착지에는 이펙트 칸이 없습니다.
+- 특성 연출(소환·가시·재생·끌어오기·넉백·표식 — 포효의 크기 변화는 2026-11-18에 걷음), 진행·결과 화면, 걸음(뛰기) 착지에는 이펙트 칸이 없습니다.
 - 소리는 위치 없이 납니다(유닛 소리 줄에도 자리 칸이 없음).
 - 칸이 더 필요하면 전투 View에 요청해 주세요.
 

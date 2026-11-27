@@ -6,7 +6,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
 {
     /// <summary>
     /// 바닥 타일 종류별 외형(프리팹·윗면 높이) 입력입니다. 스테이지 맵 프랍의 타일 배치(<c>StageViewPropData.mapTiles</c>)가 참조하고
-    /// 여러 스테이지가 하나를 함께 쓸 수 있습니다.
+    /// 같은 챕터의 여러 스테이지가 하나를 함께 쓸 수 있습니다. 세트는 챕터(맵 키)마다 따로 두고, 스테이지는 자기 챕터의 세트만 씁니다
+    /// (다르면 전투 진입 때 배경 표시가 멈춤, 타일 맞춤 설계 TA6).
     /// </summary>
     [CreateAssetMenu(fileName = "CombatMapTileSet", menuName = "ProjectL/Database/View/Combat Map Tile Set")]
     internal sealed class CombatMapTileSetSO : ScriptableObject
@@ -25,12 +26,22 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
             internal float SurfaceHeight => surfaceHeight;
         }
 
+        [Tooltip("이 세트를 쓰는 챕터(맵 키, Stage Root의 mapKey와 같은 값)입니다. 스테이지는 자기 챕터의 세트만 쓸 수 있고, 다르면 전투 진입 때 멈춥니다. " +
+                 "챕터마다 세트를 따로 만들고 프리팹은 Prefabs/Stage/MapTile/Chapter<n>/에 둡니다.")]
+        [SerializeField, Min(1)] private int chapterKey = 1;
         [Tooltip("종류마다 한 줄입니다. 같은 종류를 두 번 적을 수 없습니다.")]
         [SerializeField] private Entry[] tiles = Array.Empty<Entry>();
 
-        /// <summary>입력을 검사하고 종류 → 외형 표를 매번 새로 만듭니다(DB 규칙 P2).</summary>
+        /// <summary>
+        /// 이 세트를 쓰는 챕터(맵 키)입니다. 값 검사는 <see cref="CreateVisuals"/>가 하고, 타일 배치(<see cref="CombatMapTilesData.ChapterKey"/>)가 이 값을 들고 갑니다.
+        /// </summary>
+        internal int ChapterKey => chapterKey;
+
+        /// <summary>입력(챕터 키 포함)을 검사하고 종류 → 외형 표를 매번 새로 만듭니다(DB 규칙 P2).</summary>
         internal Dictionary<CombatMapTileKind, CombatMapTileVisual> CreateVisuals()
         {
+            if (chapterKey < 1)
+                throw new InvalidOperationException($"[CombatMapTileSetSO] 챕터 키(chapterKey)는 1 이상이어야 합니다: {chapterKey}, Asset: {name}");
             var visuals = new Dictionary<CombatMapTileKind, CombatMapTileVisual>();
             foreach (Entry entry in tiles ?? Array.Empty<Entry>())
             {

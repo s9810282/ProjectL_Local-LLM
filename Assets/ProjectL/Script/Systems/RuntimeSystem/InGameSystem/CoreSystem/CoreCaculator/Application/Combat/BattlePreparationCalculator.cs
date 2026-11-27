@@ -17,6 +17,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Entities;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Placement;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Tiles;
 
@@ -27,7 +28,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         public static BattlePreparation Prepare(BattleInitialization initialization,
             IReadOnlyList<OwnedCharacterRecord> owned, MainCharacterPersistentState main,
             IReadOnlyDictionary<CharacterInstanceId, int> souls, InitialDrawPlan draw,
-            IReadOnlyList<CharacterCombatFacts> activeCharacters, RunDeckSnapshot membership = null, long rosterRevision = 0)
+            IReadOnlyList<CharacterCombatFacts> activeCharacters, RunDeckSnapshot membership = null, long rosterRevision = 0,
+            uint? itemRandomSeed = null)
         {
             if (initialization == null || owned == null || souls == null || draw == null || activeCharacters == null)
                 throw new ArgumentNullException("전투 정의와 Buffer 사실이 필요합니다.");
@@ -138,12 +140,32 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 null, null, Array.Empty<CellCoord>(), traits));
 
             var victoryTargets = new List<EntityId>();
+            UnitSpec tailBossDefinition = null;
             foreach (InitialEnemyPlacementSpec placement in stage.InitialEnemyPlacements.Span)
             {
                 UnitDefinition definition = catalog.GetRequired(placement.UnitKey);
                 UnitEligibilityRules.Require(definition, Owner.Enemy, false);
                 var effective = baseUnits.Single(u => u.Key == placement.UnitKey);
-                if (!HasAvailableBehavior(effective))
+                if (stage.TailBossPatternSpec != null && placement.IsVictoryTarget)
+                {
+                    var profile = initialization.AttackProfiles.SingleOrDefault(p =>
+                        !p.OwnedId.HasValue && p.Definition.Key == placement.UnitKey);
+                    if (profile == null || !TailBossBodyAdmission.IsDefinition(effective))
+                        throw new InvalidOperationException("꼬리 보스에게는 고정 본체 정의와 전투 프로필이 필요합니다.");
+                    if (profile.Definition.MaxHealth != effective.MaxHealth)
+                        throw new InvalidOperationException("꼬리 보스의 설정 최대 체력이 전투 프로필과 다릅니다.");
+                    tailBossDefinition = effective;
+                }
+                else if (effective.HasTrait(TraitKey.SoundWave))
+                {
+                    var profile = initialization.AttackProfiles.SingleOrDefault(p =>
+                        !p.OwnedId.HasValue && p.Definition.Key == placement.UnitKey);
+                    if (!placement.IsVictoryTarget || stage.TailBossPatternSpec != null ||
+                        !FixedBossBodyAdmission.IsSoundWaveBoss(effective) || profile == null ||
+                        !profile.IsSoundWaveBoss)
+                        throw new InvalidOperationException("음파 보스에게는 지정 보스 배치와 고정 본체 프로필이 필요합니다.");
+                }
+                else if (TailBossBodyAdmission.IsDefinition(effective) || !HasAvailableBehavior(effective))
                     throw new InvalidOperationException(
                         $"DeferredUnitTurnTiming: 적 유닛 {effective.Key}에게 지금 쓸 수 있는 행동(기본 공격·자발 이동·포효)이 없습니다.");
                 CellCoord[] cells = Place(definition.Footprint, placement.Anchor, placement.Rotation,
@@ -213,15 +235,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 OwnedUnitSpecResolver.BuildTraitSettings(initialization.Units, owned, initialization.TraitGrowth),
                 stage.RailCells.ToArray(), placed.Definitions.ToArray(),
                 environment, bindings, obstacleContents, wallBlocking: initialization.WallBlocking,
-                nexusReinforcements: initialization.NexusReinforcements), structures, nextId,
+                nexusReinforcements: initialization.NexusReinforcements, tailBossPatternSpec: stage.TailBossPatternSpec,
+                tailBossDefinition: tailBossDefinition),
+                structures, nextId,
                 objective: objective, membership: membership, rosterRevision: rosterRevision, environmentProgress: placed.Progress,
-                playerSkill: playerSkill);
-            var state = StageGimmickComposition.Initialize(preparation.CommandState, preparation.Combat.StageGimmicks);
+                playerSkill: playerSkill, itemRandomSeed: itemRandomSeed);
+            var state = InitializeGimmicks(preparation, preparation.CommandState);
             var preparedCharacters = BattleEnvironmentPreparation.Prepare(initialization, characters, structures, main, bindings, obstacleContents,
                 environment, state.Gimmicks);
             return new BattlePreparation(preparedCharacters,
                 preparation.Combat, structures, nextId, commandState: state, objective: objective,
                 membership: membership, rosterRevision: rosterRevision);
+        }
+
+        private static CombatCommandState InitializeGimmicks(BattlePreparation preparation, CombatCommandState initial) =>
+            StageGimmickComposition.Initialize(initial, preparation.Combat.StageGimmicks, preparation.Combat.EnvironmentBindings,
+                TailOccupancy.Cell(initial, preparation.Characters), preparation.Combat.TimelineSeed);
+
+        /// <summary>백염의 첫 배치와 예고를 같은 작성 입력·점유·난수 순서로 확인한 뒤 게시한다.</summary>
+        public static void ValidateInitialWhiteFlame(BattlePreparation preparation)
+        {
+            var combat = preparation.Combat;
+            if (!StageGimmickComposition.ReplaysFromStageSeed(combat.StageGimmicks)) return;
+            var state = preparation.CommandState;
+            var initial = state.With(gimmicks: StageGimmickStateSet.Empty);
+            var expected = InitializeGimmicks(preparation, initial);
+            if (!expected.Gimmicks.SameValues(state.Gimmicks) || expected.EnvironmentProgress.RandomState != state.EnvironmentProgress.RandomState)
+                throw new InvalidOperationException("백염 전투의 초기 기믹 배치·예고 또는 환경 난수가 준비 입력과 다릅니다.");
         }
 
         private static void ValidateNexusReinforcements(BattleInitialization initialization)
@@ -230,16 +270,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (spec == null)
                 return;
 
-            if (initialization.ObjectiveKind != BattleObjectiveKind.EnemyHeadquartersDestroyed)
-                throw new InvalidOperationException("넥서스 증원은 적 본부 파괴 목표에서만 사용할 수 있습니다.");
-
-            // 이 배치 목록의 구조물은 준비 때 적 소유로 최대 체력에서 시작한다.
-            int nexusCount = 0;
-            foreach (var placement in initialization.Stage.InitialEnemyStructurePlacements.Span)
-                if (placement.StructureKey == EntityKey.Structure_Headquarters)
-                    nexusCount++;
-            if (nexusCount != 1)
-                throw new InvalidOperationException("넥서스 증원에는 적 본부가 정확히 하나 필요합니다.");
+            if (initialization.ObjectiveKind == BattleObjectiveKind.EnemyHeadquartersDestroyed)
+            {
+                int nexusCount = 0;
+                foreach (var placement in initialization.Stage.InitialEnemyStructurePlacements.Span)
+                    if (placement.StructureKey == EntityKey.Structure_Headquarters)
+                        nexusCount++;
+                if (nexusCount != 1)
+                    throw new InvalidOperationException("넥서스 증원에는 적 본부가 정확히 하나 필요합니다.");
+            }
 
             foreach (var entry in spec.Pool)
             {

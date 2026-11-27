@@ -9,7 +9,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 {
     /// <summary>
     /// 칸마다 프리팹 표지를 눕혀 놓습니다(낙석 View 계획 RP-18). 받은 칸만 그리고 그 칸이 왜 표시되는지는 모릅니다.
-    /// 높이는 칸 강조 채우기·테두리와 같은 칸 표시 높이이고, 색은 프리팹 그대로입니다.
+    /// 높이는 타일과 선로 윗면을 반영한 경고 표지 높이이고, 색은 프리팹 그대로입니다.
     /// </summary>
     /// <remarks>인스턴스는 가장 많이 쓴 수만큼 남겨 다시 쓰고, 해제할 때만 없앱니다. 다시 놓는 때는 <see cref="Show"/>뿐이며 매 프레임 하는 일은 없습니다.</remarks>
     internal sealed class FieldCellMarkers
@@ -41,22 +41,49 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (cells == null) throw new ArgumentNullException(nameof(cells));
             if (mapper == null) throw new ArgumentNullException(nameof(mapper));
 
-            while (_markers.Count < cells.Count)
+            Begin(cells.Count, mapper, out Quaternion rotation, out Vector3 scale);
+            for (int i = 0; i < cells.Count; i++)
+                Place(i, mapper.CellWarningToWorld(cells[i]), mapper, rotation, scale);
+            End(cells.Count);
+        }
+
+        /// <summary>
+        /// 받은 월드 자리마다 표지 하나를 놓고 켭니다(메테오 경고 표지 — 운석 칸들의 가운데, 메테오 View 계획 Tb.4). 자리는 칸 표시 높이 기준이어야 하고,
+        /// 크기·회전·띄우는 거리는 <see cref="Show"/>와 같습니다. 남는 인스턴스는 끕니다.
+        /// </summary>
+        internal void ShowAt(IReadOnlyList<Vector3> points, FieldGridMapper mapper)
+        {
+            if (points == null) throw new ArgumentNullException(nameof(points));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+
+            Begin(points.Count, mapper, out Quaternion rotation, out Vector3 scale);
+            for (int i = 0; i < points.Count; i++)
+                Place(i, points[i], mapper, rotation, scale);
+            End(points.Count);
+        }
+
+        private void Begin(int count, FieldGridMapper mapper, out Quaternion rotation, out Vector3 scale)
+        {
+            while (_markers.Count < count)
                 _markers.Add(CreateMarker());
 
             Transform prefab = _prefab.transform;
-            Quaternion rotation = mapper.RotationToWorld(Rotation4.R0) * prefab.localRotation;
-            Vector3 scale = Vector3.Scale(prefab.localScale,
+            rotation = mapper.RotationToWorld(Rotation4.R0) * prefab.localRotation;
+            scale = Vector3.Scale(prefab.localScale,
                 new Vector3(mapper.TotalWidth / mapper.ColumnCount * _size, 1f, mapper.TotalLength / mapper.RowCount * _size));
-            for (int i = 0; i < cells.Count; i++)
-            {
-                Transform marker = _markers[i].transform;
-                marker.SetPositionAndRotation(mapper.CellOverlayToWorld(cells[i]) + (mapper.WorldUp * _lift), rotation);
-                marker.localScale = scale;
-                _markers[i].SetActive(true);
-            }
+        }
 
-            for (int i = cells.Count; i < _markers.Count; i++)
+        private void Place(int index, Vector3 point, FieldGridMapper mapper, Quaternion rotation, Vector3 scale)
+        {
+            Transform marker = _markers[index].transform;
+            marker.SetPositionAndRotation(point + (mapper.WorldUp * _lift), rotation);
+            marker.localScale = scale;
+            _markers[index].SetActive(true);
+        }
+
+        private void End(int count)
+        {
+            for (int i = count; i < _markers.Count; i++)
                 _markers[i].SetActive(false);
         }
 

@@ -23,20 +23,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             input = input.WithResolutionWindow(CombatResolutionWindow.BeforeControllerTurn);
             var projection = MovementProjection.ForArrival(input, input.Characters.ToDictionary(c => c.EntityId), new List<CombatEvent>(), rules: rules);
             projection.TornadoObserver = observer;
-            var order = new List<MovingPlatformFact>();
-            foreach (var group in platforms.GroupBy(p => p.Spec.Length).OrderByDescending(g => g.Key))
-            {
-                var tied = group.ToArray();
-                for (int i = tied.Length - 1; i > 0; i--)
-                {
-                    int selected = projection.ChooseRandom(i + 1);
-                    (tied[i], tied[selected]) = (tied[selected], tied[i]);
-                }
-                order.AddRange(tied);
-            }
             long boundary = turn.CompletedControllerTurnCount;
-            var draws = projection.Events.OfType<CombatEnvironmentRandomEvent>().ToArray();
-            projection.Events.Insert(0, new CombatPlatformBoundaryEvent(boundary, order.Select(p => p.Id).ToArray(), draws));
+            // 순서는 공용 환경 난수가 아니라 전투 시드·경계 번호에서 정한다. 그래서 예보(같은 함수)와 실제 순서가 늘 같다.
+            var order = PlatformMotionRules.Order(platforms, input.Battle, boundary);
+            projection.Events.Insert(0, new CombatPlatformBoundaryEvent(boundary, order.Select(p => p.Id).ToArray()));
             for (int index = 0; index < order.Count && !projection.Terminal; index++)
                 Move(projection, (MovingPlatformFact)projection.Source(order[index].Id), boundary, index, rules);
             var result = projection.Complete();
@@ -138,6 +128,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (!platform.Spec.ContainsAnchor(anchor)) return false;
             var cells = platform.Spec.FootprintAt(anchor);
+            if (TailOccupancy.Cell(projection.Input.State, projection.Damage.Characters.Values) is CellCoord tail && cells.Contains(tail)) return false;
             if (GimmickOccupancyRules.Overlaps(projection.Gimmicks, cells, projection.GimmickReservations)) return false;
             var environment = projection.Environment;
             if (cells.Any(c => !projection.Input.State.IsInside(c)) ||

@@ -18,6 +18,29 @@ namespace ProjectL.Tests.Core
     {
         internal static readonly IMovementTileRule[] NoRules = Array.Empty<IMovementTileRule>();
 
+        [TestCase(0, 0)]
+        [TestCase(70, 14)]
+        public void SplashReport_KeepsAllRowsAndIntimidatesOnlyLandedVictims(int percent, int splashDamage)
+        {
+            var method = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.Radial, percent);
+            var input = AddTrait(CombatCommandTestData.Input(method), new IntimidationTraitSpec(20), new IntimidationTraitStatusSnapshot(20));
+            var preview = CombatCommandCalculator.Preview(input, NoRules);
+            var result = Run(input);
+            var hits = result.Attack.Value.Hits.ToArray();
+            Assert.That(hits.Select(h => h.TargetId.Value), Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(hits.Select(h => h.DamageDealt), Is.EqualTo(new[] { 20, splashDamage, splashDamage }));
+            Assert.That(preview.Targets.ToArray().Select(h => h.ExpectedDamage), Is.EqualTo(hits.Select(h => h.DamageDealt)));
+            foreach (var hit in hits)
+            {
+                var target = Final(result, hit.TargetId.Value);
+                Assert.That(target.Health.CurrentHealth, Is.EqualTo(100 - hit.DamageDealt));
+                Assert.That(target.Debuffs.Intimidation?.Origin?.OwnerInstanceId,
+                    Is.EqualTo(hit.TargetId.Value == 2 || percent > 0 ? (int?)input.ActorId.Value : null));
+            }
+            Assert.That(Final(result, 1).ActionUse, Is.EqualTo(UnitActionUse.Attacked));
+            Assert.That(input.Characters.All(c => c.Health.CurrentHealth == 100 && c.Debuffs.Intimidation == null), Is.True);
+        }
+
         [Test]
         public void ThreeAttacks_FromDifferentCasters_RetainFirstAttackReduction()
         {

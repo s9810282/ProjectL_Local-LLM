@@ -1,5 +1,6 @@
 using ProjectL.Systems.ServiceKeys.Runtime;
 using System;
+using System.Collections.Generic;
 using ProjectL.Framework.Composition;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.LoadingSystem;
 using ProjectL.Framework.SystemBase;
@@ -27,6 +28,15 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
         /// <summary>이 LifeCycle이 담당하는 Unity Build Settings Scene Index입니다.</summary>
         protected abstract int SceneIndex { get; }
 
+        /// <summary>같은 구간의 진입·종료 노드를 연결할 씬들입니다.</summary>
+        protected virtual IEnumerable<int> ScenesToBind
+        {
+            get { yield return SceneIndex; }
+        }
+
+        /// <summary>이번 진입의 목적 씬입니다.</summary>
+        protected virtual int ResolveSceneIndex() => SceneIndex;
+
         #region 시스템 모듈
 
         public void PostBindService(ISystemServiceStoreReader resolver)
@@ -52,10 +62,13 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
                 throw new InvalidOperationException(
                     $"{GetType().Name} must bind loading services before initialization.");
 
-            _lodingRegisterSystem.RegisterSceneEnterLoaded(SceneIndex,
-                new LodingNode(priority: 0, HandleLodingEnter));
-            _lodingRegisterSystem.RegisterSceneExitLoaded(SceneIndex,
-                new LodingNode(priority: 0, HandleLodingExit));
+            foreach (int sceneIndex in ScenesToBind)
+            {
+                _lodingRegisterSystem.RegisterSceneEnterLoaded(sceneIndex,
+                    new LodingNode(priority: 0, HandleLodingEnter));
+                _lodingRegisterSystem.RegisterSceneExitLoaded(sceneIndex,
+                    new LodingNode(priority: 0, HandleLodingExit));
+            }
 
             OnInitialize();
             _isInitialized = true;
@@ -93,7 +106,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base
         public void Enter()
         {
             EnsureInitialized();
-            _lodingSystem.Load(SceneIndex);
+            _lodingSystem.Load(ResolveSceneIndex());
         }
 
         public void Tick(float deltaTime)

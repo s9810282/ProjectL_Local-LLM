@@ -1,3 +1,5 @@
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
+
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands
 {
     /// <summary>
@@ -14,11 +16,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// <summary>공격 넉백·타일 강제 이동·토네이도 재배치 등 모든 강제 이동을 받지 않는다(G9). 피해는 정상으로 받는다.</summary>
         public bool IsForcedMovementImmune { get; }
 
-        public UnitBehaviorSpec(bool canMoveVoluntarily, bool canBasicAttack, bool isForcedMovementImmune)
+        public bool IsDebuffImmune { get; }
+
+        public bool AllowsStatus(StatusEffectKey key) =>
+            !StatusEffectCatalog.IsBlockedByDebuffImmunity(key) || !IsDebuffImmune;
+
+        public UnitBehaviorSpec(bool canMoveVoluntarily, bool canBasicAttack, bool isForcedMovementImmune, bool isDebuffImmune = false)
         {
             CanMoveVoluntarily = canMoveVoluntarily;
             CanBasicAttack = canBasicAttack;
             IsForcedMovementImmune = isForcedMovementImmune;
+            IsDebuffImmune = isDebuffImmune;
         }
     }
 }

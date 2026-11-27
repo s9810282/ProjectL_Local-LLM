@@ -52,17 +52,30 @@ MonoBehaviour:
     knockbackArrowLength: 0.5
     knockbackArrowWidth: 0.8
     knockbackArrowLift: 0.25
+    patternArrowWidthRatio: 0.7
+    patternArrowMaxWidth: 1.8
+    patternArrowAreaWidthRatio: 0.9
+    patternArrowShaftRatio: 0.5
+    patternArrowHeadRatio: 0.8
+    patternArrowOutline: 0.06
+    patternArrowEndInset: 0.15
+    patternArrowLift: 0.12
     handUnitLayerMask:
       serializedVersion: 2
       m_Bits: 256
-    ghostMaterial: {fileID: -7330079771847897211, guid: 85c74e5e78dffe44d8309c15d4cab45a, type: 3}
+    ghostMaterial: {fileID: 0}
     validGhostTint: {r: 0.45, g: 1, b: 0.55, a: 0.5}
     invalidGhostTint: {r: 1, g: 0.4, b: 0.4, a: 0.5}
     ghostWorldOffset: {x: 0, y: 0.05, z: 0}
     ghostScale: 1
     fieldUnitScale: 1
-    movementOriginalOpacity: 0.65
     neutralGhostTint: {r: 0.8, g: 0.8, b: 0.8, a: 0.5}
+    movementGhostAlpha: 0.9
+    originGhostTint: {r: 0.8, g: 0.8, b: 0.8, a: 0.5}
+    movementDragMode: 0
+    movementSelectEffect: 51
+    movementSelectOffset: {x: 0, y: 0, z: 0}
+    movementSelectInvalidOverlay: {r: 1, g: 0.2, b: 0.2, a: 0.85}
     colors:
       playerZoneColor: {r: 0.55, g: 0.75, b: 1, a: 1}
       railColor: {r: 0.85, g: 0.75, b: 0.45, a: 1}
@@ -75,7 +88,7 @@ MonoBehaviour:
       affectedColor: {r: 1, g: 0.55, b: 0.15, a: 1}
       movementDraftColor: {r: 0.05, g: 1, b: 0.75, a: 1}
       hazardRangeColor: {r: 1, g: 0.15686275, b: 0, a: 1}
-      enemyAttackRangeColor: {r: 1, g: 0.15662651, b: 0, a: 1}
+      enemyAttackRangeColor: {r: 1, g: 0.30401406, b: 0.1745283, a: 1}
       attackRangeColor: {r: 1, g: 0.15686275, b: 0, a: 1}
       enemyMoveRangeColor: {r: 0.45, g: 0.85, b: 1, a: 1}
       allyHoverMoveRangeColor: {r: 0.45, g: 0.85, b: 1, a: 1}
@@ -85,7 +98,19 @@ MonoBehaviour:
       nexusReinforcementRangeColor: {r: 0.6, g: 0.35, b: 0.9, a: 1}
       gimmickHoverRangeColor: {r: 0.15, g: 0.85, b: 0.75, a: 1}
       roarForecastColor: {r: 0.6, g: 0.34901962, b: 0.90196085, a: 1}
+      platformForecastColor: {r: 0.95, g: 0.65, b: 0.25, a: 1}
+      pillarImpactColor: {r: 1, g: 0.45, b: 0.2, a: 1}
       rockfallWarningColor: {r: 0.918, g: 0.278, b: 0.271, a: 1}
+      meteorWarningColor: {r: 1, g: 0.35, b: 0.1, a: 1}
+      meteorFlameColor: {r: 1, g: 0.6, b: 0.15, a: 1}
+      lavaEruptionWarningColor: {r: 1, g: 0.75, b: 0.1, a: 1}
+      soundWaveWarningColor: {r: 0.2, g: 0.85, b: 0.9, a: 1}
+      stage1RoarWarningColor: {r: 0.6, g: 0.34901962, b: 0.90196085, a: 1}
+      whiteFlamePathColor: {r: 0.75, g: 0.6, b: 1, a: 0.45}
+      lavaChainWarningColor: {r: 1, g: 0.42, b: 0.08, a: 1}
+      tailShatterCenterColor: {r: 0.95, g: 0.15, b: 0.1, a: 1}
+      tailShatterFireColor: {r: 1, g: 0.55, b: 0.1, a: 1}
+      tailSweepAreaColor: {r: 0.6, g: 0.35, b: 0.95, a: 1}
       skillCandidateColor: {r: 0.35, g: 0.75, b: 1, a: 1}
       skillPointColor: {r: 1, g: 0.85, b: 0.2, a: 1}
       fillAlpha: 0.183

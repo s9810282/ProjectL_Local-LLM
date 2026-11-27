@@ -259,6 +259,8 @@ namespace ProjectL.Tests.Core
             Assert.Throws<ArgumentNullException>(() => ChapterStageDistributionRule.FindPlacementError(null, 1, 1, false));
             Assert.Throws<ArgumentException>(
                 () => ChapterStageDistributionRule.FindPlacementError(new ChapterStageDistributionRule[] { null }, 1, 1, false));
+            Assert.Throws<ArgumentException>(() => ChapterStageDistributionRule.FindPlacementError(
+                new[] { Rule(ChapterStageKind.Shop, 1, 0, minDepth: 2), null }, 1, 1, false));
             Assert.Throws<ArgumentOutOfRangeException>(() => ChapterStageDistributionRule.FindPlacementError(empty, -1, 1, false));
             Assert.Throws<ArgumentOutOfRangeException>(() => ChapterStageDistributionRule.FindPlacementError(empty, 1, 0, false));
             Assert.Throws<ArgumentOutOfRangeException>(

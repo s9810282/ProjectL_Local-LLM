@@ -121,9 +121,9 @@ namespace ProjectL.Tests.Core
             Assert.That(preview.DesignatedCells.ToArray().All(input.State.IsInside), Is.True);
         }
 
-        [TestCase(AttackSweepSide.Left, true)]
-        [TestCase(AttackSweepSide.Right, false)]
-        public void ForcedEntryThatHarmsAnUndoParticipantInvalidatesItsCheckpoint(AttackSweepSide side, bool retained)
+        [TestCase(AttackSweepSide.Left, false)]
+        [TestCase(AttackSweepSide.Right, true)]
+        public void SweepAttackCommitsEarlierMoveWhetherOrNotItTriggersMine(AttackSweepSide side, bool triggersMine)
         {
             var input = DeadHandTestData.Input(active: true, side: side, percent: 0);
             var origin = new CellCoord(4, 2);
@@ -140,9 +140,9 @@ namespace ProjectL.Tests.Core
 
             var result = CombatCommandCalculator.Calculate(input, MineEnvironmentTests.Rules);
             Assert.That(result.Accepted, Is.True);
-            Assert.That(result.Attack.Value.Sweep.Targets.Single().EnteredCells.Contains(origin), Is.EqualTo(!retained));
-            Assert.That(result.Events.OfType<CombatObjectActivationEvent>().Any(), Is.EqualTo(!retained));
-            Assert.That(result.FinalState.MovementUndo.TryGet(main.EntityId, out _), Is.EqualTo(retained));
+            Assert.That(result.Attack.Value.Sweep.Targets.Single().EnteredCells.Contains(origin), Is.EqualTo(triggersMine));
+            Assert.That(result.Events.OfType<CombatObjectActivationEvent>().Any(), Is.EqualTo(triggersMine));
+            Assert.That(result.FinalState.MovementUndo.TryGet(main.EntityId, out _), Is.False);
         }
 
     }

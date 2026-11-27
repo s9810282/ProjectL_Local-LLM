@@ -78,6 +78,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             if (RunEnded) return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.RunEnded);
             if (_combat.HasBattle)
                 throw new InvalidOperationException("이미 준비된 전투가 있습니다.");
+            long lastBattleInstanceId = _combat.BattleInstanceId;
             if (_progression == null) throw new InvalidOperationException("진입 판단 서비스가 필요합니다.");
             // 로스터가 없으면 전투를 준비할 수 없다. 정의를 읽거나 선택을 바꾸기 전에 거절한다.
             if (!_deck.TryGetCurrent(out var deck) || !_characters.TryGetMainState(deck.MainId, out _))
@@ -97,12 +98,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             ChapterProgressionResult decision = _progression.PrepareStageEntry(chapterKey, targetNodeId);
             if (!decision.Accepted) return decision;
 
-            ValidateCombatTarget(decision);
+            ChapterProgressionResult target = ValidateCombatTarget(decision);
+            if (!target.Accepted) return target;
             BattleInitialization initialization = _source.Read(_database, decision.ChapterKey, decision.StageKey)
                 ?? throw new InvalidOperationException("전투 정의 입력이 필요합니다.");
             BattlePreparation preparation = BattlePreparationCalculator.Prepare(initialization, owned, main, souls,
                 _roster.PlanInitialDraw(initialization.Stage.TimelineSeed),
-                _characters.Characters.Select(c => c.ToFacts()).ToArray(), deck, revision);
+                _characters.Characters.Select(c => c.ToFacts()).ToArray(), deck, revision,
+                ItemSeed(source.RunId, lastBattleInstanceId));
 
             // 정의 조회와 계산이 끝난 뒤에도 현재 원본과 합법적인 대상이 같은지 확인한다.
             ChapterProgressionResult revalidated = _progression.PrepareStageEntry(chapterKey, targetNodeId);
@@ -114,7 +117,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
                 revalidated.StageKey != decision.StageKey)
                 return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.StageMismatch);
 
-            if (!source.IsCurrent(_run, _characters, _deck))
+            if (_combat.BattleInstanceId != lastBattleInstanceId || !source.IsCurrent(_run, _characters, _deck))
                 return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.StageMismatch);
             var selection = new BattleEntrySelection(originChapter, originSelected, originStage,
                 revalidated.NodeId, revalidated.StageKey, $"Stage {revalidated.StageKey.Value}");
@@ -122,14 +125,35 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             return revalidated;
         }
 
-        private void ValidateCombatTarget(ChapterProgressionResult decision)
+        private static uint ItemSeed(RunId runId, long lastBattleInstanceId)
+        {
+            // 새 Run의 무작위 ID와 마지막으로 게시된 전투 번호를 섞는다. 진입 실패로는 번호가 바뀌지 않는다.
+            unchecked
+            {
+                uint hash = 2166136261u;
+                foreach (byte value in runId.Value.ToByteArray())
+                    hash = (hash ^ value) * 16777619u;
+                hash = (hash ^ (uint)(lastBattleInstanceId >> 32)) * 16777619u;
+                hash = (hash ^ (uint)lastBattleInstanceId) * 16777619u;
+                return hash ^ (hash >> 16);
+            }
+        }
+
+        /// <summary>
+        /// 진입 대상이 전투 스테이지인지 본다. 비전투 노드는 정상 흐름에서 들어올 수 있는 입력이라 거절로 돌려준다
+        /// (상점 경로의 <see cref="ChapterProgressionFailureReason.UnsupportedStageType"/>와 같은 꼴).
+        /// 정의가 없거나 키·맵이 어긋나는 것은 데이터 오류라 예외로 둔다.
+        /// </summary>
+        private ChapterProgressionResult ValidateCombatTarget(ChapterProgressionResult decision)
         {
             var root = _database.InGameQuery.StageTableQuery.GetStage(decision.StageKey.Value)
                 ?? throw new InvalidOperationException("진입 대상의 스테이지 정의가 필요합니다.");
             root.Validate();
-            if (root.StageKey != decision.StageKey.Value || root.MapKey != decision.ChapterKey ||
-                root.StageData is not CombatStageDetail)
-                throw new InvalidOperationException("진입 대상은 해당 챕터의 전투 스테이지여야 합니다.");
+            if (root.StageKey != decision.StageKey.Value || root.MapKey != decision.ChapterKey)
+                throw new InvalidOperationException("진입 대상 스테이지 정의의 키·맵이 진입 판단과 다릅니다.");
+            return root.StageData is CombatStageDetail
+                ? decision
+                : ChapterProgressionResult.Reject(ChapterProgressionFailureReason.UnsupportedStageType);
         }
 
         private void EnsureDependencies()

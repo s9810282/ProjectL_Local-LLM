@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Effects;
@@ -31,7 +33,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (character != null)
             {
                 if (!IsOnField(character)) return false;
-                facts = new CombatInspectionFacts(character);
+                int? consumed = _consumedItems.TryGetValue(id, out int key) ? key : (int?)null;
+                facts = new CombatInspectionFacts(character, consumed);
                 return true;
             }
             foreach (StructureCombatFacts structure in _structures)
@@ -66,6 +69,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly FieldUnitPresenter _units;
         private readonly Func<FieldGridMapper> _mapper;
         private readonly List<CharacterCombatFacts> _characters = new();
+        private readonly Dictionary<EntityId, int> _consumedItems = new();
         private readonly HashSet<EntityId> _pullArrivals = new();
         // 이 결과에서 낭떠러지에 떨어진 개체입니다(추락 사건 순간에 넣음). 뒤따르는 사망 사건이 추락 연출을 고를 때 읽습니다.
         private readonly HashSet<EntityId> _falls = new();
@@ -124,6 +128,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             ApplyCharacter(final);
         }
 
+        internal void ApplyItem(CombatItemEvent item)
+        {
+            // 장착 키가 이미 비어 있어도 실제 소모 사건은 정보창에 남깁니다.
+            if (item.Consumed)
+                _consumedItems[item.HolderId] = item.ItemKey;
+            else
+                _consumedItems.Remove(item.HolderId);
+
+            CharacterCombatFacts holder = FindCharacter(item.HolderId);
+            if (holder != null && holder.Items.EquippedItemKey != item.NewItemKey)
+                ApplyCharacter(ItemCharacterChanges.WithItems(holder,
+                    new CharacterItemState(item.NewItemKey, holder.Items.Effects)));
+        }
+
         internal void ApplyStructure(StructureCombatFacts facts)
         {
             // 캐릭터와 같은 규칙입니다(람다 없이, 같은 개체를 모두 지움).
@@ -131,6 +149,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 if (_structures[i].EntityId == facts.EntityId)
                     _structures.RemoveAt(i);
             _structures.Add(facts);
+        }
+
+        /// <summary>
+        /// 그 구조물을 표시 사실에서 뺍니다(1장 보스 패턴 View 계획 TP-10). 1장 보스 잔해 제거(사건 83)는 체력이 남은 잔해를 보드에서 빼는 사건이라
+        /// 사실 갱신(<see cref="ApplyStructure"/>)으로는 사라지지 않습니다. 없으면 아무것도 하지 않습니다(플레이어 공격으로 이미 부서진 잔해 등).
+        /// </summary>
+        internal void RemoveStructure(EntityId id)
+        {
+            for (int i = _structures.Count - 1; i >= 0; i--)
+                if (_structures[i].EntityId == id)
+                    _structures.RemoveAt(i);
         }
 
         // 위치 교환 승객의 미뤄 둔 끝 사실입니다(이펙트 끝 규칙 설계 EL11, 계획 TP-E7). 상태는 보관 하나(CombatDeferredPlacements)가 갖고,
@@ -253,6 +282,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             ForgetFalls();
             _characters.Clear();
             _structures.Clear();
+            _consumedItems.Clear();
             _persistent.Clear();
         }
 
@@ -319,6 +349,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             return null;
         }
 
+        /// <summary>
+        /// 지금 보인 사실에서 캐릭터(필드 위) 또는 건물의 기준 칸입니다(범위 부채꼴 탄의 목표, 특수 공격 동작 계획 TP-13). 필드 밖이거나 없으면 false입니다.
+        /// </summary>
+        internal bool TryGetAnchorCell(EntityId id, out CellCoord cell)
+        {
+            cell = default;
+            if (id.IsEmpty) return false;
+            CharacterCombatFacts character = FindCharacter(id);
+            if (character != null)
+            {
+                if (!IsOnField(character) || !character.Anchor.HasValue) return false;
+                cell = character.Anchor.Value;
+                return true;
+            }
+            for (int i = 0; i < _structures.Count; i++)
+            {
+                if (_structures[i].EntityId != id) continue;
+                cell = _structures[i].Anchor;
+                return true;
+            }
+            return false;
+        }
+
         // 같은 사실 목록을 바로 그려 중간 Select/ToArray 복사를 만들지 않는다.
         // 유지 이펙트는 유닛을 그린 바로 뒤 같은 사실로 맞춥니다. 그래서 HUD 아이콘과 같은 순간에 켜지고 꺼집니다(이펙트 끝 규칙 설계 EL4).
         internal void Render()
@@ -379,6 +432,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (!_entryEffectsDeferred) return;
             _entryEffectsDeferred = false;
             SyncPersistent();
+        }
+
+        /// <summary>
+        /// 지금 보인 사실에서 대상(필드 위 살아 있는 캐릭터·부서지지 않은 구조물) 하나가 차지한 칸입니다. 찾는 규칙은 <see cref="TryGetBody"/>와 같습니다.
+        /// 공격 조립이 넓은 주 대상을 겨눌 칸으로 씁니다(<c>CombatAttackShape.WithAimCells</c>). 찾지 못하면 null입니다.
+        /// </summary>
+        internal IReadOnlyList<CellCoord> OccupiedCellsOf(EntityId id)
+        {
+            if (!TryFindTarget(id, out CharacterCombatFacts character, out StructureCombatFacts structure))
+                return null;
+            return character != null ? character.OccupiedCells : structure.OccupiedCells;
         }
 
         /// <summary>

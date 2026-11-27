@@ -12,7 +12,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     /// 외부에서 전달한 표시값과 닫기 허용 상태를 사용하고 실제 열림·숨김을 동기 알립니다.
     /// </summary>
     /// <remarks>
-    /// 루트는 항상 켜 두고 자식 Panel만 켜고 끕니다. 로비 시설 도착과 명시적 닫기는 UISystem을 거칩니다(FW-009).
+    /// 루트는 항상 켜 두고 표시 패널을 켜고 끕니다. 로비 시설 도착과 명시적 닫기는 UISystem을 거칩니다(FW-009).
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class ArtifactPopupUI : UIBase, IUIInputReceiver, IArtifactPopupDisplay, IArtifactPopupLifetime,
@@ -23,7 +23,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         [Tooltip("열고 닫는 별도 자식 Panel입니다. 이 오브젝트 자체를 연결하면 안 됩니다.")]
         [SerializeField] private GameObject panel;
-        [Tooltip("Panel 안의 닫기 버튼입니다.")]
+        [Tooltip("문구를 별도 패널로 나눈 경우에 연결합니다. Panel과 함께 열리고 닫힙니다.")]
+        [SerializeField] private GameObject textPanel;
+        [Tooltip("팝업을 닫는 버튼입니다.")]
         [SerializeField] private Button closeButton;
         [Tooltip("하단 보유 목록 영역입니다. 배치물을 여기에 놓으면 반환합니다.")]
         [SerializeField] private RectTransform poolArea;
@@ -43,6 +45,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private bool _isOpen;
         private int _hoveredSlot = -1;
         private int _detailSlot = -1;
+        // 보드 호버·드래그가 쓴 상세입니다. 슬롯 상세가 그 위를 잠시 덮고, 슬롯 상세가 끝나면 이 값으로 돌아옵니다.
+        // 보유 슬롯에서 끌어 나가도 들고 있는 아티팩트의 상세가 남습니다(2026-11-26, Q-R2c-1 A의 "끌어 나가면 빈다" 화면 차이를 걷음).
+        private string _boardDetailName = string.Empty;
+        private string _boardDetailDescription = string.Empty;
 
         public override UIId ID => UIId.Artifact;
 
@@ -55,7 +61,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         {
             UIInputBinding.Attach(closeButton, this, CloseSlot);
             SetCanClose(false);
-            if (panel != null && panel != gameObject) panel.SetActive(false);
+            SetPanelsActive(false);
         }
 
         /// <summary>부모 Canvas가 꺼지거나 씬이 해제될 때도 패널을 닫고 열림 해제를 알립니다(UIBase 꺼짐 훅).</summary>
@@ -69,7 +75,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (panel == null) throw new InvalidOperationException("[ArtifactPopupUI] Panel 참조가 필요합니다.");
             bool wasOpen = _isOpen;
             _isOpen = true;
-            panel.SetActive(true);
+            SetPanelsActive(true);
             if (!wasOpen)
             {
                 NotifyOpenStateChanged(true);
@@ -92,9 +98,16 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             {
                 SetText(statusText, string.Empty);
                 _hoveredSlot = -1;
+                _boardDetailName = _boardDetailDescription = string.Empty;
                 ClearSlotDetail();
-                if (panel != null && panel != gameObject) panel.SetActive(false);
+                SetPanelsActive(false);
             }
+        }
+
+        private void SetPanelsActive(bool active)
+        {
+            if (panel != null && panel != gameObject) panel.SetActive(active);
+            if (textPanel != null && textPanel != gameObject) textPanel.SetActive(active);
         }
 
         private void NotifyOpenStateChanged(bool open)
@@ -125,6 +138,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 throw new InvalidOperationException("[ArtifactPopupUI] Panel·닫기 버튼·Pool Area·Slot Prefab·문구 참조가 모두 필요합니다.");
             if (panel == gameObject || !panel.transform.IsChildOf(transform))
                 throw new InvalidOperationException("[ArtifactPopupUI] Panel은 팝업 UI 아래의 별도 자식이어야 합니다.");
+            if (textPanel != null && (textPanel == gameObject || !textPanel.transform.IsChildOf(transform)))
+                throw new InvalidOperationException($"[ArtifactPopupUI] '{name}'의 Text Panel은 팝업 UI 아래의 별도 자식이어야 합니다.");
             // 보유 목록·반환 영역·가림 판정은 화면 좌표를 카메라 없이 재므로 Overlay Canvas를 전제합니다(로비 리팩토링 2차 설계 N-10).
             Canvas canvas = GetComponentInParent<Canvas>(true);
             if (canvas == null || canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
@@ -159,12 +174,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         /// <summary>
         /// 보드·드래그의 상세를 씁니다. 보유 목록 슬롯의 상세는 이 UI(호버·클릭) 한 경로가 갖으므로,
-        /// 슬롯 상세가 떠 있는 동안에는 바꾸지 않습니다(로비 리팩토링 2차 설계 N-83, Q-R2c-1 A).
+        /// 슬롯 상세가 떠 있는 동안에는 값만 기억하고 화면은 슬롯 상세가 끝날 때 바꿉니다(로비 리팩토링 2차 설계 N-83).
         /// </summary>
         public void ShowDetail(string displayName, string description)
         {
-            if (_detailSlot >= 0) return;
-            SetDetail(displayName, description);
+            _boardDetailName = displayName ?? string.Empty;
+            _boardDetailDescription = description ?? string.Empty;
+            if (_detailSlot < 0) SetDetail(_boardDetailName, _boardDetailDescription);
         }
 
         /// <summary>포인터가 보유 목록 슬롯 위에 있는지입니다. EventSystem 호버 상태를 읽어 포인터 이동마다 슬롯을 다시 재지 않습니다.</summary>
@@ -176,10 +192,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             SetText(effectDescription, description);
         }
 
+        /// <summary>슬롯 상세를 끝내고 보드·드래그가 쓴 상세(없으면 빈 칸)로 돌아갑니다.</summary>
         private void ClearSlotDetail()
         {
             _detailSlot = -1;
-            SetDetail(string.Empty, string.Empty);
+            SetDetail(_boardDetailName, _boardDetailDescription);
         }
 
         /// <summary>연결 소유자가 닫기를 허용하는지를 닫기 버튼과 Click/Submit 수신에 반영합니다.</summary>
@@ -252,9 +269,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 }
                 if (slot.image != null)
                 {
-                    // 전달받은 로컬 모양만 그립니다. 배치 규칙이나 별도 모양 DB는 없습니다.
-                    slot.image.sprite = null;
-                    slot.image.color = SlotColor;
+                    Sprite icon = items[i].Icon;
+                    slot.image.sprite = icon;
+                    slot.image.color = icon != null ? Color.white : SlotColor;
                 }
                 _slotShapes[i].Open();
             }
@@ -266,7 +283,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(poolArea);
             for (int i = 0; i < items.Count; i++)
-                _slotShapes[i].DrawShape(items[i].Cells);
+            {
+                if (items[i].Icon != null && _slots[i].image != null) _slotShapes[i].ClearShape();
+                else _slotShapes[i].DrawShape(items[i].Cells);
+            }
 
             // 포인터가 정지한 채 목록 값만 바뀐 경우에도 현재 슬롯의 상세를 갱신합니다.
             if (_hoveredSlot >= 0 && _hoveredSlot < _slotContents.Count) ShowSlotDetail(_hoveredSlot);

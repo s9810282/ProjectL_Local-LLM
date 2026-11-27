@@ -18,6 +18,8 @@ namespace ProjectL.Tests.Core
     {
         [TestCase(null)]
         [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(8)]
         public void EnemyInitialEquipment_IsOptionalAndPreparationIsDeterministic(int? key)
         {
             var initial = Definition(key);
@@ -52,7 +54,12 @@ namespace ProjectL.Tests.Core
                 new[] { new InitialEnemyPlacementSpec(EntityKey.Unit_Demon, new CellCoord(1, 4), Rotation4.R0, startingItemKey: key) },
                 Array.Empty<CellCoord>(), Array.Empty<StageGimmickSpec>(), Array.Empty<InitialEnemyStructurePlacementSpec>());
             return new BattleInitialization(stage, CellCoord.Zero, Rotation4.R0, units, Array.Empty<StructureSpec>(),
-                UnitSpecTestFactory.CreateDefaultCategoryCatalog(), itemDefinitions: new[] { new ItemDefinition(2, new RoketItemSpec(20, 50)) });
+                UnitSpecTestFactory.CreateDefaultCategoryCatalog(), itemDefinitions: new[]
+                {
+                    new ItemDefinition(2, new RoketItemSpec(20, 50)),
+                    new ItemDefinition(3, new RopeItemSpec(1)),
+                    new ItemDefinition(8, new SoupItemSpec(30))
+                });
         }
         private static UnitSpec Unit(EntityKey key, UnitRole role, UnitOwnerEligibility eligibility) =>
             new UnitSpec(key, role, 1, 1, new[] { CellCoord.Zero }, 10, MoveMethod.LiftAndPlace,

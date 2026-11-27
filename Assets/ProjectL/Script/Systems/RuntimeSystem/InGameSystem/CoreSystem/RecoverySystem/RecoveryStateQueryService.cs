@@ -2,12 +2,11 @@ using ProjectL.Systems.ServiceKeys.Runtime;
 using System;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
 {
-    internal sealed class RecoveryStateQueryService : IRecoveryStateReadSink, ISystemPostBindService, IExportSystemServices
+    internal sealed class RecoveryStateQueryService : IRecoveryStateQuery, ISystemPostBindService, IExportSystemServices
     {
         private readonly RecoveryStateProjection _projection;
         private IBufferQuery _buffers;
@@ -31,7 +30,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
 
         public void ExportServices(ISystemWriteSink sink)
         {
-            sink.AddService<IRecoveryStateReadSink>(this);
+            sink.AddService<IRecoveryStateQuery>(this);
             sink.AddModule<ISystemModule>(this);
         }
     }

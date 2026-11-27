@@ -7,8 +7,8 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Pieces
 {
     /// <summary>
-    /// 유닛 크기 배율을 시간 동안 옮기는 조각입니다(조각·조립 설계 BP7). 포효의 커짐·작아짐(맥박 절반씩)이 씁니다.
-    /// 식은 옛 포효 동작의 크기 보간과 같습니다. 크기 대여는 실행이 빌리고 되돌립니다(설계 Q-B6 A).
+    /// 유닛 크기 배율을 시간 동안 옮기는 조각입니다(조각·조립 설계 BP7). 낭떠러지 추락의 작아지기가 씁니다(옛 포효 커짐·작아짐은 포효 설계 RA1로 걷음).
+    /// 크기 대여는 실행이 빌리고 되돌립니다(설계 Q-B6 A).
     /// </summary>
     internal sealed class CombatScalePiece : ICombatPresentationPiece
     {

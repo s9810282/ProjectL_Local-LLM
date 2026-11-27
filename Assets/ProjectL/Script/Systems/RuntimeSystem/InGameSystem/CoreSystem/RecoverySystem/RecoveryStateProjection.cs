@@ -11,6 +11,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
 {
@@ -38,8 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
             var context = recovery.Context;
             var nodes = buffers.StageProgressReadSink.GetStages(context.ChapterKey).ToArray();
             var matching = nodes.Where(x => x.NodeId == context.NodeId.Value).ToArray();
-            if (matching.Length != 1 || matching[0].StageKey != context.StageKey.Value ||
-                matching[0].StageType != StageType.Event || matching[0].MapRole == StageMapRole.Boss)
+            if (matching.Length != 1 || matching[0].StageKey != context.StageKey.Value || !StageNodeRoutes.IsRecovery(matching[0]))
                 throw new InvalidOperationException("회복 문맥과 등록된 노드가 일치해야 합니다.");
             bool mapClear = buffers.MapProgressReadSink.GetMap(context.ChapterKey).IsClear;
             if (!buffers.CharacterReadSink.TryGetMainState(recovery.MainId, out var main))
@@ -60,10 +60,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
             int balance = gold ?? facts.Gold;
             bool isCompleted = completed ?? facts.IsCompleted;
             HealthStateSnapshot health = MainCharacterHealthCalculator.Calculate(main, facts.Souls);
+            // 선택지마다 그 선택지를 적용했는지로 판정한다. 남은 선택지는 지금 체력·골드로 다시 판정해
+            // 최대 체력 증가 뒤에는 체력 회복이 효과를 갖는다(2026-11-27 연속 회복).
             var options = recovery.Options.Select(option => RecoveryOptionEvaluator.Evaluate(option, health,
-                balance, recovery.AppliedOptionId.HasValue, isCompleted)).ToArray();
+                balance, recovery.IsApplied(option.Id), isCompleted)).ToArray();
             return new RecoveryStateSnapshot(recovery.Context, health, balance, options,
-                new RecoveryReceiptSnapshot(recovery.AppliedOptionId, recovery.PaidAmount, recovery.HealedAmount, recovery.MaxHealthIncrease), isCompleted);
+                new RecoveryReceiptSnapshot(recovery.AppliedOptionId, recovery.PaidAmount, recovery.HealedAmount, recovery.MaxHealthIncrease,
+                    recovery.AppliedOptionIds), isCompleted);
         }
 
         internal void RequireUnchanged(IBufferQuery buffers, Facts expected)

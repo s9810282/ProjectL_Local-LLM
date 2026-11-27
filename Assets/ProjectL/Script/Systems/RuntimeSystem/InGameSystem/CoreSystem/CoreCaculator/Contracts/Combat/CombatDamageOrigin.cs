@@ -10,6 +10,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public CellCoord? PhysicalCell { get; }
         public EntityId? CreditedCharacterId { get; }
         public long AttackGroup { get; }
+        internal EntityId ContactOwner { get; }
+        internal AttackContactPart ContactPart { get; }
+        internal int DeliveryIndex { get; }
+
+        internal CombatDamageOrigin(CellCoord? physicalCell, EntityId creditedCharacterId, long attackGroup,
+            EntityId contactOwner, AttackContactPart contactPart, int deliveryIndex)
+            : this(physicalCell, creditedCharacterId, attackGroup)
+        {
+            if (contactOwner.IsEmpty || attackGroup <= 0 || deliveryIndex < 0 ||
+                !Enum.IsDefined(typeof(AttackContactPart), contactPart))
+                throw new ArgumentException("직접 타격의 접촉 식별자가 유효하지 않습니다.");
+            ContactOwner = contactOwner;
+            ContactPart = contactPart;
+            DeliveryIndex = deliveryIndex;
+        }
 
         public CombatDamageOrigin(CellCoord? physicalCell, EntityId? creditedCharacterId, long attackGroup = 0)
         {

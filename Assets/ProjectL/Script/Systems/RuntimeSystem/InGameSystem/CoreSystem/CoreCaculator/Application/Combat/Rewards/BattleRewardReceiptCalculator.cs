@@ -17,7 +17,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 throw new InvalidOperationException("설정된 클리어 보상이 있는 수락된 승리만 영수증을 만들 수 있습니다.");
             return new BattleRewardReceipt(input.BattleInstanceId, stageDepth, stageWidthIndex,
                 transition.FinalState.Rewards.KillGoldEarned, settlement.ClearGold, settlement.ClearFame,
-                transition.FinalState.Rewards.ClearParticipantIds, settlement.Characters);
+                transition.FinalState.Rewards.ClearParticipantIds, settlement.Characters, settlement.ItemBonusGold);
         }
     }
 }

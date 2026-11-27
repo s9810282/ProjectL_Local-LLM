@@ -15,15 +15,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         private readonly CombatActionAvailabilityTracker _availability;
         private readonly CombatCommandGate _gate;
         private readonly Func<bool, CombatInputFacts> _readFacts;
-        private readonly Func<bool> _hasForeground;
+        private readonly Func<bool> _blocksMovementUndo;
 
         internal CombatMovementUndoInput(CombatActionAvailabilityTracker availability, CombatCommandGate gate,
-            Func<bool, CombatInputFacts> readFacts, Func<bool> hasForeground)
+            Func<bool, CombatInputFacts> readFacts, Func<bool> blocksMovementUndo)
         {
             _availability = availability ?? throw new ArgumentNullException(nameof(availability));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
             _readFacts = readFacts ?? throw new ArgumentNullException(nameof(readFacts));
-            _hasForeground = hasForeground ?? throw new ArgumentNullException(nameof(hasForeground));
+            _blocksMovementUndo = blocksMovementUndo ?? throw new ArgumentNullException(nameof(blocksMovementUndo));
         }
 
         internal bool CanRequest => ReadAnswer(_readFacts(true)) != null;
@@ -46,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 
         private CombatActionAvailability ReadAnswer(in CombatInputFacts facts)
         {
-            if (!facts.IsInputAvailable || facts.HasUnhandledCommand || _hasForeground()
+            if (!facts.IsInputAvailable || facts.HasUnhandledCommand || _blocksMovementUndo()
                 || !CombatInputPolicy.CanSubmit(facts, _gate.HasPending, CombatViewCommandKind.UndoMove))
                 return null;
 

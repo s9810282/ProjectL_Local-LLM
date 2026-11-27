@@ -15,7 +15,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// 깊이 k ≥ 1 덩어리는 바깥 둘레를 변마다 칸 × (1 − <c>overlapInsetScale</c>^k) / 2만큼 안쪽으로 줄인 판입니다(맞닿은 칸 사이는 이어짐).
     /// 겹침/받침 관계가 없는 종류는 깊이 0입니다. 층 표의 받침 층이 있는 층(호버한 유닛의 공격 범위 → 그 유닛의 이동 칸)은
     /// 받침 층이 보이는 동안 받침 층 밖 칸도 받침 층 위 칸과 같은 깊이에 놓아 크기가 같습니다(6판 RC18).
-    /// 깊이 0은 View DB cellOutlineStyle, 깊이 1 이상은 overlapCellOutlineStyle을 따릅니다. 칸마다 방식이면 덩어리로 잇지 않고 칸마다 줄인 판이며,
+    /// 깊이 0은 View DB cellOutlineStyle, 깊이 1 이상은 overlapCellOutlineStyle을 따릅니다. 다만 층 표가 겹쳐도 덩어리로 그린다고 한 층(경고 층,
+    /// <see cref="FieldHighlightLayers.JoinsWhenOverlapped"/>)은 어느 깊이든 잇습니다(메테오 계획 §4.6). 칸마다 방식이면 덩어리로 잇지 않고 칸마다 줄인 판이며,
     /// 깊이 0도 밑 층 크기(cellOutlineScale)·반지름으로 깎습니다. 아래 판의 구멍은 다음 깊이의 방식으로 깎습니다.
     /// 깊이별 크기·안쪽 거리·반지름 식은 <see cref="FieldCellShape"/> 하나이고 표시기와 함께 씁니다.
     /// </summary>
@@ -483,7 +484,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         // 구멍 선택 지도 대신 위 판 자체의 칸 지도에서 이웃을 봅니다. 옆 칸에 다른 판이 더 있어도 위 판 모양은 바뀌지 않습니다.
         private int HoleNeighborsAt(int index, int kind, int depth)
         {
-            if (_shape.EachCellAt(depth))
+            if (!JoinsAt(kind - 1, depth))
                 return 0;
             int x = index % _columns;
             int y = index / _columns;
@@ -502,6 +503,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
             return neighbors;
         }
+
+        // 그 종류의 그 깊이 판이 같은 종류 이웃을 덩어리로 잇는지입니다. 깊이 방식(View DB)이 덩어리이거나, 겹쳐도 덩어리로 그리는 층이면 잇습니다.
+        private bool JoinsAt(int kind, int depth) =>
+            !_shape.EachCellAt(depth) || (kind >= 0 && kind < _kinds.Length && _kinds[kind].JoinsWhenOverlapped);
 
         // 구멍 지도 종류가 가리키는 실제 모양입니다. 깊이가 바뀌면 기존 판 재질도 새 모양을 받습니다.
         private bool RefreshHoleShapes()
@@ -543,7 +548,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return;
 
             int hover = _state.HoverIndex;
-            if (!_hoverMerged || HoverOutlineDepth < 1 || _shape.EachCellAt(HoverOutlineDepth))
+            if (!_hoverMerged || HoverOutlineDepth < 1
+                || !JoinsAt(_maps[HoverOutlineDepth].Values[hover] - 1, HoverOutlineDepth))
             {
                 _hoverOutlineCells.Add(new Vector2Int(hover % _columns, hover / _columns));
                 return;
@@ -591,12 +597,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             for (int depth = 2; depth < _maps.Count; depth++)
             {
-                if (_shape.EachCellAt(depth))
-                    continue;
                 byte[] upper = _maps[depth].Values;
                 for (int index = 0; index < upper.Length; index++)
                 {
-                    if (upper[index] == 0)
+                    // 잇지 않는 판(칸마다 방식)은 덩어리가 없어 보지 않습니다.
+                    if (upper[index] == 0 || !JoinsAt(upper[index] - 1, depth))
                         continue;
                     int right = index % _columns + 1 < _columns ? index + 1 : -1;
                     int up = index + _columns < upper.Length ? index + _columns : -1;
@@ -697,8 +702,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             material.SetTexture(HoleMapProperty, hole.Texture);
             material.SetVector(HoleInsetProperty, _shape.InsetOf(depth + 1));
             material.SetFloat(HoleRadiusProperty, _shape.PlateRadiusOf(depth + 1));
-            material.SetFloat(JoinCellsProperty, _shape.EachCellAt(depth) ? 0f : 1f);
-            material.SetFloat(HoleJoinCellsProperty, _shape.EachCellAt(depth + 1) ? 0f : 1f);
+            material.SetFloat(JoinCellsProperty, JoinsAt(kind, depth) ? 1f : 0f);
+            // 구멍의 이음은 위 종류마다 다르므로 구멍 지도의 이웃 비트가 정합니다(HoleNeighborsAt, 잇지 않는 종류는 0). 여기서는 늘 켭니다.
+            material.SetFloat(HoleJoinCellsProperty, 1f);
             material.SetFloat(UseHoleShapesProperty, 1f);
             SetOpening(material, default);
             return material;
@@ -807,6 +813,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 Name = name;
                 Layer = layer;
                 StacksOn = FieldHighlightLayers.StacksOn(layer);
+                JoinsWhenOverlapped = FieldHighlightLayers.JoinsWhenOverlapped(layer);
             }
 
             internal string Name { get; }
@@ -814,6 +821,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             internal FieldHighlightLayer Layer { get; }
             /// <summary>층 표의 받침 층입니다(<see cref="FieldHighlightLayers.StacksOn"/>). 없거나 배치 구역·호버 칸이면 None입니다.</summary>
             internal FieldHighlightLayer StacksOn { get; }
+            /// <summary>겹쳐도 덩어리로 잇는 층인지입니다(<see cref="FieldHighlightLayers.JoinsWhenOverlapped"/>).</summary>
+            internal bool JoinsWhenOverlapped { get; }
             internal List<Plate> Depths { get; } = new();
         }
 

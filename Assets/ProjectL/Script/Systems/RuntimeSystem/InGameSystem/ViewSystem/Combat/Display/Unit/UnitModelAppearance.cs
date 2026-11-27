@@ -3,31 +3,36 @@ using System.Collections.Generic;
 using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.ColorSystem;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit
 {
     /// <summary>
-    /// 유닛 모델의 외형 층(이동 반투명·피격 플래시·디졸브·아웃라인)을 합쳐 쓰는 소유자입니다. 모델 슬롯의 투명 변형·색 손잡이를 소유하고,
-    /// 층마다 현재 값을 기억해 한 번에 씁니다. 어느 층을 끝내도 남은 층을 다시 쓰고, 마지막 층이 끝날 때만 원래 재질/PropertyBlock을 명시적으로 복원합니다.
+    /// 유닛 모델의 외형 층(이동 숨김·피격 플래시·디졸브·아웃라인)을 합쳐 쓰는 소유자입니다. 모델 슬롯의 색 손잡이를 소유하고,
+    /// 층마다 현재 값을 기억해 한 번에 씁니다. 어느 층을 끝내도 남은 층을 다시 쓰고, 마지막 층이 끝날 때만 원래 PropertyBlock·그리기 상태를 명시적으로 복원합니다.
     /// </summary>
     /// <remarks>
     /// 색은 ColorSystem의 공개 손잡이(<see cref="IColorSystemService.CreateColorHandle"/>)로만 바꿉니다(FW-203). 손잡이 반환은 Renderer의 PropertyBlock 복원을
-    /// 보장하지 않으므로, 원래 슬롯과 블록은 이 객체가 직접 되돌립니다(DR-004). 반투명 층이 있으면 투명 변형 재질을 쓰고, 플래시만 있으면 원래 재질에 색만 바꿉니다.
-    /// 합친 색 = 원래 색을 플래시 색 쪽으로 세기만큼 섞은 값이고, 알파 = 원래 알파 × 투명도입니다(플래시가 없으면 옛 이동 반투명과 같은 값).
+    /// 보장하지 않으므로, 원래 슬롯과 블록은 이 객체가 직접 되돌립니다(DR-004).
+    /// 이동 숨김 층은 모델 Renderer를 그리지 않게만 합니다(<c>forceRenderingOff</c>, 그림자 포함). GameObject·HUD·커서는 그대로입니다(이동 원본 숨김, 2026-11-23).
+    /// 다른 숨김(진입·준비 숨김, 상태 모습)이 쓰는 <c>Renderer.enabled</c>는 건드리지 않아 서로 되돌리기가 엉키지 않습니다.
+    /// 합친 색 = 원래 색을 플래시 색 쪽으로 세기만큼 섞은 값이고, 알파 = 원래 알파입니다.
     /// 외곽선 = 바탕(강조 층이 있으면 그 외곽선, 없으면 재질 외곽선)을 플래시 외곽선 쪽으로 세기만큼 섞은 값입니다. 플래시 외곽선 폭이 0이면 바탕 그대로입니다.
     /// </remarks>
     internal sealed class UnitModelAppearance : IDisposable
     {
+        // Outline 패스가 이 HDR 색을 조명 계산 없이 출력합니다.
+        private static readonly Color AttackPreviewOutline = new(1.5f, 0.021f, 0.013f, 1f);
+        private const float AttackPreviewOutlineWidth = 0.035f;
         private readonly List<RendererState> _states = new List<RendererState>();
-        // 이동 반투명 층입니다. 1이면 층이 없습니다.
-        private float _opacity = 1f;
+        // 이동 숨김 층입니다(경로를 고르는 동안 원본 모델을 숨김).
+        private bool _hidden;
         // 피격 플래시 층입니다(몸 색·외곽선). 세기 0이면 층이 없습니다.
         private CombatFlashLook _flash;
         private float _flashStrength;
         // 적 사망 디졸브 층입니다. 0이면 층이 없습니다.
         private float _dissolveAmount;
         private bool _hasOutline;
+        private bool _attackPreviewOutlined;
         private Color _outlineColor;
         private float _outlineWidth;
         private bool _applied;
@@ -42,21 +47,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     _states.Add(new RendererState(renderer, colors));
         }
 
-        /// <summary>이동 반투명 층을 씁니다. 1이면 그 층을 끝냅니다.</summary>
-        internal void SetOpacity(float opacity)
+        /// <summary>이동 숨김 층이 켜져 있는지입니다(몸 위치 조회가 "숨었을 뿐"으로 답하는 근거).</summary>
+        internal bool IsHidden => !_disposed && _hidden;
+
+        internal void SetPillarOutline(bool enabled)
         {
             if (_disposed) return;
-            if (float.IsNaN(opacity) || float.IsInfinity(opacity) || opacity <= 0f || opacity > 1f)
-                throw new ArgumentOutOfRangeException(nameof(opacity));
-            _opacity = opacity;
+            foreach (RendererState state in _states)
+                state.SetPillarOutline(enabled);
+        }
+
+        /// <summary>이동 숨김 층을 씁니다. 모델 Renderer를 그리지 않습니다.</summary>
+        internal void SetHidden()
+        {
+            if (_disposed) return;
+            _hidden = true;
             Apply();
         }
 
-        /// <summary>이동 반투명 층을 끝냅니다. 다른 층이 남으면 그 층을 다시 씁니다.</summary>
-        internal void ClearOpacity()
+        /// <summary>이동 숨김 층을 끝냅니다. 다른 층이 남으면 그 층을 다시 씁니다.</summary>
+        internal void ClearHidden()
         {
             if (_disposed) return;
-            _opacity = 1f;
+            _hidden = false;
             Apply();
         }
 
@@ -114,7 +127,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             Apply();
         }
 
-        /// <summary>강조 층만 끝내고 현재 투명도·플래시·디졸브 층을 유지합니다.</summary>
+        /// <summary>강조 층만 끝내고 현재 숨김·플래시·디졸브 층을 유지합니다.</summary>
         internal void ClearOutline()
         {
             if (_disposed || !_hasOutline) return;
@@ -122,14 +135,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             Apply();
         }
 
+        internal void SetAttackPreviewOutline(bool visible)
+        {
+            if (_disposed || _attackPreviewOutlined == visible) return;
+            _attackPreviewOutlined = visible;
+            Apply();
+        }
+
         /// <summary>모든 층을 끝내고 원래 외형으로 되돌립니다.</summary>
         internal void Restore()
         {
             if (_disposed) return;
-            _opacity = 1f;
+            _hidden = false;
             _flashStrength = 0f;
             _dissolveAmount = 0f;
             _hasOutline = false;
+            _attackPreviewOutlined = false;
             Apply();
         }
 
@@ -143,7 +164,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private void Apply()
         {
-            if (_opacity >= 1f && _flashStrength <= 0f && _dissolveAmount <= 0f && !_hasOutline)
+            if (!_hidden && _flashStrength <= 0f && _dissolveAmount <= 0f && !_hasOutline && !_attackPreviewOutlined)
             {
                 if (!_applied) return;
                 _applied = false;
@@ -154,18 +175,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             try
             {
                 foreach (RendererState state in _states)
-                    state.Apply(_opacity, _flash, _flashStrength, _dissolveAmount, _hasOutline, _outlineColor, _outlineWidth);
+                    state.Apply(_hidden, _flash, _flashStrength, _dissolveAmount, _hasOutline || _attackPreviewOutlined,
+                        _attackPreviewOutlined ? AttackPreviewOutline : _outlineColor,
+                        _attackPreviewOutlined ? AttackPreviewOutlineWidth : _outlineWidth);
             }
             catch (Exception error)
             {
-                // 한 층의 적용이 실패하면 모든 층을 함께 지우고 원래대로 돌린다(옛 이동 반투명의 실패 정리와 같음).
-                // 플래시 중 반투명 준비가 실패하면 플래시도 지워지지만, 플래시 조각이 다음 Tick에 다시 쓴다.
+                // 한 층의 적용이 실패하면 모든 층을 함께 지우고 원래대로 돌린다.
+                // 플래시 중 다른 층 적용이 실패하면 플래시도 지워지지만, 플래시 조각이 다음 Tick에 다시 쓴다.
                 try
                 {
-                    _opacity = 1f;
+                    _hidden = false;
                     _flashStrength = 0f;
                     _dissolveAmount = 0f;
                     _hasOutline = false;
+                    _attackPreviewOutlined = false;
                     _applied = false;
                     RunAll(state => state.Restore());
                 }
@@ -196,6 +220,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private sealed class RendererState : IDisposable
         {
+            private static readonly uint PillarOutlineLayer = RenderingLayerMask.GetMask("EnemyPillarOutline");
             private static readonly int DissolveAmountId = Shader.PropertyToID(ColorShaderPropertyKey.DissolveAmount.Name);
             private static readonly int DissolveTextureId = Shader.PropertyToID(ColorShaderPropertyKey.DissolveTexture.Name);
             private static readonly int OutlineColorId = Shader.PropertyToID(ColorShaderPropertyKey.OutlineColor.Name);
@@ -213,14 +238,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             private readonly bool[] _supportsOutline;
             private readonly Color[] _baseOutlineColors;
             private readonly float[] _baseOutlineWidths;
-            private Material[] _transparent;
+            // 준비 때의 그리기 끔 값입니다. 숨김 층을 끝내면 이 값으로 되돌립니다.
+            private readonly bool _forceOffAtStart;
+            private bool _pillarOutline;
+            private bool _hadPillarOutlineLayer;
+            private bool _previousDynamicOcclusion;
             private IColorHandle _scope;
-            private bool _transparentApplied;
 
             internal RendererState(Renderer renderer, IColorSystemService colors)
             {
                 _renderer = renderer;
                 _colors = colors;
+                _forceOffAtStart = renderer.forceRenderingOff;
                 _originals = renderer.sharedMaterials;
                 _globalBlock = new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(_globalBlock);
@@ -268,6 +297,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 }
             }
 
+            internal void SetPillarOutline(bool enabled)
+            {
+                if (!_isModel || _renderer == null || PillarOutlineLayer == 0 || _pillarOutline == enabled) return;
+                _pillarOutline = enabled;
+                if (enabled)
+                {
+                    _hadPillarOutlineLayer = (_renderer.renderingLayerMask & PillarOutlineLayer) != 0;
+                    _previousDynamicOcclusion = _renderer.allowOcclusionWhenDynamic;
+                    _renderer.renderingLayerMask |= PillarOutlineLayer;
+                    _renderer.allowOcclusionWhenDynamic = false;
+                }
+                else
+                {
+                    if (!_hadPillarOutlineLayer)
+                        _renderer.renderingLayerMask &= ~PillarOutlineLayer;
+                    _renderer.allowOcclusionWhenDynamic = _previousDynamicOcclusion;
+                }
+            }
+
             internal bool RequireOutlineSupport()
             {
                 if (!_isModel || _renderer == null) return false;
@@ -283,32 +331,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return true;
             }
 
-            /// <summary>합친 층 값을 씁니다. 투명도 &lt; 1이면 투명 변형 재질, 아니면 원래 재질입니다. 재질은 바뀔 때만 바꿉니다.</summary>
-            internal void Apply(float opacity, CombatFlashLook flash, float flashStrength, float dissolveAmount,
+            /// <summary>합친 층 값을 씁니다. 숨김은 그리기 끔만 바꾸고, 색 층(플래시·디졸브·외곽선)이 있을 때만 색 손잡이를 씁니다.</summary>
+            internal void Apply(bool hidden, CombatFlashLook flash, float flashStrength, float dissolveAmount,
                 bool hasOutline, Color outlineColor, float outlineWidth)
             {
                 if (_renderer == null) return;
-                // 강조만 남았을 때 파티클 등에는 새 색 손잡이를 만들지 않습니다.
-                if (!_isModel && opacity >= 1f && flashStrength <= 0f && dissolveAmount <= 0f)
+                // 숨김만 남았거나 파티클 등에 강조만 남았으면 새 색 손잡이를 만들지 않고 원래 블록으로 둡니다.
+                bool colorLayer = flashStrength > 0f || dissolveAmount > 0f || (_isModel && hasOutline);
+                if (!colorLayer)
                 {
-                    Restore();
+                    RestoreBlocks();
+                    _renderer.forceRenderingOff = hidden || _forceOffAtStart;
                     return;
-                }
-                bool transparent = opacity < 1f;
-                if (transparent && _transparent == null)
-                {
-                    var prepared = new Material[_originals.Length];
-                    try
-                    {
-                        for (int i = 0; i < _originals.Length; i++)
-                            prepared[i] = CreateTransparent(_originals[i]);
-                        _transparent = prepared;
-                    }
-                    finally
-                    {
-                        if (_transparent == null)
-                            foreach (Material material in prepared) DestroyOwned(material);
-                    }
                 }
                 if (_scope == null)
                 {
@@ -318,16 +352,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     _scope = _colors.CreateColorHandle(_renderer)
                         ?? throw new InvalidOperationException("[UnitModelAppearance] 모델 색 손잡이를 만들지 못했습니다.");
                 }
-                if (transparent != _transparentApplied)
-                {
-                    _renderer.sharedMaterials = transparent ? _transparent : _originals;
-                    _transparentApplied = transparent;
-                }
+                _renderer.forceRenderingOff = hidden || _forceOffAtStart;
                 for (int i = 0; i < _baseColors.Length; i++)
                 {
                     Color baseColor = _baseColors[i];
                     Color color = flashStrength > 0f ? Color.Lerp(baseColor, flash.Body, flashStrength) : baseColor;
-                    color.a = baseColor.a * opacity;
+                    color.a = baseColor.a;
                     _scope.SetOverrideData(i, _keys[i], color);
                     if (_baseDissolveAmounts[i] is float baseDissolveAmount)
                     {
@@ -361,9 +391,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             internal void Restore()
             {
                 if (_renderer == null) return;
-                // Dispose는 Renderer PropertyBlock 복원을 보장하지 않는다. 원래 슬롯과 블록을 직접 되돌린다.
-                _renderer.sharedMaterials = _originals;
-                _transparentApplied = false;
+                RestoreBlocks();
+                _renderer.forceRenderingOff = _forceOffAtStart;
+            }
+
+            // Dispose는 Renderer PropertyBlock 복원을 보장하지 않는다. 원래 슬롯 블록을 직접 되돌린다.
+            private void RestoreBlocks()
+            {
                 for (int i = 0; i < _blocks.Length; i++)
                     _renderer.SetPropertyBlock(_blocks[i].isEmpty ? null : _blocks[i], i);
             }
@@ -372,77 +406,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 try
                 {
+                    SetPillarOutline(false);
                     Restore();
                 }
                 finally
                 {
                     IColorHandle scope = _scope;
                     _scope = null;
-                    try
-                    {
-                        scope?.Dispose();
-                    }
-                    finally
-                    {
-                        if (_transparent != null)
-                        {
-                            foreach (Material material in _transparent) DestroyOwned(material);
-                            _transparent = null;
-                        }
-                    }
+                    scope?.Dispose();
                 }
             }
-        }
-
-        // Standard/URP 및 지원 계약을 선언한 셰이더의 복사본만 바꾼다. 공유 재질은 유지한다.
-        private static Material CreateTransparent(Material source)
-        {
-            if (source == null || source.shader == null)
-                throw new InvalidOperationException("[UnitModelAppearance] 모델 재질이 비어 있습니다.");
-            string shader = source.shader.name;
-            bool standard = shader == "Standard";
-            bool urp = shader == "Universal Render Pipeline/Lit" || shader == "Universal Render Pipeline/Simple Lit" ||
-                shader == "Universal Render Pipeline/Unlit";
-            bool custom = string.Equals(source.GetTag("ProjectLMovementTransparency", false, string.Empty),
-                "True", StringComparison.OrdinalIgnoreCase) &&
-                (source.HasProperty("_BaseColor") || source.HasProperty("_Color")) &&
-                source.HasProperty("_SrcBlend") && source.HasProperty("_DstBlend") &&
-                source.HasProperty("_SrcBlendAlpha") && source.HasProperty("_DstBlendAlpha") && source.HasProperty("_ZWrite");
-            if (!standard && !urp && !custom)
-                throw new InvalidOperationException($"[UnitModelAppearance] 투명 변형을 지원하지 않는 셰이더입니다: {shader}.");
-            var material = new Material(source) { name = source.name + "_MovementTransparent", hideFlags = HideFlags.DontSave };
-            material.SetOverrideTag("RenderType", "Transparent");
-            SetIfPresent(material, "_Mode", 2f);
-            SetIfPresent(material, "_Surface", 1f);
-            SetIfPresent(material, "_Blend", 0f);
-            SetIfPresent(material, "_AlphaClip", 0f);
-            SetIfPresent(material, "_SrcBlend", (float)BlendMode.SrcAlpha);
-            SetIfPresent(material, "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            SetIfPresent(material, "_SrcBlendAlpha", (float)BlendMode.One);
-            SetIfPresent(material, "_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-            SetIfPresent(material, "_ZWrite", 0f);
-            SetIfPresent(material, "_BlendModePreserveSpecular", 0f);
-            material.DisableKeyword("_ALPHATEST_ON");
-            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            material.DisableKeyword("_ALPHAMODULATE_ON");
-            if (standard) material.EnableKeyword("_ALPHABLEND_ON");
-            else if (urp) material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.SetShaderPassEnabled("ShadowCaster", false);
-            material.SetShaderPassEnabled("DepthOnly", false);
-            material.SetShaderPassEnabled("DepthNormals", false);
-            if (custom)
-            {
-                // 조립기의 패스 이름 옵션 두 가지를 모두 지원한다.
-                foreach (string pass in new[] { "SHADOWCASTER", "DEPTHONLY", "DEPTHNORMALS", "NormalOnly", "NORMALONLY" })
-                    material.SetShaderPassEnabled(pass, false);
-            }
-            material.renderQueue = (int)RenderQueue.Transparent;
-            return material;
-        }
-
-        private static void SetIfPresent(Material material, string name, float value)
-        {
-            if (material.HasProperty(name)) material.SetFloat(name, value);
         }
 
         internal static void DestroyOwned(UnityEngine.Object item)

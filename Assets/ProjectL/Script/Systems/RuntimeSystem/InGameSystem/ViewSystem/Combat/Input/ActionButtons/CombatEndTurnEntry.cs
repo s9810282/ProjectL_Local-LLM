@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial;
@@ -32,6 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// <param name="afterSubmit">확인창에서 턴 종료를 제출한 뒤 행동 버튼을 바로 맞추는 입력 분배의 입구(<c>CombatSceneInputDriver.SyncActionButtons</c>)입니다.</param>
         internal CombatEndTurnEntry(
             ICharacterBufferReadSink characters,
+            IUnitVisualTableQuery unitVisuals,
             IUIConfirmationPresentation confirmation,
             RuntimeFaultBoundary faults,
             Func<bool> isInputReady,
@@ -45,7 +47,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
             _readInputFacts = readInputFacts ?? throw new ArgumentNullException(nameof(readInputFacts));
             _router = router ?? throw new ArgumentNullException(nameof(router));
             _afterSubmit = afterSubmit ?? throw new ArgumentNullException(nameof(afterSubmit));
-            _confirmation = new CombatEndTurnConfirmation(characters, confirmation, CanEndTurn, AsksConfirmation, Submit,
+            _confirmation = new CombatEndTurnConfirmation(characters, unitVisuals, confirmation, CanEndTurn, AsksConfirmation, Submit,
                 CancelInputs, faults);
         }
 

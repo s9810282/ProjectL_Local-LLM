@@ -143,3 +143,35 @@
 | 합 | 약 8.0 | 약 8.7 | |
 
 남는 것: 높이 맞춤 규칙 없음, 타일 렌더링 레이어(에셋), 칸 프리팹 모드 미지원(Q-TA6 A).
+
+## 9. TA6 타일 세트 챕터 키 (2026-11-21, 구현 — 컴파일 미확인, 새 시험 없음, Unity 확인 대기)
+
+사용자 요청: "CombatMapTileSet에 ChapterKey 값 받아서 구분되게, Prefab도 챕터별 구분되게." 결정(사용자): **스테이지가 세트를 직접 고르고 세트의 챕터를 검사**(챕터 키로 자동 고르기 안은 고르지 않음), **프리팹은 챕터 폴더로 나누고 2장은 1장 프리팹의 Variant**.
+
+- 챕터 키 = 맵 키(Stage Root `mapKey`, `StageMapBackground.chapterKey`와 같은 값).
+- 값: `CombatMapTileSetSO.chapterKey`(`Min(1)`, 기본 1). 검사(1 이상)는 `CreateVisuals` 한 곳, 타일 배치 `CombatMapTilesData.ChapterKey`가 세트의 값을 들고 간다(생성자 끝 인자).
+- 규칙 원본: 배경 표시 `StageViewPropPresenter.Show(stageKey, chapterKey, boardSize)`. 바닥 타일 배치가 있고 `chapterKey ≥ 1`인데 세트 챕터와 다르면 **아무것도 세우기 전에** 예외(전투 진입 F1). `chapterKey < 1`은 챕터를 모르는 것(맵 없는 특성 연출 확인 도구, 0)이라 대조하지 않는다. 타일 배치 읽기(`data.MapTiles`)를 세우기 앞으로 옮겼다(잘못된 값도 세우기 전에 멈춤, 결과는 전과 같음).
+- 챕터 값: 표시 값 읽기 `CombatDisplayValueReader.CurrentMapKey`(Core 현재 진행, 맵 없으면 0) 하나를 표시 값 `MapKey`와 배경 세우기(`CombatLoadedScene.Load`)가 함께 쓴다. View는 InGame DB를 읽지 않는다(P6).
+- SO 모드 도구(호진님 영역, 공유 [tile-chapter-key-hojin-share](../handoffs/2026-11-21-combat-map-tile-chapter-key-hojin-share.md)): 세트 목록은 스테이지 챕터 세트만(`CombatStageSoCatalog.TileSetsOf(mapKey)`), 다른 챕터 세트가 들어 있으면 경고, '타일 만들기'는 그 챕터 첫 세트, 저장 검사(`CheckPairs`)가 챕터가 다르면 막는다. 문구는 도구 쪽 함수 하나 `CombatStageSoAssets.TileSetChapterProblem`(SO 모드 화면·저장 검사·맵 에디터가 함께 씀).
+- 맵 에디터(배경 편집 씬 `CombatMapAuthoring` 루트 Inspector·FBX 배치 창 전투 미리보기, 2026-11-21 사용자 "맵 에디터도 업데이트"): 둘이 쓰는 스테이지 맥락 `FbxCombatStageContext`가 Root 챕터(`RootMapKey`)·타일 세트 이름과 챕터·대조 문구를 읽어 정보 줄 "챕터"·"타일 세트"와 경고(`DrawChapter`)를 그린다. 작업실은 세트를 고르지 않으므로 **막지 않고 알리기만** 한다(배경 맞춤은 타일 크기만 보고 챕터와 무관, 고치는 곳은 SO 모드). FBX 배치 창은 ViewStage·표 해시가 바뀔 때만 맥락을 다시 읽어, 세트 에셋의 Chapter Key만 고친 경우는 ViewStage를 다시 고르면 반영된다.
+- 에셋:
+  - 세트: `CombatMapTileSet_Temp` → `DataBaseSO/ViewGroup/CombatMapTile/CombatMapTileSet_Chapter1.asset`(이름만 바꿈, GUID 그대로, `chapterKey: 1`), 새 `CombatMapTileSet_Chapter2.asset`(`chapterKey: 2`, 종류·높이는 1장과 같고 프리팹만 2장 Variant).
+  - 프리팹: 1장 타일 7개(`dummy_background_tile*`)와 원본 FBX를 `Prefabs/Stage/MapProp/Test/NewTest/{Prefabs,Source}/` → `Prefabs/Stage/MapTile/Chapter1/`·`Chapter1/Source/`(GUID 그대로, 배경 `dummy_background_foundation (1)`·`NewNewStageTest`는 그대로). 2장 = `Prefabs/Stage/MapTile/Chapter2/Chapter2_{Tile1~4,BrokenTile,Boundary,BoundaryCorner}.prefab`(1장 프리팹의 Prefab Variant, 이름 외 덮어쓰기 없음 — 2장 아트가 오면 Variant 안 모델만 바꾼다).
+  - 2장 스테이지 맵 프랍 셋(`StageViewProp_Chapter2_Boss`·`_Regular`·`Test 2`)이 2장 세트를 가리킨다. 1장 19개는 1장 세트 그대로(GUID가 같아 파일 무변경).
+- 확인(Unity): ① 1장 스테이지 진입 화면 그대로 ② 2장 스테이지 진입 화면 그대로(Variant라 같은 모델) ③ 2장 스테이지 맵 프랍에 1장 세트를 넣고 진입 → 세우기 전 예외 ④ SO 모드에서 2장 스테이지의 세트 목록에 2장 세트만, 1장 세트를 넣은 작업본은 경고·저장 막힘 ⑤ 타일 세트 Inspector에 Chapter Key 칸 ⑥ 특성 연출 확인 씬 배경 그대로 ⑦ 맵 에디터(배경 편집 씬 루트·FBX 배치 창)에서 2장 ViewStage를 고르면 "챕터 2"·"타일 세트 CombatMapTileSet_Chapter2 (챕터 2)", 챕터가 다르면 경고만(불러오기는 됨).
+
+## 10. TA7 지형 외형 챕터 모습 (2026-11-22, 구현 — 컴파일 미확인, 새 시험 없음, Unity 확인 대기)
+
+사용자 요청: "Terrain에도 챕터별 구분 넣어줄래." 결정(사용자): **외형 안에 챕터 모습 목록**(챕터마다 외형 에셋을 따로 두는 안은 고르지 않음 — 이름·설명·방식이 챕터마다 갈라지고 호버 문구·SO 모드 이름 목록까지 챕터로 골라야 해서), **프리팹은 챕터 폴더로 나누고 2장은 1장 프리팹의 Variant**(TA6과 같은 꼴).
+
+- 값: 지형 외형 SO `TerrainVisualDataSO`의 새 목록 `chapterLooks`(줄 = `TerrainChapterLookInput`: `chapterKey`(Min 1)·`prefab`·`localOffset`·`localScale`·`surfaceHeight`·이웃 모양 칸 다섯). 줄 하나가 그 챕터의 모습 전체이고, 이름·설명·아이콘·표시 방식·약한 지반 하강량·토네이도 설정은 기본 외형 값을 모든 챕터가 함께 쓴다. 줄이 없는 챕터는 기본 모습이다.
+- 규칙 원본: 순수 값 `TerrainVisualData`. `ChapterKey`(기본 모습 0, 챕터 모습 1 이상)와 고르기 `ForChapter(chapterKey)`(줄이 있으면 그 모습, 없거나 0 이하면 기본). 검사는 생성자 한 곳(`CreateChapterLooks`): 챕터 1 이상·두 줄 금지·종류와 표시 방식이 기본과 같음·**이웃 모양 사용 여부(모양 칸이 하나라도 있는지)가 기본과 같음**(스테이지 외형 회전 금지 검사가 챕터마다 달라지지 않게, SO 모드 `EdgeShapeTerrainKinds`도 기본 모습만 봄)·**토네이도는 줄 금지**(전용 연출 설정이 프리팹 크기에 묶임). 줄 하나의 규칙(타일 위는 프리팹 필수 등)은 기본 모습과 같은 생성자 검사를 지나고, 오류 문구 앞에 "챕터 n 모습:"이 붙는다. DB 생성(부트) 때 멈춘다.
+- 표시: 지형 표시 `FieldTerrainPresenter`가 `BindChapter(chapterKey)`로 이번 전투 챕터를 받고, 외형 읽기를 모두 `VisualOf`·`TryVisualOf`(= 그 챕터 모습) 둘로 지난다(높이 표 채우기·이웃 표·그릴 수 있는지·외형 선택·약한 지반 진입·종류 바뀜). 풀 열쇠 `TerrainLookKey`에 고른 모습의 챕터(`visual.ChapterKey`, 기본 = 0)를 넣어 풀마다 한 모습만 담기고, 챕터 모습이 없는 챕터들은 같은 풀을 쓴다. 챕터는 표시 설치 `CombatSceneDisplay.Install` → `CombatFieldDisplay.Build(state, values.MapKey)` → 지형 표시(바닥 타일 연결 다음). 챕터 값은 TA6과 같은 `CombatDisplayValueReader.CurrentMapKey` 하나다.
+- 바뀌지 않는 것: 호버 설명(`CombatEnvironmentText`·`CombatEnvironmentDescriptionFactory` — 이름·설명은 모든 챕터 공통), 토네이도 표시(줄 금지라 기본 모습), 특성 연출 확인 도구(챕터를 묶지 않아 0 = 기본 모습), 외형 표 조회 계약 `ITerrainVisualTableQuery`(종류마다 하나 그대로), Factory.
+- SO 모드 도구(호진님 영역, 공유 [tile-chapter-key-hojin-share](../handoffs/2026-11-21-combat-map-tile-chapter-key-hojin-share.md) §4): 3D 미리보기 외형 표 `CombatStageSoAssets.TerrainVisuals()`가 챕터 모습 줄도 읽고(`VisualTable` 끝 선택 인자), `CombatStageSoVisual.ForChapter`(게임 `ForChapter` 사본)·`CombatStageSoVisuals.Of(layer, guid, chapterKey)`로 배치(`CombatStageSoPreview.RebuildPlacements`)와 칸 높이(`RaiseSurfaces`)가 작업본 `mapKey`의 모습을 쓴다. 2D 이름 목록·바닥 교체 판정(방식은 공통)은 그대로.
+- 에셋:
+  - 폴더: 새 `Prefabs/Stage/Terrain/`(+ `Chapter1/`·`Chapter2/`, 각 아래 `Wall/`·`HighGround/`).
+  - 1장: 벽 7개 폴더째 `Prefabs/Stage/MapProp/Wall/` → `Terrain/Chapter1/Wall/`(폴더 `.meta` 포함, GUID 그대로 — 참조는 벽 외형 하나뿐, 04·07은 전부터 참조 없음), 고지대 셋 `Prefabs/Default/Environment/HeightGround_{Center,OneSide,TwoSide}` → `Terrain/Chapter1/HighGround/`(GUID 그대로, 꼬리 보스 외형의 임시 꼬리도 같은 GUID라 그대로).
+  - 2장 Variant 8개(이름 외 덮어쓰기 없음): `Terrain/Chapter2/Wall/Chapter2_prop_wall0{1,2,3,5,6}_001.prefab`(벽 외형이 쓰는 다섯만), `Terrain/Chapter2/HighGround/Chapter2_HeightGround_{Center,OneSide,TwoSide}.prefab`. 약한 지반 2장은 TA6의 `MapTile/Chapter2/Chapter2_BrokenTile`.
+  - 외형 줄(챕터 2 하나씩, 보정·배율·높이는 기본과 같은 값): `TerrainVisual_Wall`(모양 칸 배치도 기본과 같은 짝), `TerrainVisual_HighGround`(배율 1.3333334·높이 0.59999996, 비어 있던 세 모양 칸도 기본처럼 Center Variant), `TerrainVisual_WeakGround`(높이 −0.2). 모래폭풍·존재 변경·토네이도·낭떠러지는 효과라 줄 없음(모든 챕터 공통).
+- 확인(Unity): ① 컴파일·부트 DB 생성 ② 1장 스테이지 벽·고지대·약한 지반 화면 그대로 ③ 2장 스테이지도 그대로(Variant라 같은 모델) — 2장 Variant 안 모델을 바꿔 보면 2장에서만 바뀜 ④ 외형 SO Inspector "챕터별 모습" 목록 ⑤ 줄 규칙: 토네이도에 줄을 넣거나, 고지대 2장 줄의 모양 칸을 모두 비우면 DB 생성 예외 ⑥ SO 모드 3D에서 2장 스테이지의 벽·고지대가 2장 Variant(모델을 바꿔 보면 구분됨) ⑦ 꼬리 보스 임시 꼬리 그대로(고지대 Center GUID 유지).

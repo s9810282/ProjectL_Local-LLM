@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
@@ -12,15 +13,17 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public IReadOnlyList<CellCoord> Cells { get; }
         public string DisplayName { get; }
         public string Description { get; }
+        public Sprite Icon { get; }
 
         public ArtifactPoolItemContent(int artifactId, int instanceId, IReadOnlyList<CellCoord> cells,
-            string displayName, string description)
+            string displayName, string description, Sprite icon = null)
         {
             ArtifactId = artifactId;
             InstanceId = instanceId;
             Cells = cells ?? throw new ArgumentNullException(nameof(cells));
             DisplayName = displayName ?? string.Empty;
             Description = description ?? string.Empty;
+            Icon = icon;
         }
     }
 }

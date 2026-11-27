@@ -6,6 +6,8 @@
 - 요청(11-02 사용자): `StageOfferUI.prefab`을 이벤트 스테이지 공통으로 쓰고, 증강에서도 레이아웃을 재활용한다. 글은 코드가 아니라 SO에서 넣는다.
 - 바뀐 것: 1판은 증강을 뺐고 프리팹을 상점 프리팹에서 만들려 했다. 사용자가 프리팹을 직접 만들고 증강을 넣었다. 2판의 안내 자리·증강 숨김·문구 위치는 §4 결정으로 바뀌었다.
 - 기준 코드: HEAD `306cf1287` + 작업 트리.
+- 2026-11-19 사용자 요청 반영: 증강 전용 디자인을 `TraitGrowthUI.prefab` 안의 일반 자식 `Layout`으로 합쳤다. 별도 `TraitUI.prefab`은 없으며, 아래 R4·SO4의 통합 구성을 현재 기준으로 한다. 이전 구현 과정은 계획의 날짜별 기록으로 남긴다.
+- 2026-11-19 훈련소 디자인 분리: `TrainingUI.prefab`을 별도 등록 화면(`UIId.Training`)으로 배치했다. 내부 카드·두루마리는 공용 프리팹 연결 없이 포함하며, 표시·구매 코드는 재사용한다. 아래 SO4와 [훈련소 전용 프리팹 설계](2026-11-19-training-ui-prefab-design-Hojin.md)를 현재 기준으로 한다.
 
 ## 1 사용자 요구
 
@@ -14,7 +16,7 @@
 | R1 | `EventNameText`·`EventDescText`는 스테이지마다 글이 다르다(용병: "용병 고용소" / "함께 싸울 용병을 고용합니다") |
 | R2 | `GoldText`는 보유 골드만 보여 준다. 골드를 쓰지 않는 이벤트에서는 나오지 않는다 |
 | R3 | 무엇을 골랐든 `ExitButton`을 누르기 전에는 떠나지 않는다 |
-| R4 | 증강도 같은 레이아웃 부품(`StageOfferLayoutView`)을 쓰되 프리팹은 `TraitUI.prefab`으로 따로 둔다(11-02 사용자 "TraitUI는 증강만, 나머지는 StageOfferUI"). 반드시 골라야 하고 골드를 쓰지 않아 `Under_Line`·`GoldBackground`·`ExitButton`을 끈다. 이름·설명 글은 똑같이 바뀐다 |
+| R4 | 증강도 같은 레이아웃 부품(`StageOfferLayoutView`)을 쓰되, 증강 전용 디자인은 `TraitGrowthUI.prefab` 안의 일반 자식 `Layout`에 둔다(11-19 사용자 프리팹 통합 요청). 상점·회복의 `StageOfferUI.prefab`과는 별개다. 반드시 골라야 하고 골드를 쓰지 않아 `Under_Line`·`GoldBackground`·`ExitButton`을 끈다. 이름·설명 글은 똑같이 바뀐다 |
 | R5 | 안내는 `ErrorPanel`을 켜고 `ErrorText`에 글을 넣는다. 처음에는 꺼져 있고, 몇 초 뒤 천천히 사라진다 |
 | R6 | 화면에 나오는 글은 코드에 두지 않고 스테이지마다 SO에서 넣는다 |
 | R7 | 레이아웃을 런타임에 만들지 않는다. 씬 로딩 때 준비돼 있어야 한다 |
@@ -77,22 +79,23 @@ StageOfferUI (1920×1080, 스크립트 없음)
 
 - 그림 원본: 유닛 외형 표 `InfoIcon`(`Sprites/AlphaIcon/UI_head_*`). 덱 편집·유닛 카드·전투 결과와 같은 칸이라 새 연결이 없다.
 - 증강 모델 빌더가 제안의 보유 유닛 → 유닛 외형을 한 번 찾아 "누가 몇 레벨" 줄과 얼굴에 함께 쓴다. 다음 제안을 준비하는 동안, 유닛이나 외형 행을 못 찾을 때는 얼굴이 꺼진다.
-- 연결: `TraitUI`의 `Panel/UnitFace` 하나. `StageOfferUI`는 비워 둔다.
+- 연결: `TraitGrowthUI`의 `Layout` 안에 있는 `Panel/UnitFace` 하나. `StageOfferUI`는 비워 둔다.
 - 메인 캐릭터 외형은 지금 Akimbo 얼굴을 쓴다(`AlphaIcon`에 메인 전용 얼굴이 없음, 데이터 그대로).
 
 **SO3 입력은 카드 번호와 나가기 둘이다.** `IStageOfferInput { SelectCard(int index); Exit(); }`. 레이아웃은 Core 형식을 모른다. "누른 것은 그린 것이다" 규칙은 컨트롤러가 그릴 때 문맥과 카드별 ID를 기억해서 지킨다. 그리는 자리는 함수 하나로 모은다(상점 셋, 회복 하나, 증강 하나).
 
-**SO4 등록 화면은 스크립트이고, 레이아웃은 씬에 미리 놓는다(Q-SO4, 11-02 사용자 "런타임에 생성하지 마세요").** 씬이 로딩될 때 화면이 준비돼 있어야 한다. 화면 스크립트는 빈 오브젝트에 붙고, 그 자식으로 놓인 레이아웃 프리팹을 칸 `layout`으로 잇는다.
+**SO4 등록 화면은 스크립트이고, 레이아웃은 씬에 미리 놓는다(Q-SO4, 11-02 사용자 "런타임에 생성하지 마세요").** 씬이 로딩될 때 화면이 준비돼 있어야 한다. 화면 루트에 화면 스크립트를 붙이고 자식의 `StageOfferLayoutView`를 `layout` 칸으로 잇는다. 자식은 별도 중첩 프리팹 또는 같은 프리팹 안의 일반 오브젝트일 수 있다. 등록 단위는 화면 하나이며 내부 레이아웃은 별도로 등록하지 않는다.
 
 | 등록 화면 | UIId | 부모·정책 | 놓는 곳 |
 |---|---|---|---|
 | `StageOfferUI`(옛 `ShopUI` GUID): 상점 길 | `Shop`(`screenId`) | `StageScreenRoot`·Exclusive | 씬 빈 오브젝트 + 자식 레이아웃 프리팹 |
 | `StageOfferUI`: 회복 길 | `Recovery`(`screenId`) | 같음 | 같음 |
-| `TraitGrowthUI` | `TraitGrowth` | 없음·Parallel | 자기 Canvas 프리팹 + 자식 레이아웃 프리팹 |
+| `StageOfferUI`: 훈련소 길 | `Training`(`screenId`, 48) | 같음 | `Training/TrainingUI.prefab` 하나 + 내부 일반 자식 `Layout`·카드·두루마리. 별도 Canvas 없음 |
+| `TraitGrowthUI` | `TraitGrowth` | 없음·Parallel | `StageSelectCanvas` 아래 `TraitGrowthUI.prefab` 하나 + 내부 일반 자식 `Layout`. 별도 Canvas 없음 |
 
-카드도 런타임에 만들지 않는다. `StageOfferUI.prefab`의 `Cards` 아래에 카드 프리팹을 미리 놓고 칸 목록 `cards`로 잇는다. 쓰지 않는 카드는 숨긴다. 놓인 수보다 많은 카드를 그리려 하면 대상과 수를 적은 예외다. 지금 세 장을 놓고, 훈련 목록처럼 더 필요한 화면은 그 작업 때 프리팹에 더한다.
+카드도 런타임에 만들지 않는다. 레이아웃의 `Cards` 아래에 미리 놓고 칸 목록 `cards`로 잇는다. 쓰지 않는 카드는 숨긴다. 놓인 수보다 많은 카드를 그리려 하면 대상과 수를 적은 예외다. 훈련소는 7장을 전용 프리팹 안에 포함하며 스크롤을 사용한다.
 
-공통 기반 `StageOfferScreenUI`(추상, `UIBase`)가 열림 상태·알림·잠금·안내를 맡고 `IStageOfferDisplay`를 구현한다. 하위 둘은 ID·부모·정책만 답한다. 컨트롤러 둘이 한 화면을 나누면 입력 연결·잠금·열림 인수가 서로 부딪쳐서 상점 길과 회복 길은 인스턴스를 나눈다. 프리팹은 하나다.
+공통 기반 `StageOfferScreenUI`(추상, `UIBase`)가 열림 상태·알림·잠금·안내를 맡고 `IStageOfferDisplay`를 구현한다. 하위 둘은 ID·부모·정책만 답한다. 입력 연결·잠금·열림 인수가 서로 부딪치지 않게 상점·훈련소·회복의 화면 인스턴스를 나눈다. 상점·회복은 공용 레이아웃 프리팹을 쓰고, 훈련소는 전용 프리팹을 쓴다. 일반 상점과 훈련소 컨트롤러는 동일 구현으로 각각 조립하고 Buffer 방문 종류로 문맥·결과를 구분한다.
 
 **SO5 글은 새 View 표에서 읽는다(R1·R6, Q-SO5).** 새 표 `StageOfferText`, 항목 SO `StageOfferTextDataSO`. 11-03부터 스테이지 맵 건물 호버의 제목·설명도 이 표의 `eventName`·`eventDescription`을 쓴다(조회 `GetNodeText` = 키 줄 → 종류·역할 공통 `Info` 줄). 팝업 조회 `GetForStage`는 `Stage` 줄만 돌려준다. `Info` 줄은 이름·설명만 필수다.
 
@@ -150,7 +153,7 @@ StageOfferUI (1920×1080, 스크립트 없음)
 
 **카드 칸 규칙(11-02 사용자).** 값이 빈 칸은 끈다. 증강은 `TraitNew`만 보이고 `ItemIcon`·`Price`는 꺼진다. 용병·상점·회복은 `ItemIcon`·`Price`만 보인다. **훈련은 `ItemIcon`·`Price`·`TraitNew`가 모두 보인다.** 훈련 카드 자체는 아직 연결 전이라(SO9) 연결할 때 이 규칙으로 값을 채운다.
 
-**SO9 범위 밖.** Core·Buffer, 시안의 병과·능력치·특성 칸(Core 요청이 필요해 다음 작업), 덱 편집 화면. 카드가 넘치는 화면은 훈련소 유닛 단계뿐이고 `StageOfferUI`의 카드 7장·스크롤로 받는다([훈련소 설계](2026-11-02-stage-training-view-design-Hojin.md) TV7). R7은 그대로다.
+**SO9 범위 밖.** Core·Buffer, 시안의 병과·능력치·특성 칸(Core 요청이 필요해 다음 작업), 덱 편집 화면. 카드가 넘치는 화면은 훈련소 유닛 단계뿐이고 `TrainingUI.prefab`의 카드 7장·스크롤로 받는다([훈련소 설계](2026-11-02-stage-training-view-design-Hojin.md) TV7). R7은 그대로다.
 
 ## 4 결정 (11-02 사용자)
 

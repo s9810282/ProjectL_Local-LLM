@@ -42,6 +42,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>
         /// 진행 중인 유닛 연출이 이 시작을 막는지입니다. 기차 동시 사망은 사망끼리만 겹칩니다.
         /// 주체가 있는 사건은 그 유닛의 연출만 보고, 주체가 없는 사건·행동 사건·출처를 여는 사건·사건 없이 묻는 결과 시작은 모든 유닛 연출을 봅니다.
+        /// 주체는 시작 질의의 묶음 주체(<see cref="CombatStartQuery.TryGetSubject"/>)가 먼저라, 여러 대상 밀림에서 한 대상이 일으킨 주체 없는 사건은 그 대상의 사건으로 봅니다.
         /// </summary>
         /// <remarks>
         /// 행동 실행이 히트 전인 동안 걸음 재생기는 진행하지 않습니다(조각 실행 재생기 Tick, 조각 실행 안의 피격·사망 반응은 진행). 그래서 행동 실행을 열 수 있는 사건은 모든 유닛 연출이 끝난 뒤에만
@@ -61,8 +62,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (CombatEventTypeTable.OverlapsUnitRuns(query.Item)) return false;
             ICombatSubjectOverlap allowed = query.AllowsOverlap ? overlap : null;
             CombatEvent item = query.Item;
+            // 주체는 순차 재생기가 정한 묶음 주체가 먼저입니다. 여러 대상 밀림에서 한 대상이 일으킨 주체 없는 사건(추락·오브젝트 발동 등)은
+            // 그 대상의 연출만 기다립니다 — 모든 유닛 연출을 기다리면 그 대상이 경로 중간에 다른 대상의 걸음 끝까지 멈춥니다(동시 밀림 대상 차례 계획 TP-1).
             if (item == null || CombatEventTypeTable.IsActionStart(item) || CombatEventTypeTable.OpensAttackSource(item) ||
-                !CombatEventTypeTable.TryGetSubject(item, out EntityId subject))
+                !query.TryGetSubject(out EntityId subject))
                 return allowed == null || !allowed.AllowsOverlap;
             return activity.IsPlayingFor(subject) && (allowed == null || !allowed.AllowsOverlapFor(subject));
         }

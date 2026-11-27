@@ -30,13 +30,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if ((unequip || input.Kind == CombatCommandKind.ReplaceItem) && !old.HasValue)
                 return CombatCommandCalculator.Reject(input, "EmptyItemSlot");
             int? next = unequip ? null : input.ItemKey;
-            if ((!unequip && (!next.HasValue || !input.ItemDefinitions.Any(d => d.Key == next))) ||
+            var nextDefinition = next.HasValue ? input.ItemDefinitions.SingleOrDefault(d => d.Key == next.Value) : null;
+            if ((!unequip && nextDefinition == null) ||
                 (old.HasValue && !input.ItemDefinitions.Any(d => d.Key == old)))
                 return CombatCommandCalculator.Reject(input, "UnknownItem");
-            if (next.HasValue && !ItemRuleRegistry.CreateDefault().IsAvailable(input.ItemDefinitions.Single(d => d.Key == next.Value).Effect))
+            if (nextDefinition != null && !ItemRuleRegistry.CreateDefault().IsAvailable(nextDefinition.Effect))
                 return CombatCommandCalculator.Reject(input, "DeferredUnitTurnTiming");
             if (old == next)
                 return Accepted(input, Array.Empty<CharacterStateChange>(), null, Array.Empty<CombatEvent>());
+            if (old.HasValue && IsLocked(input.ItemDefinitions, old.Value))
+                return CombatCommandCalculator.Reject(input, "MoneyBagLocked");
             if (next.HasValue && input.ItemInventory.GetCount(next.Value) < 1)
                 return CombatCommandCalculator.Reject(input, "ItemUnavailable");
 
@@ -47,7 +50,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 catch (OverflowException) { return CombatCommandCalculator.Reject(input, "QuantityOverflow"); }
             }
             if (next.HasValue) counts[next.Value] = checked(input.ItemInventory.GetCount(next.Value) - 1);
-            var final = ItemCharacterChanges.WithItems(actor, new CharacterItemState(next, actor.Items.Effects));
+            int bagBaseline = nextDefinition?.Effect is MoneyBagItemSpec ? input.State.Rewards.KillGoldEarned : 0;
+            var final = ItemCharacterChanges.WithItems(actor, new CharacterItemState(next, actor.Items.Effects,
+                waterBucketOpposingTurnEnds: 0, moneyBagKillGoldAtEquip: bagBaseline));
             var reason = unequip ? ItemEventReason.Unequipped : old.HasValue ? ItemEventReason.Replaced : ItemEventReason.Equipped;
             return Accepted(input, new[] { new CharacterStateChange(actor, final) },
                 new ItemInventoryChange(input.ItemInventory, new ItemInventorySnapshot(counts)), new CombatEvent[] {
@@ -69,6 +74,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
             return Accepted(input, new[] { new CharacterStateChange(actor, returned) }, inventory, events);
         }
+
+        private static bool IsLocked(IReadOnlyList<ItemDefinition> definitions, int equippedKey) =>
+            definitions.Any(d => d.Key == equippedKey && d.Effect is MoneyBagItemSpec);
 
         private static CombatCommandTransition Accepted(CombatCommandInput input, IReadOnlyList<CharacterStateChange> changes,
             ItemInventoryChange inventory, IReadOnlyList<CombatEvent> events) => new(input, true, "",

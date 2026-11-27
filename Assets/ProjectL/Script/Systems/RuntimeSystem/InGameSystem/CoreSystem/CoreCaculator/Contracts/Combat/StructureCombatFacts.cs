@@ -19,6 +19,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             ? _health : new HealthStateSnapshot(IsDestroyed ? 0 : 1, 1);
         public ObstacleDurabilitySnapshot ObstacleDurability { get; }
         public bool IsDestroyed => ObstacleDurability?.IsDestroyed ?? _health.IsDead;
+        public bool IsStage1Debris => Definition.Key == EntityKey.Structure_Stage1Debris;
         public CellCoord Anchor { get; }
         public Rotation4 Rotation { get; }
         public IReadOnlyList<CellCoord> OccupiedCells { get; }
@@ -55,7 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
             EntityId = entityId;
             if (owner != Owner.Player && owner != Owner.Enemy && !(owner == Owner.Neutral &&
-                definition != null && ObstacleContentProfile.IsNativeObstacleKey(definition.Key)))
+                definition != null && (ObstacleContentProfile.IsNativeObstacleKey(definition.Key) || definition.Key == EntityKey.Structure_Stage1Debris)))
                 throw new ArgumentOutOfRangeException(nameof(owner));
             Owner = owner;
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));

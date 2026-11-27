@@ -75,7 +75,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private ITraitVisualTableQuery _traitVisuals;
         private ICategoryVisualTableQuery _categoryVisuals;
         private IDeckEditInput _input;
-        private Action _open;
+        private IDeckEditOpenReceiver _openReceiver;
         private bool _prepared;
         private bool _isOpen;
         private bool _canEdit;
@@ -83,6 +83,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private IDeckCombatInput _departure;
         private bool _canStart;
         private OwnedUnitSlot _dragSource;
+        private int _draggedDeckSlot = -1;
         private CharacterInstanceId _draggedId;
         private int _dragPointerId;
         private Image _dragGhost;
@@ -141,7 +142,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             ScrollPresentation.BindAudio(resolver.GetService(SystemGroupsService.Global).AudioServiceCommand);
         }
 
-        public void BindOpenRequest(Action open) => _open = open;
+        public void BindOpenRequest(IDeckEditOpenReceiver receiver) => _openReceiver = receiver;
 
         public void BindInput(IDeckEditInput input)
         {
@@ -171,6 +172,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public override void Open()
         {
             Prepare();
+            gameObject.SetActive(true);
             CancelDrag();
             CancelChangeMode();
             bool wasOpen = _isOpen;
@@ -189,9 +191,16 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         public override void Hide()
         {
+            CloseInfo();
+            ClosePresentation();
+        }
+
+        private void ClosePresentation()
+        {
             CancelChangeMode();
             CancelDrag();
-            CloseInfo();
+            // 비활성화 훅에서는 UI 서비스를 다시 부르지 않습니다. 자식 비활성화가 상세 표시를 정리합니다.
+            _infoId = CharacterInstanceId.Empty;
             bool wasOpen = _isOpen;
             _isOpen = false;
             try
@@ -295,7 +304,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (!isActiveAndEnabled) return;
             if (slot == OpenSlot)
             {
-                if (!_isOpen) _open?.Invoke();
+                if (!_isOpen) _openReceiver?.RequestOpen();
                 return;
             }
             IDeckEditInput input = _input;
@@ -546,11 +555,21 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         void IDeckEditInteractionReceiver.DeleteSlot(int index)
         {
             if (_changingSlot != index) return;
-            bool canDelete = CanInteract && CanChangeSlot(index);
-            DeckEditCardModel card = deckSlots[index].Card;
             CancelChangeMode();
-            if (!canDelete || card == null) return;
+            RemoveDeckSlot(index);
+        }
+
+        private void RemoveDeckSlot(int index)
+        {
+            if (!CanInteract || !CanChangeSlot(index)) return;
+            DeckEditCardModel card = deckSlots[index].Card;
+            if (card == null) return;
             if (_infoId == card.OwnedId) CloseInfo();
+            if (!ownedFilter.Includes(card.Category))
+            {
+                ownedFilter.Reset();
+                ResetOwnedScroll();
+            }
             _input.RemoveSlot(index);
         }
 
@@ -667,27 +686,21 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private void RenderInfo(DeckEditCardModel card)
         {
             GetVisual(card, out string displayName, out Sprite portrait);
-            slotInfoPanel.Render(card, displayName, portrait, _traitVisuals);
+            slotInfoPanel.Render(card, displayName, portrait, _traitVisuals, _displayModel.RunId, _displayModel.RosterRevision);
             _infoId = card.OwnedId;
         }
 
         bool IDeckEditDragReceiver.BeginOwnedDrag(OwnedUnitSlot source, PointerEventData eventData)
         {
             if (!isActiveAndEnabled || !_isOpen || !_canEdit || _input == null || IsDepartureConfirmationOpen || _dragSource != null ||
-                source.Card == null || source.Card.InDeck) return false;
+                _draggedDeckSlot >= 0 || source.Card == null || source.Card.InDeck) return false;
             int target = DeckEditSlotLayout.IndexOf(source.Card.Category);
             if (target < 0 || !CanChangeSlot(target)) return false;
             CancelChangeMode();
             _dragSource = source;
             _draggedId = source.Card.OwnedId;
-            _dragPointerId = eventData.pointerId;
-            _dragCamera = eventData.pressEventCamera;
-            _dragGhost.sprite = source.Portrait;
-            _dragGhost.rectTransform.sizeDelta = ((RectTransform)source.transform).rect.size;
-            _dragGhost.gameObject.SetActive(true);
-            _dragGhost.transform.SetAsLastSibling();
+            BeginDragPreview(source.Portrait, ((RectTransform)source.transform).rect.size, eventData);
             deckSlots[target].SetDropHighlighted(true);
-            MoveDragPreview(eventData.position);
             return true;
         }
 
@@ -713,6 +726,65 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _input.PlaceOwned(id, slotIndex);
         }
 
+        bool IDeckEditDragReceiver.BeginSlotDrag(int slotIndex, PointerEventData eventData)
+        {
+            if (!CanInteract || !CanChangeSlot(slotIndex) || _dragSource != null || _draggedDeckSlot >= 0 ||
+                eventData.button != PointerEventData.InputButton.Left) return false;
+            DeckEditSlotView source = deckSlots[slotIndex];
+            if (source.Card == null) return false;
+            CancelChangeMode();
+            _draggedDeckSlot = slotIndex;
+            _draggedId = source.Card.OwnedId;
+            BeginDragPreview(source.Portrait, source.PortraitSize, eventData);
+            source.SetDropHighlighted(true);
+            return true;
+        }
+
+        void IDeckEditDragReceiver.MoveSlotDrag(int slotIndex, PointerEventData eventData)
+        {
+            if (_draggedDeckSlot == slotIndex && eventData.pointerId == _dragPointerId)
+                MoveDragPreview(eventData.position);
+        }
+
+        void IDeckEditDragReceiver.EndSlotDrag(int slotIndex, PointerEventData eventData)
+        {
+            if (_draggedDeckSlot != slotIndex || eventData.pointerId != _dragPointerId ||
+                eventData.button != PointerEventData.InputButton.Left) return;
+            DeckEditSlotView source = deckSlots[slotIndex];
+            bool remove = CanInteract && CanChangeSlot(slotIndex) && source.Card != null &&
+                source.Card.OwnedId == _draggedId && eventData.pointerDrag == source.gameObject &&
+                !IsOverDeckSlot(eventData.position);
+            // 해제의 재표시가 드래그 종료를 다시 호출해도 명령을 중복 제출하지 않습니다.
+            CancelDrag();
+            if (remove) RemoveDeckSlot(slotIndex);
+        }
+
+        void IDeckEditDragReceiver.CancelSlotDrag(int slotIndex)
+        {
+            if (_draggedDeckSlot == slotIndex) CancelDrag();
+        }
+
+        private bool IsOverDeckSlot(Vector2 screenPosition)
+        {
+            for (int i = 0; i < deckSlots.Length; i++)
+            {
+                if (deckSlots[i].isActiveAndEnabled && RectTransformUtility.RectangleContainsScreenPoint(
+                    (RectTransform)deckSlots[i].transform, screenPosition, _dragCamera)) return true;
+            }
+            return false;
+        }
+
+        private void BeginDragPreview(Sprite portrait, Vector2 size, PointerEventData eventData)
+        {
+            _dragPointerId = eventData.pointerId;
+            _dragCamera = eventData.pressEventCamera;
+            _dragGhost.sprite = portrait;
+            _dragGhost.rectTransform.sizeDelta = size;
+            _dragGhost.gameObject.SetActive(true);
+            _dragGhost.transform.SetAsLastSibling();
+            MoveDragPreview(eventData.position);
+        }
+
         private void MoveDragPreview(Vector2 screenPosition)
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_dragArea, screenPosition, _dragCamera, out Vector2 local))
@@ -721,20 +793,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void CancelDrag()
         {
+            int sourceSlot = _draggedDeckSlot;
+            _draggedDeckSlot = -1;
             _dragSource = null;
             _draggedId = CharacterInstanceId.Empty;
+            if (sourceSlot >= 0) deckSlots[sourceSlot].CancelDrag();
             if (_dragGhost != null) _dragGhost.gameObject.SetActive(false);
             if (_prepared)
                 for (int i = 0; i < deckSlots.Length; i++) deckSlots[i].SetDropHighlighted(false);
         }
 
-        protected override void OnUIHidden()
+        private void OnApplicationFocus(bool focused)
         {
-            if (scrollPresentation != null) scrollPresentation.ResetHidden();
-            CancelDrag();
-            CancelChangeMode();
-            _infoId = CharacterInstanceId.Empty;
+            if (!focused) CancelDrag();
         }
+
+        protected override void OnUIHidden() => ClosePresentation();
 
         private void SetOpenButtonVisible(bool visible)
         {

@@ -95,8 +95,15 @@
 		<property name="length">
 			<value>0.66926803013993552</value>
 		</property>
+		<property name="pitch">
+			<value>4</value>
+		</property>
+		<property name="playlistMode">
+			<value>1</value>
+		</property>
 		<relationship name="modulators">
 			<destination>{1a410d87-9bba-46b8-b94d-a94d6b860948}</destination>
+			<destination>{3c946b9b-282a-4c4e-a2a7-c220e19c135f}</destination>
 		</relationship>
 		<relationship name="sounds">
 			<destination>{58d02dc4-1993-4e4c-a060-8d7f2c0dd2db}</destination>
@@ -129,7 +136,15 @@
 			<value>pitch</value>
 		</property>
 		<property name="amount">
-			<value>6.25</value>
+			<value>8.33333397</value>
+		</property>
+	</object>
+	<object class="RandomizerModulator" id="{3c946b9b-282a-4c4e-a2a7-c220e19c135f}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>volume</value>
+		</property>
+		<property name="amount">
+			<value>3</value>
 		</property>
 	</object>
 	<object class="SingleSound" id="{58d02dc4-1993-4e4c-a060-8d7f2c0dd2db}">

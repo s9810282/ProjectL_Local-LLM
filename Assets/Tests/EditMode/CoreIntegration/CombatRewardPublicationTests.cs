@@ -2,13 +2,16 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.DataBaseSystem;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 
@@ -16,6 +19,129 @@ namespace ProjectL.Tests.CoreIntegration
 {
     public sealed class CombatRewardPublicationTests
     {
+        [Test]
+        public void ReturningTheOnlyBagHolderToHandPaysBaseAndClearGoldWithoutAnItemBonus()
+        {
+            var bag = new ItemDefinition(5, new MoneyBagItemSpec(2));
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
+                new HeadquartersRewardSource(new StageClearRewardSpec(100, 0, 0), bag), enterCombat: false);
+            var buffers = battle.Buffers;
+            buffers.CurrencyWriteSink.SetAmount(7);
+            var grant = ItemInventoryCalculator.Grant(buffers.ItemInventoryReadSink.Current, new[] { bag }, bag.Key, 1);
+            buffers.ItemInventoryWriteSink.PublishGrant(grant.Change);
+            var sub = battle.Character(EntityKey.Unit_DynamiteHammer).EntityId;
+            battle.Submit(CombatViewCommandData.EquipItem(sub, bag.Key));
+            battle.Submit(CombatViewCommandData.ReturnUnit(sub));
+            battle.Submit(CombatViewCommandData.EnterCombat());
+            battle.AdvanceToPlayerOrDay();
+            battle.Submit(battle.Attack(battle.Actor, battle.Character(EntityKey.Unit_Demon).Anchor.Value));
+            battle.Submit(battle.EndPlayerTurn());
+            battle.AdvanceToPlayerOrDay();
+            battle.Submit(battle.Attack(battle.Actor, new CellCoord(1, 3)));
+
+            var receipt = buffers.CombatStateReadSink.Completion.Rewards;
+            Assert.That((receipt.KillGoldEarned, receipt.ClearGold, receipt.ItemBonusGold, receipt.TotalGoldEarned),
+                Is.EqualTo((40, 100, 0, 140)));
+            Assert.That(buffers.CurrencyReadSink.Amount, Is.EqualTo(147));
+            Assert.That(buffers.ItemInventoryReadSink.Current.GetCount(bag.Key), Is.EqualTo(1));
+            Assert.That(buffers.CombatResultReadSink.TryGetLatest(out var result), Is.True);
+            Assert.That(result.Events.OfType<CombatItemEvent>().Any(e => e.Stage == ItemEventStage.VictorySettlement), Is.False);
+        }
+
+        [TestCase(true, 140, true)]
+        [TestCase(false, 40, true)]
+        [TestCase(true, 140, false)]
+        public void MoneyBag_HeadquartersVictoryPublishesOneTeamBonusForPreviouslyPaidKills(bool hasClearReward, int expectedDelta, bool redeployWithBag)
+        {
+            const int bagKey = 5;
+            var bag = new ItemDefinition(bagKey, new MoneyBagItemSpec(2));
+            var clearRewards = hasClearReward ? new StageClearRewardSpec(100, 0, 0) : null;
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
+                new HeadquartersRewardSource(clearRewards, bag), enterCombat: false);
+            var b = battle.Buffers;
+            b.CurrencyWriteSink.SetAmount(7);
+            var grant = ItemInventoryCalculator.Grant(b.ItemInventoryReadSink.Current, new[] { bag }, bagKey, 2);
+            Assert.That(grant.Accepted, Is.True, grant.Reason);
+            b.ItemInventoryWriteSink.PublishGrant(grant.Change);
+            var main = battle.Main.EntityId;
+            var sub = battle.Character(EntityKey.Unit_DynamiteHammer).EntityId;
+            battle.Submit(CombatViewCommandData.EquipItem(main, bagKey));
+            battle.Submit(CombatViewCommandData.EquipItem(sub, bagKey));
+            battle.Submit(CombatViewCommandData.ReturnUnit(sub));
+            var returned = battle.Character(EntityKey.Unit_DynamiteHammer);
+            Assert.That(returned.Area, Is.EqualTo(CharacterRuntimeArea.Hand));
+            Assert.That(returned.Items.EquippedItemKey, Is.Null);
+            Assert.That(b.ItemInventoryReadSink.Current.GetCount(bagKey), Is.EqualTo(1));
+            Assert.That(b.CombatResultReadSink.TryGetLatest(out var recall), Is.True);
+            Assert.That(recall.Events.OfType<CombatItemEvent>().Single().Reason, Is.EqualTo(ItemEventReason.ReturnedToHand));
+            if (redeployWithBag)
+            {
+                battle.Submit(CombatViewCommandData.PlaceUnit(sub, new CellCoord(2, 0), Rotation4.R0));
+                Assert.That(battle.Character(EntityKey.Unit_DynamiteHammer).Items.EquippedItemKey, Is.Null);
+                battle.Submit(CombatViewCommandData.EquipItem(sub, bagKey));
+            }
+            battle.Submit(CombatViewCommandData.EnterCombat());
+            battle.AdvanceToPlayerOrDay();
+
+            battle.Submit(battle.Attack(battle.Actor, battle.Character(EntityKey.Unit_Demon).Anchor.Value));
+            Assert.That(b.CurrencyReadSink.Amount, Is.EqualTo(47));
+            Assert.That(b.CombatStateReadSink.Current.CommandState.Rewards.KillGoldEarned, Is.EqualTo(40));
+            battle.Submit(battle.EndPlayerTurn());
+            battle.AdvanceToPlayerOrDay();
+
+            var winner = battle.Actor;
+            Assert.That(winner.Items.EquippedItemKey, Is.Null);
+            var publication = battle.Publication();
+            var victory = Calculate(publication.Attack(winner, new CellCoord(1, 3)));
+            Assert.That(victory.Outcome.Outcome, Is.EqualTo(StageOutcome.Victory));
+            Assert.That(victory.Outcome.Reason, Is.EqualTo(StageOutcomeReason.EnemyHeadquartersDestroyed));
+            Assert.That(victory.RewardSettlement.KillCount, Is.Zero);
+            Assert.That(victory.RewardSettlement.KillGold, Is.Zero);
+            Assert.That(victory.RewardSettlement.ItemBonusGold, Is.EqualTo(40));
+
+            var proposed = victory.RewardChange;
+            var missingBonus = WithReward(victory, new CombatRewardChange(proposed.ExpectedGold, proposed.FinalGold - 40,
+                proposed.ExpectedFame, proposed.FinalFame));
+            var before = new CoreIntegrationSnapshot(b);
+            Assert.Throws<InvalidOperationException>(() => publication.Publisher.Publish(missingBonus));
+            before.AssertUnchanged(b);
+
+            int sequence = b.CombatStateReadSink.LatestResultSequence;
+            Assert.That(publication.Publisher.Publish(victory), Is.True);
+            Assert.That(b.CurrencyReadSink.Amount, Is.EqualTo(47 + expectedDelta));
+            Assert.That(b.CombatStateReadSink.LatestResultSequence, Is.EqualTo(sequence + 1));
+            Assert.That(b.CombatResultReadSink.TryGetLatest(out var result), Is.True);
+            var activation = result.Events.OfType<CombatItemEvent>().Single(e => e.Activated && e.Stage == ItemEventStage.VictorySettlement);
+            Assert.That(activation.ActivationKind, Is.EqualTo(ItemActivationKind.GoldBonus));
+            Assert.That(activation.ItemKey, Is.EqualTo(bagKey));
+            Assert.That(activation.HolderId, Is.EqualTo(redeployWithBag ? new[] { main, sub }.OrderBy(id => id).First() : main));
+            Assert.That(activation.Consumed, Is.True);
+            Assert.That(activation.AppliedMagnitude, Is.EqualTo(40));
+            Assert.That(battle.Main.Items.EquippedItemKey, Is.Null);
+            Assert.That(battle.Character(EntityKey.Unit_DynamiteHammer).Items.EquippedItemKey, Is.Null);
+            Assert.That(b.ItemInventoryReadSink.Current.GetCount(bagKey), Is.EqualTo(redeployWithBag ? 0 : 1));
+
+            var completion = b.CombatStateReadSink.Completion;
+            if (hasClearReward)
+            {
+                Assert.That(completion.Rewards.KillGoldEarned, Is.EqualTo(40));
+                Assert.That(completion.Rewards.ClearGold, Is.EqualTo(100));
+                Assert.That(completion.Rewards.ItemBonusGold, Is.EqualTo(40));
+                Assert.That(completion.Rewards.TotalGoldEarned, Is.EqualTo(180));
+            }
+            else
+            {
+                Assert.That(completion.Rewards, Is.Null);
+            }
+
+            var published = new CoreIntegrationSnapshot(b);
+            b.BattleWriteSink.Apply(victory.WithCompletion(completion));
+            Assert.That(b.BattleWriteSink.CompleteBattle(completion), Is.False);
+            published.AssertUnchanged(b);
+            b.BattleWriteSink.EndBattle();
+            Assert.That(b.CurrencyReadSink.Amount, Is.EqualTo(47 + expectedDelta));
+        }
+
         [Test]
         public void TwoAcceptedKills_PayImmediatelyOnce_ThenVictoryAndCleanupDoNotRepay()
         {
@@ -245,7 +371,7 @@ namespace ProjectL.Tests.CoreIntegration
                 var baseEnemy = source.Units.Single(u => u.Key == EntityKey.Unit_Demon);
                 var units = source.Units.Where(u => u.Key != EntityKey.Unit_Demon).Concat(new[]
                 {
-                    Enemy(baseEnemy, EntityKey.Unit_Demon, 10), Enemy(baseEnemy, EntityKey.Unit_Gravekeeper, 20)
+                    RewardEnemy(baseEnemy, EntityKey.Unit_Demon, 10), RewardEnemy(baseEnemy, EntityKey.Unit_Gravekeeper, 20)
                 }).ToArray();
                 var stage = new StageConfig(8, 6, 8, 2, 3, 42, new[]
                 {
@@ -258,12 +384,36 @@ namespace ProjectL.Tests.CoreIntegration
                     objectiveKind: BattleObjectiveKind.DesignatedBossDefeated, progression: new LevelProgressionSpec(150, 100, 3, 1, 1),
                     clearRewards: _clearRewards);
             }
-
-            // 행동이 하나도 없는 적은 전투 준비가 구성 오류로 거절한다. 기본 공격만 허용하되 공격력 0·이동 없음으로 위치와 체력을 바꾸지 않는다.
-            private static UnitSpec Enemy(UnitSpec s, EntityKey key, int reward) => new(key, s.Role,
-                s.FootprintWidth, s.FootprintHeight, s.FootprintLocalCells.ToArray(), 1, s.MoveMethod, s.AttackRange,
-                s.CategoryKey, 0, 0, s.Priority, s.Traits.ToArray(), s.OwnerEligibility, s.Occlusion,
-                new UnitBehaviorSpec(false, true, false), killReward: new UnitKillRewardSpec(reward, reward));
         }
+
+        private sealed class HeadquartersRewardSource : IBattleInitializationSource
+        {
+            private readonly StageClearRewardSpec _clearRewards;
+            private readonly ItemDefinition _moneyBag;
+
+            internal HeadquartersRewardSource(StageClearRewardSpec clearRewards, ItemDefinition moneyBag)
+            {
+                _clearRewards = clearRewards;
+                _moneyBag = moneyBag;
+            }
+
+            public BattleInitialization Read(IDataBaseQueryContext database, int chapterKey, StageKey stageKey)
+            {
+                var source = new ConfiguredMovementBattle.EncounterSource(new CellCoord(0, 3), terminalHeadquarters: true)
+                    .Read(database, chapterKey, stageKey);
+                var key = EntityKey.Unit_Demon;
+                var enemy = RewardEnemy(source.Units.Single(u => u.Key == key), key, 40);
+                var units = source.Units.Select(u => u.Key == key ? enemy : u).ToArray();
+                var profiles = source.AttackProfiles.Select(p => p.Definition.Key == key ? new CombatAttackProfile(enemy, p.Method) : p).ToArray();
+                return new BattleInitialization(source.Stage, source.MainAnchor, source.MainRotation, units, source.Structures,
+                    source.Categories, profiles, itemDefinitions: new[] { _moneyBag }, clearRewards: _clearRewards);
+            }
+        }
+
+        // 행동이 하나도 없는 적은 전투 준비가 구성 오류로 거절한다. 기본 공격만 허용하되 공격력 0·이동 없음으로 위치와 체력을 바꾸지 않는다.
+        private static UnitSpec RewardEnemy(UnitSpec s, EntityKey key, int reward) => new(key, s.Role,
+            s.FootprintWidth, s.FootprintHeight, s.FootprintLocalCells.ToArray(), 1, s.MoveMethod, s.AttackRange,
+            s.CategoryKey, 0, 0, s.Priority, s.Traits.ToArray(), s.OwnerEligibility, s.Occlusion,
+            new UnitBehaviorSpec(false, true, false), killReward: new UnitKillRewardSpec(reward, reward));
     }
 }

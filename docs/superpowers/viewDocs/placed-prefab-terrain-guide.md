@@ -57,11 +57,22 @@ HighGround·WeakGround·Cliff도 같은 표시기로 그린다. 그릴지는 외
   - 이웃이 있는 쪽은 수직으로 막고, 드러난 쪽만 경사·가장자리를 둔다.
   - 프리팹이 표의 방향과 다르면 프리팹 루트를 Y축으로 돌려 맞춘다. 표시기가 루트 로컬 회전을 곱하므로 코드는 고치지 않는다.
 - 높이: `surfaceHeight`는 종류에 하나이고 모든 모양이 같이 쓴다. **메시 높이 × Local Scale y**와 같아야 유닛이 묻히거나 뜨지 않는다. 자동 검사는 없다.
-- 2026-10-27 고지대: Prefab = `HeightGround_Center`, One Side = `HeightGround_OneSide`, Two Side = `HeightGround_TwoSide`(`Prefabs/Default/Environment/`, 메시는 민형님 `GroundGroup.fbx`).
+- 2026-10-27 고지대: Prefab = `HeightGround_Center`, One Side = `HeightGround_OneSide`, Two Side = `HeightGround_TwoSide`(2026-11-22부터 `Prefabs/Stage/Terrain/Chapter1/HighGround/`, 옛 자리 `Prefabs/Default/Environment/`, 메시는 민형님 `GroundGroup.fbx`).
   - **임시 값(사용자 결정 2026-10-27):** 아트가 없는 셋(Two Side Opposite·Three Side·Four Side)에도 `HeightGround_Center`를 넣어 두었다. 아트가 오면 그 칸만 바꾼다.
   - 그래서 그 셋은 빈 모양 대체(Center R0)를 타지 않는다. 고른 회전대로 Center 상자를 돌려 그린다. 상자가 대칭이라 모양은 같지만, 재질·UV 방향은 칸마다 돌아가 보일 수 있다.
   - 보스 고지대 10칸 중 L자 모서리 2칸만 경사가 있고, 나머지 8칸(세 변 = 끝)은 돌아간 Center 상자다.
 - 한계: 안쪽 모서리는 표현하지 못한다. ㄱ자로 꺾인 넓은 고지대의 안쪽 칸은 Center가 되어, 옆 칸 경사와 만나는 자리에 작은 수직 면이 보일 수 있다.
+
+### 2.1a 챕터별 모습
+
+2026-11-22 추가([타일 맞춤 설계 §10 TA7](../specs/2026-10-28-combat-map-tile-alignment-design.md#10-ta7-지형-외형-챕터-모습-2026-11-22-구현--컴파일-미확인-새-시험-없음-unity-확인-대기)). 외형 SO 맨 아래 **챕터별 모습** 목록에 줄을 더하면 그 챕터(맵 키)에서만 그 모습을 쓴다. 줄이 없는 챕터는 위 기본 모습이다.
+
+- 줄 하나 = 그 챕터의 모습 전체: Chapter Key(1 이상)·Prefab·Local Offset·Local Scale·Surface Height·이웃 모양 칸 다섯. 칸 뜻은 기본 모습과 같다. Local Scale은 0이면 안 된다.
+- 이름·설명·아이콘·Visual Mode·약한 지반 하강량은 모든 챕터가 기본 값을 같이 쓴다.
+- 이웃 모양을 쓰는 종류(벽·고지대)는 줄에도 모양 칸을 하나 이상 채운다. 쓰지 않는 종류는 줄의 모양 칸을 모두 비운다. 다르면 DB 생성(부트)에서 멈춘다.
+- 토네이도에는 줄을 넣을 수 없다(DB 생성 오류).
+- 지금 값(2026-11-22): 벽·고지대·약한 지반에 챕터 2 줄 하나씩. 프리팹은 `Prefabs/Stage/Terrain/Chapter2/{Wall,HighGround}/Chapter2_*`(1장 프리팹의 Variant)와 `Prefabs/Stage/MapTile/Chapter2/Chapter2_BrokenTile`이다. 2장 아트가 오면 Variant 안 모델만 바꾼다. 1장 프리팹은 `Prefabs/Stage/Terrain/Chapter1/{Wall,HighGround}/`에 있다.
+- 2장 모델의 높이가 다르면 그 줄의 Surface Height를 그 모델에 맞춘다(규칙은 위 높이 줄과 같다).
 
 ### 2.2 표시 방식 — 타일 위 / 바닥 타일 교체
 

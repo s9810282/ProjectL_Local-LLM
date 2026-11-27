@@ -55,6 +55,9 @@ namespace ProjectL.Systems.ServiceKeys.DBFactory.Group
         public static readonly SystemGroupKey<IUnitStatusVisualTableQuery> UnitStatusVisual =
             new(nameof(UnitStatusVisual));
 
+        public static readonly SystemGroupKey<IBossPatternVisualTableQuery> BossPatternVisual =
+            new(nameof(BossPatternVisual));
+
         public static readonly SystemGroupKey<IPlayerSkillVisualTableQuery> PlayerSkillVisual =
             new(nameof(PlayerSkillVisual));
 
@@ -73,8 +76,31 @@ namespace ProjectL.Systems.ServiceKeys.DBFactory.Group
         public static readonly SystemGroupKey<IRockfallVisualTableQuery> RockfallVisual =
             new(nameof(RockfallVisual));
 
+        public static readonly SystemGroupKey<IMeteorVisualTableQuery> MeteorVisual =
+            new(nameof(MeteorVisual));
+
+        public static readonly SystemGroupKey<ILavaEruptionVisualTableQuery> LavaEruptionVisual =
+            new(nameof(LavaEruptionVisual));
+
+        public static readonly SystemGroupKey<IStage1BossVisualTableQuery> Stage1BossVisual =
+            new(nameof(Stage1BossVisual));
+
+        public static readonly SystemGroupKey<IWhiteFlameVisualTableQuery> WhiteFlameVisual =
+            new(nameof(WhiteFlameVisual));
+
+        public static readonly SystemGroupKey<ISoulFieldVisualTableQuery> SoulFieldVisual = new(nameof(SoulFieldVisual));
+
+        public static readonly SystemGroupKey<ITailBossVisualTableQuery> TailBossVisual =
+            new(nameof(TailBossVisual));
+
+        public static readonly SystemGroupKey<ILavaChainVisualTableQuery> LavaChainVisual =
+            new(nameof(LavaChainVisual));
+
         public static readonly SystemGroupKey<IHaboobVisualTableQuery> HaboobVisual =
             new(nameof(HaboobVisual));
+
+        public static readonly SystemGroupKey<IPlatformVisualTableQuery> PlatformVisual =
+            new(nameof(PlatformVisual));
 
         public static readonly SystemGroupKey<IInputSettingsTableQuery> InputSettings =
             new(nameof(InputSettings));

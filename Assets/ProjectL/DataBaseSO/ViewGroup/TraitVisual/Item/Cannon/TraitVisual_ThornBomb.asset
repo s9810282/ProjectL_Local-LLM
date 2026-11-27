@@ -11,13 +11,35 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 50230345bbe23cedfc1b87e155427a19, type: 3}
   m_Name: TraitVisual_ThornBomb
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   traitVisualData:
     key: 540
-    displayName: "가시 폭탄"
+    displayName: "\uAC00\uC2DC \uD3ED\uD0C4"
+    growthName: 
+    growthDescription: 
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 5b7681cdc68f04245ab7eb9361e9d7b0, type: 3}
-    description: "기본 공격이 닿은 중심 칸의 생존 유닛에게 가시 폭탄을 부착합니다. 폭탄은 공격이나 다른 가시 폭탄에 맞거나, 부착한 진영의 다음 턴이 시작될 때 폭발합니다. 중심과 주변의 피아 모두에게 부착 시 공격력의 {피해율}%만큼 방어력과 상성을 무시하는 피해를 주고, 주변 유닛을 바깥으로 1칸 밀어냅니다."
-    attachmentPrefab: {fileID: 1469355182125402400, guid: 46ae341f6d8a0424bb84e60a3cb79ed3, type: 3}
+    description: "\uAE30\uBCF8 \uACF5\uACA9\uC774 \uB2FF\uC740 \uC911\uC2EC \uCE78\uC758
+      \uC0DD\uC874 \uC720\uB2DB\uC5D0\uAC8C \uAC00\uC2DC \uD3ED\uD0C4\uC744 \uBD80\uCC29\uD569\uB2C8\uB2E4.
+      \n\uD3ED\uD0C4\uC740 \uACF5\uACA9\uC774\uB098 \uB2E4\uB978 \uAC00\uC2DC \uD3ED\uD0C4\uC5D0
+      \uB9DE\uAC70\uB098, \uBD80\uCC29\uD55C \uC9C4\uC601\uC758 \uB2E4\uC74C \uD134\uC774
+      \uC2DC\uC791\uB420 \uB54C \uD3ED\uBC1C\uD569\uB2C8\uB2E4. \n\uC911\uC2EC\uACFC
+      \uC8FC\uBCC0\uC758 \uD53C\uC544 \uBAA8\uB450\uC5D0\uAC8C \uBD80\uCC29 \uC2DC
+      \uACF5\uACA9\uB825\uC758 {\uD53C\uD574\uC728}%\uB9CC\uD07C \uBC29\uC5B4\uB825\uACFC
+      \uC0C1\uC131\uC744 \uBB34\uC2DC\uD558\uB294 \uD53C\uD574\uB97C \uC8FC\uACE0,
+      \uC8FC\uBCC0 \uC720\uB2DB\uC744 \uBC14\uAE65\uC73C\uB85C 1\uCE78 \uBC00\uC5B4\uB0C5\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 1469355182125402400, guid: f19b3d8b76f067e4b9d2e1621a3c0594, type: 3}
+    attachmentOffset: {x: 0, y: 0.6, z: 0}
+    attachmentRiderYOffset: 1
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: 
+    rankDescriptionFormat: 
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 420
       direction: 0
@@ -38,17 +60,19 @@ MonoBehaviour:
         effects:
         - effect: 2
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 7
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
           riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
@@ -66,3 +90,7 @@ MonoBehaviour:
           m_PreInfinity: 2
           m_PostInfinity: 2
           m_RotationOrder: 4
+    alwaysEffects: []
+    trailPrefab: {fileID: 0}
+    trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

@@ -8,9 +8,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 {
     /// <summary>
     /// 공격자를 목표 쪽으로 돌리는 시간 없는 조각입니다(클립 설계 AC7, 계획 T22). 실행이 빌린 자세 대여에 지금 위치 그대로 방향만 씁니다.
-    /// 방향 계산은 조립을 만든 처리기가 넘긴 함수(<see cref="CombatAttackFacing.For"/>)라 코드 모션과 같은 방향이 나옵니다.
+    /// 방향 계산은 조립을 만든 처리기가 넘긴 함수(<see cref="CombatAttackFacing.For"/>)입니다.
     /// </summary>
-    /// <remarks>정면 공격 모션 조각(<see cref="CombatFacingAttackPiece"/>, 포효의 박치기)과는 다른 조각입니다. 이 조각은 움직이지 않고 돌기만 합니다.</remarks>
+    /// <remarks>이 조각은 움직이지 않고 돌기만 합니다.</remarks>
     internal sealed class CombatFaceTargetPiece : ICombatPresentationPiece
     {
         private readonly EntityId _attacker;

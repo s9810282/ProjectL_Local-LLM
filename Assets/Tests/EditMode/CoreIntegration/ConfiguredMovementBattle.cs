@@ -42,13 +42,14 @@ namespace ProjectL.Tests.CoreIntegration
 
         internal ConfiguredMovementBattle(CategoryConfigData config, IBattleInitializationSource battleSource = null,
             bool startPlayerTurn = true, CoreIntegrationTestData database = null, bool deploySniper = true, bool enterCombat = true,
-            Action<IBufferQuery> configureOwned = null)
+            Action<IBufferQuery> configureOwned = null, bool allowOrdinaryDefeatChoice = false,
+            StageProgressData[] stages = null)
         {
             Database = database ?? new CoreIntegrationTestData(config);
             _source = battleSource == null ? null : new CapturedSource(battleSource);
             var builder = new SystemBuilderHelper();
             BufferSystemFactory.Create().ExportServices(builder);
-            InGameCoreSystemFactory.Create(_source).ExportServices(builder);
+            InGameCoreSystemFactory.Create(_source, allowOrdinaryDefeatChoice: allowOrdinaryDefeatChoice).ExportServices(builder);
             _runtime = new FrameworkRuntime(builder.BuildSystemReader());
             try
             {
@@ -57,22 +58,22 @@ namespace ProjectL.Tests.CoreIntegration
                 Core = _runtime.GetService(InGameSystemGroupServiceKey.Core);
                 Buffers = _runtime.GetService(BufferSystemKey.Buffer);
                 Assert.That(Core.Characters.InitializeRoster(1).Succeeded, Is.True);
+                // 동기·분할 실행을 같은 전투 입력으로 비교하도록 Run ID까지 고정한다.
+                ((IRunProgressBufferStore)Buffers.RunProgressReadSink).InstallRunId(
+                    new RunId(new Guid("b48297b7-7e3e-46aa-af18-22ccb296bdb2")));
                 CoreIntegrationTestData.InstallDeck(Buffers);
                 configureOwned?.Invoke(Buffers);
                 var ownedStats = Core.CharacterStats.ReadOwned().Items;
                 OwnedStats = ownedStats.Single(c => c.CharacterKey == EntityKey.Unit_Cowboy);
                 MainOwnedStats = ownedStats.Single(c => c.Role == CharacterOwnershipRole.Main);
-                Buffers.StageProgressWriteSink.RegisterStages(1, new[] {
+                int chapterKey = Database.Stage.MapKey;
+                Buffers.StageProgressWriteSink.RegisterStages(chapterKey, stages ?? new[] {
                     new StageProgressData(1, 0, 0, 0, new[] { 2 }),
-                    new StageProgressData(2, 1101, 1, 0, Array.Empty<int>()) });
-                Assert.That(Core.ChapterProgression.EnterChapter(1).Accepted, Is.True);
-                Assert.That(Core.BattleEntry.EnterBattle(1, new StageNodeId(2)).Accepted, Is.True);
+                    new StageProgressData(2, Database.Stage.StageKey, 1, 0, Array.Empty<int>()) });
+                Assert.That(Core.ChapterProgression.EnterChapter(chapterKey).Accepted, Is.True);
+                Assert.That(Core.BattleEntry.EnterBattle(chapterKey, new StageNodeId(2)).Accepted, Is.True);
                 Assert.That(Actor.ActionUse, Is.EqualTo(UnitActionUse.Deferred));
-                Submit(CombatViewCommandData.PlaceMainCharacter(CellCoord.Zero, Rotation4.R0));
-                Submit(CombatViewCommandData.PlaceUnit(Actor.EntityId, new CellCoord(0, 1), Rotation4.R0));
-                Submit(CombatViewCommandData.PlaceUnit(Character(EntityKey.Unit_DynamiteHammer).EntityId, new CellCoord(2, 0), Rotation4.R0));
-                if (deploySniper)
-                    Submit(CombatViewCommandData.PlaceUnit(Character(EntityKey.Unit_Sniper).EntityId, new CellCoord(4, 0), Rotation4.R0));
+                Deploy(deploySniper);
                 if (!enterCombat) return;
                 Submit(CombatViewCommandData.EnterCombat());
                 if (!startPlayerTurn)
@@ -88,6 +89,15 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         internal CharacterCombatFacts Character(EntityKey key) => Buffers.CharacterReadSink.Characters.Single(c => c.CharacterKey == key).ToFacts();
+        internal void Deploy(bool deploySniper = true)
+        {
+            Submit(CombatViewCommandData.PlaceMainCharacter(CellCoord.Zero, Rotation4.R0));
+            Submit(CombatViewCommandData.PlaceUnit(Actor.EntityId, new CellCoord(0, 1), Rotation4.R0));
+            Submit(CombatViewCommandData.PlaceUnit(Character(EntityKey.Unit_DynamiteHammer).EntityId, new CellCoord(2, 0), Rotation4.R0));
+            if (deploySniper)
+                Submit(CombatViewCommandData.PlaceUnit(Character(EntityKey.Unit_Sniper).EntityId, new CellCoord(4, 0), Rotation4.R0));
+        }
+
         internal CombatViewCommandData EndPlayerTurn() => CombatViewCommandData.EndPlayerTurn(
             Buffers.CombatStateReadSink.BattleInstanceId, Buffers.CombatStateReadSink.Current.CommandState.Turn.ControllerTurnSequence);
 
@@ -224,11 +234,13 @@ namespace ProjectL.Tests.CoreIntegration
         {
             private readonly CellCoord? _enemy;
             private readonly bool _terminalHeadquarters;
+            private readonly StaticTerrainFact[] _terrain;
 
-            internal EncounterSource(CellCoord? enemy = null, bool terminalHeadquarters = false)
+            internal EncounterSource(CellCoord? enemy = null, bool terminalHeadquarters = false, params StaticTerrainFact[] terrain)
             {
                 _enemy = enemy;
                 _terminalHeadquarters = terminalHeadquarters;
+                _terrain = terrain;
             }
 
             public BattleInitialization Read(ProjectL.Systems.DataBaseSystem.IDataBaseQueryContext database,
@@ -249,6 +261,8 @@ namespace ProjectL.Tests.CoreIntegration
                         _terminalHeadquarters ? 1 : 20, false, 0) },
                     UnitSpecAdapter.ReadCategories(query.CategoryConfigTableQuery.Config),
                     BattleDefinitionAdapter.ReadAttackProfiles(database, units),
+                    new MovementEnvironmentFacts(_terrain),
+                    new EnvironmentSemanticBindings(_terrain.Select(t => t.Id).ToArray(), Array.Empty<long>(), Array.Empty<EntityId>()),
                     clearRewards: query.StageEconomyTableQuery.GetStageEconomy(1).ClearRewards);
             }
         }

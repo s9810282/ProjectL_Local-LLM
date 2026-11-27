@@ -3,6 +3,7 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.ColorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.LightSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.MeshSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.PlayerDirectorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.RenderFeatureSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.AreaOutlineSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.DrawPointLineSystem;
@@ -23,6 +24,9 @@ namespace ProjectL.Systems.ServiceKeys.Runtime.Global.Render
 
         public static readonly SystemGroupKey<ILightSystemService> LightSystem = 
             new(nameof(LightSystem));
+
+        public static readonly SystemGroupKey<IPlayerDirectorSystemService> PlayerDirectorSystem =
+            new(nameof(PlayerDirectorSystem));
 
         public static readonly SystemGroupKey<ISelectOutlineSystemService> SelectOutlineSystem =
             new(nameof(SelectOutlineSystem));

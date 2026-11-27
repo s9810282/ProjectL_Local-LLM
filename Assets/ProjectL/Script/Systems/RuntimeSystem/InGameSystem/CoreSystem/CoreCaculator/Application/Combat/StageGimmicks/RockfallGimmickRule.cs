@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Artifact;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
@@ -21,6 +22,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal RockfallGimmickRule(IReadOnlyList<IMovementTileRule> rules = null) { _rules = rules; }
         public StageGimmickKey Key => StageGimmickKey.Rockfall;
 
+        /// <summary>
+        /// 낙석 후보 칸에서 빼는 조합이다: 살아 있는 구조물, 일반 진입이 막힌 지형, 기믹 확정 점유(사슬 머리 등).
+        /// 기믹 점유는 사용자 결정(2026-11-22, 설계 B1)으로 더했다. 플랫폼 칸은 운석처럼 막지 않는다.
+        /// </summary>
+        internal const HazardCellBlockers Blockers =
+            HazardCellBlockers.LivingStructures | HazardCellBlockers.VoluntaryBlockedTerrain | HazardCellBlockers.GimmickOccupancy;
+
+        public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
+
         public bool RunsAt(StageGimmickBoundaryPhase phase) => phase == StageGimmickBoundaryPhase.Scheduled;
 
         public StageGimmickState Initialize(CombatCommandState initialState, StageGimmickSpec definition,
@@ -32,7 +42,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static int HealthLoss(int maxHealth, RockfallGimmickSpec spec) =>
-            checked((int)((long)maxHealth * spec.MaximumHealthLossPercent / 100));
+            spec.HealthLoss(maxHealth);
 
         internal static int BindEndCount(Owner victimOwner, Owner endedSide, RockfallGimmickSpec spec) =>
             checked(spec.BindAffectedSideTurns + (victimOwner == endedSide ? 1 : 0));
@@ -44,24 +54,50 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var state = (RockfallGimmickState)input.State.Gimmicks.Get(id);
             if (state.NextBoundaryCount <= input.State.Turn.CompletedControllerTurnCount)
                 throw new InvalidOperationException("낙석의 예정 경계가 현재 종료 누계보다 뒤여야 합니다.");
+            var effect = new RockfallImpact(spec, state.BindOrigin);
             long warning = state.NextBoundaryCount;
             if (state.Phase == RockfallGimmickPhase.Warning)
             {
                 if (state.NextBoundaryCount <= lastBoundaryCount)
                     foreach (var cell in state.WarnedCells)
-                        yield return new HazardCellFact(id, Key, state.NextBoundaryCount, cell, rockfall: spec);
+                        yield return new HazardCellFact(id, Key, state.NextBoundaryCount, cell, impact: effect);
                 if (state.NextBoundaryCount > lastBoundaryCount) yield break;
                 warning = checked(state.NextBoundaryCount + spec.CooldownControllerTurns);
             }
             if (warning <= lastBoundaryCount)
             {
                 yield return new HazardCellFact(id, Key, warning, null, gaps: CombatAssessmentGap.FutureWarning);
-                long impact = checked(warning + spec.WarningControllerTurns);
-                if (impact <= lastBoundaryCount)
-                    yield return new HazardCellFact(id, Key, impact, null, rockfall: spec,
-                        gaps: CombatAssessmentGap.FutureWarning | CombatAssessmentGap.RandomOutcome);
+                long impactBoundary = checked(warning + spec.WarningControllerTurns);
+                if (impactBoundary <= lastBoundaryCount)
+                    yield return new HazardCellFact(id, Key, impactBoundary, null,
+                        CombatAssessmentGap.FutureWarning | CombatAssessmentGap.RandomOutcome, impact: effect);
             }
         }
+
+        private sealed class RockfallImpact : IHazardImpact
+        {
+            public object VerificationParameters => (_spec.MaximumHealthLossPercent, _spec.BindAffectedSideTurns, _origin);
+
+            private readonly RockfallGimmickSpec _spec;
+            public bool AppliesWhenPositionUnknown => true;
+
+            private readonly EffectOriginKey _origin;
+
+            internal RockfallImpact(RockfallGimmickSpec spec, EffectOriginKey origin)
+            {
+                _spec = spec ?? throw new ArgumentNullException(nameof(spec));
+                _origin = origin;
+            }
+
+            public HazardImpactOutcome Evaluate(in HazardImpactContext context, CharacterCombatFacts actor) =>
+                HazardImpactOutcome.Damage(HazardHealthLoss.Of(HealthLoss(actor.Health.MaxHealth, _spec)), lossCanBeKnown: true,
+                    survivorBind: SurvivorBind(context.Input, actor, context.EndedSide, _spec, _origin), permitsReconstruction: true);
+        }
+
+        private static ActionRestrictionStatus SurvivorBind(CombatCommandInput input, CharacterCombatFacts survivor,
+            Owner endedSide, RockfallGimmickSpec spec, EffectOriginKey origin) =>
+            UnitBehaviorRules.AllowsStatus(input, survivor, StatusEffectKey.Bind)
+                ? new ActionRestrictionStatus(StatusEffectKey.Bind, origin, BindEndCount(survivor.Owner, endedSide, spec)) : null;
 
         public CombatCommandTransition TryAdvance(CombatCommandInput input, StageGimmickSpec definition,
             StageGimmickId id, StageGimmickBoundary? boundary)
@@ -77,7 +113,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             uint random = input.State.EnvironmentProgress.RandomState;
             int count = checked(spec.MinimumRockCount + EnvironmentRandom.Choose(ref random,
                 checked(spec.MaximumRockCount - spec.MinimumRockCount + 1)));
-            var blocked = input.State.Structures.Where(s => !s.Health.IsDead).SelectMany(s => s.OccupiedCells).ToHashSet();
+            var blocked = HazardCellRules.BlockedCells(Blockers, input.State.Structures, input.State.Environment,
+                input.EnvironmentBindings, input.State.Gimmicks);
             var candidates = new List<CellCoord[]>();
             int anchorWidth = input.State.BoardWidth - spec.FootprintOffsets.Max(o => o.X);
             int anchorHeight = input.State.BoardHeight - spec.FootprintOffsets.Max(o => o.Y);
@@ -85,8 +122,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             for (int x = 0; x < anchorWidth; x++)
             {
                 var cells = spec.FootprintOffsets.Select(o => new CellCoord(checked(x + o.X), checked(y + o.Y))).ToArray();
-                if (cells.All(c => c.X < input.State.BoardWidth && c.Y < input.State.BoardHeight && !blocked.Contains(c) &&
-                    !EnvironmentTerrainRules.BlocksVoluntaryEntry(input.State.Environment, input.EnvironmentBindings, c))) candidates.Add(cells);
+                if (cells.All(c => c.X < input.State.BoardWidth && c.Y < input.State.BoardHeight && !blocked.Contains(c)))
+                    candidates.Add(cells);
             }
             var warned = new HashSet<CellCoord>();
             int available = Math.Min(count, candidates.Count);
@@ -114,7 +151,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var projected = input.Characters.ToDictionary(c => c.EntityId);
             var events = new List<CombatEvent>();
             var activations = new List<CombatEvent>();
-            var outcomes = new List<(CombatCharacterEvent Evidence, HealthStateSnapshot AfterLoss)>();
+            var outcomes = new List<(CombatCharacterEvent Evidence, HealthStateSnapshot AfterLoss, int ActualLoss)>();
             var origin = before.BindOrigin;
             foreach (var victim in victims)
             {
@@ -122,6 +159,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 int loss = HealthLoss(victim.Health.MaxHealth, spec);
                 var hurt = CombatCommandCalculator.Hurt(victim, loss);
                 var afterLoss = hurt.Health;
+                int actualLoss = victim.Health.CurrentHealth - afterLoss.CurrentHealth;
                 CombatCharacterEvent evidence;
                 if (hurt.Health.IsDead && ReconstructionTraitRule.CanTrigger(victim))
                 {
@@ -134,18 +172,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         victim.Health.CurrentHealth, new[] { victim.EntityId });
                 }
                 else evidence = CombatCommandEvents.Health(events, victim, hurt);
-                if (evidence != null) outcomes.Add((evidence, afterLoss));
-                if (!hurt.Health.IsDead)
+                if (evidence != null) outcomes.Add((evidence, afterLoss, actualLoss));
+                if (!hurt.Health.IsDead && SurvivorBind(input, hurt, end.EndedSide, spec, origin) is ActionRestrictionStatus bind)
                 {
-                    int ends = BindEndCount(victim.Owner, end.EndedSide, spec);
-                    var bound = hurt.WithStatusEffects(AppliedStatusRules.Apply(hurt.StatusEffects,
-                        new ActionRestrictionStatus(StatusEffectKey.Bind, origin, ends)));
+                    var bound = hurt.WithStatusEffects(AppliedStatusRules.Apply(hurt.StatusEffects, bind));
                     // 같은 값으로 갱신되어도 충돌의 속박 적용 근거를 남긴다(체력 감소가 0일 수 있다).
                     events.Add(new CombatTraitStateEvent(hurt, bound, expectedStats: CombatEffectiveStatsCalculator.Snapshot(hurt),
                         finalStats: CombatEffectiveStatsCalculator.Snapshot(bound)));
                     hurt = bound;
                 }
-                projected[victim.EntityId] = hurt;
+                // 충돌 수신자마다 체력과 속박이 연속해서 오도록 폐기 사건은 수신자 목록 뒤에 붙인다.
+                projected[victim.EntityId] = WaterBucketApplication.DiscardAfterHealthLoss(
+                    input.ItemDefinitions, hurt, actualLoss, activations);
             }
             events.AddRange(activations);
             bool terminal = BattleOutcomeCalculator.Resolve(projected.Values.ToArray(), input.State.Structures, input.State.Objective).IsStageEnded;
@@ -159,10 +197,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var projection = MovementProjection.ForArrival(input.WithActor(EntityId.Empty), projected, events, state, rules: _rules);
             var source = new CombatHealthSource(CombatHealthOperationKind.Environment, contextEvent: impact,
                 damageCause: CombatDamageCause.NumericDamage);
-            foreach (var (evidence, afterLoss) in outcomes)
+            foreach (var (evidence, afterLoss, actualLoss) in outcomes)
             {
                 var expected = evidence.Expected;
-                int actualLoss = expected.Health.CurrentHealth - afterLoss.CurrentHealth;
                 if (evidence.Kind == CombatEventKind.Reconstructed)
                 {
                     var steps = CombatHealthRecording.Reconstruction(evidence, afterLoss, source, actualLoss);

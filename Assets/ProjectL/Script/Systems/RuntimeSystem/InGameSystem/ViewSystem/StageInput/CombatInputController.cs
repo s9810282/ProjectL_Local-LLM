@@ -1,4 +1,7 @@
 using System;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Configuration;
+#endif
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
@@ -32,5 +35,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
             input.Press(StageInputNames.Combat.CycleUnitCategory, _receiver.CycleUnitCategoryRequested);
             input.Press(StageInputNames.Combat.Skill, _receiver.SkillRequested);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal static DevelopmentShortcut CreateDevelopmentVictoryShortcut(StageInputReceiverSlot slot) =>
+            new(StageInputNames.Combat.Map, "DevelopmentVictory", settings => settings.DevelopmentVictoryKey,
+                slot.DevelopmentVictoryRequested);
+#endif
     }
 }

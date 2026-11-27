@@ -51,6 +51,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 ? character : WithHistory(character, 0);
         }
 
+        internal static CharacterCombatFacts RestoreRecovery(CharacterCombatFacts current, CharacterCombatFacts restored, int previousHistory)
+        {
+            if (RampageTraitRule.Status(restored) != null) restored = WithHistory(restored, previousHistory);
+            return ReconcileChange(current, restored);
+        }
+
         private static CharacterCombatFacts WithHistory(CharacterCombatFacts character, int killAttackBonus) =>
             character.With(stats: character.Stats.With(traitStatuses: character.Stats.TraitStatuses.ToArray().Select(t =>
                 t is RampageTraitStatusSnapshot status ? new RampageTraitStatusSnapshot(status.BaseAttackBonus,

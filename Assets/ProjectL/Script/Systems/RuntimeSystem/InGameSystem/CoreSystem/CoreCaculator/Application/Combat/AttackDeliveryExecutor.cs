@@ -1,4 +1,5 @@
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.ThornBombs;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
 using System.Collections.Generic;
@@ -30,7 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static IEnumerable<string> ExecuteSteps(CommandAttackPlan plan, CommandAttackProjection world,
             CommandAttackLedger ledger, ISet<EntityId> deliveredVictims, Action<MovementProjection> completed,
             MovementProjection arrival = null, Action settleActionUse = null, bool attackStarted = true,
-            Action<MovementProjection> beforeKillChain = null)
+            Action<MovementProjection> beforeKillChain = null, Action<RopeTieAssessment> assessRopeTie = null)
         {
             ledger.BeginScope(plan, world);
             var bombAttachment = attackStarted ? ThornBombAttackApplication.CaptureAttachment(plan, world) : null;
@@ -96,14 +97,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 observation.Step();
                 yield return "ScopeObservation";
             }
-            if (attackStarted)
-                HunterApplication.FinishAction(plan.TraitScope, observation.Result, world.Characters, arrival.ChooseRandom, world.Events, !arrival.Terminal);
+            if (attackStarted && plan.TraitScope.Finish(world.Characters, world.Events) &&
+                !plan.TraitScope.HasActiveAncestor && !arrival.Terminal)
+                HunterApplication.Reconcile(observation.Result, world.Characters, arrival, world.Events);
             yield return "FinishScope";
             // 일반 행동 사용 여부와 무관하게 실제 공격마다 위협 부여와 공격 완료 수명을 정산한다.
             if (attackStarted)
                 CombatDebuffApplication.CompleteAttack(plan.Input, plan.OriginalActor, deliveredVictims, world.Characters, world.Events,
                     new CombatDamageOrigin(plan.Actor.Anchor, plan.Actor.EntityId, plan.AttackGroup));
             yield return "CompleteDebuff";
+            if (attackStarted && CombatDamageKinds.SupportsAttackItems(plan.DamageKind))
+                foreach (var phase in AttackCompletedItemApplication.ApplySteps(plan, world, ledger, arrival, assessRopeTie))
+                    yield return phase;
+            yield return "CompleteItem";
             completed(arrival);
         }
     }

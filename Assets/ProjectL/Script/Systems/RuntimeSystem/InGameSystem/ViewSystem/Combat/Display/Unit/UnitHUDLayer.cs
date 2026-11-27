@@ -112,7 +112,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
-        private bool Project(RectTransform rect, Vector3 world, Vector3 baseScale)
+        private bool Project(RectTransform rect, Vector3 world, Vector3 baseScale, float canvasYOffset = 0f)
         {
             Camera camera = _outputCamera;
             if (camera == null || !camera.isActiveAndEnabled || !_canvas.isActiveAndEnabled ||
@@ -121,7 +121,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             Vector3 scaled = baseScale * scale;
             if (!UnitHUDProjection.IsValidBaseScale(scaled)) return false;
             // 같은 값을 다시 쓰면 Canvas가 다시 묶이므로 바뀔 때만 씁니다(GC 끊김 설계 GH5). 카메라·유닛이 멈추면 쓰지 않습니다.
-            var position = new Vector3(local.x, local.y, 0f);
+            var position = new Vector3(local.x, local.y + canvasYOffset, 0f);
             if (rect.localPosition != position) rect.localPosition = position;
             if (rect.localScale != scaled) rect.localScale = scaled;
             return true;
@@ -140,6 +140,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             internal IUnitHUDAnchor Anchor;
             internal bool Visible;
             internal Vector3 BaseLocalScale;
+            internal float CanvasYOffset;
             internal bool Preparing;
             internal bool RenderPreparation;
             internal bool OwnerWasVisible;
@@ -236,7 +237,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         }
 
         /// <summary>생성된 HUD의 기준 배율을 보관합니다. 등록 중 위치·줌 배율·루트 CanvasGroup을 제어하고 해제 때 기준 배율을 복구합니다.</summary>
-        internal void Register(UnitHUD hud, IUnitHUDAnchor anchor)
+        internal void Register(UnitHUD hud, IUnitHUDAnchor anchor, float canvasYOffset = 0f)
         {
             ThrowIfReleased();
             if (_canvas == null) throw new InvalidOperationException("[UnitHUDLayer] Configure 뒤 등록해야 합니다.");
@@ -270,7 +271,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 Rect = rect,
                 Group = group,
                 Anchor = anchor,
-                BaseLocalScale = baseLocalScale
+                BaseLocalScale = baseLocalScale,
+                CanvasYOffset = canvasYOffset
             });
             // 새 HUD가 마지막 자식으로 생성되어도 기존 선택 HUD의 우선순위를 즉시 복구한다.
             BringSelectedHudToFront();
@@ -336,7 +338,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 bool visible = canProject && anchorAlive && entry.Anchor.IsHudVisible && entry.Hud.isActiveAndEnabled;
                 if (visible)
                 {
-                    visible = Project(entry.Rect, entry.Anchor.HudWorldPosition + entry.Hud.AdditionalWorldOffset, entry.BaseLocalScale);
+                    visible = Project(entry.Rect, entry.Anchor.HudWorldPosition + entry.Hud.AdditionalWorldOffset,
+                        entry.BaseLocalScale, entry.CanvasYOffset);
                 }
                 SetVisible(entry, visible);
             }

@@ -97,6 +97,57 @@ namespace ProjectL.Tests.Core
             Assert.Throws<ArgumentOutOfRangeException>(() => new WhiskeyItemSpec(50, invalid));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RoketItemSpec(invalid, 50));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RoketItemSpec(20, invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SoupItemSpec(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaterBucketItemSpec(2, invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new TreasureChestItemSpec(invalid, 5, 1, 70, 0, new[] { 1, 1, 1, 1, 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new TreasureChestItemSpec(100, 5, 1, invalid, 0, new[] { 1, 1, 1, 1, 1 }));
+        }
+
+        [Test]
+        public void TreasureChestSpec_FreezesWeightsAndRetainsWideTotal()
+        {
+            var weights = new[] { int.MaxValue, 0, int.MaxValue, int.MaxValue, int.MaxValue };
+            var spec = new TreasureChestItemSpec(100, 5, 1, 70, 0, weights);
+
+            weights[0] = 1;
+
+            Assert.That(spec.Weights, Is.EqualTo(new[] { int.MaxValue, 0, int.MaxValue, int.MaxValue, int.MaxValue }));
+            Assert.That(spec.TotalWeight, Is.EqualTo(8_589_934_588UL));
+            Assert.Throws<NotSupportedException>(() => ((IList<int>)spec.Weights)[0] = 1);
+        }
+
+        [TestCase(1, 40, 0)]
+        [TestCase(2, 40, 40)]
+        [TestCase(3, 40, 80)]
+        [TestCase(2, 0, 0)]
+        [TestCase(2, int.MaxValue, int.MaxValue)]
+        public void MoneyBagSpec_ComputesOnlyTheAdditionalGold(int multiplier, int earnedKillGold, int expectedBonus)
+        {
+            Assert.That(new MoneyBagItemSpec(multiplier).BonusGold(earnedKillGold), Is.EqualTo(expectedBonus));
+        }
+
+        [Test]
+        public void MoneyBagSpec_RejectsInvalidGoldAndOverflow()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MoneyBagItemSpec(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MoneyBagItemSpec(2).BonusGold(-1));
+            Assert.Throws<OverflowException>(() => new MoneyBagItemSpec(3).BonusGold(int.MaxValue));
+        }
+
+        [Test]
+        public void TurnEndItemSpecs_RejectInvalidMagnitudesAndWeightDomains()
+        {
+            var weights = new[] { 1, 1, 1, 1, 1 };
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaterBucketItemSpec(0, 50));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TreasureChestItemSpec(100, 0, 1, 70, 0, weights));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TreasureChestItemSpec(100, 5, 0, 70, 0, weights));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TreasureChestItemSpec(100, 5, 1, 70, -1, weights));
+            Assert.Throws<ArgumentNullException>(() => new TreasureChestItemSpec(100, 5, 1, 70, 0, null));
+            Assert.Throws<ArgumentException>(() => new TreasureChestItemSpec(100, 5, 1, 70, 0, new[] { 1, 1, 1, 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new TreasureChestItemSpec(100, 5, 1, 70, 0, new[] { 1, -1, 1, 1, 1 }));
         }
 
         [Test]

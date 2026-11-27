@@ -22,14 +22,15 @@ MonoBehaviour:
   canMoveVoluntarily: 1
   canBasicAttack: 1
   isForcedMovementImmune: 0
+  isDebuffImmune: 0
   footprintWidth: 1
   footprintHeight: 1
   maxHealth: 15
-  physicalDefense: 2
+  physicalDefense: 5
   targetingMethod: {fileID: 11400000, guid: e5e42fa120684bc899e2050a79576e8a, type: 2}
   attackRange: 4
   category: 40
-  attackPower: 13
+  attackPower: 15
   wallDelivery: 2
   wallPropagation: 1
   priority: 30

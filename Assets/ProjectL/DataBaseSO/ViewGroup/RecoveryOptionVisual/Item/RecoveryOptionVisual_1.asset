@@ -15,5 +15,6 @@ MonoBehaviour:
   recoveryOptionVisualData:
     optionId: 1
     displayName: "\uCCB4\uB825 \uD68C\uBCF5"
-    icon: {fileID: -1866592043, guid: b92e33e8fe6ffd64ba752425a8f63d51, type: 3}
-    description: "누구나 먹어봤던 맛\n체력을 {회복량} 회복합니다."
+    icon: {fileID: -1218753645, guid: 4c2102c1eb129eb459938d9a5307bec4, type: 3}
+    description: "\uC751\uAE09 \uCC98\uCE58\uC6A9 \uBD95\uB300.\n\uCCB4\uB825\uC744
+      {\uD68C\uBCF5\uB7C9} \uD68C\uBCF5\uD569\uB2C8\uB2E4."

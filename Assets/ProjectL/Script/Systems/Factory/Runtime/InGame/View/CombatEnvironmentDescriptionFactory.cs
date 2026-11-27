@@ -8,6 +8,8 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Assist;
+using TerrainShatterPatternFacts = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.TerrainShatterPatternFacts;
+using TailBossPresentation = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.TailBossPresentation;
 
 namespace ProjectL.Systems.Factory.Runtime.InGame.View
 {
@@ -53,7 +55,34 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             return new CombatEnvironmentDescriptions(objects, terrains, obstacles, dustScreen, tornado,
                 new DescriptionTemplate<RockfallGimmickSpec>("RockfallVisual.Description", tables.Rockfall.Description,
                     CombatEnvironmentTokenBindings.Rockfall()),
-                new DescriptionTemplate<HaboobGimmickState>("HaboobVisual.Description", tables.Haboob.Description));
+                new DescriptionTemplate<HaboobGimmickState>("HaboobVisual.Description", tables.Haboob.Description),
+                new DescriptionTemplate<CombatMeteorHoverFact>("MeteorVisual.WarningDescription", tables.Meteor.WarningDescription,
+                    CombatEnvironmentTokenBindings.MeteorWarning()),
+                new DescriptionTemplate<CombatMeteorHoverFact>("MeteorVisual.FlameDescription", tables.Meteor.FlameDescription,
+                    CombatEnvironmentTokenBindings.MeteorFlame()),
+                new DescriptionTemplate<CombatLavaEruptionHoverFact>("LavaEruptionVisual.WarningDescription", tables.LavaEruption.WarningDescription,
+                    CombatEnvironmentTokenBindings.LavaEruption()),
+                new DescriptionTemplate<CombatLavaChainHoverFact>("LavaChainVisual.HeadDescription", tables.LavaChain.HeadDescription,
+                    CombatEnvironmentTokenBindings.LavaChain()),
+                new DescriptionTemplate<CombatLavaChainHoverFact>("LavaChainVisual.WarningDescription", tables.LavaChain.WarningDescription,
+                    CombatEnvironmentTokenBindings.LavaChain()),
+                // 백염 흰·검 틀입니다(백염 View 계획 TP-17). 같은 토큰을 쓰고, 틀이 잘못되면 백염이 나오기 전 전투 입력 조립 때 멈춥니다.
+                new DescriptionTemplate<CombatWhiteFlameHoverFact>("WhiteFlameVisual.WhiteDescription", tables.WhiteFlame.WhiteDescription,
+                    CombatEnvironmentTokenBindings.WhiteFlame()),
+                new DescriptionTemplate<CombatWhiteFlameHoverFact>("WhiteFlameVisual.BlackDescription", tables.WhiteFlame.BlackDescription,
+                    CombatEnvironmentTokenBindings.WhiteFlame()),
+                // 1장 보스 음파·포효 경고 칸 틀입니다(1장 보스 설계 SW7). 틀이 잘못되면 전투 입력 조립 때 멈춥니다.
+                new DescriptionTemplate<CombatStage1BossHoverFact>("Stage1BossVisual.WaveWarningDescription", tables.Stage1Boss.WaveWarningDescription,
+                    CombatEnvironmentTokenBindings.Stage1Wave()),
+                new DescriptionTemplate<CombatStage1BossHoverFact>("Stage1BossVisual.RoarWarningDescription", tables.Stage1Boss.RoarWarningDescription,
+                    CombatEnvironmentTokenBindings.Stage1Roar()),
+                // 2장 꼬리 보스 지형 분쇄 경고 칸·드러난 꼬리 칸 틀입니다(꼬리 보스 View 계획 Te.1). 틀이 잘못되면 전투 입력 조립 때 멈춥니다.
+                new DescriptionTemplate<TerrainShatterPatternFacts>("TailBossVisual.WarningDescription", tables.TailBoss.WarningDescription,
+                    CombatEnvironmentTokenBindings.TailShatterWarning()),
+                new DescriptionTemplate<TailBossPresentation>("TailBossVisual.TailDescription", tables.TailBoss.TailDescription),
+                // 소울 드랍 영혼 칸 틀입니다. 틀이 잘못되면(등록 안 된 토큰 등) 영혼이 나오기 전 전투 입력 조립 때 멈춥니다.
+                new DescriptionTemplate<SoulFieldFacts>("SoulFieldVisual.Description", tables.SoulField.Description,
+                    CombatEnvironmentTokenBindings.Soul()));
         }
     }
 }

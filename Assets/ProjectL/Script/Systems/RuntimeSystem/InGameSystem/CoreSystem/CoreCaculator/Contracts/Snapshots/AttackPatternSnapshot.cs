@@ -12,7 +12,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     /// </summary>
     public sealed class AttackPatternSnapshot
     {
-        public TargetingMethodSpec Method { get; }
+        public UnitAttackMethodFacts AttackMethod { get; }
+        public TargetingMethodSpec Method => AttackMethod.Method;
 
         /// <summary>공격자 칸 (0,0) 기준 아군 정면의 지정 가능 칸이다. 방향 조준은 모든 방향을 합친다. Y·X 순서다.</summary>
         public IReadOnlyList<CellCoord> RangeCells { get; }
@@ -22,8 +23,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
         public AttackPatternSnapshot(TargetingMethodSpec method, IReadOnlyList<CellCoord> rangeCells,
             IReadOnlyList<CellCoord> splashOffsets)
+            : this(method, rangeCells, splashOffsets, AttackOcclusionSpec.Default)
         {
-            Method = method ?? throw new ArgumentNullException(nameof(method));
+        }
+
+        internal AttackPatternSnapshot(TargetingMethodSpec method, IReadOnlyList<CellCoord> rangeCells,
+            IReadOnlyList<CellCoord> splashOffsets, AttackOcclusionSpec occlusion)
+        {
+            AttackMethod = new UnitAttackMethodFacts(method, occlusion);
             if (rangeCells == null)
                 throw new ArgumentNullException(nameof(rangeCells));
             if (splashOffsets == null)

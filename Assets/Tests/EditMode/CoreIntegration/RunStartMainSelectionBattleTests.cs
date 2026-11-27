@@ -78,6 +78,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(original.Succeeded, Is.True, original.FailureReason.ToString());
             var buffers = game.Buffers;
             var roster = game.Core.Characters;
+            CoreIntegrationTestData.GrantPlayerSkillUpgradeChance(buffers);
             var before = roster.ReadPlayerSkillUpgradeAvailability();
             Assert.That(before.CanApply, Is.True, before.FailureReason.ToString());
             var applied = roster.TryApplyPlayerSkillUpgrade(before.RunId, before.RosterRevision,

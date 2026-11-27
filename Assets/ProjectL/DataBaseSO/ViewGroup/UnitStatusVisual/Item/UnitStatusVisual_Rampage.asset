@@ -14,6 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 18
-    displayName: "폭주"
-    icon: {fileID: 0}
-    descriptionTemplate: "공격력 +{0}, 이동력 +{1}"
+    displayName: "\uD3ED\uC8FC"
+    icon: {fileID: -1479091844, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uACF5\uACA9\uB825 +{0}, \uC774\uB3D9\uB825 +{1}"
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

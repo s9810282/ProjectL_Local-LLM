@@ -35,15 +35,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>공격자와 대상 사이 체비셰프 거리의 배율을 대상 피해에 적용한다. 반올림은 상성 배율과 같은 half-up이다.</summary>
-        internal static int ScaleByTargetDistance(CommandAttackPlan plan,
-            CharacterCombatFacts actor, EntityId targetId, CharacterCombatFacts victim, StructureCombatFacts[] structures, int damage)
-            => ScaleByTargetDistanceDetailed(plan, actor, targetId, victim, structures, damage).Damage;
-
         internal static (int Damage, IReadOnlyList<TraitActivationSnapshot> Traits) ScaleByTargetDistanceDetailed(
             CommandAttackPlan plan, CharacterCombatFacts actor, EntityId targetId,
-            CharacterCombatFacts victim, StructureCombatFacts[] structures, int damage)
+            IReadOnlyList<CellCoord> cells, int damage)
         {
-            var cells = victim?.OccupiedCells ?? structures.Single(s => s.EntityId == targetId).OccupiedCells;
             int distance = Distance(actor, cells);
             var swept = plan.Sweep?.Targets.FirstOrDefault(target => target.TargetId == targetId);
             int? originalDistance = swept == null ? null : CellDistance(plan.OriginalActor.Anchor.Value, swept.StartAnchor);
@@ -74,14 +69,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             MovementEnvironmentFacts environment = null,
             int? targetDistance = null, int actualRecipientIndex = 0, IReadOnlyList<CharacterCombatFacts> currentCharacters = null,
             CombatDamageKind damageKind = CombatDamageKind.OrdinaryAttack, AttackTraitScope traitScope = null, HealthStateSnapshot? targetHealth = null,
-            IReadOnlyList<TraitActivationSnapshot> deliveredContributions = null, bool bypassPhysicalDefense = false)
+            IReadOnlyList<TraitActivationSnapshot> deliveredContributions = null, bool bypassPhysicalDefense = false,
+            IReadOnlyList<CellCoord> receiverCells = null)
         {
             // 방어 단계는 캐릭터 대상의 실효 방어력(아이템 감소 반영)을 쓴다. 구조물 대상은 0이다.
             var target = engine.EvaluateTargetDamage(CombatCommandEffects.Capture(actor,
                 CombatCommandCalculator.RequiredProfile(input, actor)), new TargetDamageEffectContext(
                     CombatEffectiveStatsCalculator.AttackPower(actor),
                     victim == null ? (int?)null : CombatEffectiveStatsCalculator.AttackPower(victim),
-                    targetDistance ?? (victim == null ? 0 : Distance(actor, victim.OccupiedCells)), actualRecipientIndex, victim?.Health ?? targetHealth, traitScope?.CapturedEnemyCount));
+                    targetDistance ?? (victim == null ? 0 : Distance(actor, receiverCells ?? victim.OccupiedCells)), actualRecipientIndex, victim?.Health ?? targetHealth, traitScope?.CapturedEnemyCount));
             var contributions = new List<TraitActivationSnapshot>(deliveredContributions ?? Array.Empty<TraitActivationSnapshot>());
             int effectiveDefense = victim == null ? 0 : CombatEffectiveStatsCalculator.PhysicalDefense(input, victim, currentCharacters ?? input.Characters);
             int defense = bypassPhysicalDefense || target.BypassPhysicalDefense ? 0 : effectiveDefense;
@@ -95,8 +91,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (victim != null)
             {
                 var incoming = engine.EvaluateIncomingDamage(
-                    CombatCommandEffects.CaptureIncoming(input, currentCharacters ?? input.Characters, victim, out var selectedDust, environment),
-                    new IncomingDamageEffectContext(result.DamageAfterPhysicalDefense, damageKind, victim, currentCharacters ?? input.Characters, actor.EntityId));
+                    CombatCommandEffects.CaptureIncoming(input, currentCharacters ?? input.Characters, victim, out var selectedDust, environment, receiverCells: receiverCells),
+                    new IncomingDamageEffectContext(result.DamageAfterPhysicalDefense, damageKind, victim, currentCharacters ?? input.Characters, actor.EntityId, receiverCells));
                 contributions.AddRange(IncomingEvidence(incoming, result.DamageAfterPhysicalDefense));
                 if (result.DamageBeforeMatchup > 0 && selectedDust.Count > 0 &&
                     incoming.AllocatedReductions.Any(c => c.Origin == selectedDust[0].Origin && c.RemainingDamagePercent < 100))
@@ -104,7 +100,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 result = new TargetDamageBreakdown(result.DamageBeforeMatchup, result.MatchupNumerator,
                     result.MatchupDenominator, result.DamageAfterMatchup, result.DamageAfterPhysicalDefense,
                     incoming.EffectiveReduction, incoming.FinalDamage, incoming.DamageAfterPercentages);
-                result = ApplyTerrain(input, result, ray.HasValue ? actor.Anchor : impactOrigin, victim.Anchor, environment);
+                var terrainCell = receiverCells?.Count == 1 ? receiverCells[0] : victim.Anchor;
+                result = ApplyTerrain(input, result, ray.HasValue ? actor.Anchor : impactOrigin, terrainCell, environment);
             }
 
             // 양수 공격의 최소 피해는 모든 경감 뒤 여기서 한 번만 보정한다. 보호막 흡수는 이후 호출자가 처리한다.

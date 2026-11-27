@@ -38,6 +38,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             root.Validate();
             if (root.StageKey != stageKey || root.MapKey != mapKey || root.StageData is not CombatStageDetail combat)
                 throw new InvalidOperationException("G7: 선택한 챕터의 전투 스테이지 정의가 아닙니다.");
+            return ReadCombat(query, combat, owned, itemDefinitions, playerSkill);
+        }
+
+        /// <summary>검증된 전투 상세의 DB 참조를 전투 준비 입력으로 변환한다.</summary>
+        internal static BattleInitialization ReadCombat(IInGameQuery query, CombatStageDetail combat,
+            IReadOnlyList<OwnedCharacterRecord> owned, IReadOnlyList<ItemDefinition> itemDefinitions = null,
+            PlayerSkillDefinition playerSkill = null)
+        {
             var field = query.FieldTableQuery.GetField(combat.FieldId);
             field.Validate();
             var roster = query.UnitRosterTableQuery.GetUnitRoster(combat.UnitRosterKey);
@@ -113,9 +121,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             if (chain != null) gimmicks.Add(new LavaChainGimmickSpec(chain.InitialHeadCell, chain.CycleControllerTurns,
                 chain.WarningLeadControllerTurns, chain.PushDistance));
             var meteor = combat.Meteor;
+            var eruption = combat.LavaEruption;
+            if (eruption != null) gimmicks.Add(new LavaEruptionGimmickSpec(eruption.CycleControllerTurns, eruption.WarningLeadControllerTurns,
+                eruption.MinimumCrossCount, eruption.MaximumCrossCount, eruption.LandingRadius, eruption.MaximumHealthLossPercent,
+                eruption.AttackMultiplierPercent, eruption.AttackWindowOwnTurns));
             if (meteor != null) gimmicks.Add(new MeteorGimmickSpec(meteor.CycleControllerTurns, meteor.WarningLeadControllerTurns,
                 meteor.MinimumMeteorCount, meteor.MaximumMeteorCount, meteor.FootprintSideLength,
                 meteor.MaximumHealthDamagePercent, meteor.FireAffectedSideStarts, meteor.FlameControllerTurns));
+            if (combat.WhiteFlame != null) gimmicks.Add(combat.WhiteFlame.Spec);
             var playerZone = combat.PlayerDeploymentCells.Count > 0
                 ? PlayerDeploymentZone.Of(combat.PlayerDeploymentCells)
                 : PlayerDeploymentZone.Rows(field.PlayerDeploymentDepth);
@@ -125,7 +138,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
                     p.IsVictoryTarget, p.StartingItemKey, combat.EnemyLevel)).ToArray(),
                 railway?.RailCells.ToArray() ?? Array.Empty<CellCoord>(),
                 gimmicks.ToArray(),
-                placements.ToArray());
+                placements.ToArray(), combat.TailBossPatternSpec);
             if (enemies != null)
             {
                 var definitions = units.ToDictionary(unit => unit.Key);
@@ -137,7 +150,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
                 stage = new StageConfig(stage.MapWidth, stage.MapHeight, stage.ReserveCapacity,
                     stage.PlayerZone, stage.TimelineSeed,
                     generated, stage.RailCells.ToArray(), stage.StageGimmicks.ToArray(),
-                    stage.InitialEnemyStructurePlacements.ToArray());
+                    stage.InitialEnemyStructurePlacements.ToArray(), stage.TailBossPatternSpec);
             }
             var categories = UnitSpecAdapter.ReadCategories(category);
             // 공격 프로필은 여기서 만들지 않는다. 지정 방식 테이블이 없는 개발용 DB도 이 변환을 쓰므로 ReadAttackProfiles로 분리했다.

@@ -6,6 +6,7 @@ using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using UnityEngine;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
@@ -433,6 +434,21 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
                 return;
 
             CloseUI(_uiHistory[_uiHistory.Count - 1]);
+        }
+
+        internal bool TryCloseOpenUnitInfo()
+        {
+            for (int i = _uiHistory.Count - 1; i >= 0; i--)
+            {
+                UIId id = _uiHistory[i];
+                if (!_uis.TryGetValue(id, out IUIService ui) || ui is not IUnitInfoCloseReceiver receiver || !IsOpen(id))
+                    continue;
+
+                receiver.CloseUnitInfo();
+                return true;
+            }
+
+            return false;
         }
 
         public void HideAllUI()

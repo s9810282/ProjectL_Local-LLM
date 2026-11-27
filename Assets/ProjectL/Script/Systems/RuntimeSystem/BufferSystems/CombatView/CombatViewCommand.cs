@@ -132,6 +132,16 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView
                 expectedControllerTurnSequence: expectedControllerTurnSequence);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static CombatViewCommandData DevelopmentVictory(long battleInstanceId, long controllerTurnSequence)
+        {
+            CombatViewInputGuard.RequireTurnIdentity(battleInstanceId, controllerTurnSequence);
+            return new CombatViewCommandData(CombatViewCommandKind.DevelopmentVictory, EntityId.Empty,
+                default, default, default, expectedBattleInstanceId: battleInstanceId,
+                expectedControllerTurnSequence: controllerTurnSequence);
+        }
+#endif
+
         public static CombatViewCommandData UndoMove(EntityId unit, long expectedBattleInstanceId,
             long expectedControllerTurnSequence, int expectedMoveCommandNumber)
         {

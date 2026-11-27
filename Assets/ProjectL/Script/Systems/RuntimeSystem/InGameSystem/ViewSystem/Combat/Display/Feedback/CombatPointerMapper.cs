@@ -37,6 +37,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private int _uiAnswerFrame = -1;
         private Vector2 _uiAnswerScreen;
         private bool _uiAnswer;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public GameObject LastBlockingUi { get; private set; }
+#endif
 
         /// <param name="cursorSettings">커서 스냅 켜짐·감도를 읽을 씬 루트입니다(필수). 값 대신 참조를 받아 실행 중 Inspector 변경을 따릅니다.</param>
         internal CombatPointerMapper(FieldView field, Camera assignedCamera, float innerCellInset, CombatSceneRoot cursorSettings)
@@ -92,6 +95,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             cell = default;
             return TryGetRay(screenX, screenY, out Ray ray) && _field.TryRayToCell(ray, out cell);
+        }
+
+        public bool TryPickPoint(float screenX, float screenY, out CellCoord cell, out float gridX, out float gridY)
+        {
+            cell = default;
+            gridX = 0f;
+            gridY = 0f;
+            // 칸 고르기와 같은 점(TryRayToSurface)·같은 칸 식(TryWorldToCell)이라 칸은 TryPickCell과 같습니다. 격자 점의 내림이 그 칸입니다.
+            if (!TryRayToSurface(screenX, screenY, out Vector3 point) || !_mapper.TryWorldToCell(point, out cell))
+                return false;
+
+            Vector2 grid = _mapper.WorldToGrid(point);
+            gridX = grid.x;
+            gridY = grid.y;
+            return true;
         }
 
         /// <summary>
@@ -219,6 +237,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _pointerEventData.position = screen;
             _pointerEventData.displayIndex = 0;
             _uiHits.Clear();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LastBlockingUi = null;
+#endif
             try
             {
                 eventSystem.RaycastAll(_pointerEventData, _uiHits);
@@ -232,6 +253,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                         passThrough.AllowsWorldPointerThrough)
                         continue;
                     // Hover 배경 아래에 다른 UI가 겹쳐 있으면 그 UI는 여전히 입력을 막는다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    LastBlockingUi = hit.gameObject;
+#endif
                     return true;
                 }
 
@@ -265,6 +289,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _pointerEventSystem = null;
             _uiHits.Clear();
             _uiAnswerFrame = -1;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LastBlockingUi = null;
+#endif
         }
     }
 }

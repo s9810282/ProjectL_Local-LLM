@@ -16,5 +16,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionI
         /// </summary>
         /// <remarks>버튼은 EventSystem으로 들어오므로 별도 액션 맵이 없습니다. 닫기(ESC)도 두지 않습니다(닫기 = 노드 완료이므로 나가기 버튼만).</remarks>
         internal static readonly InputLayer Popup = new("StageMapPopup", StageSelectionInputNames.CommonMap);
+
+        /// <summary>
+        /// 비전투 팝업을 접어 둔 동안의 입력 Layer입니다. 맵 선택 액션 맵을 다시 켜 카메라 끌기·휠·노드 호버를 받고, 공용 맵으로 설정 창을 엽니다.
+        /// 노드 진입은 맵 Scope의 진입 판정(팝업이 열려 있으면 거짓)이 막습니다. 이름이 달라 <see cref="Selection"/>과 구별됩니다.
+        /// </summary>
+        internal static readonly InputLayer PopupMinimized = new("StageMapPopupMinimized",
+            StageSelectionInputNames.CommonMap,
+            StageSelectionInputNames.Map);
     }
 }

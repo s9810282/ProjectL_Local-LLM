@@ -1,7 +1,7 @@
 namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
 {
     /// <summary>
-    /// 시설 종류 목록의 원본입니다. 시설 수·도착 칸 목록·방 시설 셋·실행 표가 모두 이 목록에서 셉니다(로비 리팩토링 2차 설계 M-13).
+    /// 시설 종류 목록의 원본입니다. 시설 수·서는 자리 목록·방 시설 셋·실행 표가 모두 이 목록에서 셉니다(로비 리팩토링 2차 설계 M-13).
     /// </summary>
     internal static class LobbyFacilityKinds
     {

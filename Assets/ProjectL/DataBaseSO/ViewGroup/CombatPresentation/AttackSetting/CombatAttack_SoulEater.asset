@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CombatAttack_SoulEater
   m_EditorClassIdentifier: 
   projectile: {fileID: 0}
-  codeMotion: {fileID: 11400000, guid: 87388dd620ebe9800e81391a71c0d592, type: 2}
   cues:
     effects: []
     shakes: []

@@ -84,7 +84,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             IReadOnlyList<TraitTrailFact> usedDustSources = null, AttackTraitScope traitScope = null, CharacterCombatFacts damageActor = null,
             int? numericInput = null, CommandAttackGroups heldDefenseGroups = null, bool resolvedHeldProtection = false,
             SacrificeHitUpgrade? sacrificeUpgrade = null, EffectOriginKey? effectOrigin = null, CombatEvent contextEvent = null,
-            MovementTileFact environmentSource = null)
+            MovementTileFact environmentSource = null, int? attemptedBaseDamage = null)
         {
             if (origin == null) throw new ArgumentNullException(nameof(origin));
             if (sacrificeUpgrade.HasValue && sacrificeUpgrade.Value.RecipientId != recipientId)
@@ -140,10 +140,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (decision.Activated)
                 {
                     remainingDamage = decision.RemainingDamage ?? damageBeforeItems;
-                    recipient = ItemCharacterChanges.ApplyDecision(recipient, recipient, decision, out bool added)[0].Final;
+                    recipient = ItemCharacterChanges.ApplyDecision(recipient, recipient, decision, out _)[0].Final;
                     ItemCharacterChanges.AppendDecisionEvent(Events, definition, recipientId, decision, ItemEventStage.BeforeDamage,
-                        kind, damageBeforeItems - remainingDamage, added);
+                        kind, damageBeforeItems - remainingDamage, origin: origin);
                 }
+            }
+
+            var barrierStatuses = AppliedStatusRules.SpendBarrierCharge(recipient.StatusEffects, remainingDamage, out var spentBarrier);
+            if (spentBarrier != null)
+            {
+                var protectedRecipient = recipient.WithStatusEffects(barrierStatuses);
+                var change = CombatCommandEvents.TraitState(Events, recipient, protectedRecipient, origin);
+                Events.Add(new CombatBarrierChargeConsumedEvent(change, spentBarrier.Origin.Value, remainingDamage));
+                recipient = protectedRecipient;
+                remainingDamage = 0;
             }
 
             var protectedStatuses = ShieldStatusRules.Absorb(recipient.StatusEffects, remainingDamage, out remainingDamage);
@@ -166,6 +176,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             int actualHealthLoss = sacrificeUpgrade.HasValue
                 ? SacrificeDamageSettlement.LimitHealthLoss(recipient.Health.CurrentHealth, remainingDamage, sacrificeUpgrade.Value)
                 : Math.Min(recipient.Health.CurrentHealth, remainingDamage);
+            if (definition != null && recipient.Items.EquippedItemKey.HasValue &&
+                actualHealthLoss == recipient.Health.CurrentHealth)
+            {
+                var decision = CombatItemResolver.PreventLethalDamage(definition, context, actualHealthLoss);
+                if (decision.Activated)
+                {
+                    int permittedLoss = decision.RemainingDamage.Value;
+                    recipient = ItemCharacterChanges.ApplyDecision(recipient, recipient, decision, out _)[0].Final;
+                    ItemCharacterChanges.AppendDecisionEvent(Events, definition, recipientId, decision,
+                        ItemEventStage.FinalHealthLoss, kind, actualHealthLoss - permittedLoss, origin: origin);
+                    actualHealthLoss = permittedLoss;
+                    remainingDamage = permittedLoss;
+                }
+            }
+
             var damaged = actualHealthLoss == 0 ? recipient
                 : actualHealthLoss == recipient.Health.CurrentHealth ? CombatCommandCalculator.Hurt(recipient, remainingDamage)
                 : CharacterSettlementCalculator.Copy(recipient,
@@ -199,6 +224,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             // 체력 사건과 같은 출처 목록을 남겨, 넣은 피해의 귀속이 처치 귀속과 같은 출처를 보게 한다(스테이지 기록 설계 D4).
             if (actualHealthLoss > 0)
                 _stageDamage.Add(new CombatStageDamageEntry(recipientId, healthOrigins, actualHealthLoss));
+            damaged = WaterBucketApplication.DiscardAfterHealthLoss(_definitions, damaged, actualHealthLoss, Events);
             definition = CombatItemResolver.EquippedDefinition(_definitions, damaged);
             recipient = damaged;
             int recovery = 0;
@@ -218,21 +244,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     int magnitude = decision.TemporaryEffect == null ? recovery :
                         CombatEffectiveStatsCalculator.ItemReduction(target, finalTarget, decision.TemporaryEffect.Stat);
                     item = ItemCharacterChanges.AppendDecisionEvent(Events, definition, recipientId, decision, ItemEventStage.AfterDamage,
-                        kind, magnitude, added);
+                        kind, magnitude, duplicateEffect: decision.TemporaryEffect != null && !added, origin: origin);
                     var evidence = CombatCommandEvents.Health(Events, damaged, recipient);
                     if (item.ActivationKind == ItemActivationKind.Healing)
                     {
-                        var claimSteps = Array.Empty<CombatHealthStep>();
-                        if (recovery > 0)
-                        {
-                            var itemOrigin = new EffectOriginKey(EffectOwnerKind.Item, recipientId.Value, item.ItemKey,
-                                nameof(ItemEventStage.AfterDamage));
-                            var healing = new CombatHealthSource(CombatHealthOperationKind.EffectRecovery, itemOrigin, contextEvent: item);
-                            var step = new CombatHealthStep(recipientId, damaged.Health, recipient.Health, 0, recovery, 0, healing, evidence, 0);
-                            steps.Add(step);
-                            claimSteps = new[] { step };
-                        }
-                        HealthClaims.Add(new CombatHealthClaim(CombatHealthClaimKind.ItemRecovery, item, -1, -1, recipientId, claimSteps));
+                        steps.AddRange(ClaimItemRecovery(item, damaged, recipient, evidence));
                     }
                 }
             }
@@ -267,7 +283,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
             }
             RecordExecution(before, origin, kind, numeric, exposureInput, exposure, usedDustSources,
-                traitScope, damageActor, eventStart, steps, item);
+                traitScope, damageActor, eventStart, steps, item, contextEvent, attemptedBaseDamage);
             completed(new CombatDamageOutcome(before, Characters[recipientId], remainingDamage, actualHealthLoss, recovery,
                 damageBeforeItems, usesExposure ? exposure : null, lossStep));
         }
@@ -276,23 +292,52 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private void RecordExecution(CharacterCombatFacts recipient, CombatDamageOrigin origin, CombatDamageKind kind,
             int numeric, int exposureInput, WeaknessExposureEvaluation exposure, IReadOnlyList<TraitTrailFact> dust,
             AttackTraitScope scope, CharacterCombatFacts actor, int eventStart, IReadOnlyList<CombatHealthStep> steps = null,
-            CombatItemEvent item = null)
+            CombatItemEvent item = null, CombatEvent contextEvent = null, int? attemptedBaseDamage = null)
         {
             steps ??= Array.Empty<CombatHealthStep>();
             var localEvidence = Events.Skip(eventStart).Where(e => MovementUndoPolicy.MatchesDamage(e, origin, recipient.EntityId));
             var execution = localEvidence.FirstOrDefault() ?? Events.LastOrDefault(e => MovementUndoPolicy.MatchesDamage(e, origin, recipient.EntityId));
-            var evidence = localEvidence.Concat(Events.Take(eventStart).Where(e => e is not CombatItemEvent &&
+            var evidence = localEvidence.Concat(Events.Take(eventStart).Where(e => e is not (CombatItemEvent or CombatBarrierChargeConsumedEvent) &&
                 MovementUndoPolicy.MatchesDamage(e, origin, recipient.EntityId)))
                 .Concat(steps.Select(step => step.EvidenceEvent));
             if (execution != null) evidence = evidence.Append(execution);
             if (item != null) evidence = evidence.Append(item);
+            if (attemptedBaseDamage.HasValue)
+                evidence = evidence.Append(contextEvent ?? throw new ArgumentNullException(nameof(contextEvent)));
             var anchors = evidence.Distinct().ToArray();
             if (anchors.Length == 0) return;
 
             var uses = _captureMovementUses && _traitInput != null && execution != null
                 ? CaptureMovementUses(recipient, origin, kind, numeric, exposureInput, exposure, dust, scope, actor, execution)
                 : Array.Empty<MovementEffectUse>();
-            HealthExecutions.Add(new CombatHealthExecution(steps, anchors, uses));
+            HealthExecutions.Add(attemptedBaseDamage is int baseDamage
+                ? new DamageAttemptExecution(contextEvent, recipient.EntityId, origin, baseDamage, steps, anchors, uses)
+                : new CombatHealthExecution(steps, anchors, uses));
+        }
+
+        // 실제 피해 적용만 이 실행을 만든다. 전량 흡수와 기본 피해 0도 같은 문맥에 한 번 기록한다.
+        private sealed class DamageAttemptExecution : CombatHealthExecution
+        {
+            internal CombatEvent Context { get; }
+            internal (EntityId Recipient, CombatDamageOrigin Origin, int BaseDamage) Hit { get; }
+
+            internal DamageAttemptExecution(CombatEvent context, EntityId recipient, CombatDamageOrigin origin,
+                int baseDamage, IReadOnlyList<CombatHealthStep> steps, IReadOnlyList<CombatEvent> evidence,
+                IReadOnlyList<MovementEffectUse> uses) : base(steps, evidence, uses)
+            {
+                Context = context;
+                Hit = (recipient, origin, baseDamage);
+            }
+        }
+
+        internal static void ValidateHitAttempts(CombatCommandTransition transition, CombatEvent context,
+            IEnumerable<(EntityId Recipient, CombatDamageOrigin Origin, int BaseDamage)> hits)
+        {
+            var attempts = transition.HealthExecutions.OfType<DamageAttemptExecution>()
+                .Where(attempt => ReferenceEquals(attempt.Context, context)).Select(attempt => attempt.Hit).ToArray();
+            var remaining = attempts.ToHashSet();
+            if (remaining.Count != attempts.Length || hits.Any(hit => !remaining.Remove(hit)) || remaining.Count != 0)
+                throw new InvalidOperationException("피격 시도와 실제 피해 적용의 대상·출처·기본 피해가 다릅니다.");
         }
 
         private IReadOnlyList<MovementEffectUse> CaptureMovementUses(CharacterCombatFacts recipient, CombatDamageOrigin origin,
@@ -353,13 +398,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var steps = CombatHealthRecording.Reconstruction(evidence, depleted, lossSource, before.Health.CurrentHealth);
                 HealthExecutions.Add(new CombatHealthExecution(steps, new[] { evidence }));
                 lossStep = steps[0];
-                Characters[recipientId] = reconstructed;
+                Characters[recipientId] = WaterBucketApplication.DiscardAfterHealthLoss(
+                    _definitions, reconstructed, before.Health.CurrentHealth, Events);
                 _stageDamage.Add(new CombatStageDamageEntry(recipientId, new[] { origin }, before.Health.CurrentHealth));
                 RecordRecovery(recipientId, reconstructed.Health.CurrentHealth);
             }
             else
             {
-                var final = DiscardOnDeath(CombatCommandCalculator.Hurt(before, before.Health.CurrentHealth));
+                var dead = CombatCommandCalculator.Hurt(before, before.Health.CurrentHealth);
+                var final = DiscardOnDeath(WaterBucketApplication.DiscardAfterHealthLoss(
+                    _definitions, dead, before.Health.CurrentHealth, Events));
                 Characters[recipientId] = final;
                 var evidence = new CombatCharacterEvent(CombatEventKind.Died, before, final, origins, damageCause: CombatDamageCause.InstantDefeat);
                 Events.Add(evidence);
@@ -399,7 +447,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 yield break;
             }
             int eventStart = Events.Count;
-            var final = DiscardOnDeath(CombatCommandCalculator.Hurt(before, before.Health.CurrentHealth));
+            var dead = CombatCommandCalculator.Hurt(before, before.Health.CurrentHealth);
+            var final = DiscardOnDeath(WaterBucketApplication.DiscardAfterHealthLoss(
+                _definitions, dead, before.Health.CurrentHealth, Events));
             Characters[recipientId] = final;
             var origins = new[] { origin };
             var evidence = new CombatCharacterEvent(CombatEventKind.Died, before, final, origins,
@@ -468,6 +518,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>지금까지 이 경계가 적용한 대상별 회복량의 복사본이다. 이후 적용은 복사본에 반영되지 않는다.</summary>
         internal IReadOnlyDictionary<EntityId, int> CaptureRecovery() =>
             _recovery.ToDictionary(pair => pair.Key, pair => checked((int)pair.Value));
+
+        /// <summary>회복량이 0이어도 소모 근거는 남기고, 실제 체력이 늘었을 때만 회복 단계를 연결한다.</summary>
+        internal CombatHealthStep[] ClaimItemRecovery(CombatItemEvent item, CharacterCombatFacts before,
+            CharacterCombatFacts after, CombatCharacterEvent evidence)
+        {
+            var steps = Array.Empty<CombatHealthStep>();
+            if (item.AppliedMagnitude > 0)
+            {
+                var origin = new EffectOriginKey(EffectOwnerKind.Item, item.HolderId.Value, item.ItemKey, item.Stage.ToString());
+                var source = new CombatHealthSource(CombatHealthOperationKind.EffectRecovery, origin, contextEvent: item);
+                steps = new[] { new CombatHealthStep(item.HolderId, before.Health, after.Health, 0, item.AppliedMagnitude,
+                    0, source, evidence, 0) };
+            }
+            HealthClaims.Add(new CombatHealthClaim(CombatHealthClaimKind.ItemRecovery, item, -1, -1, item.HolderId, steps));
+            return steps;
+        }
 
         /// <summary>아이템·오브젝트·영혼 도착이 실제로 회복한 체력을 기록합니다. 요청값이나 정규화는 더하지 않습니다.</summary>
         internal void RecordRecovery(EntityId id, int amount)

@@ -75,7 +75,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             _characters = buffer.CharacterReadSink;
             _currency = buffer.CurrencyReadSink;
             Portrait.BindRun(buffer.RunDeckReadSink, _characters);
-            _ownedStats = new OwnedCharacterStatsReader(_characters, buffer.CombatStateReadSink,
+            _ownedStats = new OwnedCharacterStatsReader(_characters,
                 buffer.CharacterStatsReadSink, buffer.RunDeckReadSink, _faults, buffer.CharacterStatsRequestSink);
             _hasHealth = false;
             RefreshGold();

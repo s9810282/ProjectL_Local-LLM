@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
@@ -10,11 +11,95 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Rules;
 
 namespace ProjectL.Tests.Core
 {
     public sealed class ReserveReturnEffectResetTests
     {
+        [TestCase(CharacterRuntimeArea.Hand, 7)]
+        [TestCase(CharacterRuntimeArea.EnemyWaiting, 7)]
+        [TestCase(CharacterRuntimeArea.Hand, 9)]
+        [TestCase(CharacterRuntimeArea.EnemyWaiting, 9)]
+        public void BleedingRemoval_ReportsDistinctStackOwnersInOrder(CharacterRuntimeArea area, int secondOwner)
+        {
+            var target = CombatCommandTestData.Character(20, EntityKey.Unit_Demon, CellCoord.Zero,
+                area == CharacterRuntimeArea.Hand ? Owner.Player : Owner.Enemy);
+            var first = new EffectOriginKey(EffectOwnerKind.Trait, 9, (int)TraitKey.Bleeding, "main");
+            var second = new EffectOriginKey(EffectOwnerKind.Trait, secondOwner, (int)TraitKey.Bleeding, "main");
+            var statuses = PeriodicStatusRules.ApplyBleeding(StatusEffectSet.Empty, first, 1);
+            statuses = PeriodicStatusRules.ApplyBleeding(statuses, second, 3);
+            target = target.WithStatusEffects(statuses);
+            var events = new List<CombatEvent>();
+            var after = CombatPlacementCalculator.Location(target, area, area == CharacterRuntimeArea.Hand ? 0 : null, null, null, events);
+            var removals = events.OfType<CombatEffectsEvent>().SelectMany(e => e.Traits).ToArray();
+            Assert.That(removals.Select(t => t.SourceUnitId.Value), Is.EqualTo(secondOwner == 9 ? new[] { 9 } : new[] { 7, 9 }));
+            Assert.That(removals.All(t => t.TraitKey == TraitKey.Bleeding && t.TraitActivationKind == TraitActivationKind.StatusRemoved &&
+                t.TargetId == target.EntityId && t.Magnitude == 0), Is.True);
+            Assert.That(events.First().Kind, Is.EqualTo(CombatEventKind.Returned));
+            Assert.That(events.Last(), Is.TypeOf<CombatTraitStateEvent>());
+            Assert.That(StatusEffectReadModel.Capture(after), Is.Empty);
+        }
+
+        [Test]
+        public void BleedingRemoval_OmitsSixthApplierWhoOnlyRefreshedTimer()
+        {
+            var target = CombatCommandTestData.Input().Characters[0];
+            var statuses = StatusEffectSet.Empty;
+            for (int owner = 5; owner >= 1; owner--)
+                statuses = PeriodicStatusRules.ApplyBleeding(statuses, new EffectOriginKey(EffectOwnerKind.Trait, owner, (int)TraitKey.Bleeding, "main"), owner);
+            statuses = PeriodicStatusRules.ConsumeStartTick(statuses, StatusEffectKey.Bleeding);
+            statuses = PeriodicStatusRules.ApplyBleeding(statuses, new EffectOriginKey(EffectOwnerKind.Trait, 6, (int)TraitKey.Bleeding, "main"), 9);
+            target = target.WithStatusEffects(statuses);
+            var read = StatusEffectReadModel.Capture(target).OfType<BleedingEffectSnapshot>().Single();
+            var events = new List<CombatEvent>();
+            CombatPlacementCalculator.Location(target, CharacterRuntimeArea.Hand, 0, null, null, events);
+            Assert.That(events.OfType<CombatEffectsEvent>().SelectMany(e => e.Traits).Select(t => t.SourceUnitId.Value),
+                Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+            Assert.That(read.Stacks.Select(s => s.Damage), Is.EqualTo(new[] { 5, 4, 3, 2, 1 }));
+            Assert.That(read.RemainingAffectedSideStarts, Is.EqualTo(3));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(90, 0)]
+        [TestCase(91, 0)]
+        [TestCase(0, 3)]
+        public void AttackGrantRemoval_ReportsOnlyPositiveOrigins(int positiveOwner, int held)
+        {
+            var target = CombatCommandTestData.Input().Characters[0];
+            var entries = new List<AppliedStatus> { new AttackIncreaseStatus(Origin(TraitKey.Vanguard), 0, 2) };
+            if (positiveOwner > 0)
+                entries.Add(new AttackIncreaseStatus(new EffectOriginKey(EffectOwnerKind.Trait, positiveOwner, (int)TraitKey.Vanguard, "main"), 4, 1));
+            target = target.With(stats: target.Stats.With(traitAttackBonus: (positiveOwner > 0 ? 4 : 0) + held,
+                traitStatuses: new TraitStatusSnapshot[] { new AccelerationTraitStatusSnapshot(held) })).WithStatusEffects(new StatusEffectSet(entries));
+            var events = new List<CombatEvent>();
+            var after = CombatPlacementCalculator.Location(target, CharacterRuntimeArea.Hand, 0, null, null, events);
+            var removed = events.OfType<CombatEffectsEvent>().SelectMany(e => e.Traits)
+                .Where(t => t.TraitActivationKind == TraitActivationKind.StatusRemoved).ToArray();
+            Assert.That(removed.Select(t => t.SourceUnitId.Value), Is.EqualTo(positiveOwner > 0 ? new[] { positiveOwner } : Array.Empty<int>()));
+            Assert.That(removed.All(t => t.TraitKey == TraitKey.Vanguard && t.TargetId == target.EntityId), Is.True);
+            Assert.That(StatusEffectReadModel.Capture(after), Is.Empty);
+        }
+
+        [Test]
+        public void ZeroAttackGrant_DoesNotSilenceOtherStatusFamilies()
+        {
+            var target = CombatCommandTestData.Input().Characters[0].WithStatusEffects(new StatusEffectSet(new AppliedStatus[]
+            {
+                new AttackIncreaseStatus(Origin(TraitKey.Vanguard), 0, 2),
+                new TauntedStatus(Origin(TraitKey.Taunt)),
+                new DefenseDecreaseStatus(Origin(TraitKey.ArmorBreaker), 0),
+                new WeaknessExposureStatus(Origin(TraitKey.ReconSquad), 0, 2)
+            }));
+            Assert.That(StatusEffectReadModel.Capture(target).Select(s => s.Key),
+                Is.EquivalentTo(new[] { StatusEffectKey.Taunted, StatusEffectKey.DefenseDecrease, StatusEffectKey.WeaknessExposure }));
+            var events = new List<CombatEvent>();
+            CombatPlacementCalculator.Location(target, CharacterRuntimeArea.Hand, 0, null, null, events);
+            var removed = events.OfType<CombatEffectsEvent>().SelectMany(e => e.Traits).ToArray();
+            Assert.That(removed.Select(t => t.TraitKey), Is.EquivalentTo(new[] { TraitKey.Taunt, TraitKey.ArmorBreaker, TraitKey.ReconSquad }));
+            Assert.That(removed.All(t => t.Magnitude == 0 && t.TraitActivationKind == TraitActivationKind.StatusRemoved), Is.True);
+        }
+
         [TestCase(CharacterRuntimeArea.Hand)]
         [TestCase(CharacterRuntimeArea.EnemyWaiting)]
         public void HandAndEnemyWaiting_ClearTemporaryEffects_KeepEquipmentAndHistory(CharacterRuntimeArea area)

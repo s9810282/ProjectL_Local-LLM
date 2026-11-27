@@ -31,8 +31,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             if (failure == PlayerSkillUpgradeFailureReason.None)
             {
                 failure = PlayerSkillUpgradeRules.Plan(main, availability.Definition, selectedBranch, out var final);
+                // 강화 설치와 기회 소비는 한 거래다. 기대 기회는 가용성을 판단한 값 그대로 넘긴다.
                 if (failure == PlayerSkillUpgradeFailureReason.None)
-                    failure = _buffers.PlayerSkillUpgrades.TryApply(source, main, final);
+                    failure = _buffers.PlayerSkillUpgrades.TryApply(source, main, final, availability.Chance);
             }
 
             return new PlayerSkillUpgradeApplyResult(failure, _buffers.RunProgressReadSink.RunId, availability.MainId,
@@ -47,13 +48,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             _buffers.CharacterReadSink.TryGetOwned(id, out main);
             var definition = main?.Role == CharacterOwnershipRole.Main
                 ? PlayerActiveSkillTable.FindForMain(_query, main.CharacterKey) : null;
+            var chance = _buffers.RunProgressReadSink.PlayerSkillUpgradeChance;
             var failure = InBattle ? PlayerSkillUpgradeFailureReason.InBattle
                 : source.RunId.IsEmpty || RunEnded ? PlayerSkillUpgradeFailureReason.NoActiveRun
-                : PlayerSkillUpgradeRules.Availability(main, definition);
+                : PlayerSkillUpgradeChanceRules.Admission(PlayerSkillUpgradeRules.Availability(main, definition), chance);
             if (!source.IsCurrent(_buffers))
                 failure = PlayerSkillUpgradeFailureReason.SourceChanged;
             return new PlayerSkillUpgradeAvailability(source.RunId, source.RosterRevision, id, definition,
-                main?.PlayerSkillUpgrade ?? PlayerSkillUpgradeKey.None, failure);
+                main?.PlayerSkillUpgrade ?? PlayerSkillUpgradeKey.None, failure, chance);
         }
     }
 }

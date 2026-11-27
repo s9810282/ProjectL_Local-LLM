@@ -35,7 +35,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             int maximum = checked(character.Health.MaxHealth - character.TemporaryMaxHealthBonus);
             var cleared = character.With(stats: stats, health: new HealthStateSnapshot(Math.Min(character.Health.CurrentHealth, maximum), maximum),
                 temporaryAttackBonus: 0, temporaryMaxHealthBonus: 0,
-                items: new CharacterItemState(character.Items.EquippedItemKey, Array.Empty<ItemTemporaryEffect>()),
+                items: character.Items.WithEffects(Array.Empty<ItemTemporaryEffect>()),
                 heldEnvironment: CharacterHeldEnvironmentState.Empty).WithStatusEffects(statuses);
             cleared = cleared.With(debuffs: CharacterDebuffState.Empty, traitEffects: new CharacterTraitEffects(
                 cleared.TraitEffects.AttackGrants, cleared.TraitEffects.Shields, 0));
@@ -46,8 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (!character.HeldEnvironment.SameValues(cleared.HeldEnvironment))
                 events.Add(new CombatHeldEnvironmentEvent(character, cleared));
             TraitPresenceReconciler.RecordShieldActivations(events, new[] { new CharacterStateChange(character, cleared) });
-            foreach (var origin in character.StatusEffects.Entries.Where(s => s is not ShieldStatus && s.Origin.HasValue &&
-                s.Origin.Value.Kind == EffectOwnerKind.Trait).Select(s => s.Origin.Value).Distinct().OrderBy(o => o))
+            foreach (var origin in RemovedOrigins(character.StatusEffects).Where(o => o.Kind == EffectOwnerKind.Trait).Distinct().OrderBy(o => o))
                 CombatCommandEvents.Trait(events, new EntityId(origin.OwnerInstanceId), (TraitKey)origin.DefinitionKey,
                     TraitActivationKind.StatusRemoved, 0, new[] { character.EntityId });
             foreach (var before in character.Stats.TraitStatuses.ToArray())
@@ -66,6 +65,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     new CombatHealthSource(CombatHealthOperationKind.Normalization, contextEvent: returned ?? (CombatEvent)evidence),
                     evidence, normalization: character.Health.CurrentHealth - cleared.Health.CurrentHealth);
             return cleared;
+        }
+
+        private static IEnumerable<EffectOriginKey> RemovedOrigins(StatusEffectSet statuses)
+        {
+            foreach (var status in statuses.Entries)
+            {
+                if (status is ShieldStatus || status is AttackIncreaseStatus { Amount: 0 }) continue;
+                if (status is BleedingStatus bleeding)
+                {
+                    foreach (var stack in bleeding.Stacks) yield return stack.Origin;
+                }
+                else if (status.Origin.HasValue)
+                {
+                    yield return status.Origin.Value;
+                }
+            }
         }
     }
 }

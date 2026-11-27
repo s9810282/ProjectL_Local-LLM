@@ -30,6 +30,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         private int _confirmNumber;
         private long _generation;
         private PreviewState _state;
+        // 고스트 공격 알림입니다(고스트 공격 설계 GA4 b.5). 견적이 표시·승인된 순간과 후보가 사라진 순간을 묶음에 알립니다.
+        // 클릭 이동은 공격 입력을 모르고, 둘을 잇는 것은 묶음(CombatInteraction) 한 곳입니다.
+        private Action<CombatGhostCandidate> _ghostReady;
+        private Action _ghostEnded;
 
         internal CombatClickMove(CombatMovementQuote quote, CombatMovementRangeTracker range,
             ICombatMovementFeedback display, ICombatActionRejectionSink rejections, Func<CombatMovementRangeFacts> current)
@@ -43,6 +47,50 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
 
         internal bool HasCandidate => _candidate.IsInitialized;
         internal bool NeedsPolling => HasCandidate || _pressedPath != null;
+
+        /// <summary>고스트가 승인된 상태(표시 뒤 확정 가능)인지입니다.</summary>
+        internal bool IsGhostReady => HasCandidate && _state == PreviewState.Displayed && _quote.IsApproved;
+
+        /// <summary>고스트 알림을 겁니다. 묶음 생성 때 한 번 부릅니다.</summary>
+        internal void BindGhost(Action<CombatGhostCandidate> ready, Action ended)
+        {
+            _ghostReady = ready ?? throw new ArgumentNullException(nameof(ready));
+            _ghostEnded = ended ?? throw new ArgumentNullException(nameof(ended));
+        }
+
+        /// <summary>
+        /// 승인된 고스트의 이동을 제출합니다(고스트 공격 설계 GA2). 제출하면 후보·표시를 정리하고 명령 번호를 돌려줍니다.
+        /// 승인되지 않았거나 제출할 수 없으면 false이고 아무것도 바꾸지 않습니다.
+        /// </summary>
+        internal bool TrySubmitGhost(out int commandNumber)
+        {
+            commandNumber = 0;
+            if (!IsGhostReady)
+                return false;
+            _state = PreviewState.Waiting;
+            try
+            {
+                return _quote.TrySubmit(out commandNumber);
+            }
+            finally
+            {
+                Cancel();
+            }
+        }
+
+        /// <summary>
+        /// 고스트 공격 중 다른 빈 칸을 골랐을 때 그 칸으로 새 후보를 세웁니다(누름 + 같은 칸 뗌과 같음). 출발 칸 기준 이동 범위 안이 아니면
+        /// 지금 후보를 정리하고 false입니다. 지금 고스트 칸은 이 길로 오지 않습니다(그 칸은 이동만 확정).
+        /// </summary>
+        internal bool Retarget(in CombatMovementRangeFacts facts, CellCoord cell, CharacterData actor)
+        {
+            if (HasCandidate && cell == _quote.Path?.Endpoint)
+                throw new InvalidOperationException("지금 고스트 칸은 새 후보가 아니라 이동만 확정입니다.");
+            if (!Press(facts, cell, false, awaitingAvailability: false))
+                return false;
+            Release(cell, actor);
+            return HasCandidate;
+        }
 
         internal bool Press(in CombatMovementRangeFacts facts, CellCoord? cell, bool occupied, bool awaitingAvailability)
         {
@@ -131,7 +179,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
                 _quote.Request(actor.EntityId, path, generation);
                 _display.SetPathPlanning(true);
                 if (generation != _generation) return;
-                _display.BeginMovementPlanning(actor.EntityId, actor.CharacterKey, actor.Rotation.Value);
+                _display.BeginMovementPlanning(actor.EntityId, actor.CharacterKey, actor.Rotation.Value, facts.Origin);
                 if (generation != _generation) return;
                 _display.UpdateMovementPointer(null, null);
                 if (generation == _generation)
@@ -186,6 +234,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
                     return;
                 }
                 _state = approved ? PreviewState.Displayed : PreviewState.Rejected;
+                // 표시가 끝나고 같은 세대가 살아 있을 때만 고스트 공격을 엽니다. 알림 안에서 후보가 바뀌면 그 뒤를 보지 않습니다.
+                // 공격 기준 칸은 Core가 이동을 끝까지 투영한 행위자 자리입니다. 토네이도 같은 위치 이동이 보이면 경로의 정지 칸과 다를 수 있습니다(리뷰 지적).
+                if (approved && generation == _generation)
+                    _ghostReady?.Invoke(new CombatGhostCandidate(_candidate.ActorId, path,
+                        move.ProjectedActor?.Anchor ?? move.PathMovement.FinalStop));
             }
             catch
             {
@@ -213,7 +266,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
             _candidate = default;
             _state = PreviewState.Waiting;
             CleanupErrors.RunAll("클릭 이동 표시를 정리하지 못했습니다.",
-                _quote.Clear, _display.EndMovementPlanning, _display.ClearDraft, () => _display.SetPathPlanning(false));
+                _quote.Clear, _display.EndMovementPlanning, _display.ClearDraft, () => _display.SetPathPlanning(false),
+                () => _ghostEnded?.Invoke());
         }
     }
 }

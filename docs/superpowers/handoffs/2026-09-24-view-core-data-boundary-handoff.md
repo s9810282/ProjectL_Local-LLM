@@ -1,4 +1,22 @@
-# Combat Core / View Boundary Handoff — 2026-11-17 (Thorn Bomb Phase 4: Rules, Preview, AI Cleanup, View Handoff)
+# Combat Core / View Boundary Handoff — 2026-11-27 (facility purchases once per offer and recovery per option, development boss entry and Haboob placement)
+
+StageSelect 비전투 시설을 "칸마다 한 번, 남은 칸은 계속"으로 Core까지 고쳤다(사용자 지시): 회복 §5.121, 상점·훈련소 §5.122. View 대응과 요청 기록은 §86에 있다.
+
+Haboob now excludes enemy headquarters from random placements. See §5.120 for placement, forecasting and verification.
+
+Item hover text now uses a read-only DB-initialized Buffer without changing CoreSystem. See §5.108 for the shared registration and View path.
+
+The trait-effect review records three Core correction requests and the related HUD findings in §78.
+
+The shortcut review removed redundant gold admission and Money Bag eligibility checks. See §5.107 for the Core details.
+
+The development gold shortcut now supports an idle shop or Training Ground. See §5.106 for the transaction and View contract.
+
+Phase C provides the stage-idle development command for an authored chapter link. See §77 for the Core and View contract.
+
+Phase B provides the numbered development victory command and settles it through the normal completion pipeline. See §76 for the Core and View contract.
+
+The lobby now consumes starting details from the run-start candidate query. See §5.105 for the API and pending Unity checks.
 
 > **2026-11-17 가시 폭탄 Phase 4:** 정적 확인·집중 코드 리뷰·구조 정리를 반영했다. 이어서 사용자 결정 셋을 반영했다.
 > - 낙사한 유닛의 폭탄은 터지지 않고 사라진다(새 사건 `ThornBombDiscarded = 65`).
@@ -1375,6 +1393,168 @@ A new health primitive needs contract review for its source, amounts, before/aft
 - D7: 적 AI 치명 판정의 `transitLoss` 인자를 걷었다(`EnemyActionCandidates.IsCertainLethal`·`LethalRank`, `EnemyDecisionSession.CandidateLethality`). 진입 손실은 붕괴 착지 때만 0이 아니고, 그때는 붕괴 착지가 먼저 치명을 정해 결과가 같다.
 - D5·D6과 폭발 소리 슬롯은 [가시 폭탄 View 전용 인계](2026-11-17-cactus-cannon-thorn-bomb-view-handoff.md)로 넘겼다. View 쪽 Unity 확인 목록도 그 문서에 있다.
 - D8은 Core 보류다. 표와 권장안은 [Phase 4 실행 기록](../plans/2026-11-17-cactus-cannon-thorn-bomb-implementation-plan.md#2026-11-17-phase-4-실행-기록--정적-확인집중-코드-리뷰인계)에 있다. Core·CoreIntegration 배치 실행 결과도 같은 기록에 있다. 씬 재생은 미확인이다. 외부 전달하지 않았다.
+
+### 5.102 Movement undo after attacks and changes in ally positions (2026-11-19)
+
+An executed basic attack, player skill attack or boss roar with an attack result commits all earlier moves, including moves by allies outside the attack. This applies even if the target survives. A preview or rejected attack leaves the existing checkpoints intact. A later move can create a new checkpoint under the usual rules.
+
+`MovementUndoPolicy.Reconcile` applies the rule to the resolved events. The View continues to read `CombatActionAvailability.MovementUndo`. Submitting an earlier move token after an attack is rejected by Core.
+
+If B moves next to A's original cell, A can return first. The resulting change in Cohesion defense or shield eligibility also preserves B's move token. Core calculates Cohesion and Solo Action against the units now on the board. A newly eligible ally can receive its first Cohesion shield. An existing shield keeps its remaining budget and last reset turn. The existing publication check compares the returned positions and effects with the result calculated by Core.
+
+If B occupies A's original cell, Core rejects A's undo with `DestinationOccupied`. When B undoes that move, Core can remove the unspent shield that B's move first granted to A. A retains its original move token when the receipt matches the recipient, shield source and budget history and the other undo conditions still hold.
+
+### 5.103 Money Bag field eligibility and equipment refund on return (2026-11-19)
+
+Core rejects direct unequip and different-item replacement on a field holder with `MoneyBagLocked`. A successful manual return to hand during initial deployment refunds any equipped item once and clears the slot and its earning baseline. View updates the slot during playback and reads the published inventory on refresh. Only a living allied field holder at victory can earn the team bonus. The linked handoff covers receipt availability, the ordinary and final victory screens, shop registration, pack capacity, both combat tooltips, and Unity checks. [Money Bag settlement and View integration](2026-11-19-combat-item-attack-completion.md#victory-gold-publication)
+
+### 5.104 Last Stand and authored artifact amounts (2026-11-20)
+
+Last Stand (1004) starts with one copy and a one-cell footprint. When equipped, it adds 5 attack per excess living enemy on the field. The lobby entry uses the existing flag prefab. Edit each InGame artifact definition's `cells` to change its footprint and `effects[].value.amount` to tune its active effect. Last Stand and Healing Chalice require positive whole amounts. Thorn Heart accepts zero or a positive whole amount. Soul Drop production and growth are deferred.
+
+At board initialization, the artifact editing service also publishes references to the immutable definitions used by combat. The lobby resolves `{인원차당공격력}` from the `last-stand` effect amount through the board snapshot. Inventory and placed-item details use the same formatted text. Changes to the authored amount take effect when the runtime database is rebuilt.
+
+### 5.105 Starting details for lobby main candidates (2026-11-21)
+
+`IRunStartService.ReadMainOptions(loadoutKey)` returns ordered `RunStartMainOptions.Candidates`. Each row contains `Key`, `AttackRange`, `Traits` and `ActiveSkill` (`PlayerSkillKey.None` when unregistered). The query derives `CandidateKeys` from the same rows. The existing key-only constructor remains available to callers that create their own options.
+
+The query reads the unit definition, composes starting traits through `OwnedUnitSpecResolver.ResolveBase`, and resolves the skill through `PlayerActiveSkillTable.FindForMain`. It reads no current roster and performs no writes. The StageSelect deck continues to show the current owned instance, including growth. The lobby maps the returned keys to View display names. Hovering or pinning displays the candidate. The selection button sets the draft for departure.
+
+Unity 6000.0.73f1 compiled the editor scripts successfully on 2026-11-21, including `ProjectL.Core.Contracts` and `ProjectL.Systems`. After correcting the category parameter annotation in `CombatCommandEffects.With`, a second Unity compilation completed with zero C# warnings or errors. Source and serialized references were also checked. Playback and tests are pending. Compare the preview with the deck immediately after starting a fresh Run, check that returning with a progressed main still shows starting information, and check an unregistered skill with test-owned data. [Run-start selection contract](2026-11-15-run-start-main-selection-core-view-handoff.md)
+
+### 5.106 Development gold in a shop or Training Ground (2026-11-21)
+
+In Editor and Development Build, F2 uses the existing Common action map and StageSelect receiver. The development facade checks for an idle map or a fully open, usable shop or Training Ground. Other modals and any pending purchase or exit remain outside this input window. F3 still uses the map-only route and admission.
+
+Core grants gold through the existing development transaction. The active visit, run, node and prior balance are checked before publication. Training recalculates affordability from the pinned visit definition and the same roster revision, then publishes the balance and updated visit together. The visit ID, offer definitions and ranks remain stable. The ordinary shop refreshes its balance display, and training observes the updated visit through its existing model refresh. Receipt creation and spending remain in the ordinary purchase transaction. See the [follow-up plan](../plans/2026-11-21-build-debug-shortcuts.md#follow-up--f2-during-an-idle-shop-or-training-visit) for verification.
+
+### 5.107 Development shortcut review (2026-11-21)
+
+`DevelopmentStateService.GrantCurrentGold` captures the current Run and node identifiers before entering the existing `GrantGold` transaction. The two grant admission checks and same-visit Buffer validation still apply. `ReadContext` preserves its existing map and deck-edit admission result for navigation callers. Money Bag calculation and consistency validation share the outcome predicate and each resolve a holder after that single check. See the [review evidence](../plans/2026-11-21-build-debug-shortcuts.md#follow-up--shortcut-implementation-review).
+
+### 5.108 아이템 효과 문구의 Buffer 게시와 공용 호버 표시 (2026-11-21, 공유·미전달)
+
+- 사용자 요청: 상점 본문은 수량·설명, 아이콘 호버와 전투 가방 호버는 효과. 후속 지시로 모두 기존 Global `HoverPannel`을 쓴다.
+- CoreSystem·계산·밸런스 변경 없음. `ItemDescriptionBuffer.InitData(IDataBaseQueryContext)`가 기존 `ConsumableItemData.Description` 문자열을 키별로 게시한다. 수치와 문구는 기존 `ItemEffectAuthoring.Export()`가 한 번 생성한 DB 값이 원본이며 View에 다시 적지 않는다. DB → Buffer 초기화는 기존 `MapProgressBuffer.InitData`와 같은 경계다.
+- 공용 파일: `BufferSystemFactory`에 생성·Export 한 줄, `BufferSystemGroup`에 `ItemDescriptionReadSink` 접근자와 하위 Reader 조회, 새 `ItemDescriptionBufferKey.Read`. 읽기 서비스와 InitData 모듈을 Buffer 내부 Builder에 등록하고 루트에는 기존 `IBufferQuery`만 제공한다. 재고 거래·새 Run 초기화·전투 사실은 수정하지 않았다.
+- 소비: PackUI는 `BufferSystemKey.Buffer → ItemDescriptionReadSink`만 받는다. 상점은 기존 `ShopPurchaseSnapshot.ItemDescription`을 쓴다. 둘 다 `Global.UITextPresentation`으로 제목·효과를 표시한다. UI가 InGame DB를 직접 읽거나 Core에 쓰는 경로는 없다.
+- 이 연결은 외형 설계의 R-IV1(전투 효과 문구 요청)을 대체한다. 별도 Core 작업 요청은 없다. 아이템 정의가 없는 개발 DB는 빈 목록을 허용하지만 실제 없는 키를 표시하려 하면 누락 키 예외를 낸다.
+- 상세 변경·검증: [아이템 설명·효과 표시 계획](../plans/2026-11-21-item-description-effect-display-plan-Hojin.md). **컴파일 미확인**, Unity 표시·재생 확인 대기. 시험 코드·MSBuild·자동 EditMode는 수행하지 않았다.
+
+### 5.109 Play From Boot에서 1장 보스 보상을 들고 2장 시작 (2026-11-22, 미전달)
+
+- 보상을 획득하는 시점은 1장 보스 클리어다. `Play From Boot → Chapter 2`는 1장 보스 보상을 획득하고 아직 분기를 고르지 않은 시점부터 새 Run을 시작하도록 한다.
+- `GameBootstrap`은 새 Run을 준비한 뒤 기존 `ChapterProgressionCoordinator`의 개발용 `IDevelopmentChapterStart.EnterDevelopmentChapterAfterBoss(1, 2)`를 호출한다. Core는 1장에서 2장으로 이어지는 맵 정의를 확인하고 이전 맵 클리어·2장 진입·지급 가능한 강화 기회를 한 번에 반영한다.
+- Core가 운영의 `PrepareUpgradeChanceGrant`와 같은 기준으로 시작 로스터를 확인한다. 메인 캐릭터에게 강화 가능한 액티브 스킬이 있으면 1장 클리어에 해당하는 강화 기회 한 번을 준비한다. 스킬이 없거나 이미 강화했거나 기회를 갖고 있으면 추가 지급하지 않는다.
+- 2장에서는 `StageMapViewScope.OpenPendingRewardWhenIdle`이 노드 낙하와 카메라 복귀 후 기존 강화 UI를 연다. 만개·단죄 카드 선택은 분기 미리보기이며 하단 강화 버튼을 눌렀을 때 선택을 확정하고 기회를 소비한다.
+- Unity 6000.0.73f1에서 `Play From Boot → Chapter 2`, 로드아웃 1로 실제 `StageSelect`를 재생했다. ‘1장 보스 격파 보상’ 창에서 만개 → 단죄 → 만개를 클릭하자 하단 문구가 ‘만개 강화’ → ‘단죄 강화’ → ‘만개 강화’로 바뀌고 선택 표시도 함께 이동했다. 강화 확정 직전까지 확인했다.
+
+### 5.110 Dead Hand against enemy headquarters (2026-11-23)
+
+Core now includes the enemy headquarters in range, preview and execution for a player attacking with Dead Hand. The headquarters takes numeric damage based on the attacker's effective attack power. See §80 for the mixed-target behavior and Unity checks.
+
+### 5.111 1장 보스 발구르기와 포효 범위 (2026-11-23)
+
+사용자 승인으로 Core의 발구르기, 포효 예약, 결과 게시 검증을 수정했다. 동작과 Unity 확인 항목은 §81에 기록했다.
+
+### 5.112 메인 캐릭터 액티브 스킬 피해 배율 (2026-11-23)
+
+사용자 승인으로 스킬 정의와 두 전투 계산기에 SO 배율을 연결했다. 설정 위치와 검증 결과는 §82에 기록한다.
+
+### 5.113 메인 스킬 기준 피해 변경 철회 (2026-11-23)
+
+- 정수 피해량을 직접 연결하기 위해 변경한 `CombatAttackCalculator`와 `PlayerSkillDefinition`을 사용자 지적에 따라 기존 Core 버전으로 복원했다.
+- `PlayerActiveSkillDataTable`과 스킬 SO 두 개, 강화 화면을 §82의 피해 배율 계약에 다시 연결했다. Inspector에는 퍼센트 표기와 한국어 도움말을 적용했다. Unity 컴파일 미확인.
+
+### 5.114 기차 접근 경고 조회 (2026-11-24, 사용자 지시로 Core 수정)
+
+- `RailwayGimmickSpec.IsDue`가 실제 발동과 예보의 공통 판정이다. `ReadWarningBoundary`는 아군이 조작하는 턴에는 아군·이어지는 적 턴 종료를, 적 턴에는 해당 턴 종료를 조회한다.
+- `CombatStateData.ReadRailwayWarningBoundary()`가 다음 발동의 진영 종료 누계를 제공한다. View는 아군 턴에 경고창을 한 번 열고 실제 레일 칸 위에 느낌표와 호버 설명을 표시한다. 발동 재생 시작에 표지를 걷는다.
+- Unity 컴파일 미확인. 첫 발동과 반복 발동, 아군·적 턴 끝 발동, 기차가 없는 전투로 재진입할 때 경고 수명을 확인한다.
+
+### 5.115 기둥 잔해에 덮인 분기공 (2026-11-24, 사용자 지시로 Core 수정)
+
+- `PillarFallCalculator`는 잔해가 생길 칸의 낭떠러지를 조회할 때 활성 분기공도 함께 찾는다. `CommandEnvironmentState`는 잔해 벽 생성 또는 낭떠러지 메우기와 함께 해당 분기공을 비활성화한다. 원본 ID·공개 범위·턴 종료 설정은 보존한다.
+- `CombatPillarTerrainEvent.CoveredFumaroles`에 덮인 원본의 최종 상태를 담는다. Buffer가 기둥 사건과 최종 상태를 대조하고 기믹 검증도 같은 순서로 사건을 반영한다. View는 붕괴 클립 교체 또는 지형 사건에서 해당 ID의 외형을 반환한다.
+- 컴파일 미확인. Unity에서 한 기둥의 잔해가 덮은 분기공과 바로 옆 분기공의 외형·호버·턴 종료 효과를 비교한다. 플랫폼이 잔해를 막은 칸도 확인한다.
+
+### 5.116 병과별 방어력 성장 (2026-11-25, 사용자 지시로 Core 수정)
+
+`CategoryConfig_Default`의 레벨당 방어력은 라이더 0, 헤비 1, 캐논 1이다. `CategoryConfigDataSO`가 이를 `CategoryLevelGrowth.DefensePerLevel`로 전달한다. `CharacterBaselineStatsCalculator`는 서브와 적의 기준 방어력을 `UnitLevelGrowthRules`에서 계산해 보유 능력치 조회와 전투 생성에 함께 제공한다. 레벨 1은 기본 방어력이고 이후 레벨마다 병과 상승치를 더한다. 메인은 기존 무작위 성장으로 누적된 `PersistentDefense`를 쓴다. Unity 6000.0.73f1 배치 모드 스크립트 컴파일 통과. EditMode 테스트·씬 재생은 미확인.
+
+### 5.117 이동 뒤 공격 미리보기 (2026-11-25, 사용자 지시로 Core 수정, [고스트 공격 설계](../specs/2026-11-25-combat-ghost-attack-design.md) GA1·[계획](../plans/2026-11-25-combat-ghost-attack-plan.md) GA-a)
+
+새 미리보기 종류 `CombatViewPreviewKind.MoveAttackRange = 16`·`MoveAttack = 17`(요청 `CombatViewPreviewData.MoveAttackRange(actor, path)`·`MoveAttack(actor, path, aim, side)`). Core 새 공개 함수 `Application/Combat/CombatMoveAttackPreview.Range`·`Attack`이 경로를 공개 시점으로 이동시킨 투영 입력(`CombatMovementCalculator.PreviewProjected`, 옛 `Preview`는 이것을 부르며 동작 같음) 위에서 공격 의도로 바꿔 `GetAttackRange`·공격 `Preview`를 계산한다. 응답은 `CombatPreviewResult.ForMoveAttackRange`·`ForMoveAttack` — 이동 견적 + 승인 문맥(일반 이동 견적과 같은 `MovementContextCalculator.Capture`) + 이동이 성공했을 때만 범위/공격 예상. "내용 하나" 규칙에 이 묶음 하나만 예외(`IsAfterMoveAttack`). `BattleTransactions.PublishPreview`가 종류·이동 견적·문맥·개체·전투 모양을 검사한다. 투영 환경은 플레이어에게 보이는 환경이라 숨은 사실을 쓰지 않는다. 기존 미리보기·명령 계약은 그대로. 새 시험 없음, Unity 배치 모드 컴파일 성공(시험·재생 미확인). 이어서(11-25~26) 독립 리뷰·새 Core 시험(사용자 허락)으로 고침: 이동 실패 시 문맥 null 허용(전엔 응답 생성 예외), 이 미리보기만 공개 지형 유지 투영 `preservePublic: true`(전엔 벽 있는 맵에서 `WallGeometryBuilder` 예외 — 재현 확인), 미리보기 서비스 이동 투영 캐시 한 칸(호버 1.39 → 0.55ms), 공개 함수 `CombatMoveAttackPreview.ProjectMove`·`CombatMoveProjection`. 시험 `CombatMoveAttackPreviewTests`·`MoveAttackPreviewPublicationTests`, 관련 186/186. View 연결도 같은 세션에서 넣음 — [View 검증 인계](2026-11-25-combat-ghost-attack-core-view-handoff.md).
+
+### 5.118 소울 드롭 영혼을 지나가며 먹기 (2026-11-26, 사용자 지시로 Core 수정, 컴파일 미확인, 새 시험 없음, 천명님께 미전달)
+
+사용자 요청: 아군 유닛이 이동 경로에서 영혼이 있는 칸을 지나가기만 해도 먹게. 옛 규칙은 "이동이 끝난 도착 칸에서만 먹음"(`SoulEffectCalculator.Collect` 주석)이었다.
+
+- **규칙:** 스스로 걸어간 경로(`CombatMovementCalculator` 걸음 반복)의 **중간 칸**에 들어서 그 칸의 진입 효과(지뢰 등)까지 끝난 뒤, 이동자가 보유 유닛이고 살아서 그 칸에 서 있으면 그 칸 영혼을 먹는다. 새 입구 `MovementProjection.CollectPassingSoulsSteps(cell)` — 도착 수집과 같은 `CommandDeathSettlement.CollectOnArrival`·현재 입력 관찰·회복 기록을 쓰고, 영혼 사건(`CombatSoulEvent`)이 그 걸음 뒤에 들어간다. 도착 칸은 지금처럼 도착 정산(`ResolvePathArrivalSteps`)이 먹는다(진입 기믹 → 영혼 → 위치 보정 순서 그대로). 도약으로 지나가는 칸도 경로 칸이라 먹는다. 넉백·끌어오기·토네이도 같은 강제 이동은 지금처럼 도착 칸만(사용자 결정, 권장안). 위치 교환의 도착 칸은 도착 정산 그대로.
+- **칸 기억:** 걸음마다 영혼 목록을 훑지 않고, 영혼이 있는 칸 집합을 영혼 필드 스냅샷마다 한 번 만든다(스냅샷이 불변이라 참조가 바뀔 때만 — 이동 중 사망으로 생기거나 먹어서 줄 때). 보유 유닛이 아니면 아무것도 하지 않아 적 AI 투영에는 비용이 없다. 영혼이 없는 칸에서는 현재 입력을 만들지 않는다.
+- **새 값:** `SoulArrivalKind.PassedPath`(열거 끝에 더함, 지금 읽는 곳 없음).
+- **이동 미리보기 문맥:** `MovementContextCalculator.Capture`가 읽는 영혼을 도착 칸 + 이동자 진입 칸(이동자가 보유 유닛일 때)으로 넓힘, 수집자에 이동자 포함(경로에서 먹을 영혼이 있으면) — 미리보기와 실제 명령 사이에 경로 칸 영혼이 바뀌면 낡은 문맥으로 거절된다.
+- **그대로인 것:** 영혼을 먹은 이동은 되돌릴 수 없다(`MovementUndoPolicy`가 먹은 영혼을 봄 — 지나가며 먹어도 같음). 적은 먹지 않는다.
+- **View:** 코드 변경 없음. 이동자의 영혼 사건은 걸음 접촉 규칙이 그 걸음 보간이 끝날 때까지 붙잡고(`CombatStepContactGate` 규칙 1), 기본 외형(`SoulFieldVisual_Default`)의 `collectSeconds`가 0이라 불꽃이 바로 사라져 걸음이 멈추지 않는다. `collectSeconds`를 0보다 크게 하면 영혼이 있는 칸마다 그 시간만큼 서서 기다린다.
+- **천명님 시험 하나 고침:** `MovementEnvironmentTests.Soul_CollectedOnlyAtActualDestination_BeforePositionModifier`가 옛 규칙(경로 중간 칸 영혼은 남음)을 확인해 실행에서 실패하므로, 먹지 않는 영혼을 경로 밖 칸 (2,2)로 옮기고 이름을 `Soul_OffPathStays_DestinationSoulCollectedBeforePositionModifier`로 바꿈(확인 내용·기대값 그대로). 다른 영혼 시험(`InterruptedArrival_CollectsOnce`·`CliffFallTests`·`MovementUndoBarrierTests.SoulCollectionCommitsMovement` 등)은 코드 대조로 결과가 같음(실행 안 함).
+- 바꾼 파일: `Application/Combat/MovementProjection.cs`·`CombatMovementCalculator.cs`·`MovementContextCalculator.cs`, `Application/Artifact/SoulEffectCalculator.cs`(주석), `Contracts/Combat/SoulCollectorInput.cs`, 시험 `Assets/Tests/EditMode/MovementEnvironmentTests.cs`.
+
+### 5.119 개발 보스 진입 건너뛰기 갈래 (2026-11-26, 사용자 지시로 Core 수정, 컴파일 미확인, 새 시험 없음, 천명님께 미전달)
+
+- 왜: 개발 단축키 F8·F9(StageSelect에서 1·2장 보스 바로 진입, [설계](../specs/2026-11-26-dev-boss-entry-shortcut-design.md)·[계획](../plans/2026-11-26-dev-boss-entry-shortcut-plan.md) §5.4)가 기존 `PrepareJumpToNode`를 썼다. 그런데 Development 빌드 Player.log에서 매번 `NoSupportedPath`로 거절됐다. 기존 건너뛰기는 일반 전투 노드만 통과로 표시하는데, 1장 맵은 상점·회복·강화가 각 1개 이상이라 보스까지의 모든 길에 비전투 노드가 끼는 일이 흔하다.
+- 바꾼 것(모두 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 안, 천명님 `4782921e1` 개발 코드)
+  - `CoreSystem/Development/IDevelopmentStateCommands.cs`: 새 멤버 `PrepareBossJump(expected, bossNodeId)`.
+  - `CoreSystem/Development/DevelopmentStateService.cs`: `PrepareBossJump` → `Navigate(…, jump: true, bossEntry: true)`. `Navigate`에 끝 선택 인자 `bossEntry`.
+  - `CoreSystem/Development/DevelopmentNavigationActions.cs`: `Execute`에 끝 선택 인자 `bossEntry`.
+    - 켜면 대상이 보스 전투 노드(`StageNodeRoutes.IsBossCombat`)여야 한다. 아니면 `InvalidTarget`이다.
+    - 통과 가능 노드는 "보스가 아닌 모든 노드(키 있음·다음 노드 있음)"다(새 `CanBypass`).
+    - 통과 노드 검사는 보스 역할만 막는다. 통과만 하는 노드의 `ValidateEntry`는 묻지 않는다(진입 처리기가 없는 종류가 있어서).
+    - 끄면(기본·`SkipNextNode`·`PrepareJumpToNode`) 일반 전투 전용 규칙 그대로다.
+- 영향: 기존 두 명령의 동작·시험(`DevelopmentNavigationPlannerTests`의 `NoSupportedPath` 사례 등)은 그대로다. 플래너 `PlanJump`는 바꾸지 않았다(통과 가능 여부를 입력 노드가 들고 감). 새 갈래는 들르지 않은 상점·회복·강화 노드도 깬 것으로 표시한다(개발 전용으로 받아들인 위험).
+- 확인 부탁(천명님): 비전투 노드를 깬 것으로만 표시해도 되는지(방문 기록·보상 등 숨은 불변식이 있는지).
+
+### 5.120 Haboob random placement near enemy headquarters (2026-11-26)
+
+The user authorized the Core change after a cloud moved over the enemy headquarters and blocked direct targeting from outside. `HaboobGimmickRule` reads the occupied cells of living enemy headquarters from `CombatCommandState.Structures`. Each cloud offset determines which anchors would cover those cells. Random starts, relocation and the relocation forecast use the same exclusions. Forecast reuse compares the headquarters footprint by value.
+
+Relocation samples the remaining candidates in row order with the existing environment RNG. When only the current safe area fits, the usual relocation event advances the schedule with the same area and RNG state. A random start with no legal area fails at preparation with a configuration error. Fixed starts use their authored anchors. All six Haboob-enabled stage assets have safe fixed starts and alternative legal placements.
+
+Unity 6000.0.73f1 Core and CoreIntegration EditMode results after repairing the nine pre-existing test failures: 8,263 passed, zero failed and the same 26 cases were skipped. All 46 Haboob-named cases passed. The five new tests failed on the previous Haboob implementation, including the player attack after relocation. Scene playback was not exercised.
+
+The frozen attack and AI tests still compare character changes, field changes and consumed soul IDs. They omit the duplicate soul settlement wrapper only while its public data consists of those same three references. The production asset test resolves the bosses registered for chapters 1 and 2, verifies that the tail boss draft is absent from stage roots, and prepares the draft through the database adapter using the current 150-HP boss definition.
+
+### 5.121 회복 노드 선택지마다 한 번씩 여러 번 적용 (2026-11-27, 사용자 지시로 Core 수정 — Core 작업자 부재, 호진, 컴파일 미확인, 새 시험 없음, 천명님께 미전달)
+
+§86 R1을 사용자 지시("Core 작업자가 지금 없어서 내가 바꿔야 한다")로 이 작업에서 구현했다.
+
+- 규칙: 회복 방문에서 선택지마다 한 번 적용한다. 적용한 선택지만 `AlreadyResolved`이고, 남은 선택지는 지금 체력·골드로 다시 판정한다. 풀피면 체력 회복은 `NoEffect`. 최대 체력 증가는 현재 체력을 그대로 두므로(`CharacterRecoveryCalculator` 무변경) 그 뒤 체력 회복이 효과를 갖는다. 방문 완료는 `Complete` 하나뿐(무변경).
+- `RecoveryReceiptSnapshot`: `AppliedOptionIds`(적용 목록)·`IsApplied(id)`·생성자 끝 선택 인자 `appliedOptionIds`(비우면 마지막 적용 하나), 목록 규칙 원본 `CopyApplied`(public — Buffer가 부름, Contracts internal은 Buffer 어셈블리에서 안 보임). 금액·효과 칸은 마지막 적용의 값 그대로.
+- `CurrentRecoveryData`: `AppliedOptionIds`·`IsApplied`·생성자 끝 선택 인자, `WithRecovery`는 같은 선택지만 거절하고 목록에 더함.
+- `StageServiceTransactions.PrepareRecoveryMutation`: "다른 선택지를 이미 소비" 예외 → 이미 적용한 그 선택지만 변경 없음(null).
+- `RecoveryStageService.PrepareOperation`: `AppliedOptionId.HasValue` → `IsApplied(option.Id)`. 마지막 적용을 다시 고르면 기존 선택 수락(`AlreadyApplied`), 그 전에 적용한 선택지는 `AlreadyResolved` 거절 — 지금 `RecoveryProcessedResult` 검증을 그대로 지키려고 이렇게 나눴다(검증 파일 무변경).
+- `RecoveryStateProjection.Project`: 선택지마다 `IsApplied`로 판정, 영수증에 적용 목록.
+- `RecoveryOptionEvaluator.Evaluate`: 동작 무변경. `hasApplied` 인자의 뜻을 "이 선택지를 적용했는지"로 문서만 고침.
+- `RecoveryStateSnapshot`: 기대 사유를 선택지마다 `receipt.IsApplied`로, 적용 목록이 설치된 선택지인지 검사 추가.
+- `RecoveryOperationResult.TradeRejected`: "거절 사유와 적용 여부 일치" → `AlreadyResolved`만 적용 영수증 필요(하나 적용한 뒤 남은 선택지의 골드 부족·효과 없음 거절이 생김).
+- 그대로 둔 것: Domain `RecoveryStageState`·`RecoveryStageSnapshot`(옛 경로, 운영 경로가 쓰지 않음), `RecoveryProcessedResult`, `CharacterRecoveryCalculator`.
+- 천명님 시험 둘을 새 규칙에 맞춤(실행에서 깨지는 곳만, 정적 대조 — 실행 안 함):
+  - `RecoveryOperationResultContractTests`의 `RecoveryResultTestData.State` — "적용 + 두 선택지 모두 이미 처리" 상태에 적용 목록 {1, 2}를 넣음(새 규칙에서 적용하지 않은 선택지는 이미 처리일 수 없음). 이 도우미를 쓰는 `RecoveryProcessedResultContractTests`도 같은 뜻으로 통과한다고 봄.
+  - `RunGoldFacilityTests.RestPurchase_PublishesExactHealthPaymentAndSingleVisitReceipt` — "모든 선택지 잠김"을 "적용한 선택지 잠김"으로, "다른 선택지 → AlreadyResolved" 단언 한 줄 삭제(의도적으로 바뀐 동작).
+- View: `RecoveryPopupModelBuilder`가 완료 표시를 `Receipt.IsApplied`로, `RecoveryPopupController`에 결과 뒤 0.35초 입력 잠금.
+
+### 5.122 상점 칸·훈련 칸 한 방문에 한 번 (2026-11-27, 사용자 지시로 Core 수정 — Core 작업자 부재, 호진, 컴파일 미확인, 새 시험 없음, 천명님께 미전달)
+
+§86 R2·R3을 사용자 지시("R2, R3도 Core에서 고쳐줘")로 구현했다. 천명님 `b984bc4e3`의 "같은 소모품 반복 구매"·"같은 특성 연속 등급 훈련"을 사용자 규칙으로 바꾼 것이다.
+
+- **R2 상점:** 산 아이템 칸은 다시 사면 `SoldOut`. `ShopService.Purchase`(정의 읽기 전, 유닛 칸 제외 — 산 유닛 칸은 지금처럼 소유 규칙이 `OwnershipLimitReached`)와 `ShopTransactions.PublishPurchase`(보유 한도 검사 바로 뒤 `IsPurchased`)가 같은 규칙. 유닛 칸 동작·사유 무변경.
+- **R3 훈련소:** `CurrentShopData`가 이번 방문에 훈련한 (유닛, 특성)을 기억한다(내부 목록, 마지막 영수증 포함, `WithTrainingPurchase`가 더하고 `WithTrainingBalance`가 넘김). 새 공개 `IsTrained(ownedId, traitKey)`. `TrainingChoices`에서 훈련한 칸을 뺀다. `ShopTransactions.PublishTraining`은 `TrainingRules.Plan`(최대 단계·기대 등급) 뒤 훈련한 칸이면 `SoldOut` — 사유 차례를 지켜 끝 단계 거절은 그대로 `RankLimitReached`. 다른 유닛의 같은 특성은 훈련된다(사용자 결정, 유닛별).
+- 사유 `SoldOut`의 View 안내는 상점·훈련 글 표에 이미 "이미 구매한 상품입니다."가 있다.
+- 천명님 시험 넷을 새 규칙에 맞춤(실행에서 깨지는 곳만, 정적 대조 — 실행 안 함):
+  - `RunGoldFacilityTests.ConsumableCommands_ChargeAndGrantOncePerRequestUntilLeave` — 두 번 사기 반복을 한 번 사기 + 다시 사기 `SoldOut`·변경 없음으로.
+  - `TrainingGroundPurchaseTests.OffDeckPurchaseThenMainPurchase_PreservesHistoriesInOneVisit` — 훈련 뒤 같은 칸 다음 등급 선택지(2 → 3) 단언을 `IsTrained` 참·선택지 없음으로.
+  - `TrainingGroundPurchaseTests.TrainingCommands_AdvanceTwiceAtCurrentPricesAndCompleteOnlyOnLeave` → 이름 `TrainingCommands_SameTraitOncePerVisitAndCompleteOnlyOnLeave`, 두 번째 훈련을 `SoldOut`·지출 10·리비전 +1로.
+  - `DevelopmentFacilityGoldTests`(개발 골드 뒤 선택지 갱신) — 훈련한 대상 칸 대신 메인의 같은 특성 칸(2등급·20골드)으로, 훈련한 칸은 `IsTrained`·선택지 없음.
+- View: `TrainingPopupModelBuilder`가 스스로 모으던 훈련 칸 목록을 걷고 `CurrentShopData.IsTrained`를 읽는다. 아이템 카드는 이미 `IsPurchased`로 잠근다.
 
 ## 6. Buffer B1 (View 작업에서 구현, Core 작업자 확인 요청)
 
@@ -3048,6 +3228,14 @@ View 호버(`Input/Interaction/CombatUnitRangeHover`)가 성능 계획 P4로 유
 - 현재 `OwnedCharacterStatsSnapshot.TraitRanks`는 보유 특성의 현재 등급을 제공한다. 1등급인 성장형 특성과 1등급 고정 특성을 구분하려면 최대 등급이 필요하다.
 - 기존 `TraitGrowthDefinition.MaxRank` 기준의 특성별 최대 등급을 현재 등급과 같은 보유 스냅샷에 제공해 주세요. 성장 등급 정의가 없는 보유 특성의 최대 등급은 1이다. StageSelect 덱과 전투의 카드·유닛 상세창이 기존 덱 스냅샷에서 이 값을 읽을 수 있다.
 
+### 72.1 훈련소 최대 단계 카드 표시 — 2026-11-19 (View → Core, 요청·미전달)
+
+- 사용자 요청: 훈련소를 유닛 목록 + 특성 2칸 + 현재/강화 후 설명 화면으로 바꾸며, 최대 단계 특성을 숨기지 않고 비활성 카드로 남긴다. [훈련소 배치 시안](../specs/2026-11-19-training-ui-layout-design-Hojin.md)은 검사 대기이며 게임 구현 전이다.
+- 현재 `TrainingRules.Choices`는 `CanAdvanceFrom(rank)`가 거짓인 특성을 제외한다. `TrainingChoiceSnapshot`은 현재 등급 1~2와 다음 등급을 전제로 한다. 이 후보 계약을 최대 단계의 가짜 구매 선택지로 확장하거나, 후보에 없다는 이유만으로 최대 단계로 추정하지 않는다.
+- §72의 최대 등급 공개와 함께, 훈련 화면이 보유 특성의 **훈련 대상 여부·현재/최대 등급·강화 불가 사유·표시용 Name/Description**을 읽을 수 있는 계약을 요청한다. 현재/다음 수치는 기존 선택지 값을 재사용한다. 최대 단계인 경우 다음 값은 없음을 명시한다. 예: 훈련 불가 고유 특성과 II가 최대인 DustScreen/Sacrifice, 최대 III, 골드 부족, 이미 구매한 방문을 구분할 수 있어야 한다.
+- 구체 DTO/게시 위치는 Core 담당자가 결정한다. 기존 TrainingChoices의 구매 후보 의미와 구매 요청/실패 판정은 보존한다. View에서 InGame DB 또는 internal TrainingDefinition을 직접 읽어 규칙을 복제하지 않는다.
+- Core 파일 변경 없음. 이번에는 자료 조사·시안·요청 기록만 진행했다. **컴파일 미확인, 미전달.**
+
 ## 73. 플레이어 액티브 스킬 View 대응 — 2026-11-17 (인계 답, 요청 없음, 확인 셋, 미전달)
 
 천명님 `1b76f69db`·`28d29b67e`와 [액티브 스킬 Core → View 인계](2026-11-15-player-active-skills-core-view-handoff.md)를 받아 View 쪽을 만들었다. 설계 [player-skill-view-design](../specs/2026-11-16-combat-player-skill-view-design.md), 계획 [player-skill-view-plan](../plans/2026-11-16-combat-player-skill-view-plan.md)(§6이 실행 기록). Core 파일·Core 시험 변경 없음. 사용자 Unity 확인(화약꽃·마탄 모드·예보·격발·재생·버튼) 문제 없음(11-17). 조건부 문구 없앰(계획 §6.4)도 확인됨. 메인을 골랐을 때만 진입(§6.6)·검토 반영(§6.7)은 컴파일 미확인·Unity 확인 대기.
@@ -3075,3 +3263,111 @@ View 호버(`Input/Interaction/CombatUnitRangeHover`)가 성능 계획 P4로 유
 - **퇴역 범위:** 기존 ThornField의 Core 실행·상태·저작·View/DB 연결을 함께 제거한다. 번호 40은 기존 퇴역 정책에 따른 예약만 유지한다. Missing Script 48개 및 무관한 ThornHeart/공유 상태는 삭제하지 않는다. API 보정과 기존 시험의 행동 기대값 변경/삭제를 구분하며, 후자는 기존 AGENTS.md의 작성자·승인 규칙을 따른다.
 - **Phase 0 기록:** [삭제·보존·GUID·시험 소유권 조사](../plans/2026-11-17-cactus-cannon-thorn-bomb-phase0-audit.md). `ThornFieldDomainTests`의 공통 이동 검증과 발리스타 공유 가시 아이콘은 보존한다. `ContractShapeGuardTests`의 공개 속성 기대 목록은 Phase 1부터 영향을 받으며, 시험 변경 승인은 일반 Phase 진행 지시와 분리한다.
 - 이 작업의 다음 지점은 사용자 Unity 확인(V01~V24)과 [View 전용 인계](2026-11-17-cactus-cannon-thorn-bomb-view-handoff.md)의 View 몫이다.
+
+## 76. F1 development victory — 2026-11-21
+
+- **Numbered request.** With the owner's Core assignment, Phase B added `DevelopmentVictory = 18` in both command enums and `CombatViewCommandData.DevelopmentVictory(long battleInstanceId, long controllerTurnSequence)` in Editor and Development Build. The existing command service maps the request and publishes rejected results for stale battle and turn IDs.
+- **Authoritative settlement.** The current player combat turn and captured participants are required. If the natural resolver already finds a winner, that outcome takes precedence. An ongoing battle uses `StageOutcomeReason.DevelopmentVictory = 7` and the common settlement with actual board and accumulated rewards. The transition requires matching authority for the development reason and rejects mismatched outcome events. The direct completion sink reserves this outcome for command transactions while preserving the repeat-completion contract.
+- **Boundary with View.** F1 uses the configured Combat map and the current scene receiver. The gate checks the kind before enqueuing and waits for the matching command result or detach. LifeCycle owns result screens, chapter continuation and run finish.
+- **Acceptance.** The [implementation plan](../plans/2026-11-21-build-debug-shortcuts.md#phase-b--f1-through-normal-combat-settlement) records Core regression evidence and the outstanding Unity owner checks.
+
+## 77. F3 authored chapter navigation — 2026-11-21
+
+- **Command.** The owner assigned the Core and View work for this phase. `GoToNextChapter(DevelopmentContext expected)` returns a `DevelopmentChapterResult` with `Reason`, `Applied` and the target chapter on success. The existing stage-idle development admission checks apply. Only an authored final link returns `NoNextChapter`. Missing, inconsistent and unregistered definitions have separate reasons.
+- **Publication.** `ChapterProgressionCoordinator` uses the continuation source and target graph preparation. The target must be registered and uncleared with a legal first node according to the public chapter command. `DevelopmentTransactions` verifies the expected run, map, selection, both graphs and both clear flags before calling the shared chapter installation in `ProgressTransactions`. That installation adds a generated graph if needed and clears the current node selection. Ordinary boss continuation keeps its own admission.
+- **View integration.** F3 uses the existing StageSelection slot and reads a fresh development context. `DevelopmentTools` requests one redraw after successful publication. The existing `StageMapViewEntryPreparation` reads the new chapter key and shows its background, nodes and start marker. A redraw failure reaches the runtime fault boundary after publication.
+- **Verification.** Both production chapter assets currently author a zero link. The [Phase C plan](../plans/2026-11-21-build-debug-shortcuts.md#phase-c--f3-authored-chapter-jump) records the test-owned linked chapter cases and the live redraw checks.
+
+## 78. Trait status review requests — 2026-11-21
+
+Core review requested for the landing check used by Intimidation and Roar, source-specific Bleeding removal on reserve return, and zero-value attack-grant feedback. View owns the Fumarole shield description and mixed-source Bleeding tooltip. Steadfast Will visibility is an optional display decision. The design records the reproductions, allocation measurements and acceptance cases. [Trait effects and status ownership review](../specs/2026-11-21-trait-status-review-design.md)
+
+For the Core refactoring review, prioritize Acceleration and Hunter at attack completion, followed by Cohesion definition construction. The design also records duplicate rule allocation and a verified status-order difference that prevents a direct Armor Breaker replacement. [Refactoring priorities and regression scope](../specs/2026-11-21-trait-status-review-design.md#trait-code-refactoring-priorities)
+
+## 79. 1장 보스 패턴 View 대응 확인 둘 — 2026-11-22 (요청 없음, 미전달)
+
+- 근거: 천명님 인계 `2026-11-19-stage1-boss-core-view-handoff.md`, [1장 보스 패턴 View 설계](../specs/2026-11-19-combat-stage1-boss-pattern-view-design.md) §5·§7.7, [계획](../plans/2026-11-20-combat-stage1-boss-pattern-view-plan.md) §5. View 대응(경고·확성기·충격·발구르기·호버·미리 만들기)은 끝났고 Core 파일은 바꾸지 않았습니다.
+- **View가 기대는 Core 사실:**
+  - 음파·포효 충격(80·85)부터 그 정산(81·86) 전까지의 캐릭터 사건은 모두 그 패턴의 효과입니다. View는 이 구간의 피해·사망·밀림을 그 충격의 후속으로 맺어 맞는 순간 함께 풀고, 정산은 충격 연출이 끝날 때까지 붙잡습니다(사건 형식 표 `opensPatternSource`·`closesPatternSource`, 계획 §5.13·§5.15). 구간 안에 다른 출처의 사건이 끼면 그 출처의 근원으로 맺습니다.
+  - 호버 설명 수치는 `CombatStateData.TraitSettings.For(보스)`에서 읽습니다: 음파 = `SoundWaveTraitSpec.Damage`·`DistanceCells`, 포효 = `KnockbackTraitSpec.DistanceCells`(없으면 0 — `Stage1Roar`와 같은 규칙).
+- **확인 부탁(요청 아님, 설계 §5):**
+  1. 포효 밀림을 "85 ~ 86 사이 Forced 걸음"으로 알아봅니다. `MovementCause.Stage1Roar`가 internal이라 차례에 기댑니다. 계속 맞는지, 공개 표지가 생기면 알려 주세요(그것으로 바꿉니다).
+  2. 잔해 제거(83)가 발구르기(82)보다 먼저 오는 차례가 의도인지. View는 어느 차례든 사건 순간대로 보이지만, 확인 목록의 "막은 잔해가 사라진 뒤 발구르기"가 맞는지 묻습니다.
+
+## 80. Dead Hand damage to the enemy headquarters — 2026-11-23
+
+The playable Gravedigger (`Unit_SoulEater`) uses directional targeting. Previously, Core excluded every structure when selecting a direction and discarded structure contacts when rebuilding the hit list after a sweep. Range and execution now share the same structure eligibility check. An enemy headquarters caught in the initial attack area remains a damage target after the units move.
+
+The headquarters hit uses current effective attack power and the attack's normal hit percentage. It bypasses Dead Hand rank scaling, other on-hit damage modifiers and Finishing Shot. Core uses the existing structure health and battle-outcome paths. A headquarters-only direction produces no sweep event. In a mixed direction, only the enemy units appear in the sweep. The broader obstacle and powder barrel decisions are tracked separately. [Core review decision Q-PD1](../specs/2026-11-17-core-review-followup-design.md)
+
+Unity 6000.0.73f1 compiled the project. The focused EditMode run passed 117 of 118 cases. The failing SoulEater authoring assertion expects the starting loadout to exclude SoulEater, while the production loadout includes it.
+
+Separate checks against the compiled Core used attack power 6 and a 200% Dead Hand multiplier. The headquarters stayed in place and took 6 damage in both preview and execution, whether attacked alone or alongside a unit. The mixed attack swept the unit and dealt 12 damage to it. A headquarters starting at 6 HP reached 0 and the combat phase became Finished. In-scene playback remains unchecked.
+
+## 81. 1장 보스 발구르기 때 포효 범위 확정 — 2026-11-23
+
+사용자는 보스 앞의 카우보이가 포효 범위에 들었는데 체력 1짜리 잔해가 후방 메인 캐릭터 주변에만 떨어진 사례를 보고했다. 기대 동작은 잔해가 실제로 예고할 포효 범위 안에 떨어져 그 안의 아군이 엄폐에 쓸 수 있는 것이다.
+
+기존에는 보드 전체에서 먼저 잔해 자리를 골랐고, 다음 플레이어 턴에 포효 방향을 정했다. 후방 메인도 거리 비교에 들어가고 동점이면 작은 Y를 우선해 범위 밖에 잔해가 생길 수 있었다.
+
+사용자가 승인한 발구르기 시점 확정을 Core에 반영했다. `Stage1PatternState`가 음파 정산 직후 확정한 예약을 보관하고 `Stage1Debris`가 그 칸 안에서 잔해를 배치한다. View는 발구르기 사건의 착지 좌표를 사용하고 다음 플레이어 턴의 예고 사건에서 같은 범위를 표시한다.
+
+Unity 확인 항목은 전방 카우보이·범위 밖 후방 메인 배치, 낭떠러지를 제외한 유효 칸 부족, 발구르기와 예고 사이 유닛 위치 변화다. 컴파일·재생 미확인.
+
+## 82. 메인 캐릭터 액티브 스킬 피해 배율 SO 적용 — 2026-11-23
+
+기획자는 `InGameGroup/PlayerSkill/Item`의 두 스킬 에셋에서 기본 배율과 각 강화 키 바로 아래의 피해 배율을 독립적으로 조정한다. 입력 단위는 정수 퍼센트다. 화약꽃은 기본·만개·단죄 모두 폭발당 50%, 마탄은 기본·왜곡 100%, 심판 150%로 설정했다.
+
+사용자가 Core 직접 수정을 승인했다. DB가 불변 스킬 정의를 만들고, 화약꽃과 마탄 계산기가 현재 강화 키로 배율을 조회한다. 전투·전직 원본 비교에도 배율이 반영된다. develop 병합으로 화약꽃 강화 비교 화면의 기본 설명도 같은 정의에서 기본 배율을 읽어 표시한다. 두 운영 SO에는 각 강화의 배율이 명시되어 있다.
+
+Unity 6000.0.73f1 컴파일 확인. Core·CoreIntegration EditMode 8,232건 중 8,208건 통과, 23건 건너뜀. 실패 1건은 `DataBaseAssetTests.Chapter2TailBossDraftPreparesThroughTheDatabaseAdapterWithoutReplacingTheLiveStage`의 스테이지 키 2299 조회다. 스킬 관련 테스트 235건은 통과했다. 컴파일된 Core에 강화 갈래를 역순으로 넣고 기본·강화 배율을 80·25·175%로 설정해 여섯 경우 모두 미리보기와 실행의 상성 적용 전 피해가 일치함을 확인했다. 씬 재생은 미확인이다.
+
+## 83. 보스 패턴 정보창 — Core 창구 둘을 쓰기 시작함 — 2026-11-24
+
+View가 전투 정보창(UnitInfo)에 특성이 아닌 보스 패턴을 능력 칸으로 보이기 시작했다([설계](../specs/2026-11-23-combat-boss-pattern-unit-info-design.md), [계획 §4.3·§4.4](../plans/2026-11-23-combat-boss-pattern-unit-info-plan.md)). Core 변경과 Core 요청은 없다. 컴파일·Unity 미확인이다.
+
+- **2장 꼬리 보스:** `CombatStateData.ReadTailBossPresentation(characters)`를 결과 끝마다 읽는다. 이 읽기는 꼬리 보스 연결 묶음 `CombatDisplayValues.TailBoss`에 이미 있다. 그 `Patterns`(지형 분쇄·꼬리 휩쓸기)의 값과 `Thresholds`(`Percent`·`Health`·`Consumed`), `PendingSweep`를 그대로 글로 쓴다. 경계 체력은 다시 계산하지 않는다.
+- **1장 음파 보스:**
+  - 인계 문서 [boss-pattern-and-unit-attack-inspection](2026-11-23-boss-pattern-and-unit-attack-inspection-core-view-handoff.md)의 "Reading a selected unit" 절차대로 받는다.
+  - 정보창이 고른 캐릭터마다(아군 포함) `UnitAttackRange`를 배경 요청으로 묻는다. 슬롯 규칙은 기존 배경 요청과 같다.
+  - 답은 전투 번호·요청 번호·유닛이 맞고 `SourceRevision == QueryRevision`일 때만 받는다. 유닛 호버의 기억도 같은 조건으로 바꿨다.
+  - 판이 바뀌면 지운다. 그래서 적 턴·결과 재생 동안에는 1장 줄이 없다(사용자 결정, Core 안내대로).
+- **1장 패턴의 표시 범위:**
+  - 음파 패턴 칸을 보일 때 음파 특성(550) 칸은 숨긴다(인계 문서 규칙).
+  - 발구르기 칸은 사용자 결정으로 정보창에서 뺐다. 그래서 1장 체력 경계(70%·30%)와 `StompPending` 단계는 정보창에 나오지 않는다.
+  - 포효 칸은 `CurrentBaseDamage`·`CurrentRange`·`PushDistance`를 쓴다.
+- **넉백 특성 확인(질문 아님, 사실 기록):** 1장 포효 밀림 거리가 보스의 넉백 특성 거리(`Stage1Roar.PushDistance`)라서, 운영 `Unit_Stage1Boss`에서 넉백 특성을 빼지 않는다. 정보창에는 넉백 특성 칸이 그대로 보인다.
+- **아직 쓰지 않음:** 기본 공격 방식 `UnitAttackMethodFacts`(정보창·덱 카드 아이콘)는 사용자 결정으로 나중에 한다. 같은 범위 답 흐름을 다시 쓸 예정이다.
+
+## 84. 모래 지옥 두 곳의 턴 종료 재배치 — 2026-11-25 (설계 검토 중·미전달)
+
+Core에 유닛 이동·착지 정산 뒤 두 지형의 좌표를 함께 갱신하고, 유닛 이동이 없는 턴에도 View가 변경을 받을 수 있도록 요청한다. 확정한 개수·거리 조건, 기존 8개 레벨의 전환안, 승인 대기 중인 후보 규칙은 [모래 지옥 재배치 설계](../specs/2026-11-25-combat-quicksand-relocation-design.md)에 기록했다.
+
+## 85. 병과별 방어력 성장 — 2026-11-25 (구현 반영·미전달)
+
+「간소화 밸런스 테이블」 I3:I5의 병과별 방어력 성장 요청을 사용자 지시로 구현했다. 적용 경로와 검증 상태는 §5.116에 기록했다.
+
+## 86. 시설 연속 구매 View 대응·회복 반복 적용 요청 — 2026-11-27 (요청·미전달)
+
+천명님 `b984bc4e3`(상점·훈련소·용병 고용소 연속 구매)를 받아 StageSelect 팝업을 맞췄다(호진, 컴파일 미확인, 새 시험 없음). View 변경과 확인 목록은 [시설 연속 구매 View 공유](2026-11-27-repeat-facility-purchases-view-share-Hojin.md)에 있다. 천명님 인계 표의 네 칸(컨트롤러·모델·훈련·거절 분류)을 코드로 반영했다. 용병 보유 한도 안내 문구는 글 표 에셋 한 줄이 남았다(공유 메모 §4).
+
+**요청 R1 — 회복 노드도 한 방문에서 여러 번 적용 → 2026-11-27 사용자 지시로 구현함(§5.121). 아래는 요청 당시 기록:**
+
+- 지금 Core는 한 방문에 한 번만 적용한다. `RecoveryStageService.PrepareOperation`은 `AppliedOptionId`가 있으면 다른 선택지를 `AlreadyResolved`로 거절한다. `RecoveryOptionEvaluator.Evaluate`는 적용 뒤 모든 선택지를 `AlreadyResolved`로 투영한다. `CurrentRecoveryData.WithRecovery`는 두 번째 적용을 예외로 막는다.
+- 바라는 것: 상점과 같이 선택지마다 한 번씩, 남은 선택지를 최신 체력·골드로 다시 판정하고 지불·회복·영수증을 함께 반영한다. 이미 적용한 선택지는 다시 고를 수 없다(R2와 같은 규칙). 방문 완료는 `Complete` 하나뿐이다(지금도 같음).
+- 사용자 예: 메인이 풀피면 체력 회복은 살 수 없다(지금도 `NoEffect`). 최대 체력 증가를 사면 현재 체력은 그대로라(`CharacterRecoveryCalculator`) 빈 체력이 생기고, 그 뒤 다시 판정하면 체력 회복을 살 수 있어야 한다.
+- View는 이미 맞춰 두었다. 적용한 카드는 영수증으로 "적용 완료"·잠김이고, 남은 카드의 선택 허용은 Core `RecoveryOptionState.CanSelect`(+ 골드 부족 안내용 `InsufficientFunds`)만 본다. Core가 반복을 허용하면 남은 카드가 View 변경 없이 열린다.
+- 확인 부탁: 영수증(`RecoveryReceiptSnapshot`)을 마지막 적용 하나로 둘지, 적용 횟수·누적 지불을 둘지 정해 주시면 된다. View는 마지막 적용의 `SpentAmount`로 골드 소리만 낸다(`RecoveryPopupController.HandleResult`). 같은 선택지 재선택을 `AlreadyApplied`(변화 없음)로 답하는 지금 규칙은 그대로 두어도 된다(View는 그 칸을 잠근다).
+
+**요청 R2 — 한 방문에서 같은 상품 칸은 한 번만 → 2026-11-27 사용자 지시로 구현함(§5.122). 아래는 요청 당시 기록:**
+
+- 사용자 규칙: 상점이 보여 주는 상품(보통 3칸) 가운데 산 칸은 다시 살 수 없고, 남은 칸은 계속 살 수 있다. 천명님 설계의 "같은 소모품을 반복 구매"와 다르다.
+- 지금 Core: 아이템 상품은 산 칸을 다시 사도 받아 준다(`ShopTransactions.PublishPurchase`·`ShopService`가 구매 이력을 보지 않음). 용병 칸은 `IsRecruitmentUnavailable`에 구매 이력이 들어 있어 이미 한 번만 된다.
+- View(호진): 아이템 카드를 `CurrentShopData.IsPurchased(offerId)`로 "구매 완료"·잠금으로 바꿨다. 그래서 화면에서는 이미 한 번만 산다.
+- 바라는 것: 규칙의 원본도 Core에 두도록, 구매 이력에 있는 칸(`PurchasedMask`)의 구매를 `SoldOut`(이미 있는 사유, View는 정상 거절 "이미 구매한 상품입니다." 안내)으로 거절한다. 천명님 인계의 확인 3번("Buy the same consumable twice")과 Core 시험 기대값도 이 규칙에 맞춰야 한다.
+
+**요청 R3 — 훈련소도 (유닛, 특성) 칸마다 한 번만 → 2026-11-27 사용자 지시로 구현함(§5.122). 아래는 요청 당시 기록:**
+
+- 지금 Core는 같은 특성을 다음 등급으로 이어 훈련하게 해 준다(`TrainingRules.Choices`가 매번 다음 등급 선택지를 냄). 영수증은 마지막 훈련 하나(`CurrentShopData.TrainingPurchase`)뿐이다.
+- View(호진): `TrainingPopupModelBuilder`가 이 연결에서 본 영수증의 (유닛, 특성)을 모아 그 칸을 "구매 완료"·잠금으로 둔다. 다른 유닛·특성은 계속 훈련된다. 팝업 연결이 새로 만들어지면(씬 다시 들어감) 마지막 하나만 다시 안다.
+- 바라는 것: 이번 방문에 훈련한 (유닛, 특성)을 Core가 기억해 그 칸의 재훈련을 거절하고(`PurchaseAlreadyUsed` 등), 선택지에서 빼거나 훈련 여부를 공개한다(예: `CurrentShopData.IsTrained(ownedId, traitKey)`). 그러면 View의 모음을 걷고 그 사실을 읽는다.

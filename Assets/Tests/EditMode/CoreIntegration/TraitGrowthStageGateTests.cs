@@ -36,7 +36,6 @@ namespace ProjectL.Tests.CoreIntegration
         private static void AllPathsBlocked(TraitGrowthTestRuntime game)
         {
             Pending(game.Core.ChapterProgression.PrepareStageEntry(1, Target));
-            Pending(game.Core.ChapterProgression.ConfirmStageEntry(1, Target));
             Pending(((ChapterProgressionCoordinator)game.Core.ChapterProgression).RevalidateStageEntry(1, Target));
             Pending(game.Core.BattleEntry.EnterBattle(1, Target));
             Pending(game.Core.Shop.EnterShop(1, Target, 17));
@@ -63,7 +62,6 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That((game.Current.Level, game.Current.Experience), Is.EqualTo((before.Level, before.Experience)));
             Assert.That(game.Buffers.TraitGrowthViewWriteSink.AcknowledgeResult(offer.RunId, number), Is.True);
             Assert.That(game.Core.ChapterProgression.PrepareStageEntry(1, Target).Accepted, Is.True);
-            Assert.That(game.Core.ChapterProgression.ConfirmStageEntry(1, Target).Accepted, Is.True);
         }
 
         [TestCase(StageType.Shop)]
@@ -107,7 +105,7 @@ namespace ProjectL.Tests.CoreIntegration
                 game.Database.BeforeStageRead = null;
                 game.SetTargetLevel(2);
             };
-            Pending(battle ? game.Core.BattleEntry.EnterBattle(1, Target) : game.Core.ChapterProgression.ConfirmStageEntry(1, Target));
+            Pending(battle ? game.Core.BattleEntry.EnterBattle(1, Target) : game.Core.ChapterProgression.PrepareStageEntry(1, Target));
             Assert.That(game.Buffers.CurrentProgressReadSink.HasSelection, Is.False);
             Assert.That(game.Buffers.CombatStateReadSink.HasBattle, Is.False);
         }
@@ -133,21 +131,31 @@ namespace ProjectL.Tests.CoreIntegration
                 game.Tables.BeforeRead = null;
                 game.SetTargetLevel(2);
             };
-            Pending(game.Core.ChapterProgression.ConfirmStageEntry(1, Target));
+            Pending(game.Core.ChapterProgression.PrepareStageEntry(1, Target));
             Assert.That(game.Buffers.CurrentProgressReadSink.HasSelection, Is.False);
         }
 
         [Test]
-        public void FrozenTargetUnsupportedCategoryChange_ReportsDiagnostic()
+        public void FrozenTargetCategoryChange_DiscardsStaleOfferOnNextPreparation()
         {
             using var game = new TraitGrowthTestRuntime();
             var offer = game.Open();
-            // 런타임 정의 불변 계약을 어긴 입력을 진단하며 다른 보유 대상으로 바꾸지 않는다.
+            // 동결된 대상의 정의가 바뀌어(에디터 DB 실시간 반영 등) 제안 단계가 더는 다음 단계가 아니다.
             game.Database.SetUnit(new ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Item.UnitData(EntityKey.Unit_ShotGun,
                 UnitRole.Regular, UnitOwnerEligibility.PlayerOnly, 1, 1, 10, 0, 2, CategoryKey.Heavy, 5, 1,
                 Array.Empty<ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Trait.UnitTraitData>(), targetingMethodKey: 1));
-            Assert.Throws<InvalidOperationException>(() => game.Core.Characters.ReadTraitGrowthProgress());
+
+            // 읽기는 멈추지 않고 "선택 필요 + 제안 없음"(준비할 차례)으로 알리며 Buffer를 바꾸지 않는다.
+            var progress = game.Core.Characters.ReadTraitGrowthProgress();
+            Assert.That(progress.Status, Is.EqualTo(TraitGrowthProgressStatus.ChoiceRequired));
+            Assert.That(progress.ActiveOffer, Is.Null);
             Assert.That(game.Buffers.TraitGrowthStateReadSink.ActiveOffer, Is.SameAs(offer));
+
+            // 준비가 낡은 제안을 버린다. 바뀐 병과(Heavy)에는 성장 단계가 없어 더 고를 것이 없다.
+            var prepared = game.Core.Characters.PrepareNextTraitGrowthOffer();
+            Assert.That(prepared.Status, Is.EqualTo(TraitGrowthProgressStatus.ReadyToContinue));
+            Assert.That(prepared.ActiveOffer, Is.Null);
+            Assert.That(game.Buffers.TraitGrowthStateReadSink.ActiveOffer, Is.Null);
         }
 
         [Test]

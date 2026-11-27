@@ -57,7 +57,7 @@
 			<destination>{5d6539c6-ada8-490a-9eb9-1271a781f080}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{ac0f88bc-b237-430b-9cf2-1aa6fd413dbf}</destination>
+			<destination>{7211eab8-21c3-4762-bcdf-16e53f4b1834}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{87179670-2ed5-4bd4-ab27-987444a369f1}" />
@@ -103,7 +103,7 @@
 	<object class="MixerBusPanner" id="{5d6539c6-ada8-490a-9eb9-1271a781f080}" />
 	<object class="MultiSound" id="{97056607-7509-426c-8e7f-7755847eded8}">
 		<property name="start">
-			<value>0.25</value>
+			<value>0.80000000000000027</value>
 		</property>
 		<property name="length">
 			<value>1.2333786848072563</value>
@@ -135,6 +135,9 @@
 		</relationship>
 	</object>
 	<object class="MultiSound" id="{88be5f62-f8b4-40b4-b8ec-fa71ccaf7d89}">
+		<property name="start">
+			<value>0.28000000000000003</value>
+		</property>
 		<property name="length">
 			<value>1.0987981859410432</value>
 		</property>

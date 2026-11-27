@@ -15,7 +15,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (spec == null) throw new ArgumentNullException(nameof(spec));
             if (spec is not CohesionTraitSpec specification) throw new ArgumentException("같은 특성 명세가 필요합니다.", nameof(spec));
-            return new CohesionTraitDefinition(specification.DefensePerAdjacentAlly, specification.ShieldAmountPerAlly, specification.RadiusCells, specification.ResetEveryControllerTurnEnds);
+            return FromSpec(specification);
+        }
+
+        internal static CohesionTraitDefinition FromSpec(CohesionTraitSpec spec)
+        {
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
+            return new CohesionTraitDefinition(spec.DefensePerAdjacentAlly, spec.ShieldAmountPerAlly,
+                spec.RadiusCells, spec.ResetEveryControllerTurnEnds);
         }
     }
     public sealed class CohesionRuntimeStateFactory : ITraitRuntimeStateFactory

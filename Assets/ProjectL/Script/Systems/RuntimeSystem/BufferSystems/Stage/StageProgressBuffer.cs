@@ -13,7 +13,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Stage
         bool IsCleared(int mapKey, int nodeId);
     }
 
-    /// <summary>원본 비교 없이 바로 쓰는 경로다. 초기화·테스트 준비와 설계상 남겨 둔 경계(ResolveStage 등)에서만 쓴다.
+    /// <summary>원본 비교 없이 바로 쓰는 경로다. 초기화와 테스트 준비에서만 쓴다.
     /// 새 게임 흐름은 기대값을 담은 준비→설치 제안(IBufferQuery의 Publish*·Prepare* 경로)을 쓴다.</summary>
     public interface IStageProgressBufferWriteSink : IServiceModule
     {

@@ -44,18 +44,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             {
                 RecoveryOptionState option = snapshot.Options[i];
                 RecoveryOptionVisualData visual = VisualOf(option.Option.Id);
-                bool applied = snapshot.Receipt.AppliedOptionId.HasValue &&
-                    snapshot.Receipt.AppliedOptionId.Value == option.Option.Id;
-
+                bool applied = snapshot.Receipt.IsApplied(option.Option.Id);
+                // 선택지 칸마다 한 방문에 한 번입니다(2026-11-27). 적용한 칸은 영수증으로 "적용 완료"·잠김이고,
+                // 남은 칸은 Core 선택지 상태만 봅니다. 풀피면 체력 회복은 Core가 NoEffect로 답해 잠기고,
+                // 최대 체력을 올린 뒤에는 Core가 다시 판정해 체력 회복이 열립니다.
                 // 골드 부족은 Core 결과 안내를 받을 입력만 허용합니다. 실제 적용 가능 여부는 재판정하지 않습니다.
+                bool selectable = !snapshot.IsCompleted && !applied &&
+                    (option.CanSelect || option.UnavailableReason == RecoveryFailureReason.InsufficientFunds);
+                bool completed = applied;
+
                 _model.Add(new StageOfferCardContent(visual.Icon, visual.DisplayName,
                     text.FormatPrice(option.Option.Cost),
                     Details(text, visual.Description, option),
-                    applied ? text.CompletedButtonText :
+                    completed ? text.CompletedButtonText :
                     option.UnavailableReason == RecoveryFailureReason.NoEffect ?
                         text.UnavailableButtonText : text.SelectButtonText,
-                    !snapshot.IsCompleted && !snapshot.Receipt.AppliedOptionId.HasValue &&
-                    (option.CanSelect || option.UnavailableReason == RecoveryFailureReason.InsufficientFunds), applied));
+                    selectable, completed));
                 _optionIds.Add(option.Option.Id);
             }
 

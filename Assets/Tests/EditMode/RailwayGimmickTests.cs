@@ -56,7 +56,7 @@ namespace ProjectL.Tests.Core
             Assert.That(result.RewardSettlement.KillCount, Is.Zero);
             Assert.That(result.RewardSettlement.KillGold, Is.Zero);
             Assert.That(result.Input, Is.SameAs(input));
-            // 영혼 생성은 현재 공통 정책에서 보류 중이다. 기차만 켜면서 그 정책을 복원하지 않는다.
+            // 소울 드랍을 장착하지 않은 전투의 기차 사망이다.
             Assert.That(result.Field.Final.SameValues(input.Souls), Is.True);
             Assert.That(input.Characters.All(c => !c.Health.IsDead), Is.True);
         }

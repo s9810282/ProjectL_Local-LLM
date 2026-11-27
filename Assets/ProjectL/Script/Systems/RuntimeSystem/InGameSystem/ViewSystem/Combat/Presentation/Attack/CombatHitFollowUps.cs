@@ -29,6 +29,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// 관통 공격은 <c>PiercingShot.Encounters</c>의 대상만 히트(접촉)로 해제되고, 대응은 되지만 접촉 대상이 아닌 후속은
     /// 출처 전체 종료 때 풀립니다(<see cref="FollowUp.ReleasedByHit"/> false). 해제 상태는 <see cref="CombatHitGate"/>가 소유합니다.
     /// </para>
+    /// <para>
+    /// 패턴 충격(<see cref="CombatEventTypeTable.OpensPatternSource"/> — 1장 보스 음파·포효 80·85)은 공격 그룹이 없어 근원 열쇠로 출처를 열 수 없습니다.
+    /// 그 충격의 구간(<see cref="CombatConcurrentGroups.PatternWindowEnd"/>, 정산 전까지)의 캐릭터 사건(피해·사망·밀림 걸음)을 그 충격의 후속으로 대응합니다
+    /// (<see cref="AddPatternFollowUp"/>). 대응하지 않으면 모두 해제가 풀 대상이 없어 사건 완료가 충격 연출 끝까지 밀리고, 밀림은 Gate 규칙 1(대응되지 않은 이동)로
+    /// 같은 때까지 기다려, 클립 표식(ClipEvent)을 옮겨도 피격·밀림이 늘 클립 끝에 났습니다(2026-11-22 사용자 "어디선가 고정", 계획 §5.13).
+    /// 구간 안에서 연 하위 출처(추가 공격 시작)의 피해 후속은 근원 열쇠로 그 하위 출처에 맺습니다(묶음 끝 검토 L1). 충격은 출처 목록을 비웁니다(앞 공격의 출처가 구간 사건을 가로채지 않게).
+    /// </para>
     /// </remarks>
     internal sealed class CombatHitFollowUps
     {
@@ -68,8 +75,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             Clear();
             CombatEvent latest = null;
             CombatAttackSource latestSource = default;
-            foreach (CombatEvent item in result.Events)
+            CombatEvent pattern = null;
+            EntityId patternActor = EntityId.Empty;
+            int patternEnd = 0;
+            IReadOnlyList<CombatEvent> events = result.Events;
+            for (int index = 0; index < events.Count; index++)
             {
+                CombatEvent item = events[index];
+                // 패턴 충격 구간: 충격부터 그 정산 전까지의 캐릭터 사건은 그 충격의 후속입니다(클래스 설명).
+                if (CombatEventTypeTable.OpensPatternSource(item))
+                {
+                    pattern = item;
+                    patternActor = CombatEventTypeTable.ActorOf(item);
+                    patternEnd = CombatConcurrentGroups.PatternWindowEnd(events, index);
+                    _openSources.Clear();
+                    latest = null;
+                    continue;
+                }
+                if (pattern != null && index >= patternEnd)
+                    pattern = null;
+                if (pattern != null && item is CombatCharacterEvent && !BelongsToOpenSource(item) &&
+                    CombatEventTypeTable.TryGetSubject(item, out EntityId hitUnit))
+                {
+                    AddPatternFollowUp(item, pattern, patternActor, hitUnit);
+                    continue;
+                }
                 bool actionStart = CombatEventTypeTable.IsActionStart(item);
                 if (actionStart || CombatEventTypeTable.OpensAttackSource(item))
                 {
@@ -141,6 +171,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             // 같은 사건 인스턴스가 결과에 두 번 있으면 첫 위치를 씁니다(재생 준비가 예외로 멈추지 않게, 동시 처리 계획 C-1).
             if (!_followUps.TryAdd(item, new FollowUp(source, target, byHit))) return;
             if (!byHit || target == fact.AttackerId) return;
+            AddHitTarget(source, target);
+        }
+
+        // 패턴 충격의 후속입니다. 늘 히트(충격 조립의 모두 해제)로 풀리고, 충격 행위자(보스) 자신의 사건은 공격자 자신이라 해제 대상에 넣지 않습니다(AddFollowUp과 같은 규칙).
+        private void AddPatternFollowUp(CombatEvent item, CombatEvent impact, EntityId actor, EntityId target)
+        {
+            if (!_followUps.TryAdd(item, new FollowUp(impact, target, releasedByHit: true))) return;
+            if (target != actor)
+                AddHitTarget(impact, target);
+        }
+
+        // 지금 열린 공격 출처(패턴 구간 안이면 구간 안에서 연 하위 출처)의 근원이 있는 사건인지입니다(묶음 끝 검토 L1).
+        private bool BelongsToOpenSource(CombatEvent item) =>
+            _openSources.Count > 0 && CombatEventTypeTable.TryGetOrigins(item, out IReadOnlyList<CombatDamageOrigin> origins) && TryFindSource(origins, out _);
+
+        private void AddHitTarget(CombatEvent source, EntityId target)
+        {
             if (!_hitTargets.TryGetValue(source, out var targets))
                 _hitTargets.Add(source, targets = new HashSet<EntityId>());
             targets.Add(target);

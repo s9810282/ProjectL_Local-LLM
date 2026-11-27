@@ -22,6 +22,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public static CellCoord Up => new CellCoord(0, 1);
         public static CellCoord Down => new CellCoord(0, -1);
 
+        /// <summary>전체 int 좌표 범위에서도 오버플로나 반올림 없이 두 칸의 직선거리 제곱을 구한다.</summary>
+        public decimal SquaredDistanceTo(CellCoord other)
+        {
+            decimal dx = (decimal)other.X - X;
+            decimal dy = (decimal)other.Y - Y;
+            return dx * dx + dy * dy;
+        }
+
         public static CellCoord operator +(CellCoord left, CellCoord right)
         {
             return new CellCoord(left.X + right.X, left.Y + right.Y);

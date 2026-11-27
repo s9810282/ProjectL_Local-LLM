@@ -9,6 +9,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Map;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 
 namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
@@ -104,7 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             if (!_mapRead.Maps.Any(map => map.MapKey == decision.NextChapterKey && map.IsClear == preparation.ExpectedTargetMapClear) ||
                 !ChapterContinuationPreparation.SameGraph(preparation.ExpectedTargetStages, _stageRead.GetStages(decision.NextChapterKey)))
                 throw new System.InvalidOperationException("다음 챕터의 등록 또는 원본 그래프가 변경되었습니다.");
-            InstallChapter(decision.NextChapterKey, preparation.GeneratedTargetStages);
+
+            InstallChapter(decision.NextChapterKey, preparation.GeneratedTargetStages, preparation.UpgradeChanceGrant);
         }
 
         public void PublishChapterEntry(ChapterEntryPreparation preparation)
@@ -112,6 +114,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             if (preparation == null)
                 throw new System.ArgumentNullException(nameof(preparation));
             _guards.EnsureRunInProgress();
+            _guards.EnsureNoPendingDefeat();
             // 진입 가능 판정은 Core가 한다. 여기서는 판정에 쓴 위치·챕터 상태·그래프가 그대로인지만 본다.
             int current = preparation.ExpectedCurrentChapterKey;
             if (_currentRead.CurrentMapKey != current ||
@@ -122,15 +125,25 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             InstallChapter(preparation.TargetChapterKey, preparation.GeneratedTargetStages);
         }
 
-        /// <summary>새 그래프가 있으면 등록을 준비하고, 위치 준비까지 마친 뒤 둘을 함께 설치한다.</summary>
-        private void InstallChapter(int chapterKey, IReadOnlyList<StageProgressData> generatedStages)
+        /// <summary>새 그래프·위치·강화 기회의 실패 가능한 준비를 마친 뒤 함께 설치한다.</summary>
+        internal void InstallChapter(int chapterKey, IReadOnlyList<StageProgressData> generatedStages,
+            PlayerSkillUpgradeChanceGrant grant = null)
         {
+            PlayerSkillUpgradeChance grantedChance = default;
+            if (grant != null)
+            {
+                if (_characterStore.RosterRevision != grant.ExpectedRosterRevision)
+                    throw new System.InvalidOperationException("강화 기회 판단 뒤 로스터가 바뀌었습니다.");
+                grantedChance = _runStore.PreparePlayerSkillUpgradeChance(grant.ExpectedCurrent, grant.Grant);
+            }
             var registration = generatedStages.Count == 0 ? null
                 : _stageStore.PrepareRegistration(chapterKey, generatedStages);
             var selection = _currentStore.PrepareMapSelection(chapterKey);
             if (registration != null)
                 _stageStore.InstallRegistration(registration);
             _currentStore.InstallMapSelection(selection);
+            if (grant != null)
+                _runStore.InstallPlayerSkillUpgradeChance(grantedChance);
         }
 
         public void PublishStageClear(int chapterKey, StageNodeId nodeId, StageKey stageKey)
@@ -141,6 +154,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         internal PreparedStageClear PrepareStageClear(int chapterKey, StageNodeId nodeId, StageKey stageKey)
         {
             _guards.EnsureRunInProgress();
+            _guards.EnsureNoPendingDefeat();
             // 완료 가능 판정은 Core가 한다. 여기서는 현재 선택이 같은 노드이고 아직 완료 기록이 없는지만 본다.
             _guards.ValidateSelection(chapterKey, nodeId, stageKey);
             if (!_stageRead.GetStages(chapterKey).Any(node =>
@@ -194,8 +208,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 mapKeys.Add(map.MapKey);
 
             _growth.Clear();
-            _battle.EndBattle();
             _combatStore.ClearCompletion();
+            _battle.EndBattle();
 
             _currentWrite.Clear();
             _stageWrite.Clear();

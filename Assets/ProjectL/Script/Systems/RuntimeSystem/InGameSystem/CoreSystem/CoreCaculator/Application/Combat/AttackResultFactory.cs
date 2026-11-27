@@ -16,9 +16,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     internal static class AttackResultFactory
     {
         internal static AttackOutcomeSnapshot SingleOutcome(Contracts.Ids.EntityId recipient, Contracts.Ids.EntityId original,
-            int before, int after, int recovery, Contracts.Combat.CombatDamageOrigin origin, TraitActivationSnapshot reaction)
+            int before, int after, int recovery, Contracts.Combat.CombatDamageOrigin origin, TraitActivationSnapshot reaction, IReadOnlyList<CellCoord> cells = null)
         {
-            var contact = new AttackHitContactSnapshot(0, original, AttackTargetRole.Designated, 100, origin);
+            var contact = new AttackHitContactSnapshot(0, original, AttackTargetRole.Designated, 100, origin, cells: cells);
             return new AttackOutcomeSnapshot(new[] { new AttackHitResult(recipient, before, after, AttackTargetRole.Designated,
                 100, 0, recovery, new[] { contact }) }, reaction == null ? Array.Empty<TraitActivationSnapshot>() : new[] { reaction });
         }
@@ -27,7 +27,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             int index = events.IndexOf(start);
             if (index < 0) throw new InvalidOperationException("추가 공격 시작 사건이 없습니다.");
-            var occurrence = new Contracts.Combat.CombatEffectsEvent(new[] { start.Traits.Single().WithChildAttack(outcome) }, start.Categories);
+            var occurrence = new Contracts.Combat.CombatEffectsEvent(new[] { start.Traits.Single().WithChildAttack(outcome) },
+                start.Categories, start.TargetSelectionDraw);
             events[index] = occurrence;
             return occurrence;
         }
@@ -44,12 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (ledger == null) throw new ArgumentNullException(nameof(ledger));
             var hits = CreateHits(ledger);
-            var breakdowns = hits.ToDictionary(hit => hit.TargetId, hit =>
-            {
-                var value = ledger.Breakdown(hit.TargetId);
-                return new PlayerSkillDamageBreakdown(value.DamageBeforeMatchup, value.MatchupNumerator, value.MatchupDenominator,
-                    value.DamageAfterMatchup, value.DamageAfterPhysicalDefense, value.IncomingReduction, value.FinalDamage);
-            });
+            var breakdowns = hits.ToDictionary(hit => hit.TargetId, hit => ledger.Breakdown(hit.TargetId));
             return new PlayerSkillAttackResult(plan.Actor.EntityId, attackOrdinal, plan.AttackGroup,
                 projectilePath ?? plan.Delivery.AffectedCells, hits, ledger.Knockbacks,
                 (traits ?? Array.Empty<TraitActivationSnapshot>()).Concat(ledger.Reactions).ToArray(), categories,
@@ -58,7 +54,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private static AttackHitResult CreateHit(CommandAttackLedger ledger, Contracts.Ids.EntityId id)
         {
-            var contacts = ledger.Contacts(id);
+            var contacts = ledger.DamageContacts(id);
             var pairs = contacts.Select(c => (c.Role, c.AppliedSplashPercent)).Distinct().ToArray();
             var role = pairs.Length == 1 ? pairs[0].Role : AttackTargetRole.None;
             int percent = pairs.Length == 1 ? pairs[0].AppliedSplashPercent : 100;
@@ -183,18 +179,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     plan.Delivery.AffectedCells.ToArray(), results.ToArray(), plan.RequestedCells,
                     traitActivations: traitActivations.Concat(ledger.Reactions).ToArray(), categoryActivations: categoryActivations,
                     blockedContacts: world.BlockedContacts, piercingShot: plan.Delivery.PiercingShot, attackGroup: plan.AttackGroup,
-                    reaction: reaction, pull: pull, knockbacks: ledger.Knockbacks, sweep: sweep);
+                    reaction: reaction, pull: pull, knockbacks: ledger.Knockbacks, sweep: sweep, primaryPart: plan.Selection.SelectedPart);
                 yield return 0;
                 var targetPreviews = new List<AttackTargetPreview>();
                 foreach (var hit in results)
                 {
                     var original = input.Characters.SingleOrDefault(c => c.EntityId == hit.TargetId);
                     var occupied = original?.OccupiedCells ?? structures.Single(s => s.EntityId == hit.TargetId).OccupiedCells;
+                    if (hit.Contacts.Any(contact => contact.OriginalTargetId == hit.TargetId && contact.Part == AttackContactPart.Tail))
+                        occupied = hit.Contacts.Where(contact => contact.OriginalTargetId == hit.TargetId)
+                            .SelectMany(contact => contact.Cells).Distinct().ToArray();
                     var damage = ledger.Breakdown(hit.TargetId);
                     int expectedDamage = ledger.Expected(hit.TargetId);
                     int directDamage = ledger.Direct(hit.TargetId);
-                    targetPreviews.Add(new AttackTargetPreview(hit, expectedDamage, occupied.ToArray(), damage.DamageBeforeMatchup,
-                        damage.MatchupNumerator, damage.MatchupDenominator, damage.IncomingReduction,
+                    targetPreviews.Add(new AttackTargetPreview(hit, expectedDamage, occupied.ToArray(), damage,
                         secondaryDamage: checked(expectedDamage - directDamage)));
                     yield return 0;
                 }

@@ -31,7 +31,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             {
                 bodyText = new CombatBodyTextWindow(textResources, output, settings.BodyTextPrefab, settings.BodyTextStackGap, units.TrackBody);
                 var bombVisual = cues.Traits.GetTraitVisual(TraitKey.ThornBomb);
-                thornBombs = new ThornBombAttachmentPresenter(bombVisual.AttachmentPrefab, field.CellsRoot, units.TrackBodyPresence);
+                thornBombs = new ThornBombAttachmentPresenter(bombVisual.AttachmentPrefab, bombVisual.AttachmentOffset, bombVisual.AttachmentRotation,
+                    bombVisual.AttachmentRiderYOffset, effects.AdditionalWorldOffsetOf, field.CellsRoot, units.TrackBodyTopPresence);
                 events = new CombatSceneEventPresenter(units, values, audio, sounds, cues, camera, effects, field.CellsRoot, ports,
                     thornBombs, bodyText, CombatTraitFeedbackFactory.CreateEvidence(), showEnemyTurnStart);
                 var playback = new CombatSceneEventPlayback(events, railway, field, (Func<CharacterCombatFacts, FieldGridMapper, CombatBody>)units.BodyOf, camera, values.CameraMotion);

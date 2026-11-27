@@ -1,4 +1,4 @@
-# 전투 소리 현황·조절 안내 — 공격·피격·사망 소리를 유닛 외형 줄로 (2026-11-17, 미전달)
+# 전투 소리 현황·조절 안내 — 공격·피격·사망 소리를 유닛 외형 줄로 (2026-11-17, 2026-11-18 포효 = 보스 공격 반영, 2026-11-22 1장 보스 패턴·모래지옥·분기공, 2026-11-23 2장 꼬리 보스, 미전달)
 
 > 보내는 사람: 용근(전투 View). 받는 사람: 사운드 작업자(FMOD·AudioSystem 담당).
 > **2026-11-17: 공격·피격·사망 소리의 "무엇(번호) + 언제(시점·지연)"를 유닛 외형 맨 끝 "전투 소리" 줄 한 곳으로 옮겼습니다**([유닛 소리를 유닛마다 설계](../specs/2026-11-17-combat-unit-sound-per-unit-design.md)). 여러 유닛이 같이 쓰던 공격 묶음·반응 묶음의 소리 칸과 외형의 `attackSoundSlotIndex`는 없어졌고, 지금 소리는 그대로 옮겼습니다. 그 줄(§1·§2.3·§3·§4.1·§4.2·§4.3·§5·§6·§8)을 고쳤습니다. 시점 이름도 바뀌었습니다(`Cue` → `Event1`, `Hit` → `Contact`·`FirstHit`).
@@ -90,7 +90,7 @@ FMOD 이벤트
 | 공격 조준 취소 | `UnitCancel` | 공격 모드를 취소 | 유닛 외형 `unitSoundPreset` | 코드 고정 | 나옴 |
 | 걸음 | `UnitMovement` | 한 칸 걸음 시작마다(아군만) | 유닛 외형 `unitSoundPreset` | 코드 고정 | 나옴 |
 | 공격(스킬 공격 포함) | `UnitAttack` 플레이어 | 공격한 유닛 `attackSounds` 줄의 시점 | 같은 줄의 `sound` | 같은 줄의 `anchor`·`delay` | 나옴 |
-| 보스 포효 | `UnitAttack` 플레이어 | 포효 박치기 순간 | 포효한 유닛 `attackSounds` 줄의 `sound` | 코드 고정(줄의 시점·지연은 쓰지 않음) | 나옴 |
+| 보스 포효 | `UnitAttack` 플레이어 | 보스 공격 클립의 줄 시점(2026-11-18부터 포효 = 보스 공격) | 포효한 유닛 `attackSounds` 줄의 `sound` | 보스 외형 `attackSounds` 줄의 시점·지연(공격과 같음) | 나옴 |
 | 사망 | `UnitDead` | 죽는 유닛 `deathSounds` 줄의 시점 | 같은 줄의 `sound` | 같은 줄의 `anchor`·`delay` | 나옴 |
 | 낭떠러지 추락 사망 | `UnitDead` | 가라앉기 시작 | 사망과 같은 줄 | 코드 고정(줄의 시점·지연을 쓰지 않음) | 나옴 |
 | 전투 시작(밤) | `StageChanger` + `BGM` | 전투가 시작되는 순간. 진입음을 내고 BGM 프리셋을 Night로 | 설정 표 `nightBgmPreset` | 코드 고정 | 나옴 |
@@ -112,10 +112,24 @@ FMOD 이벤트
 | 토네이도 휩쓸림 | (대기) `TornadoLift` | 휩쓸리는 순간(토네이도 중심으로 다가가기 시작) | 토네이도 연출 설정 `liftSoundPreset` | 코드 고정 | 슬롯 대기 |
 | 토네이도 착지 | (대기) `TornadoLand` | 목적지에 닿는 순간 | 토네이도 연출 설정 `landSoundPreset` | 코드 고정 | 슬롯 대기 |
 | 토네이도 방향 예고 | (대기) `TornadoWarning` | 보이는 폭풍이 다음 이동 방향을 정하는 순간 | 토네이도 연출 설정 `warningSoundPreset` | 코드 고정 | 슬롯 대기 |
+| 모래지옥 가라앉기(2026-11-22) | (대기) `QuicksandSink` | 턴 끝, 모래지옥 위 유닛이 입구에서 가라앉기 시작하는 순간(교환이면 둘 다, 보이는 모래지옥만) | 모래지옥 연출 설정 `sinkSoundPreset` | 코드 고정 | 슬롯 대기 |
+| 모래지옥 올라오기(2026-11-22) | (대기) `QuicksandRise` | 출구에서 올라오기 시작하는 순간(가라앉기 시작 + 가라앉기·숨음 시간) | 모래지옥 연출 설정 `riseSoundPreset` | 코드 고정 | 슬롯 대기 |
+| 분기공 분출(2026-11-22) | (대기) `FumaroleEruption` | 턴 끝, 분기공 위 유닛마다 분출이 시작하는 순간(같은 턴 끝의 분기공은 함께, 보이는 분기공만). 맞는 소리는 그 유닛의 피격 소리 줄 그대로 | 분기공 연출 설정 `eruptionSoundPreset` | 코드 고정 | 슬롯 대기 |
 | 낙석 경고(터널 폭발) | (대기) `RockfallWarning` | 경고가 시작되는 순간 한 번 | 낙석 설정 `warningSoundPreset` | 코드 고정 | 슬롯 대기 |
-| 낙석 착지 | (대기) `RockfallImpact` | 돌이 모두 착지한 순간 한 번 | 낙석 설정 `impactSoundPreset` | 코드 고정 | 슬롯 대기 |
+| 낙석 착지 | (대기) `RockfallImpact` | 돌마다 칸에 닿는 순간(2026-11-22 정정 — 돌 하나 조립이 돌마다 냄, 1장 보스 잔해도 같음) | 낙석 설정 `impactSoundPreset` | 코드 고정 | 슬롯 대기 |
 | 하붑 구름 이동 | (대기) `HaboobRelocation` | 구름 칸이 실제로 바뀌는 순간 한 번(칸마다 내지 않음) | 하붑 설정 `relocationSoundPreset` | 코드 고정 | 슬롯 대기 |
 | 아이템 발동 | (대기) `ItemActivated` | 아이템이 쓰인(소모된) 순간. 효과가 겹쳐 수치 없이 소모될 때도 | 아이템 외형 `itemSoundPreset` | 코드 고정 | 슬롯 대기 |
+| 백염 획득 | 임시 `Haboob` | 진영 턴 끝에 유닛이 흰 불꽃을 얻는 순간(대상이 여럿이어도 한 번, 2026-11-20 백염) | 없음(프리셋 없이) | 코드 고정 | 나옴(임시 슬롯) |
+| 백염 화상 | 임시 `MineExplosion` | 검은 불꽃이 미끄러지며 처음 유닛에 닿는 순간(사건 하나에 한 번) | 없음(프리셋 없이) | 코드 고정(이동 시간의 절반·끝) | 나옴(임시 슬롯) |
+| 1장 보스 음파 충격 | `UnitAttack` 플레이어 | 확성기 공격 클립의 시점(2026-11-22). 보스는 움직이지 않고 확성기가 쏩니다. Start = 확성기 공격 클립 시작, Event1~5 = 모두 쏘는 순간(클립 표식 `ClipEvent`), End = 클립 끝 | 보스 외형 `attackSounds` 줄의 `sound` | 같은 줄의 `anchor`·`delay` | 나옴 |
+| 1장 보스 포효 | `UnitAttack` 플레이어 | 보스 공격 클립의 줄 시점(보스 포효와 같음) | 보스 외형 `attackSounds` 줄의 `sound` | 같은 줄의 `anchor`·`delay` | 나옴 |
+| 1장 보스 발구르기 | 임시 `FallStone` | 발이 닿는 순간 = 보스 클립 묶음 `motions`의 발구르기 줄 첫 이벤트(+ 그 줄 지연). 줄이 없으면 사건 순간 | 없음(프리셋 없이) | 클립 묶음 발구르기 줄(지금 0.958초) | 나옴(임시 슬롯) |
+| 1장 보스 잔해 착지 | (대기) `RockfallImpact` | 발구르기 뒤 잔해마다 돌이 칸에 닿는 순간(낙석 착지와 같은 소리·같은 조립) | 낙석 설정 `impactSoundPreset` | 코드 고정(낙석 간격) | 슬롯 대기 |
+| 1장 보스 잔해 부서짐 | 임시 `FallStone` | 잔해가 치워지는 순간(여럿이어도 한 번) | 없음(프리셋 없이) | 코드 고정 | 나옴(임시 슬롯) |
+| 2장 꼬리 보스 분쇄 예고(2026-11-23) | 임시 `MineExplosion` | 아군 턴 시작에 분쇄 경고가 켜지는 순간(경고 중심이 있을 때만) | 없음(프리셋 없이) | 코드 고정 | 나옴(임시 슬롯) |
+| 2장 꼬리 보스 지형 분쇄 | 임시 `FallStone` | 분쇄 이펙트 순간 = 보스 꼬리 공격 동작(클립 묶음 `motions` 열쇠 3)의 ClipEvent + 그 줄 지연. 줄이 없으면 분쇄 시작 | 없음(프리셋 없이) | 그 줄의 이벤트 지연 | 나옴(임시 슬롯) |
+| 2장 꼬리 보스 꼬리 솟음 | 임시 `FallStone` | 꼬리가 중앙 칸에서 솟기 시작하는 순간 = 분쇄 이펙트 + 꼬리 보스 외형 `tailEmergeDelaySeconds` | 없음(프리셋 없이) | `tailEmergeDelaySeconds` | 나옴(임시 슬롯) |
+| 2장 꼬리 보스 휩쓸기 | 임시 `Haboob` | 휩쓸기 순간 = 보스 휩쓸기 동작(`motions` 열쇠 2)의 첫 이벤트 + 그 줄 지연, 줄이 없으면 휩쓸기 시작 + `sweepImpactSeconds` | 없음(프리셋 없이) | 그 줄의 이벤트 지연 | 나옴(임시 슬롯) |
 
 **전투 밖 소리(다른 작업자 영역, 위치만):**
 - Boot·로비는 BGM 프리셋 0(Title)입니다(`GameBootstrap`, `LobbyViewSystem`).
@@ -161,7 +175,7 @@ FMOD 이벤트
 | `Object/UnitVisual_PowderBarrel` | 화약통 | -1 (프리셋 없이) | 없음 | 없음(구조물) |
 | `Object/UnitVisual_Supplies` | 보급품 | -1 (프리셋 없이) | 없음 | 없음(구조물) |
 
-시점 `Event1`은 공격 클립의 기준 이벤트(코드 모션이면 타격·발사 순간), 지연은 모두 0, 피격 줄은 모두 비어 있습니다.
+시점 `Event1`은 공격 클립의 기준 이벤트, 지연은 모두 0, 피격 줄은 모두 비어 있습니다.
 
 ### 4.2 전투 연출 설정 표 `CombatPresentationSettings/Item/CombatPresentationSettings_Default.asset`
 
@@ -186,6 +200,8 @@ FMOD 이벤트
 | `ObjectVisual/Item/ObjectVisual_Mine`·`_Flag`·`_SheriffBadge` | `objectSoundPreset` | 오브젝트마다 발동·습득·생성 소리(한 번호를 두 슬롯이 같이 씀) |
 | `ConsumableItemVisual/Item/ConsumableItemVisual_Lantern`·`_Roket`·`_Rope`·`_Whiskey` | `itemSoundPreset` | 아이템마다 발동 소리 |
 | `TerrainVisual/Item/TornadoPresentation_Default` | `liftSoundPreset`·`landSoundPreset`·`warningSoundPreset` | 토네이도 휩쓸림·착지·방향 예고 |
+| `TerrainVisual/Item/QuicksandPresentation_Default` | `sinkSoundPreset`·`riseSoundPreset` | 모래지옥 가라앉기·올라오기(2026-11-22) |
+| `TerrainVisual/Item/FumarolePresentation_Default` | `eruptionSoundPreset` | 분기공 분출(2026-11-22) |
 | `RockfallVisual/Item/RockfallVisual_Default` | `warningSoundPreset`·`impactSoundPreset` | 낙석 경고·착지 |
 | `HaboobVisual/HaboobVisual_Default` | `relocationSoundPreset` | 하붑 구름 이동 |
 
@@ -193,7 +209,7 @@ FMOD 이벤트
 
 ### 5.1 시점(Anchor) 이름
 
-시점 이름(`Start`·`Event1`~`Event3`·`Contact`·`End`)의 뜻은 [이펙트·소리 창구 안내](2026-10-29-combat-effect-sound-cue-guide.md) §2.3에 있습니다. 옛 `Cue`는 `Event1`, 옛 `Hit`은 `Contact` + `contactFilter` FirstHit입니다(2026-11-17). 소리는 `Contact`·Every를 쓸 수 없습니다.
+시점 이름(`Start`·`Event1`~`Event5`·`Contact`·`End`)의 뜻은 [이펙트·소리 창구 안내](2026-10-29-combat-effect-sound-cue-guide.md) §2.3에 있습니다. 옛 `Cue`는 `Event1`, 옛 `Hit`은 `Contact` + `contactFilter` FirstHit입니다(2026-11-17). 소리는 `Contact`·Every를 쓸 수 없습니다.
 
 `delay`는 그 시점에서 몇 초 뒤에 낼지입니다(0 이상).
 
@@ -202,10 +218,10 @@ FMOD 이벤트
 ### 5.2 공격 소리 — 유닛 외형 `attackSounds` 줄
 
 - 지금 값은 §4.1 표입니다(셰인만 Start, 나머지 Event1, 지연 0).
-- 쓸 수 있는 시점: Start · Event1 · Event2·Event3(그 유닛 공격 클립에 `ClipEvent2`·`ClipEvent3` 표식이 있을 때만) · Contact + FirstHit(첫 실제 피격) · End.
+- 쓸 수 있는 시점: Start · Event1 · Event2~Event5(그 유닛 공격 클립에 `ClipEvent2`~`ClipEvent5` 표식이 있을 때만, Event4·5는 2026-11-18) · Contact + FirstHit(첫 실제 피격) · End.
 - 공격 표시(공격 묶음)가 없는 외형은 사건 순간에만 나서 Start · 지연 0만 됩니다.
 - 유닛마다 따로라 한 유닛만 바꿔도 다른 유닛에 영향이 없습니다(옛 방식은 공격 묶음을 같이 써서 복제가 필요했음).
-- 스킬이 다른 공격 표시를 쓰면, 그 공격이 받지 못하는 시점의 줄은 Event1에 냅니다. 포효는 박치기 순간에 시점·지연 없이 냅니다.
+- 스킬이 다른 공격 표시를 쓰면, 그 공격이 받지 못하는 시점의 줄은 Event1에 냅니다. 포효는 보스 공격과 같이 줄의 시점·지연대로 냅니다(2026-11-18).
 
 ### 5.3 사망 소리 — 유닛 외형 `deathSounds` 줄
 
@@ -215,7 +231,7 @@ FMOD 이벤트
 ### 5.4 피격 소리 — 유닛 외형 `hitSounds` 줄(슬롯 대기)
 
 - 줄마다 `sound`(번호, 0 이상), `anchor`, `delay`가 있습니다(자리 칸은 없앴습니다 — 효과음이 위치 없이 나서).
-- 쓸 수 있는 시점은 Start · Event1~Event3 · End입니다. Event1~3은 그 유닛 피격 클립에 그 표식이 있을 때만 됩니다.
+- 쓸 수 있는 시점은 Start · Event1~Event5 · End입니다. Event1~5는 그 유닛 피격 클립에 그 표식이 있을 때만 됩니다.
 - 반응 묶음(`reactionPresentation`)이 없는 외형에는 넣을 수 없습니다(피격 연출이 없어 소리가 나지 않으므로 Play 시작 때 멈춤). 지금 캐릭터 외형은 모두 반응 묶음이 있습니다.
 
 ### 5.5 투사체 — 투사체 부품 `CombatProjectile_*`
@@ -225,7 +241,7 @@ FMOD 이벤트
 
 ### 5.6 코드에 고정된 시점(데이터로 바꿀 수 없음)
 
-- 해당 소리: 집기·취소, 걸음(한 칸 시작), 포효, 추락 사망, 배경음 전환, 승리, 사건 순간에 나는 소리(기차·토네이도 발동·장애물·오브젝트·추락·약한 지반·아이템), 토네이도 휩쓸림·착지.
+- 해당 소리: 집기·취소, 걸음(한 칸 시작), 추락 사망, 배경음 전환, 승리, 사건 순간에 나는 소리(기차·토네이도 발동·장애물·오브젝트·추락·약한 지반·아이템), 토네이도 휩쓸림·착지.
 - 이 소리들의 시점을 데이터로 바꾸려면 칸이 새로 필요합니다(전투 View에 요청).
 - 칸 없이 맞추려면 FMOD 이벤트 안에서 시작을 늦추는 방법이 있습니다.
 
@@ -242,9 +258,13 @@ FMOD 이벤트
 | ~~낭떠러지 추락~~ | — | 필요 없음: Unit `Fall` 칸으로 이미 남(현강님 11-10 연결, 2026-11-12 정정) |
 | ~~약한 지반 붕괴~~ | — | 필요 없음: SFX `WeakTerrian`(프리셋 CrackLv 0·1·2)으로 이미 남. 진입도 같은 칸 |
 | 토네이도 휩쓸림·착지·방향 예고 | `TornadoLift`·`TornadoLand`·`TornadoWarning` | 하나씩 |
+| 모래지옥 가라앉기·올라오기(2026-11-22) | `QuicksandSink`·`QuicksandRise` | 하나씩. 슬롯이 생기면 `CombatEventSounds.cs`의 `QuicksandSinkSlot`·`QuicksandRiseSlot` 두 줄을 채웁니다 |
+| 분기공 분출(2026-11-22) | `FumaroleEruption` | 하나. 슬롯이 생기면 `CombatEventSounds.cs`의 `FumaroleEruptionSlot` 한 줄을 채웁니다 |
 | 낙석 경고·착지 | `RockfallWarning`·`RockfallImpact` | 하나씩 |
 | 하붑 구름 이동 | `HaboobRelocation` | 하나 |
 | 아이템 발동 | `ItemActivated` | 아이템 넷(랜턴·로켓·로프·위스키)마다 하나 |
+| 백염 획득·화상 | `WhiteFlamePickup`·`WhiteFlameBurn` | 하나씩. 지금은 임시로 `Haboob`·`MineExplosion`을 씁니다(`CombatEventSounds.WhiteFlamePickup`·`WhiteFlameBurn` 두 줄만 바꾸면 됨) |
+| 1장 보스 발구르기·잔해 부서짐 | `Stage1Stomp`·`Stage1DebrisBreak` | 하나씩. 지금은 임시로 둘 다 `FallStone`입니다(`CombatEventSounds.Stage1Stomp`·`Stage1DebrisBreak` 두 줄만 바꾸면 됨). 잔해 착지는 낙석 착지 슬롯을 같이 씁니다 |
 
 **순서**
 

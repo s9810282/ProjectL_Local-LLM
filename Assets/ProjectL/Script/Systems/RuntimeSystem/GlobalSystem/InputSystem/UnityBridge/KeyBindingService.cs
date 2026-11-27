@@ -13,7 +13,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.UnityBridge
     /// <summary>Bridge 소유 복제 에셋만 변경하고 키 입력 대기의 자원을 해제합니다.</summary>
     internal sealed class KeyBindingService : IKeyBindingService, IDisposable
     {
-        internal const string PreferencesKey = "ProjectL.Input.KeyBindings.v1";
+        // 2026-11-23 전투 기본 키를 바꾸면서 v1 → v2로 올려 예전에 저장한 키를 버립니다(옛 Q·E 저장이 새 카메라 회전 Q·E와 겹쳐서).
+        internal const string PreferencesKey = "ProjectL.Input.KeyBindings.v2";
         private readonly KeyBindingDefinition[] _definitions;
         private readonly string _preferencesKey;
         private readonly HashSet<string> _allowedPaths = new(StringComparer.OrdinalIgnoreCase);

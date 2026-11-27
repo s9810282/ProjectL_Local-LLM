@@ -28,7 +28,7 @@ namespace ProjectL.Tests.CoreIntegration
             bool acceptance = capture == "phase-7-service";
             if (capture != "prepared-service" && !acceptance)
                 Assert.Ignore("Enable the prepared Core-service diagnostic explicitly.");
-            var fixtures = acceptance ? new[] { "N5", "N6", "N8", "G16" } : new[] { "N5", "N6", "N8" };
+            var fixtures = Fixtures(acceptance ? new[] { "N5", "N6", "N8", "G16" } : new[] { "N5", "N6", "N8" });
             string folder = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_RAW");
             Assert.That(folder, Is.Not.Null.And.Not.Empty);
             using var frames = File.CreateText(Path.Combine(folder, "prepared-frames.csv"));
@@ -202,7 +202,8 @@ namespace ProjectL.Tests.CoreIntegration
             var rules = CombatMovementRules.Validated(new IMovementTileRule[] {
                 new SheriffBadgeMovementTileRule(), new MineMovementTileRule(), new FlagMovementTileRule() });
             var atoms = new List<StructuralAtom>(1 << 20);
-            foreach (string fixture in new[] { "N5", "N6", "N8", "G16" })
+            var fixtures = Fixtures(new[] { "N5", "N6", "N8", "G16" });
+            foreach (string fixture in fixtures)
             foreach (int seed in new[] { 1, 7, 19, 41, 97 })
             {
                 AtomTrace reference = null;
@@ -218,7 +219,7 @@ namespace ProjectL.Tests.CoreIntegration
             File.WriteAllText(Path.Combine(folder, "structural-runtime.txt"),
                 $"frequency={Stopwatch.Frequency}\nunity={UnityEngine.Application.unityVersion}\ncpu={UnityEngine.SystemInfo.processorType}\n" +
                 $"incrementalGc={GarbageCollector.isIncremental}\ngcSliceNs={GarbageCollector.incrementalTimeSliceNanoseconds}\n" +
-                "fixtures=N5,N6,N8,G16\nseeds=1,7,19,41,97\nwarmupSidesPerSeed=1\nmeasuredSidesPerSeed=4\nstructural=minimum over the measured repeats\n");
+                $"fixtures={string.Join(",", fixtures)}\nseeds=1,7,19,41,97\nwarmupSidesPerSeed=1\nmeasuredSidesPerSeed=4\nstructural=minimum over the measured repeats\n");
             var steps = atoms.FindAll(a => a.Kind == "Step");
             steps.Sort((x, y) => y.Min.CompareTo(x.Min));
             var rows = new StringBuilder("fixture,seed,decision,index,kind,phaseBefore,phaseAfter,minMs,maxMs\n");
@@ -228,7 +229,7 @@ namespace ProjectL.Tests.CoreIntegration
                 rows.AppendLine(FormattableString.Invariant($"{a.Fixture},{a.Seed},{a.Decision},{a.Index},{a.Kind},{a.Before},{a.After},{Ms(a.Min):F4},{Ms(a.Max):F4}"));
             }
             File.WriteAllText(Path.Combine(folder, "structural-steps.csv"), rows.ToString());
-            string summary = StructuralSummary(atoms);
+            string summary = StructuralSummary(atoms, fixtures);
             File.WriteAllText(Path.Combine(folder, "structural-summary.txt"), summary);
             TestContext.Out.WriteLine(summary);
             // 임계값 6 세분(사용자 결정 2026-11-10): 준비 Step의 구조적 비용 상한. 업데이트 p99·최댓값은 GC와 실행 환경에 흔들려 참고만 한다.
@@ -239,6 +240,16 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         private const double StructuralStepLimitMs = 0.1;
+
+        // 측정할 고정 상황 목록이다. PROJECTL_ENEMY_AI_FIXTURES(쉼표 구분)가 있으면 그 목록, 없으면 기본 목록(토네이도 착지 예보 계획 T0).
+        private static string[] Fixtures(string[] defaults)
+        {
+            string value = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_FIXTURES");
+            if (string.IsNullOrWhiteSpace(value)) return defaults;
+            var fixtures = value.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string fixture in fixtures) EnemyAiPreparationTestData.EnemyCount(fixture);
+            return fixtures;
+        }
 
         // 서비스와 같은 순서로 적 진영 하나를 돌리며 단위마다 시간을 잰다. 프레임 양보는 하지 않는다(구조적 비용만 본다).
         private static AtomTrace TraceSide(string fixture, int seed, IReadOnlyList<IMovementTileRule> rules)
@@ -337,7 +348,7 @@ namespace ProjectL.Tests.CoreIntegration
             return text.ToString();
         }
 
-        private static string StructuralSummary(List<StructuralAtom> atoms)
+        private static string StructuralSummary(List<StructuralAtom> atoms, IReadOnlyList<string> fixtures)
         {
             var steps = atoms.FindAll(a => a.Kind == "Step");
             var mins = Sorted(steps, a => true, a => a.Min);
@@ -368,7 +379,7 @@ namespace ProjectL.Tests.CoreIntegration
             var capture = Sorted(atoms, a => a.Kind == "Capture", a => a.Min);
             text.AppendLine(FormattableString.Invariant(
                 $"first atom (input assembly + session construction) structural: p50={Ms(Rank(capture, 0.5)):F4} p99={Ms(Rank(capture, 0.99)):F4} max={Ms(Rank(capture, 1)):F4} ms"));
-            foreach (string fixture in new[] { "N5", "N6", "N8", "G16", null })
+            foreach (string fixture in new List<string>(fixtures) { null })
             {
                 var execute = Sorted(atoms, a => (a.Kind == "Execute" || a.Kind == "Reject") && (fixture == null || a.Fixture == fixture), a => a.Min);
                 text.AppendLine(FormattableString.Invariant(

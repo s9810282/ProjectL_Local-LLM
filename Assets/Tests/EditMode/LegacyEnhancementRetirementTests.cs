@@ -122,12 +122,12 @@ namespace ProjectL.Tests.Core
         public void SurvivingRegistry_PreservesAllNewAndDeferredIdentities()
         {
             var registrations = TraitRegistry.CreateDefault().OrderedRegistrations;
-            Assert.That(registrations.Count(r => DeferredCombatFeatures.IsTraitAvailable(r.TraitKey)), Is.EqualTo(43));
+            Assert.That(registrations.Count(r => DeferredCombatFeatures.IsTraitAvailable(r.TraitKey)), Is.EqualTo(44));
             Assert.That(registrations.Count(r => !DeferredCombatFeatures.IsTraitAvailable(r.TraitKey) &&
                 !DeferredCombatFeatures.IsImplementationPending(r.TraitKey)), Is.EqualTo(2));
             Assert.That(registrations.Where(r => DeferredCombatFeatures.IsImplementationPending(r.TraitKey)).Select(r => r.TraitKey),
                 Is.Empty);
-            Assert.That(registrations.Count(r => (int)r.TraitKey >= 220), Is.EqualTo(33));
+            Assert.That(registrations.Count(r => (int)r.TraitKey >= 220), Is.EqualTo(34));
             Assert.Throws<ArgumentOutOfRangeException>(() => DeferredCombatFeatures.IsTraitAvailable((TraitKey)9999));
             Assert.Throws<ArgumentOutOfRangeException>(() => DeferredCombatFeatures.IsTraitRetired(TraitKey.None));
             Assert.Throws<ArgumentOutOfRangeException>(() => DeferredCombatFeatures.IsTraitRetired((TraitKey)9999));

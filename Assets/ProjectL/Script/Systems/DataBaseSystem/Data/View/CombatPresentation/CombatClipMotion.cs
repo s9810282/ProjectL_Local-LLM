@@ -10,8 +10,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     [Serializable]
     internal sealed class CombatClipStageInput
     {
-        [Tooltip("몸 클립(주 클립)입니다. ClipStart·ClipEnd를 하나씩 찍고, 본 단계면 ClipEvent(·ClipEvent2·3)도 찍습니다(앞·뒤 단계에는 ClipEvent류를 찍지 않음). "
-            + "본 단계를 비우면 이 칸은 코드 모션·코드 반응이고, 앞·뒤 단계를 비우면 그 단계가 없습니다.")]
+        [Tooltip("몸 클립(주 클립)입니다. ClipStart·ClipEnd를 하나씩 찍고, 본 단계면 ClipEvent(·ClipEvent2~5)도 찍습니다(앞·뒤 단계에는 ClipEvent류를 찍지 않음). "
+            + "본 단계를 비우면 이 칸이 없습니다(공격 칸은 공격 표시가 있는 유닛이면 필수, 피격 칸이 비면 코드 반응). 앞·뒤 단계를 비우면 그 단계가 없습니다.")]
         [SerializeField] private AnimationClip body;
         [Tooltip("탑승물(말) 클립입니다. 몸과 같은 시각으로 돌고 이벤트를 찍지 않으며, 몸·부속과 다른 뼈만 움직입니다. 탑승물이 없으면 비웁니다.")]
         [SerializeField] private AnimationClip mount;
@@ -61,16 +61,16 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     {
         [Tooltip("앞 단계입니다(공격 칸만). 본 단계 앞에 늘 재생하는 사전 동작입니다(예: 카우보이 PullBack). 몸 클립에는 ClipStart·ClipEnd만 찍습니다. 비우면 없습니다.")]
         [SerializeField] private CombatClipStageInput pre = new();
-        [Tooltip("본 단계입니다. 클립 이벤트(맞는 순간·발사·큐 시점)는 이 단계의 몸 클립에만 찍습니다. 큐의 Start·Event1~3·End도 이 단계 클립의 이름표입니다.")]
+        [Tooltip("본 단계입니다. 클립 이벤트(맞는 순간·발사·큐 시점)는 이 단계의 몸 클립에만 찍습니다. 큐의 Start·Event1~5·End도 이 단계 클립의 이름표입니다.")]
         [SerializeField] private CombatClipStageInput main = new();
         [Tooltip("뒤 단계입니다. 본 단계가 끝나 사건이 완료된 뒤 채널이 혼자 이어 재생하고, 그 유닛의 다음 클립·취소·풀 반환·래그돌이 오면 끊습니다. "
             + "몸 클립에는 ClipStart·ClipEnd만 찍습니다. 비우면 없습니다.")]
         [SerializeField] private CombatClipStageInput post = new();
         [Tooltip("이벤트 줄 목록입니다(번호, 지점, 지연). [Event1, 0, 0]은 적지 않아도 늘 맨 앞에 있습니다(공격 = 공격 애니메이션 임팩트 타이밍, 피격 = 피격 타이밍) — 대부분의 유닛은 비워 둡니다. "
             + "Event1의 지점·지연을 바꿀 때만 Event1 줄을 적습니다. "
-            + "원거리 공격 = 줄마다 한 발(두 발 이상·다른 발사 지점일 때 Event2·3 줄을 더함), 근접 공격 = 줄마다 맞는 순간(여러 번 맞거나 지연이 필요할 때, 앞 줄은 앞 접촉 피격, 마지막 접촉이 실제 해제), "
+            + "원거리 공격 = 줄마다 한 발(두 발 이상·다른 발사 지점일 때 Event2~5 줄을 더함), 근접 공격 = 줄마다 맞는 순간(여러 번 맞거나 지연이 필요할 때, 앞 줄은 앞 접촉 피격, 마지막 접촉이 실제 해제), "
             + "피격 = 타이밍 표시(맞기 전 예열 동작 등을 위한 자리). "
-            + "큐의 Event1~3 시점은 이 목록과 상관없이 본 단계 몸 클립에 그 표식(ClipEvent~ClipEvent3)이 있으면 쓸 수 있습니다.")]
+            + "큐의 Event1~5 시점은 이 목록과 상관없이 본 단계 몸 클립에 그 표식(ClipEvent~ClipEvent5)이 있으면 쓸 수 있습니다.")]
         [SerializeField] private CombatClipEventEntryInput[] events = Array.Empty<CombatClipEventEntryInput>();
         [Tooltip("이 칸의 모든 단계와 클립 이벤트의 재생 배율입니다(옛 Attack Speed). 1은 기본, 2는 두 배, 0.5는 절반 속도입니다. 유한한 양수여야 합니다. "
             + "투사체 속도·이펙트 자체 속도·초 단위 지연·블렌드 초는 바꾸지 않습니다.")]
@@ -90,7 +90,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         /// <summary>본 단계 몸 클립이 있는지입니다(칸이 비었는지).</summary>
         internal bool HasBody => main != null && main.Body != null;
 
-        /// <summary>값으로 만듭니다. 본 단계 몸 클립이 비면 null입니다(코드 모션·코드 반응).</summary>
+        /// <summary>값으로 만듭니다. 본 단계 몸 클립이 비면 null입니다(공격 칸은 부트 규칙이 막음, 피격 칸은 코드 반응).</summary>
         /// <param name="field">문구에 넣을 칸 이름입니다.</param>
         /// <param name="allowsPre">앞 단계를 받는 칸인지입니다. 공격 칸만 참입니다(결정 Q-A6 A).</param>
         /// <exception cref="InvalidOperationException">규칙에 맞지 않을 때입니다(문구에 칸 이름과 이유).</exception>
@@ -128,7 +128,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     /// <summary>
     /// 동작 칸(공격·피격) 하나의 값입니다(클립 칸 다시 짜기 설계 CS1·CS6). 앞 단계(있으면)·본 단계·뒤 단계(있으면), 이벤트 줄 목록, 재생 배율, 전환 블렌드 셋입니다.
     /// 이벤트 줄 목록의 [Event1, 0, 0](<see cref="DefaultEvents"/>)은 적지 않아도 맨 앞에 들어가고(11-17 사용자), 규칙의 원본은 <see cref="FindEventsError"/>, 칸·공격 종류마다 다른 줄 규칙은 외형 표 검사(<see cref="CombatUnitAnimationRules"/>)가 봅니다.
-    /// 클립 이벤트와 큐 시점(Start·Event1~3·End)은 본 단계 클립의 이름표이고(큐는 표식만 있으면 됨, <see cref="HasEvent"/>), 앞·뒤 단계에는 중간 이벤트가 없습니다(설계 P7).
+    /// 클립 이벤트와 큐 시점(Start·Event1~5·End)은 본 단계 클립의 이름표이고(큐는 표식만 있으면 됨, <see cref="HasEvent"/>), 앞·뒤 단계에는 중간 이벤트가 없습니다(설계 P7).
     /// </summary>
     internal sealed class CombatClipMotion
     {
@@ -217,7 +217,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         internal CombatClipBlend BlendOut { get; }
 
         /// <summary>
-        /// 본 단계 몸 클립에 그 번호의 이벤트 표식이 있는지입니다. 큐의 Event1~3 시점은 이벤트 줄 목록이 아니라 이 표식으로 정합니다(11-17 사용자 — 설계 CS3의 "등록" 조건을 대신함).
+        /// 본 단계 몸 클립에 그 번호의 이벤트 표식이 있는지입니다. 큐의 Event1~5 시점은 이벤트 줄 목록이 아니라 이 표식으로 정합니다(11-17 사용자 — 설계 CS3의 "등록" 조건을 대신함).
         /// 본 단계 클립은 기준 이벤트(Event1) 표식이 늘 있습니다(<see cref="CombatClipEvents.ReadTimings"/>).
         /// </summary>
         internal bool HasEvent(CombatClipEventId id) => Main.Timings.TryGetEventTime(id, out _);

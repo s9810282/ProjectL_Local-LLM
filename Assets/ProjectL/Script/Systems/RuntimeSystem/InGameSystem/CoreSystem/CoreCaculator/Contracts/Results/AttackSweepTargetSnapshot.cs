@@ -20,6 +20,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     {
         public EntityId TargetId { get; }
         public CellCoord StartAnchor { get; }
+        public CellCoord ContactCell { get; }
         public CellCoord IntendedEndpoint { get; }
         public IReadOnlyList<CellCoord> EnteredCells { get; }
         public CellCoord? FinalAnchor { get; }
@@ -27,6 +28,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
         public AttackSweepTargetSnapshot(EntityId targetId, CellCoord startAnchor, CellCoord intendedEndpoint,
             IReadOnlyList<CellCoord> enteredCells, CellCoord? finalAnchor, AttackSweepStop stop)
+            : this(targetId, startAnchor, intendedEndpoint, enteredCells, finalAnchor, stop, startAnchor)
+        {
+        }
+
+        internal AttackSweepTargetSnapshot(EntityId targetId, CellCoord startAnchor, CellCoord intendedEndpoint,
+            IReadOnlyList<CellCoord> enteredCells, CellCoord? finalAnchor, AttackSweepStop stop, CellCoord contactCell)
         {
             if (targetId.IsEmpty) throw new ArgumentOutOfRangeException(nameof(targetId));
             if (!Enum.IsDefined(typeof(AttackSweepStop), stop)) throw new ArgumentOutOfRangeException(nameof(stop));
@@ -55,6 +62,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
             TargetId = targetId;
             StartAnchor = startAnchor;
+            ContactCell = contactCell;
             IntendedEndpoint = intendedEndpoint;
             EnteredCells = Array.AsReadOnly(path);
             FinalAnchor = finalAnchor;

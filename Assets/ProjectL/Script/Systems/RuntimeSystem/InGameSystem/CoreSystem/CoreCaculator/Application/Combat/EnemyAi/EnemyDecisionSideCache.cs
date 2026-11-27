@@ -19,6 +19,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// </summary>
     public sealed class EnemyDecisionSideCache
     {
+        internal bool VerifyHits { get; }
+
+        public EnemyDecisionSideCache()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            VerifyHits = Environment.GetEnvironmentVariable("PROJECTL_ENEMY_AI_VERIFY_CACHE") == "1";
+#endif
+        }
+
+        internal EnemyDecisionSideCache(bool verifyHits)
+        {
+            VerifyHits = verifyHits;
+        }
+
         private bool _scoped;
         private long _battleInstanceId;
         private long _controllerTurnSequence;

@@ -15,6 +15,14 @@ MonoBehaviour:
   consumableItemVisualData:
     itemKey: 3
     displayName: "\uBC27\uC904"
-    icon: {fileID: -178326203, guid: 4ea313fb962313d4ca0741f40d7f15b3, type: 3}
+    icon: {fileID: -161312478, guid: c2db51e7374e9d34da121dec4426e89f, type: 3}
     description: "\uC804\uD22C\uC5D0 \uC788\uC5B4\uC11C \uC0C1\uB300\uC758 \uBC1C\uC744
-      \uBB36\uB294 \uAC83\uC740 \uAE30\uBCF8\uC801\uC778 \uC804\uD22C\uC785\uB2C8\uB2E4."
+      \uBB36\uB294 \uAC83\uC740 \uAE30\uBCF8 \uC911 \uAE30\uBCF8."
+    itemSoundPreset: -1
+    activationCues:
+      effects: []
+      shakes: []
+    activationTexts:
+    - effectKind: 4
+      effectText: "\uC18D\uBC15 {amount}\uD134"
+      color: {r: 1, g: 0.82, b: 0.46, a: 1}

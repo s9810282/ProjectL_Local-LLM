@@ -45,7 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             AttackPressed = Receiver.AttackToggleRequested;
             EndTurnPressed = Receiver.EndTurnRequested;
             ReturnPressed = Receiver.RequestReturn;
-            SkillPressed = Receiver.SkillRequested;
+            SkillPressed = Receiver.SkillButtonPressed;
         }
 
         /// <summary>입력 수신 창구입니다. 씬 루트의 BattleChanger 입력 연결이 이것을 받습니다(조정자가 루트 구독 때 넘김).</summary>
@@ -66,7 +66,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// <summary>복귀 버튼의 입구입니다.</summary>
         internal Action ReturnPressed { get; }
 
-        /// <summary>스킬 버튼의 입구입니다. R 키와 같은 입구입니다(전투 스킬 View 설계 SK4).</summary>
+        /// <summary>필요하면 메인 캐릭터를 선택하고 스킬 모드를 전환하는 버튼 입구입니다.</summary>
         internal Action SkillPressed { get; }
 
         /// <summary>

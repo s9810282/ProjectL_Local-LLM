@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 
@@ -23,6 +24,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// <summary>전환 입구다. 적 배치 구역이 없어 늘 0이다. Core 로직은 읽지 않으며 바깥이 옮기면 지운다.</summary>
         public int EnemyDeploymentDepth => 0;
         public int TimelineSeed { get; }
+        public TailBossPatternSpec TailBossPatternSpec { get; }
 
         public ReadOnlyMemory<InitialEnemyPlacementSpec> InitialEnemyPlacements { get; }
         public ReadOnlyMemory<CellCoord> RailCells { get; }
@@ -178,7 +180,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             InitialEnemyPlacementSpec[] initialEnemyPlacements,
             CellCoord[] railCells,
             StageGimmickSpec[] stageGimmicks,
-            InitialEnemyStructurePlacementSpec[] initialEnemyStructurePlacements)
+            InitialEnemyStructurePlacementSpec[] initialEnemyStructurePlacements,
+            TailBossPatternSpec tailBossPatternSpec = null)
         {
             if (mapWidth <= 0)
                 throw new ArgumentOutOfRangeException(nameof(mapWidth));
@@ -192,6 +195,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 throw new ArgumentOutOfRangeException(nameof(playerZone), "아군 배치 구역은 1칸 이상이어야 합니다.");
             if (playerZone.FitsBoard(mapWidth, mapHeight) == false)
                 throw new ArgumentOutOfRangeException(nameof(playerZone), "아군 배치 구역이 맵 범위를 벗어났습니다.");
+            tailBossPatternSpec?.ValidateBoardHeight(mapHeight);
 
             if (initialEnemyPlacements == null)
                 throw new ArgumentNullException(nameof(initialEnemyPlacements));
@@ -279,6 +283,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             ReserveCapacity = reserveCapacity;
             PlayerZone = playerZone;
             TimelineSeed = timelineSeed;
+            TailBossPatternSpec = tailBossPatternSpec;
             InitialEnemyPlacements = copied;
             RailCells = copiedRailCells;
             StageGimmicks = copiedGimmicks;

@@ -117,7 +117,12 @@ namespace ProjectL.Tool.Editor
         private void OnGUI()
         {
             if (document == null) return;
-            if (editMode == CombatLayoutEditMode.So) PrepareSoDraftProtection();
+            if (editMode == CombatLayoutEditMode.So)
+            {
+                if (Event.current.type == EventType.Repaint)
+                    EditorGUI.DrawRect(new Rect(0, 0, position.width, position.height), CombatStageSoTheme.Backdrop);
+                PrepareSoDraftProtection();
+            }
             DrawHeader();
             if (editMode == CombatLayoutEditMode.So) { DrawSoMode(); return; }
             using (new EditorGUILayout.HorizontalScope())
@@ -141,7 +146,7 @@ namespace ProjectL.Tool.Editor
 
         private void DrawHeader()
         {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            using (new EditorGUILayout.HorizontalScope(editMode == CombatLayoutEditMode.So ? CombatStageSoTheme.ToolbarRow : EditorStyles.toolbar))
             {
                 GUILayout.Label("ProjecL / 전투 스테이지", EditorStyles.boldLabel);
                 DrawEditModeToggle();

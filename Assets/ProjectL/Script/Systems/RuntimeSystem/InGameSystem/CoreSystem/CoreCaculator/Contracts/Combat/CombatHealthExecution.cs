@@ -125,7 +125,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     }
 
     /// <summary>한 실행에서 확정된 체력 단계와 기존 사건·이동 사용 근거입니다.</summary>
-    public sealed class CombatHealthExecution
+    public class CombatHealthExecution
     {
         public IReadOnlyList<CombatHealthStep> Steps { get; }
         public IReadOnlyList<CombatEvent> Evidence { get; }

@@ -8,6 +8,7 @@ using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.ServiceKeys.Runtime;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
@@ -40,6 +41,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ItemSystem
         // 바인딩 때 필요한 Sink만 받는다. 범용 IBufferQuery는 보관하지 않는다.
         private IItemInventoryReadSink _inventory;
         private IRunProgressBufferReadSink _run;
+        private ICombatStateBufferReadSink _combat;
         private IItemInventoryBufferWriteSink _inventoryWrite;
         internal ItemInventoryService(IReadOnlyList<ItemDefinition> definitions)
         {
@@ -54,6 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ItemSystem
             var buffers = resolver.GetService(BufferSystemKey.Buffer);
             _inventory = buffers.ItemInventoryReadSink;
             _run = buffers.RunProgressReadSink;
+            _combat = buffers.CombatStateReadSink;
             _inventoryWrite = buffers.ItemInventoryWriteSink;
         }
 
@@ -64,6 +67,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ItemSystem
             if (_inventoryWrite == null) throw new InvalidOperationException("아이템 서비스의 Buffer 바인딩이 필요합니다.");
             if (_run.Outcome != RunOutcome.InProgress)
                 return new ItemGrantResult(false, "RunEnded", null);
+            if (_combat.PendingDefeat != null)
+                return new ItemGrantResult(false, "DefeatDecisionPending", null);
             var result = ItemInventoryCalculator.Grant(_inventory.Current, _definitions, itemKey, quantity);
             if (result.Accepted) _inventoryWrite.PublishGrant(result.Change);
             return result;

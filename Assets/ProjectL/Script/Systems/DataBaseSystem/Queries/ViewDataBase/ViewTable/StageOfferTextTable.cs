@@ -19,6 +19,9 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
         /// </summary>
         StageOfferTextData GetForStage(int stageKey);
 
+        /// <summary>스테이지의 View 텍스트 행에 별도 훈련소 화면이 지정되어 있는지 확인합니다.</summary>
+        bool UsesTrainingScreen(int stageKey);
+
         /// <summary>
         /// 맵 노드(건물 호버)의 이름·설명 줄입니다. 그 키의 줄이 있으면 그 줄, 없으면 종류·역할 공통 줄입니다(스테이지 맵 설계 §5.7 3판).
         /// 둘 다 없으면 <see cref="KeyNotFoundException"/>입니다.
@@ -59,11 +62,14 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
         {
             if (!_dataByStageKey.TryGetValue(stageKey, out StageOfferTextData data))
                 throw new KeyNotFoundException($"[StageOfferTextTable] Stage offer text not found. Stage key: {stageKey}.");
-            if (data.Target != StageOfferTextTarget.Stage)
+            if (!data.IsStageScreen)
                 throw new InvalidOperationException(
                     $"[StageOfferTextTable] StageKey {stageKey}의 글 '{data.EventName}'은 화면 글이 아니라 이름·설명 줄({data.Target})입니다.");
             return data;
         }
+
+        public bool UsesTrainingScreen(int stageKey) =>
+            _dataByStageKey.TryGetValue(stageKey, out var data) && data.Target == StageOfferTextTarget.Training;
 
         public StageOfferTextData GetNodeText(int stageKey, StageType stageType, StageMapRole mapRole)
         {

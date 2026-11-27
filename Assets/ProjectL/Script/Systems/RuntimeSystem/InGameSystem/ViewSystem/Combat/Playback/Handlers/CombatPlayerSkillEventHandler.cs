@@ -17,7 +17,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     /// </summary>
     /// <remarks>
     /// <para>공격 연출 값은 스킬 외형 표의 (스킬, 강화) 줄에서 읽고, 스킬·강화 키는 결과의 <c>PlayerSkill</c>에서 결과 시작 때 읽어 둡니다(설계 P7).
-    /// 어느 연출 값이 맞는지는 경로 유무로 검사합니다 — 경로 비행은 직선 투사체 묶음, 범위는 투사체 없는 묶음이어야 합니다(맞지 않으면 설정 오류로 예외).</para>
+    /// 경로 비행은 직선 투사체 묶음이어야 합니다(맞지 않으면 설정 오류로 예외). 범위는 종류를 거르지 않습니다 — 근접 묶음이면 맞는 순간 모두 풀고,
+    /// 투사체 묶음이면 이벤트 줄마다 맞은 대상마다 탄이 날아갑니다(특수 공격 동작 설계 SA4, 계획 TP-16).
+    /// 공격 동작은 시전자 클립 묶음의 스킬 특수 줄(없으면 공격 칸)입니다(설계 SA2).</para>
     /// <para>피해·사망·기절·넉백 걸음·연쇄 공격은 기존 사건으로 오고, 출처를 연 이 사건에 피해 근원으로 맺혀 해제 때 재생됩니다(사건 형식 표의 공격 출처 칸).
     /// 시작하지 못하면 틀의 일반 경로(소리·사실 반영)로 이어 갑니다.</para>
     /// </remarks>
@@ -82,7 +84,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
             PlayerSkillVisualLook look = _cueSources.PlayerSkills.Get(_skill, _upgrade);
             CombatAttackPresentationData settings = look.Attack;
-            CombatAttackShape shape = CombatAttackShape.ForPlayerSkill(skill, CasterRotationOf(skill));
+            // 스킬 키는 시전자 클립 묶음의 특수 공격 줄을 고르는 열쇠입니다(특수 공격 동작 설계 SA2). 줄이 없으면 시전자의 공격 칸입니다.
+            CharacterCombatFacts caster = _facts.FindCharacter(skill.Attack.ActorId);
+            CombatAttackShape shape = CombatAttackShape.ForPlayerSkill(skill, caster?.Rotation ?? default, _skill, caster?.Anchor);
             if (shape.SkillPath == null)
                 return _start.TryBeginArea(shape, settings, completed, version);
             if (settings.Kind != CombatAttackPresentationKind.Linear)
@@ -90,9 +94,5 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                     $"[CombatPlayerSkillEventHandler] 투사체 경로가 있는 스킬({_skill}/{_upgrade})의 공격 연출은 직선 투사체 묶음이어야 합니다({settings.Kind}). PlayerSkillVisual 표를 확인하세요.");
             return _start.TryBegin(shape, settings, completed, version);
         }
-
-        // 경로가 없을 때의 공격 방향입니다. 보인 사실의 시전자 방향이고, 없으면 기본 방향입니다.
-        private Rotation4 CasterRotationOf(CombatPlayerSkillAttackEvent skill) =>
-            _facts.FindCharacter(skill.Attack.ActorId)?.Rotation ?? default;
     }
 }

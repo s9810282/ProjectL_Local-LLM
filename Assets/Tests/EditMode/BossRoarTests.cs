@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -12,6 +13,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Effects;
 
 namespace ProjectL.Tests.Core
 {
@@ -28,6 +30,25 @@ namespace ProjectL.Tests.Core
         internal static readonly EntityId Far = new EntityId(6);
         internal static readonly EntityId Ally = new EntityId(7);
         internal static readonly EntityId MainId = new EntityId(10);
+
+        [TestCase(0, 0)]
+        [TestCase(70, 1)]
+        public void ShieldedSplash_CountsOnlyLandedContacts(int percent, int expectedCount)
+        {
+            var seed = Input(0);
+            var method = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.Radial, percent);
+            var input = CombatCommandTestData.With(seed, profiles: seed.Profiles.Select(p => p.Definition.Key == EntityKey.Unit_Akimbo
+                ? new CombatAttackProfile(p.Definition, method) : p).ToArray());
+            var shield = new ShieldStatus(TraitEffectOrigin.Create(Boss, TraitKey.PositionSwap), 100, true, 0, Owner.Enemy);
+            input = PeriodicStatusTurnTests.WithStatus(input, Boss.Value, new StatusEffectSet(new AppliedStatus[] { shield }));
+            input = CombatAttackQueries.WithAim(input, AttackAim.ForCell(Original(input, Ally).Anchor.Value));
+            var result = Calculate(input);
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(result.Attack.Value.Hits.ToArray().Single(h => h.TargetId == Boss).DamageDealt, Is.Zero);
+            Assert.That(Final(result, Boss).Health.CurrentHealth, Is.EqualTo(100));
+            Assert.That(RoarHitCounter.HitCount(Final(result, Boss)), Is.EqualTo(expectedCount));
+            Assert.That(result.Events.OfType<CombatRoarEvent>(), Is.Empty);
+        }
 
         [TestCase(false)]
         [TestCase(true)]

@@ -39,6 +39,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly CombatCameraWindow _camera;
         private readonly CombatEffectWindow _effects;
         private readonly CombatKnockbackLeadIns _knockbackLeadIns;
+        private readonly CombatSweepHits _sweepHits;
+        private readonly CombatStage1PushHolds _pushHolds;
+        // 꼬리 보스의 꼬리를 맞힌 피격입니다(꼬리 보스 View 계획 TP-13). 꼬리만 맞았으면 몸 피격 대신 꼬리 칸 큐만 냅니다.
+        private readonly CombatTailHits _tailHits;
+        private readonly CombatHitStatusPass _statusPass;
 
         /// <param name="presentation">유닛 표시 창구입니다. 반응 설정·피격 클립·표시 회전을 읽습니다. 자세는 조립이 빌립니다.</param>
         /// <param name="pieces">조각 실행 재생기입니다. 피격 조립을 넘기고 앞 피격을 끊습니다.</param>
@@ -46,10 +51,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <param name="camera">맵 카메라 창구입니다. 흔들림을 낼 수 없으면(수신기 없음) 피격 칸의 흔들림 큐를 넣지 않습니다.</param>
         /// <param name="effects">이펙트 창구입니다(피격 이펙트 설계 HE5).</param>
         /// <param name="knockbackLeadIns">밀림 걸음으로 바로 이어지는 피격 목록입니다(넉백 피격 연출, 임시). 사건 Presenter가 결과마다 채웁니다.</param>
+        /// <param name="sweepHits">죽음의 손 휩쓸기 대상의 앞당긴 피격 목록입니다(2026-11-18). 사건 Presenter가 결과마다 채웁니다.</param>
+        /// <param name="pushHolds">1장 보스 음파·포효의 밀림 지연입니다(2026-11-21). 사건 Presenter가 결과마다 채웁니다.</param>
         internal CombatHitStart(CombatUnitPresentationWindow presentation, Func<FieldGridMapper> mapper, CombatShownFacts facts,
             CombatEventAudio sound, CombatPieceRunPlayer pieces, Func<int> generation, CombatCameraWindow camera, CombatEffectWindow effects,
-            CombatKnockbackLeadIns knockbackLeadIns)
+            CombatKnockbackLeadIns knockbackLeadIns, CombatSweepHits sweepHits, CombatStage1PushHolds pushHolds,
+            CombatTailHits tailHits, CombatHitStatusPass statusPass)
         {
+            _pushHolds = pushHolds ?? throw new ArgumentNullException(nameof(pushHolds));
+            _tailHits = tailHits ?? throw new ArgumentNullException(nameof(tailHits));
+            _statusPass = statusPass ?? throw new ArgumentNullException(nameof(statusPass));
             _presentation = presentation ?? throw new ArgumentNullException(nameof(presentation));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _facts = facts ?? throw new ArgumentNullException(nameof(facts));
@@ -59,6 +70,49 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _camera = camera ?? throw new ArgumentNullException(nameof(camera));
             _effects = effects ?? throw new ArgumentNullException(nameof(effects));
             _knockbackLeadIns = knockbackLeadIns ?? throw new ArgumentNullException(nameof(knockbackLeadIns));
+            _sweepHits = sweepHits ?? throw new ArgumentNullException(nameof(sweepHits));
+        }
+
+        /// <summary>
+        /// 그 피해 사건(결과의 원본)의 피격·숫자를 휩쓸기 밀림 시작 때 이미 냈는지입니다(<see cref="BeginWithSweep"/>).
+        /// 참이면 캐릭터 처리기가 피격·숫자 없이 사실만 반영합니다.
+        /// </summary>
+        internal bool WasShownAtSweep(CombatEvent original) => _sweepHits.WasShownEarly(original);
+
+        /// <summary>
+        /// 죽음의 손 휩쓸기 대상이 밀리기 시작하는 순간 그 대상의 피격을 앞당겨 냅니다(2026-11-18 사용자 "DeadHand도 넉백처럼 넉백과 동시에 데미지").
+        /// 넉백의 밀림과 함께 가는 피격(<see cref="BeginPushHit"/>)과 같은 조립(피격 시간 기다림 뼈대 + 피격 클립 + 피격 칸 큐, 자세 안 빌림,
+        /// 통과 규칙 <see cref="CombatPushAlongsidePass"/>)이지만 사실은 반영하지 않습니다 — 걸음 사실이 피해 전 체력이라, 체력은 나중의 피해 사건이 반영합니다.
+        /// 곁들임이라 완료를 알릴 사건이 없고, 그 유닛이 이미 유닛 실행 중이거나 반응 설정이 없으면 내지 않습니다.
+        /// </summary>
+        /// <param name="damage">그 대상의 피해 사건(결과의 원본)입니다. 맞은 방향만 읽습니다.</param>
+        /// <param name="delay">
+        /// 피격을 늦출 초입니다. 그 걸음이 실제로 움직이기 시작할 때까지의 간격(<c>CombatMovementPresentation.BeginStep</c>의 반환값)을 넘깁니다.
+        /// 앞당김 공격(WithLead 음수 지연)은 첫 밀림 걸음을 그만큼 붙잡으므로, 늦추지 않으면 피격이 밀림보다 먼저 납니다(2026-11-22 사용자 "공격 누르면 바로 피격 모션 뜨고 팔 휘두름").
+        /// </param>
+        /// <param name="atHit">피격이 시작하는 순간 한 번 부를 일입니다(피해 숫자·체력 붙잡기). 없으면 null입니다.</param>
+        /// <returns>피격을 냈으면 참입니다.</returns>
+        internal bool BeginWithSweep(CombatCharacterEvent damage, int version, float delay, Action atHit)
+        {
+            if (damage == null) throw new ArgumentNullException(nameof(damage));
+            if (!float.IsFinite(delay) || delay < 0f)
+                throw new ArgumentOutOfRangeException(nameof(delay), delay, "[CombatHitStart] 피격 지연은 0 이상의 유한한 초여야 합니다.");
+            if (version != _generation()) return false;
+            EntityId id = damage.Final.EntityId;
+            if (_pieces.HasUnitRun(id) || !_presentation.TryGetReactionSettings(id, out var settings))
+                return false;
+            _presentation.TryGetHitClip(id, out CombatClipMotion hitClip);
+            CombatComposition composition = Compose(id, Skeleton.Wait(settings), settings.HitCues,
+                    _presentation.CanFlash(id), hitClip, _camera, _effects, BodyOf(id, damage), _sound, delay)
+                .PassSubject(CombatPushAlongsidePass.Instance);
+            if (atHit != null)
+                composition.Add(new CombatInvokePiece(atHit), CombatPieceStart.AtStart(delay), waits: false);
+            // 이 피해 사건은 뒤에 사실만 반영되므로(WasShownAtSweep) 꼬리를 맞혔으면 꼬리 피격도 이 맞는 순간에 냅니다(묶음 끝 검토 L2).
+            composition.Add(new CombatInvokePiece(() => PlayPartHits(damage)), CombatPieceStart.AtStart(delay), waits: false);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            composition.ProfilingEvent = damage;
+#endif
+            return _pieces.TryBegin(composition, null, version);
         }
 
         /// <summary>
@@ -67,6 +121,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// 캐릭터 처리기(Core 사건 시작)와 다음 탄의 접촉 피격이 이것 하나를 부릅니다.
         /// </summary>
         internal void CutPrevious(CombatEvent e) => _pieces.CutRunFor(e);
+
+        /// <summary>
+        /// 그 피해 사건(결과의 원본)이 몸 밖 부위(꼬리 보스의 꼬리)를 맞혔으면 그 부위 피격(큐·꼬리 Hit 동작)을 지금 냅니다(설계 §12 TB25, 묶음 끝 검토 L2).
+        /// 입구는 셋 — 캐릭터 처리기의 Core 사건 시작(피격·사망 공통), 연발 앞 탄의 접촉 피격, 죽음의 손 휩쓸기 피격의 맞는 순간 — 이고 한 사건에 한 번씩입니다.
+        /// 몸 피격은 각 입구가 따로 냅니다. 부위를 맞히지 않았으면 아무것도 하지 않습니다.
+        /// </summary>
+        internal void PlayPartHits(CombatEvent original) => _tailHits.PlayTailHit(original);
 
         /// <summary>
         /// 피격 반응을 시작합니다. 피격으로 보이는 사건(<see cref="CombatCharacterHits.IsHitLike"/>)만이고, 반응 설정이 없으면 false라 틀이 사실만 반영합니다.
@@ -81,11 +142,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (!CombatCharacterHits.IsHitLike(damage) || !_presentation.TryGetReactionSettings(damage.Final.EntityId, out var settings))
                 return false;
             EntityId id = damage.Final.EntityId;
+            // 꼬리를 맞힌 공격의 꼬리 피격은 캐릭터 처리기가 이 함수 앞에서 냅니다(PlayPartHits — 피격·사망 공통, 묶음 끝 검토 L2). 몸 피격은 꼬리만 맞아도 아래에서 냅니다(설계 §12 TB25).
             // 밀림 걸음으로 바로 이어지는 피격은 맞는 순간 함께 밀립니다(넉백 피격 연출, 임시 — 2026-11-11 사용자 "피격과 동시에 밀림").
-            // 이미 젖힌 채 밀리는 중(표시 회전이 있음, 밀리다 지형 피해 등에 맞음)이면 보통 피격입니다.
+            // 앞 걸음의 표시 회전이 남아 있어도 실제 다음 밀림 걸음을 피격 클립이 막지 않습니다.
             // 재구성 사건은 밀림 앞 피격으로 세지 않습니다(CombatCharacterHits.IsPushLeadInHit) — 사실을 반응 뒤에 반영해야 해서 아래 보통 피격 길로 갑니다.
-            if (_knockbackLeadIns.Contains(original) && !_presentation.TryGetFacing(id, out _))
-                return BeginPushHit(damage, settings, completed, version);
+            if (_knockbackLeadIns.Contains(original))
+                return BeginPushHit(damage, original, settings, completed, version, _pushHolds.HoldOf(original));
             bool factsAfterReaction = CombatCharacterHits.AppliesFactsAfterReaction(damage);
             if (!factsAfterReaction)
             {
@@ -98,6 +160,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _presentation.TryGetHitClip(id, out CombatClipMotion hitClip);
             CombatComposition composition = Compose(id, SkeletonOf(id, settings, damage), settings.HitCues,
                 _presentation.CanFlash(id), hitClip, _camera, _effects, BodyOf(id, damage), _sound);
+            if (!factsAfterReaction)
+                _statusPass.GiveTo(composition, original);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             composition.ProfilingEvent = damage;
 #endif
@@ -130,6 +194,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             EntityId id = damage.Final.EntityId;
             // 앞 탄의 접촉 피격은 이 탄이 끊고 다시 엽니다(같은 피해 사건이라 끊는 규칙도 같음). 다른 실행(사건 피격·사망·유닛 행동 등)은 그대로 두고 이 탄은 내지 않습니다.
             CutPrevious(damage);
+            // 그 공격이 꼬리 보스의 꼬리를 맞혔으면 이 탄에도 꼬리 피격 큐·꼬리 Hit 동작을 냅니다(마지막 탄의 사건 피격과 같은 입구 — 탄마다 꼬리·몸이 함께, 설계 §12 TB25).
+            PlayPartHits(damage);
             // 피격·사망 반응은 늘 유닛 실행 안에서 돌아, 유닛 실행이 없으면 반응도 없습니다(피격 구조 정리 계획 R5).
             if (_pieces.HasUnitRun(id) || !_presentation.TryGetReactionSettings(id, out var settings))
                 return;
@@ -183,26 +249,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <param name="skeleton">뼈대입니다(끝을 알리는 반응 조각 또는 피격 시간 기다림, 자세 대여 여부). 조립이 끝을 기다립니다.</param>
         /// <param name="cues">피격 칸 큐입니다(반응 값의 <c>HitCues</c>).</param>
         /// <param name="canFlash">표시가 플래시 외형 층을 쓸 수 있는지입니다(<see cref="CombatUnitPresentationWindow.CanFlash"/>).</param>
-        /// <param name="hitClip">맞은 유닛의 피격 동작입니다(<see cref="CombatUnitPresentationWindow.TryGetHitClip"/>). 없으면 null이고 클립 항목을 넣지 않습니다. 큐의 Event1~3은 그 동작의 본 단계 몸 클립에 표식이 있는 이벤트만 잇습니다.</param>
+        /// <param name="hitClip">맞은 유닛의 피격 동작입니다(<see cref="CombatUnitPresentationWindow.TryGetHitClip"/>). 없으면 null이고 클립 항목을 넣지 않습니다. 큐의 Event1~5는 그 동작의 본 단계 몸 클립에 표식이 있는 이벤트만 잇습니다.</param>
         /// <param name="camera">맵 카메라 창구입니다. 없거나 흔들림을 낼 수 없으면(수신기 없음) 흔들림 큐를 넣지 않습니다.</param>
         /// <param name="effects">이펙트 창구입니다. 없으면 이펙트 큐를 넣지 않습니다(운영 경로는 늘 넘김).</param>
         /// <param name="subjectBody">주체 몸 자리입니다(<see cref="SubjectBodyOf"/>). 없으면 그 자리의 이펙트를 넣지 않습니다.</param>
         /// <param name="sound">소리 창구입니다. 맞은 유닛 외형의 피격 소리 줄(유닛 소리 설계 US1)을 냅니다. 없으면 소리 항목을 넣지 않습니다(운영 경로는 늘 넘김).</param>
+        /// <param name="delay">피격 전체(뼈대·피격 클립·시작 큐)를 실행 시작보다 늦출 초입니다. 죽음의 손 밀림과 함께 가는 피격만 0이 아닙니다(<see cref="BeginWithSweep"/>).</param>
         private static CombatComposition Compose(EntityId subject, Skeleton skeleton, CombatEventCues cues, bool canFlash,
-            CombatClipMotion hitClip, CombatCameraWindow camera, CombatEffectWindow effects, Pose? subjectBody, CombatEventAudio sound)
+            CombatClipMotion hitClip, CombatCameraWindow camera, CombatEffectWindow effects, Pose? subjectBody, CombatEventAudio sound, float delay = 0f)
         {
             if (skeleton.Piece == null) throw new ArgumentException("피격 뼈대 조각이 없습니다.", nameof(skeleton));
             if (cues == null) throw new ArgumentNullException(nameof(cues));
             var composition = CombatComposition.ForUnit(subject, isDeath: false, CombatPieceCompletion.General);
             if (skeleton.LeasesPose)
                 composition.Lease(subject, CombatPieceChannel.Pose);
-            int reactionItem = composition.Add(skeleton.Piece, CombatPieceStart.AtStart(), waits: true);
-            var anchors = new CombatCueAnchors().Set(CombatCueAnchor.End, reactionItem, CombatPieceSignal.End);
+            CombatPieceStart start = CombatPieceStart.AtStart(delay);
+            int reactionItem = composition.Add(skeleton.Piece, start, waits: true);
+            // 시작(Start) 큐도 늦춘 피격 시작에 잇습니다(지연 0이면 지금처럼 실행 시작).
+            var anchors = new CombatCueAnchors().Set(CombatCueAnchor.End, reactionItem, CombatPieceSignal.End).StartAt(start);
             if (hitClip != null)
             {
                 composition.Lease(subject, CombatPieceChannel.Clip);
-                int clip = composition.Add(new CombatClipPiece(subject, hitClip), CombatPieceStart.AtStart(), waits: true);
-                // 큐의 Event1~3은 피격 동작의 본 단계 몸 클립에 표식이 있는 번호만 잇습니다(11-17 사용자, 설계 CS3의 등록 조건을 대신함).
+                int clip = composition.Add(new CombatClipPiece(subject, hitClip), start, waits: true);
+                // 큐의 Event1~5는 피격 동작의 본 단계 몸 클립에 표식이 있는 번호만 잇습니다(11-17 사용자, 설계 CS3의 등록 조건을 대신함).
                 anchors.SetClipEvents(hitClip, clip);
             }
             // 피격 소리는 맞은 유닛 외형의 피격 소리 줄입니다(유닛 소리 설계 US1). 시점은 이 조립의 기준 시점(시작·피격 클립 이벤트·반응 끝)입니다.
@@ -217,22 +286,41 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// 이 실행은 주체의 밀림 걸음을 막지 않고(통과 규칙 <see cref="CombatPushAlongsidePass"/>) 사건은 바로 완료하므로, 같은 순간 밀리기 시작합니다.
         /// 젖힘은 밀림 걸음이 피격 반응과 같은 곡선으로 냅니다(<c>CombatPushLean</c>). 뼈대는 피격 시간만큼 기다리는 조각이라 끝 시점 큐도 보통 피격과 같은 때 납니다.
         /// 피격과 밀림 사이에 끼는 그 유닛의 특성 발동·상태 사건도 막지 않습니다(같은 유닛 사건은 차례로 재생돼, 끼인 사건이 막히면 밀림도 늦어짐).
-        /// 그 유닛의 다른 캐릭터 사건(밀린 뒤 부딪힘 피해 등)은 지금처럼 이 실행이 끝날 때까지 기다립니다.
+        /// 그 유닛의 다른 캐릭터 사건(밀린 뒤 지형 피해 등)은 지금처럼 이 실행이 끝날 때까지 기다립니다. 작렬로 날아간 유닛의 부딪힘 피해만은 이 실행을 끊고 바로 냅니다
+        /// (<see cref="CombatPushAlongsidePass.CutByCollisions"/>, 2026-11-24 사용자 "벽 바로 앞에서 박으면 몇 초 뒤에 터짐").
         /// </summary>
-        private bool BeginPushHit(CombatCharacterEvent damage, CombatUnitReactionPresentationData settings, Action completed, int version)
+        /// <param name="original">결과에 들어 있던 피해 사건입니다(위치 보정 전). 작렬 부딪힘 열쇠를 이것으로 묻습니다.</param>
+        /// <param name="hold">맞은 뒤 사건 완료(= 그 대상의 밀림 시작)를 늦출 초입니다. 1장 보스 음파·포효의 밀림 지연만 0이 아닙니다(<see cref="CombatStage1PushHolds"/>).</param>
+        private bool BeginPushHit(CombatCharacterEvent damage, CombatEvent original, CombatUnitReactionPresentationData settings, Action completed, int version, float hold)
         {
             EntityId id = damage.Final.EntityId;
             _facts.ApplyCharacter(damage.Final);
             _facts.Render();
             if (version != _generation()) return true;
             _presentation.TryGetHitClip(id, out CombatClipMotion hitClip);
+            // 작렬 부딪힘에 끊기는 규칙은 사건 완료를 실행 안 항목이 알리는 밀림 지연(hold > 0)과 함께 쓰지 않습니다(완료 전에 끊기면 완료가 오지 않음).
+            // 둘은 겹치지 않습니다(작렬 ↔ 1장 보스 패턴). 추락에 끊기는 것은 모든 규칙이 같고, 그때는 이미 완료를 알린 뒤입니다(CombatPushAlongsidePass 설명).
+            ICombatRunSubjectPass pass = hold <= 0f && _knockbackLeadIns.TryGetCrashCollisions(original, out var collisions)
+                ? CombatPushAlongsidePass.CutByCollisions(collisions)
+                : CombatPushAlongsidePass.Instance;
             // 자세를 빌리면 안 되어(통과 규칙이 걸음 배치와 겹침) 뼈대 고르기 규칙을 쓰지 않고 늘 피격 시간 기다림입니다.
             CombatComposition composition = Compose(id, Skeleton.Wait(settings), settings.HitCues,
                     _presentation.CanFlash(id), hitClip, _camera, _effects, BodyOf(id, damage), _sound)
-                .PassSubject(CombatPushAlongsidePass.Instance);
+                .PassSubject(pass);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             composition.ProfilingEvent = damage;
 #endif
+            if (hold > 0f)
+            {
+                // 밀림 지연: 사건 완료를 이 실행의 hold초 뒤 항목이 알립니다(그 대상의 밀림 걸음이 그때 시작). 빌리지 못하면 지금 알립니다.
+                composition.Add(new CombatInvokePiece(() =>
+                {
+                    if (version == _generation()) completed?.Invoke();
+                }), CombatPieceStart.AtStart(hold), waits: true);
+                if (!_pieces.TryBegin(composition, null, version) && version == _generation())
+                    completed?.Invoke();
+                return true;
+            }
             // 사건 완료는 이 실행이 아니라 지금 알립니다. 빌리지 못하면(표시가 막 꺼짐) 내지 않습니다.
             _pieces.TryBegin(composition, null, version);
             if (version == _generation()) completed?.Invoke();

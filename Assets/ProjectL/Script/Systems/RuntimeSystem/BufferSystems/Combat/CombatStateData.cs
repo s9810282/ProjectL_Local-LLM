@@ -2,7 +2,10 @@ using System;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Deck;
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
@@ -24,6 +27,20 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
         public IReadOnlyList<MovingPlatformFact> ReadPlatforms() =>
             Array.AsReadOnly(Environment.Tiles.OfType<MovingPlatformFact>().ToArray());
         public StageGimmickStateSet Gimmicks => CommandState.Gimmicks;
+        public TailBossPatternState TailBossPattern => CommandState.TailBossPattern;
+        public SoundWaveReservation SoundWave => CommandState.SoundWave;
+        public Stage1PatternState Stage1Pattern => CommandState.Stage1Pattern;
+        /// <summary>같은 게시 시점의 캐릭터 조회에서 본체를 읽고 전투 규칙으로 표시 범위를 만든다.</summary>
+        public TailBossPresentation ReadTailBossPresentation(ICharacterBufferReadSink characters)
+        {
+            if (characters == null) throw new ArgumentNullException(nameof(characters));
+            if (TailBossPattern == null) return null;
+            return TailBossPresentation.Read(CommandState, TailBossPatternSpec,
+                characters.TryGet(TailBossPattern.BossId, out var owner) ? owner.ToFacts() : null,
+                TailBossDefinition.MaxHealth);
+        }
+        internal TailBossPatternSpec TailBossPatternSpec { get; }
+        internal UnitSpec TailBossDefinition { get; }
         public IReadOnlyList<TornadoAreaFact> ReadTornadoAreas(Owner observer) => TornadoAreaFact.Read(CommandState, StageGimmicks, observer);
         public EnvironmentSemanticBindings EnvironmentBindings { get; }
         public IReadOnlyList<ObstacleContentProfile> ObstacleContents { get; }
@@ -37,6 +54,16 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
         /// <summary>전환 입구다. 적 배치 구역이 없어 늘 0이다. View가 PlayerZone으로 옮기면 지운다.</summary>
         public int EnemyDeploymentDepth => 0;
         public IReadOnlyList<StructureCombatFacts> Structures => CommandState.Structures;
+        /// <summary>마지막 회피 가능 아군 턴부터 열차가 지나갈 때까지의 경고입니다.</summary>
+        public long? ReadRailwayWarningBoundary()
+        {
+            if (RailCells.Count == 0 || Phase == CombatFlowPhase.Finished) return null;
+            foreach (StageGimmickSpec spec in StageGimmicks)
+                if (spec is RailwayGimmickSpec railway)
+                    return railway.ReadWarningBoundary(CommandState.Turn);
+            return null;
+        }
+
         public IReadOnlyList<CellCoord> RailCells { get; }
         public IReadOnlyList<StageGimmickSpec> StageGimmicks { get; }
         /// <summary>전투 동안 바뀌지 않는 유닛별 특성 설정값이다. 설명 숫자는 <c>TraitSettings.For(유닛)</c>로 읽는다(설명 수치 공개 설계 SP3).</summary>
@@ -70,6 +97,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             StageGimmicks = preparation.StageGimmicks;
             TraitSettings = preparation.TraitSettings;
             NexusReinforcements = preparation.NexusReinforcements;
+            TailBossPatternSpec = preparation.TailBossPatternSpec;
+            TailBossDefinition = preparation.TailBossDefinition;
+            if (TailBossPattern != null && TailBossDefinition?.Key !=
+                battle.Characters.Single(character => character.EntityId == TailBossPattern.BossId).CharacterKey)
+                throw new InvalidOperationException("꼬리 보스의 설정 최대 체력을 지정 보스 정의에서 읽을 수 없습니다.");
         }
 
         internal CombatStateData(CombatStateData source, CombatCommandState final,
@@ -86,6 +118,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             StageGimmicks = source.StageGimmicks;
             TraitSettings = source.TraitSettings;
             NexusReinforcements = source.NexusReinforcements;
+            TailBossPatternSpec = source.TailBossPatternSpec;
+            TailBossDefinition = source.TailBossDefinition;
         }
     }
 }

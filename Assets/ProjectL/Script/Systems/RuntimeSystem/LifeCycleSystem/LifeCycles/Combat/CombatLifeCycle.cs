@@ -1,7 +1,9 @@
 using ProjectL.Systems.ServiceKeys.Runtime;
 using System;
+using System.Collections.Generic;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRegister;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base;
@@ -22,6 +24,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
         private readonly CombatEntryService _entry;
         private IJobRunner _runner;
         private IJobRegisterSystem _register;
+        private IGameTimeService _gameTime;
 
         internal CombatLifeCycle(RuntimeFaultBoundary faultBoundary, CombatEntryService entry)
         {
@@ -36,15 +39,37 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
 
         protected override int SceneIndex => SceneIndices.Combat;
 
+        protected override IEnumerable<int> ScenesToBind => SceneIndices.CombatScenes;
+
+        protected override int ResolveSceneIndex()
+        {
+            CombatEntryRequest request = _entry.Current;
+            if (request == null || !request.IsActivating)
+                throw new InvalidOperationException("[CombatLifeCycle] 씬을 선택하려면 수락된 전투 진입 요청이 필요합니다.");
+            return SceneIndices.CombatForChapter(request.ChapterKey);
+        }
+
         protected override void OnBindServices(ISystemServiceStoreReader resolver)
         {
-            var jobs = resolver.GetService(SystemGroupsService.Global).JobServiceCommand;
+            var global = resolver.GetService(SystemGroupsService.Global);
+            _gameTime = global.GameTime
+                ?? throw new InvalidOperationException("[CombatLifeCycle] 전투 배속 서비스가 필요합니다.");
+            var jobs = global.JobServiceCommand;
             _runner = jobs.JobRunner;
             _register = jobs.JobRegister;
         }
 
         /// <summary>Combat 씬 Enter 노드에서 View보다 먼저 돈다. 활성화는 Job으로 미루지 않는다(설계 J6).</summary>
-        protected override void OnEnter() => _entry.ActivateAccepted();
+        protected override void OnEnter()
+        {
+            _gameTime.EnterCombatScene();
+            try { _entry.ActivateAccepted(); }
+            catch
+            {
+                _gameTime.ExitCombatScene();
+                throw;
+            }
+        }
 
         protected override void OnTick(float deltaTime)
         {
@@ -62,10 +87,15 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
         /// </summary>
         protected override void OnExit()
         {
-            if (FaultBoundary.IsFaulted)
-                return;
-            if (!_entry.TryCloseExited())
-                _register.Register(JobRootType.Combat, JobType.ExitCheck);
+            try
+            {
+                if (!FaultBoundary.IsFaulted && !_entry.TryCloseExited())
+                    _register.Register(JobRootType.Combat, JobType.ExitCheck);
+            }
+            finally
+            {
+                _gameTime.ExitCombatScene();
+            }
         }
     }
 }

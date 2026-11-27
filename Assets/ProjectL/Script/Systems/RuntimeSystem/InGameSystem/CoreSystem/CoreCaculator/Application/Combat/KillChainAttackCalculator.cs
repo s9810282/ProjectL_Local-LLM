@@ -83,7 +83,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     hostility.AreHostile(actor.Owner, c.Owner)).OrderBy(c => c.EntityId).ToArray();
                 if (candidates.Length == 0) return;
 
-                var victim = candidates[projection.ChooseRandom(candidates.Length)];
+                var victim = candidates[projection.ChooseRandom(candidates.Length, out var draw)];
                 remaining--;
                 // 처치 연쇄는 원래 공격과 같은 원인이다(G14).
                 RoarHitCounter.Record(projected, victim.EntityId, hitCause, input.State.InCombat);
@@ -95,7 +95,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     TraitAttackNotifications.Apply(input, world, scope);
                     actor = projected[actorId];
                 }
-                var origin = new CombatDamageOrigin(actor.Anchor, actor.EntityId, attackGroups.Next());
+                var origin = new CombatDamageOrigin(actor.Anchor, actor.EntityId, attackGroups.Next(), victim.EntityId, AttackContactPart.Body, 0);
                 // 처치 중 새 특성 기여를 얻었으면 다음 타격은 현재 투영에서 공격력을 읽습니다.
                 var currentInput = projection.CurrentInput();
                 int currentDamage = CombatAttackCalculator.CommonAttackDamage(currentInput, actor,
@@ -135,7 +135,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                                 attackDirection: CombatCommandCalculator.AttackRotation(AttackAim.ForCell(victim.Anchor.Value), actor.Anchor.Value),
                                 targetCell: victim.Anchor),
                     },
-                    Array.Empty<CategoryActivationSnapshot>()));
+                    Array.Empty<CategoryActivationSnapshot>(), draw));
 
                 var startEvent = (CombatEffectsEvent)events[activationIndex];
                 var bombAttachment = ThornBombAttackApplication.CaptureAttachment(input, actor, bindings, projected.Values, victim.Anchor);
@@ -150,7 +150,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     var value = startEvent.Traits.Single();
                     var updated = new CombatEffectsEvent(new[] { new TraitActivationSnapshot(value.SourceUnitId, value.TargetId,
                         value.TraitKey, value.TraitActivationKind, applied.DamageBeforeItems, value.TargetIds, value.TargetCells,
-                        value.ResultOrigin, value.AttackDirection, value.TargetCell) }, startEvent.Categories);
+                        value.ResultOrigin, value.AttackDirection, value.TargetCell) }, startEvent.Categories, draw);
                     events[events.IndexOf(startEvent)] = updated;
                     startEvent = updated;
                 }
@@ -159,17 +159,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var reaction = recipientId != victim.EntityId ? SacrificeDamagePlanner.Record(events, recipientId, victim.EntityId, applied.ActualHealthLoss, origin) : null;
                 int recovery = projection.Damage.CaptureRecovery().GetValueOrDefault(recipientId) - recoveryBefore.GetValueOrDefault(recipientId);
                 var occurrence = AttackResultFactory.AttachChild(events, startEvent, AttackResultFactory.SingleOutcome(recipientId, victim.EntityId,
-                    before.Health.CurrentHealth, after.Health.CurrentHealth, recovery, origin, reaction));
+                    before.Health.CurrentHealth, after.Health.CurrentHealth, recovery, origin, reaction, victim.OccupiedCells));
                 var healthScope = new CombatHealthScope(occurrence, 0, CombatHealthRecording.StepsInScope(projection.Damage.HealthExecutions, healthStart,
                     projection.Damage.HealthExecutions.Count));
                 var steps = healthScope.Steps.Where(step => step.RecipientId == recipientId).ToArray();
                 projection.Damage.HealthClaims.Add(new CombatHealthClaim(CombatHealthClaimKind.ChildAttackHit,
                     occurrence, 0, 0, recipientId, steps, healthScope));
-                WeaknessExposureApplication.CompleteHit(actor, CombatCommandCalculator.RequiredProfile(input, actor),
+                WeaknessExposureApplication.CompleteHit(input, actor, CombatCommandCalculator.RequiredProfile(input, actor),
                     CombatDamageKind.ExtraAttack, projected, events, recipientId, origin);
-                TraitContactApplication.ApplyBleeding(actor, bindings, CombatDamageKind.ExtraAttack, projected, events, recipientId, origin);
+                TraitContactApplication.ApplyBleeding(input, actor, bindings, CombatDamageKind.ExtraAttack, projected, events, recipientId, origin);
                 LavaCannonApplication.ApplyCaptured(actor, bindings, CombatDamageKind.ExtraAttack, input.State.Turn,
-                    projected, events, origin, new[] { victim.EntityId });
+                    projected, events, origin, new[] { victim.EntityId }, input);
                 if (after.Health.IsDead)
                 {
                     deathAnchors[recipientId] = before.Anchor.Value;

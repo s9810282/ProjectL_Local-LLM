@@ -6,7 +6,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 {
     /// <summary>
     /// 조립 하나의 기준 시점 표입니다(범용 연출 구조 설계 G3, 계획 Gd.5·P18). 처리기가 뼈대를 만들며 채우고, 큐 붙이기(<see cref="CombatCueComposer"/>)가 읽습니다.
-    /// 시작(Start)은 실행 시작이고(공격 조립 앞 항목이 있으면 그 뒤, <see cref="StartAt"/>), 클립 이벤트(Event1~3)·끝은 뼈대 항목의 신호에 잇습니다.
+    /// 시작(Start)은 실행 시작이고(공격 조립 앞 항목이 있으면 그 뒤, <see cref="StartAt"/>), 클립 이벤트(Event1~5)·끝은 뼈대 항목의 신호에 잇습니다.
     /// 접촉(Contact)은 고르기로 갈립니다: FirstHit(공격당 한 번 첫 실제 피격, 옛 맞음)은 해제 항목의 신호(<see cref="SetFirstHit"/>)이고,
     /// Every(접촉마다)는 조립 항목이 아니라 접촉 입구가 냅니다(클립 칸 다시 짜기 설계 CS10).
     /// </summary>
@@ -51,7 +51,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         internal CombatCueAnchors Set(CombatCueAnchor anchor, int item, CombatPieceSignal signal)
         {
             if (KindOf(anchor) != AnchorKind.Signal)
-                throw new ArgumentOutOfRangeException(nameof(anchor), anchor, "뼈대 신호에 잇는 기준 시점은 클립 이벤트 시점(Event1~3)·End입니다. 첫 실제 피격은 SetFirstHit입니다.");
+                throw new ArgumentOutOfRangeException(nameof(anchor), anchor, "뼈대 신호에 잇는 기준 시점은 클립 이벤트 시점(Event1~5)·End입니다. 첫 실제 피격은 SetFirstHit입니다.");
             if (item < 0) throw new ArgumentOutOfRangeException(nameof(item));
             _items[(int)anchor] = item;
             _signals[(int)anchor] = signal;
@@ -59,7 +59,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
-        /// 클립 이벤트 시점(Event1~3)을 클립 항목 <paramref name="played"/>의 이벤트 신호에 잇습니다. 본 단계 몸 클립에 <b>표식이 있는 번호만</b> 잇습니다(이벤트 줄 목록과 상관없음, 11-17 사용자 — 클립 조각이 표식마다 신호를 냄).
+        /// 클립 이벤트 시점(Event1~5)을 클립 항목 <paramref name="played"/>의 이벤트 신호에 잇습니다. 본 단계 몸 클립에 <b>표식이 있는 번호만</b> 잇습니다(이벤트 줄 목록과 상관없음, 11-17 사용자 — 클립 조각이 표식마다 신호를 냄).
         /// 큐 시점은 DB 번호 표(<see cref="CombatClipEventIds.AnchorOf"/>), 신호는 View 신호 표(<see cref="CombatClipEventSignals.SignalOf"/>)가 정합니다.
         /// </summary>
         internal CombatCueAnchors SetClipEvents(CombatClipMotion motion, int played)
@@ -94,7 +94,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
-        /// 원거리 클립의 탄별 발사·접촉 시점입니다(작은 묶음 설계 SB1, 계획 TP-2). 넣지 않았으면 null이고, 투사체 소리는 코드 모션처럼 Event1·첫 실제 피격에 붙습니다.
+        /// 원거리 클립의 탄별 발사·접촉 시점입니다(작은 묶음 설계 SB1, 계획 TP-2). 넣지 않았으면 null입니다(근접·범위 조립 — 투사체 소리도 넘기지 않음).
         /// 창구가 아니라 이 조립 하나의 시점 사실이라 창구 묶음(<see cref="CombatCueSinks"/>)이 아니라 여기 둡니다.
         /// </summary>
         internal IReadOnlyList<CombatProjectileCueTiming> ProjectileTimings => _projectileTimings;
@@ -147,7 +147,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             CombatCueAnchor.Start => AnchorKind.RunStart,
             CombatCueAnchor.End => AnchorKind.Signal,
             CombatCueAnchor.Contact => AnchorKind.Contact,
-            // 클립 이벤트 시점(Event1~3)은 번호 표가 정합니다(작은 묶음 설계 SB2).
+            // 클립 이벤트 시점(Event1~5)은 번호 표가 정합니다(작은 묶음 설계 SB2).
             _ when CombatClipEventIds.IsEventAnchor(anchor) => AnchorKind.Signal,
             _ => AnchorKind.Unknown,
         };

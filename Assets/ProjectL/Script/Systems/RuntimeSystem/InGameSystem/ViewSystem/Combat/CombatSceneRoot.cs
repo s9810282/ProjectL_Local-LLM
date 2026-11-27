@@ -34,12 +34,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         internal float CursorSnapThreshold => cursorSnapThreshold;
         // 전투 연출의 전역 시간·크기 값은 View DB 설정 표(CombatPresentationSettings)로 옮겼습니다(연출 조립 설계 §9 I-5).
         [SerializeField] private FieldView field;
+        [Tooltip("이 씬에 배치한 배경의 그룹입니다. 전투 타일과 연출의 기준으로 씁니다.")]
+        [SerializeField] private Transform backdropRoot;
         [SerializeField] private FieldUnitPresenter fieldUnits;
         // 옛 손패(HandPresenter) 참조 칸은 걷었습니다. 손패 선택은 유지 덱 카드가 맡습니다(View 단계 설계 W4). 씬에 남은 직렬화 값은 Unity가 무시합니다.
         [SerializeField] private CombatHud hud;
-        // 남아 있는 AP 화면을 기존 UI 서비스로 닫기 위한 선택 참조입니다. 전투 진입에는 필요하지 않습니다.
-        [SerializeField] private TurnCost turnCost;
-        internal TurnCost TurnCost => turnCost;
         [SerializeField] private TurnDisplayUI turnDisplay;
         internal TurnDisplayUI TurnDisplay => turnDisplay;
         [SerializeField] private DeckCardList deckCards;
@@ -60,6 +59,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         [SerializeField] private Camera worldCamera;
 
         internal FieldView Field => field;
+        internal Transform BackdropRoot => backdropRoot;
 
         internal FieldUnitPresenter FieldUnits => fieldUnits;
 

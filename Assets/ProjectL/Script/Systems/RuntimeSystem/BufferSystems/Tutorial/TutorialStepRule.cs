@@ -58,11 +58,16 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial
             {
                 TutorialPracticeGoal.EnterCombat => restriction == TutorialCombatInputRestriction.None,
                 TutorialPracticeGoal.MoveAtLeastOneCell => restriction == TutorialCombatInputRestriction.None
-                    || restriction == TutorialCombatInputRestriction.MoveOnly,
+                    || restriction == TutorialCombatInputRestriction.MoveOnly
+                    || restriction == TutorialCombatInputRestriction.DragMove,
                 TutorialPracticeGoal.AttackEnemyOnce => restriction == TutorialCombatInputRestriction.AttackPractice,
                 // 제한 없음이면 턴을 끝내기 전에 다른 유닛도 자유롭게 이동·공격할 수 있습니다(2026-11-11 사용자).
                 TutorialPracticeGoal.EndPlayerTurnOnce => restriction == TutorialCombatInputRestriction.None
                     || restriction == TutorialCombatInputRestriction.EndTurnOnly,
+                TutorialPracticeGoal.OpenMainCardInfo => restriction == TutorialCombatInputRestriction.CardInfo,
+                TutorialPracticeGoal.UndoPracticeMove => restriction == TutorialCombatInputRestriction.UndoMove,
+                TutorialPracticeGoal.ConfirmGhostMove => restriction == TutorialCombatInputRestriction.GhostConfirm,
+                TutorialPracticeGoal.CancelAttackWithRightClick => restriction == TutorialCombatInputRestriction.AttackCancel,
                 _ => false
             };
         }

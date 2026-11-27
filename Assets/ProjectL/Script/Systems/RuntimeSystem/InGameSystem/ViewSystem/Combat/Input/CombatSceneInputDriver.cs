@@ -1,6 +1,10 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
@@ -63,6 +67,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                     connection.Input.Route(request, screenX, screenY, _characters.Characters);
                 return;
             }
+            if (request != CombatInputRouter.Request.PointerMoved && request != CombatInputRouter.Request.SelectReleased)
+            {
+                connection.Input.CancelEnemyClick();
+                connection.Input.CancelPendingAllyRestore();
+            }
+
             if (request == CombatInputRouter.Request.EnterCombat)
             {
                 connection.Input.RequestEnterCombat();
@@ -70,34 +80,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                     SyncActionButtons(connection);
                 return;
             }
-            // 전경 입력 소유자(Drag·공격 모드·경로 지정)가 포인터를 쓰는 동안은 기존 선택을 유지합니다. 그 판정은 묶음 입구 하나이고(평가 C2-02·C8-01),
-            // 그 밖의 선택 자격은 Policy 한 곳에서 판단합니다.
             bool consumed = false;
             if (request == CombatInputRouter.Request.SelectPressed)
-                connection.Input.BeginSelectPress();
-            if (request == CombatInputRouter.Request.SelectPressed
-                && connection.Input.CanInspectOnPress
-                && _guard.IsLive(connection)
-                && CombatInputPolicy.CanSelectUnit(_facts.Read(includeUnhandledCommand: true)))
             {
-                if (connection.Inspection.TryPickInspection(screenX, screenY, out var cell, out var occupant))
-                {
-                    consumed = connection.Input.TryPressDestination(cell, !occupant.IsEmpty);
-                    if (!_guard.IsLive(connection) || !_guard.IsInputReady)
-                        return;
-                    if (!consumed)
-                        connection.Inspection.InspectUnit(occupant);
-                }
-                // 정보창의 외부 UI 콜백 뒤에는 지난 입력을 새 연결에 보내지 않습니다.
+                connection.Input.BeginSelectPress();
+                if (_guard.IsLive(connection))
+                    consumed = TryHandleSelectPress(connection, screenX, screenY);
+                // 선택이나 표시 정리 콜백 뒤에는 지난 입력을 새 연결에 보내지 않습니다.
                 if (!_guard.IsLive(connection) || !_guard.IsInputReady)
                     return;
             }
-            if (request == CombatInputRouter.Request.SelectReleased && _guard.IsLive(connection)
-                && connection.Input.OwnsDestinationRelease)
+            else if (request == CombatInputRouter.Request.SelectReleased && _guard.IsLive(connection)
+                && connection.Input.OwnsSelectRelease)
             {
-                bool picked = connection.Inspection.TryPickInspection(screenX, screenY, out var cell, out var occupant);
-                connection.Input.ReleaseDestination(picked && occupant.IsEmpty ? cell : null);
-                if (!_guard.IsLive(connection)) return;
+                if (connection.Input.IsDestinationPress)
+                {
+                    bool picked = connection.Inspection.TryPickInspection(screenX, screenY, out var cell, out var occupant);
+                    connection.Input.ReleaseDestination(picked && occupant.IsEmpty ? cell : null);
+                    if (!_guard.IsLive(connection)) return;
+                }
                 consumed = true;
             }
             if (request != CombatInputRouter.Request.CycleUnitCategory)
@@ -115,6 +116,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 if (!TryCycleUnitCategory(connection))
                     return;
             }
+            else if (request == CombatInputRouter.Request.SkillButton)
+            {
+                if (TryPrepareSkillButton(connection))
+                    connection.Input.Route(CombatInputRouter.Request.Skill, screenX, screenY, _characters.Characters);
+            }
             else if (!consumed)
                 connection.Input.Route(request, screenX, screenY, _characters.Characters);
             if (!_guard.IsLive(connection))
@@ -131,26 +137,169 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 SyncActionButtons(connection);
         }
 
+        private bool TryHandleSelectPress(CombatViewConnection connection, float screenX, float screenY)
+        {
+            CombatInputFacts facts = _facts.Read(includeUnhandledCommand: true);
+            if (facts.PointerTarget == CombatInputRouter.PointerTarget.Attack)
+                return TrySelectAllyInAttackMode(connection, facts, screenX, screenY);
+
+            if (!connection.Input.CanInspectOnPress || !CombatInputPolicy.CanSelectUnit(facts)
+                || !connection.Inspection.TryPickInspection(screenX, screenY, out var cell, out var occupant))
+                return false;
+
+            if (connection.Input.TryPressDestination(cell, !occupant.IsEmpty))
+                return true;
+            if (!_guard.IsLive(connection) || !_guard.IsInputReady)
+                return false;
+
+            if (occupant.IsEmpty)
+                return TryRestoreAllyOnEmptyPress(connection, facts);
+
+            if (cell.HasValue && facts.PointerTarget == CombatInputRouter.PointerTarget.Path
+                && CombatCharacterQueries.Find(_characters.Characters, occupant) is { Owner: Owner.Enemy }
+                && connection.Input.TryBeginEnemyClick(facts, occupant, cell.Value))
+                return true;
+
+            connection.Inspection.InspectUnit(occupant, fromInput: true);
+            return false;
+        }
+
+        private bool TryRestoreAllyOnEmptyPress(CombatViewConnection connection, in CombatInputFacts facts)
+        {
+            var selection = connection.Selection;
+            if (selection.SelectedEntityId.IsEmpty)
+                return false;
+
+            EntityId actor = selection.LastSelectedAllyId;
+            if (actor.IsEmpty || !CombatInputPolicy.CanSwitchPlayerActor(facts))
+            {
+                connection.Inspection.InspectUnit(actor, fromInput: false);
+                return false;
+            }
+
+            var actions = connection.Input.ReadCurrentAllyActions(facts);
+            EntityId target = CombatCharacterQueries.FindPlayerToRestore(_characters.Characters, actor, actions);
+            connection.Input.ConsumeSelectPress();
+            // 두 행동이 이미 소모됐다면 응답을 기다릴 필요가 없습니다. 제한 여부는 현재 판의 Core 응답을 따릅니다.
+            if (actions == null && !target.IsEmpty && facts.QueryRevision > 0 &&
+                CombatInputPolicy.CanQueryActionAvailability(facts))
+                connection.Input.DeferAllyRestore(facts.QueryRevision, selection.SelectedEntityId);
+            else
+                RestoreAlly(connection, target);
+            return true;
+        }
+
+        private void CompletePendingAllyRestore(CombatViewConnection connection)
+        {
+            CombatSceneInput input = connection.Input;
+            if (input?.PendingAllyRestore is not { } pending)
+                return;
+
+            CombatInputFacts facts = _facts.Read(includeUnhandledCommand: true);
+            EntityId actor = connection.Selection.LastSelectedAllyId;
+            if (pending.Revision != facts.QueryRevision || pending.Selection != connection.Selection.SelectedEntityId ||
+                actor.IsEmpty || !input.CanInspectOnPress || !CombatInputPolicy.CanSwitchPlayerActor(facts) ||
+                !CombatInputPolicy.CanQueryActionAvailability(facts))
+            {
+                input.CancelPendingAllyRestore();
+                return;
+            }
+
+            var actions = input.ReadCurrentAllyActions(facts);
+            if (actions == null)
+                return;
+
+            input.CancelPendingAllyRestore();
+            RestoreAlly(connection, CombatCharacterQueries.FindPlayerToRestore(_characters.Characters, actor, actions));
+        }
+
+        private void RestoreAlly(CombatViewConnection connection, EntityId actor)
+        {
+            if (actor.IsEmpty)
+                connection.Input.ShowNoUnitCanAct();
+            else if (actor != connection.Selection.SelectedActorId)
+                TrySwitchActor(connection, actor, consumeSelectRelease: false);
+        }
+
+        private bool TrySelectAllyInAttackMode(CombatViewConnection connection, in CombatInputFacts facts,
+            float screenX, float screenY)
+        {
+            if (!CombatInputPolicy.CanSwitchPlayerActor(facts))
+                return false;
+
+            var method = connection.Inspection.ReadSelectedAttackMethod(facts.QueryRevision);
+            // 기본 공격이 단일 지정이어도 주변 칸에 피해가 퍼지면 그 클릭은 기존 조준이 받습니다.
+            if (method == null || method.ChoiceMode != TargetingChoiceMode.Single || method.Splash != TargetingSplash.None
+                || !connection.Inspection.TryPickInspection(screenX, screenY, out var cell, out var occupant)
+                || occupant.IsEmpty || occupant == facts.SelectedActorId
+                || CombatCharacterQueries.FindPlayerInArea(_characters.Characters, occupant, CharacterRuntimeArea.Field) == null)
+                return false;
+
+            if (cell.HasValue && connection.Input.KeepsAllyClickForPull(_characters.Characters, cell.Value))
+                return false;
+
+            if (!_guard.IsLive(connection) || !_guard.IsInputReady)
+                return false;
+            TrySwitchActor(connection, occupant, consumeSelectRelease: true);
+            return true;
+        }
+
         private bool TryCycleUnitCategory(CombatViewConnection connection)
         {
             CombatInputFacts facts = _facts.Read(includeUnhandledCommand: true);
-            if (!CombatInputPolicy.CanCycleUnitCategory(facts))
+            if (!CombatInputPolicy.CanSwitchPlayerActor(facts))
                 return false;
 
             var nextActor = CombatCharacterQueries.FindNextPlayerByCategory(_characters.Characters, facts.SelectedActorId);
-            if (nextActor.IsEmpty)
-                return false;
+            return !nextActor.IsEmpty && TrySwitchActor(connection, nextActor, consumeSelectRelease: false);
+        }
 
-            connection.Input.PrepareActorSwitch();
+        private bool TrySwitchActor(CombatViewConnection connection, EntityId actor, bool consumeSelectRelease)
+        {
+            connection.Input.PrepareActorSwitch(consumeSelectRelease);
             // 조준·경로 표시 정리 콜백이 씬 연결을 바꿀 수 있습니다.
             if (!_guard.IsLive(connection) || !_guard.IsInputReady)
                 return false;
 
-            return connection.Inspection.TrySelectActor(nextActor);
+            return connection.Inspection.TrySelectActor(actor);
+        }
+
+        private bool TryPrepareSkillButton(CombatViewConnection connection)
+        {
+            CombatSceneInput input = connection.Input;
+            if (input.IsSkillActive)
+                return true;
+
+            CombatInputFacts facts = _facts.Read(includeUnhandledCommand: true);
+            if (!CombatInputPolicy.CanQuerySkillSelection(facts))
+                return false;
+
+            EntityId actor = input.ReadSkillButtonActor(facts);
+            if (actor.IsEmpty)
+                return false;
+
+            if (actor == facts.SelectedActorId)
+            {
+                input.ConsumeSelectPress();
+                return true;
+            }
+
+            if (CombatCharacterQueries.FindPlayerInArea(_characters.Characters, actor, CharacterRuntimeArea.Field) != null
+                && TrySwitchActor(connection, actor, consumeSelectRelease: true))
+            {
+                if (!_guard.IsLive(connection) || !_guard.IsInputReady)
+                    return false;
+                input.RecordSkillActorSwitch();
+                return true;
+            }
+
+            if (_guard.IsLive(connection) && _guard.IsInputReady)
+                input.ShowSkillActorUnavailable();
+            return false;
         }
 
         /// <summary>
-        /// 매 Tick의 입력 단계입니다: 가용성 조회 → 입력 기능 묶음(감시 단계, 새 응답이면 응답 단계) → 가용성 조회.
+        /// Tick마다 가용성, 적 클릭의 사거리 확인, 입력 기능 감시와 새 응답을 순서대로 처리한 뒤 가용성을 다시 맞춥니다.
         /// 단계마다 이 연결로 이어 가도 되는지 다시 묻고, 끝까지 이어 가도 되면 참을 돌려줍니다. 조정자는 거짓이면 결과 소비로 넘어가지 않습니다.
         /// </summary>
         /// <param name="previewAnswered">이번 Tick에 현재 미리보기 요청의 새 응답을 관측했는지입니다(변경 관측의 값).</param>
@@ -159,6 +308,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             SyncAvailability(connection);
             if (!_guard.IsLive(connection))
                 return false;
+            if (connection.Input.HasEnemyClick)
+            {
+                EntityId inspect = connection.Input.CompleteEnemyClick(_facts.Read(includeUnhandledCommand: true), _characters.Characters);
+                if (!_guard.IsLive(connection))
+                    return false;
+                if (!inspect.IsEmpty)
+                    connection.Inspection.InspectUnit(inspect, fromInput: true);
+                if (!_guard.IsLive(connection))
+                    return false;
+            }
             // 가용성 응답 소비/슬롯 변경 뒤 현재 사실을 새로 읽습니다.
             connection.Input.TickInteraction(_facts.Read(), _characters.Characters,
                 _state.TryGetLatestPreview(out var latestPreview) ? latestPreview : null,
@@ -187,9 +346,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             var latest = _state.TryGetLatestPreview(out var preview) ? preview : null;
             // 포효 예고(결과마다 임박한 보스마다 한 번)가 HUD 묶음 조회(판마다 한 번, 새 SSOT 설계 SN2)보다 먼저 슬롯을 씁니다(포효 예고 계획 TP-11).
             connection.Input.SyncRoarForecast(facts, _characters.Characters, answered, latest);
+            // 플랫폼 예보도 같은 배경 조회 꼴입니다. 보이는 플랫폼이 있는 전투에서만 묻습니다(기둥·플랫폼 View 계획 d.4).
+            connection.Input.SyncPlatformForecast(facts, CombatEnvironmentFacts.HasShownPlatform(_state.Current?.Environment), answered, latest);
+            // 1장 보스 패턴 예보도 같은 배경 조회 꼴입니다. 음파나 포효가 예약된 동안만 묻고, 예약은 Buffer 지금 상태에서 읽어 넘깁니다(음파 예고 끊기 계획 TP-9·TP-10·TP-W13).
+            connection.Input.SyncStage1BossForecast(facts, _state.Current?.SoundWave ?? SoundWaveReservation.Empty,
+                _state.Current?.Stage1Pattern?.Roar ?? Stage1RoarReservation.Empty, answered, latest);
             // 선택·호버·경로 미리보기가 슬롯을 먼저 사용한 뒤에 HUD 조회를 진행합니다.
             if (_guard.IsLive(connection) && connection.Input != null)
+            {
                 connection.Input.SyncHudActionAvailability(facts, answered, latest);
+                if (_guard.IsLive(connection))
+                    CompletePendingAllyRestore(connection);
+            }
         }
 
         /// <summary>선택 아군의 가용성 조회 수명만 맞춥니다. 조회가 사실을 다시 읽지 않도록 현재 사실을 값으로 넘깁니다.</summary>

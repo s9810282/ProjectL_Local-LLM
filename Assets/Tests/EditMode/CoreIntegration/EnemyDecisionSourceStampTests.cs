@@ -223,6 +223,7 @@ namespace ProjectL.Tests.CoreIntegration
                 ? new SoulFieldSnapshot(99, Array.Empty<SoulFieldFacts>()) : _source.SoulField;
             public CombatFlowPhase Phase => _source.Phase;
             public BattleCompletionChanges Completion => _source.Completion;
+            public PendingBattleDefeat PendingDefeat => _source.PendingDefeat;
             public int HandledCommandNumber => _source.HandledCommandNumber;
             public int AnsweredPreviewNumber => _source.AnsweredPreviewNumber;
             public bool TryGetLatestPreview(out CombatPreviewResult preview) => _source.TryGetLatestPreview(out preview);

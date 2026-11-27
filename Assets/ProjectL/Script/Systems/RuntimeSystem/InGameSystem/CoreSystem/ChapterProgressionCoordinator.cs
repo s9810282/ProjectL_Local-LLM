@@ -13,6 +13,8 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Map;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Chapter;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Roster;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
@@ -20,6 +22,9 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Development;
+#endif
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
 {
@@ -34,28 +39,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
         /// pin이 null이면 <see cref="EnterChapter(int)"/>와 같다.
         /// </summary>
         ChapterProgressionResult EnterChapter(int chapterKey, ChapterStagePin pin);
-        /// <summary>진입 규칙과 데이터를 확인한다. 현재 위치는 기록하지 않는다.</summary>
+        /// <summary>
+        /// 진입 규칙과 데이터를 확인한다. 현재 위치는 기록하지 않는다.
+        /// 위치 기록은 전투·상점·회복 진입 서비스가 이 판단을 받아 각자의 준비→설치 거래로 한다.
+        /// </summary>
         ChapterProgressionResult PrepareStageEntry(int chapterKey, StageNodeId targetNodeId);
-        /// <summary>실제 진입 준비를 완료한 진행 Job이 호출하여 현재 위치를 기록한다.</summary>
-        ChapterProgressionResult ConfirmStageEntry(int chapterKey, StageNodeId targetNodeId);
-        ChapterProgressionResult ResolveStage(int chapterKey, StageOutcome outcome);
         /// <summary>전투의 합동 게시에 사용할 진행 판단만 반환한다.</summary>
         ChapterProgressionResult PlanStageResolution(int chapterKey, StageOutcome outcome);
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>개발용 새 Run에서 이전 보스 클리어 직후의 다음 챕터를 시작합니다.</summary>
+    internal interface IDevelopmentChapterStart
+    {
+        ChapterProgressionResult EnterDevelopmentChapterAfterBoss(int clearedChapterKey, int chapterKey);
+    }
+#endif
+
     internal sealed class ChapterProgressionCoordinator :
         IChapterProgressionCoordinator, ISystemPostBindService, IExportSystemServices
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        , IDevelopmentChapterStart
+#endif
     {
         private readonly IStageGeneratorSystem _generator;
         private readonly StageServiceManager _stageService;
         private readonly IChapterContinuationSource _continuationSource;
         private readonly ITraitGrowthAvailabilityRead _traitGrowth;
+        private readonly IPlayerSkillUpgradeAvailabilityRead _playerSkillUpgrade;
         private ICurrentProgressBufferReadSink _currentRead;
-        private ICurrentProgressBufferWriteSink _currentWrite;
         private IStageProgressBufferReadSink _stageRead;
-        private IStageProgressBufferWriteSink _stageWrite;
         private IMapProgressBufferReadSink _mapRead;
-        private IMapProgressBufferWriteSink _mapWrite;
         private IRunProgressBufferReadSink _runRead;
         private IBufferQuery _buffers;
         public RunOutcome Outcome { get { EnsureBound(); return _runRead.Outcome; } }
@@ -64,11 +78,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
         internal ChapterProgressionCoordinator(
             IStageGeneratorSystem generator,
             StageServiceManager stageService, ITraitGrowthAvailabilityRead traitGrowth,
-            IChapterContinuationSource continuationSource = null)
+            IPlayerSkillUpgradeAvailabilityRead playerSkillUpgrade, IChapterContinuationSource continuationSource = null)
         {
             _generator = generator ?? throw new ArgumentNullException(nameof(generator));
             _stageService = stageService ?? throw new ArgumentNullException(nameof(stageService));
             _traitGrowth = traitGrowth ?? throw new ArgumentNullException(nameof(traitGrowth));
+            _playerSkillUpgrade = playerSkillUpgrade ?? throw new ArgumentNullException(nameof(playerSkillUpgrade));
             // 기본 원본은 챕터(맵) 데이터의 다음 챕터 키다. 개발·시험은 원본을 직접 넘긴다.
             _continuationSource = continuationSource ?? new StageMapChapterContinuationSource(stageService);
         }
@@ -80,15 +95,111 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             _buffers = buffers;
             _runRead = buffers.RunProgressReadSink;
             _currentRead = buffers.CurrentProgressReadSink;
-            _currentWrite = buffers.CurrentProgressWriteSink;
             _stageRead = buffers.StageProgressReadSink;
-            _stageWrite = buffers.StageProgressWriteSink;
             _mapRead = buffers.MapProgressReadSink;
-            _mapWrite = buffers.MapProgressWriteSink;
         }
 
         public ChapterContinuationResult CompleteChapter(int chapterKey, StageNodeId bossNodeId)
             => ContinueChapter(chapterKey, bossNodeId, 0);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public ChapterProgressionResult EnterDevelopmentChapterAfterBoss(int clearedChapterKey, int chapterKey)
+        {
+            if (clearedChapterKey < 1) throw new ArgumentOutOfRangeException(nameof(clearedChapterKey));
+            if (chapterKey < 1) throw new ArgumentOutOfRangeException(nameof(chapterKey));
+            EnsureBound();
+            if (Outcome != RunOutcome.InProgress) return RunEnded();
+            var runId = _runRead.RunId;
+            if (runId.IsEmpty || _currentRead.HasMap || _buffers.CombatStateReadSink.HasBattle)
+                return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.ContinuationRejected);
+
+            var link = _continuationSource.Read(clearedChapterKey);
+            if (link == null || link.ChapterKey != clearedChapterKey || link.Kind != ChapterContinuationDefinitionKind.NextChapter ||
+                link.NextChapterKey != chapterKey)
+                return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.ChapterMismatch);
+            if (_mapRead.GetMap(clearedChapterKey).IsClear || _mapRead.GetMap(chapterKey).IsClear ||
+                _stageRead.GetStages(chapterKey).Count != 0)
+                return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.ContinuationRejected);
+
+            var graphFailure = PrepareTargetGraph(chapterKey, Array.Empty<StageProgressData>(), out var generated);
+            if (graphFailure == ChapterContinuationFailureReason.RunEnded) return RunEnded();
+            if (graphFailure != ChapterContinuationFailureReason.None)
+                return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.ContinuationRejected);
+            var grant = PrepareUpgradeChanceGrant(clearedChapterKey);
+            if (!(_buffers is IDevelopmentBufferProvider provider) || provider.DevelopmentWriteSink == null)
+                throw new InvalidOperationException("개발용 보스 클리어 직후 시작에는 개발 Buffer 거래가 필요합니다.");
+            bool installed = provider.DevelopmentWriteSink.TryPublishStartAfterBoss(
+                runId, clearedChapterKey, chapterKey, generated, grant);
+            return installed ? ChapterProgressionResult.EnterChapter(chapterKey)
+                : ChapterProgressionResult.Reject(ChapterProgressionFailureReason.ContinuationRejected);
+        }
+
+        internal DevelopmentChapterResult GoToNextDevelopmentChapter(DevelopmentContext expected,
+            Func<DevelopmentContext, DevelopmentFailureReason> checkAdmission, IDevelopmentBufferWriteSink transactions)
+        {
+            EnsureBound();
+            int source = expected.ChapterKey;
+            if (source < 1) return DevelopmentChapterResult.Refused(DevelopmentFailureReason.InvalidTarget);
+
+            var selection = _currentRead.CurrentStage;
+            var maps = _mapRead.Maps.ToDictionary(map => map.MapKey, map => map.IsClear);
+            if (!maps.TryGetValue(source, out bool sourceClear))
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.DefinitionUnavailable);
+            // 연결 조회 전에 아직 모르는 대상 챕터의 그래프도 함께 포착한다.
+            var graphs = maps.Keys.ToDictionary(key => key, key => _stageRead.GetStages(key).ToArray());
+            var sourceGraph = graphs[source];
+
+            ChapterContinuationDefinition definition;
+            try { definition = _continuationSource.Read(source); }
+            catch (NotSupportedException) { definition = null; }
+            var reason = RecheckSource();
+            if (reason != DevelopmentFailureReason.None) return DevelopmentChapterResult.Refused(reason);
+            if (definition == null)
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.DefinitionUnavailable);
+            if (definition.ChapterKey != source)
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.InvalidDefinition);
+            if (definition.Kind == ChapterContinuationDefinitionKind.FinalChapter)
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.NoNextChapter);
+
+            int target = definition.NextChapterKey;
+            if (!maps.TryGetValue(target, out bool targetClear))
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.TargetNotRegistered);
+            if (targetClear)
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.TargetAlreadyCleared);
+
+            var targetGraph = graphs[target];
+            IReadOnlyList<StageProgressData> generated = Array.Empty<StageProgressData>();
+            ChapterContinuationFailureReason graphFailure;
+            try { graphFailure = PrepareTargetGraph(target, targetGraph, out generated); }
+            catch (KeyNotFoundException) { graphFailure = ChapterContinuationFailureReason.InvalidDefinition; }
+            reason = RecheckSource();
+            if (reason != DevelopmentFailureReason.None) return DevelopmentChapterResult.Refused(reason);
+            if (graphFailure != ChapterContinuationFailureReason.None)
+                return DevelopmentChapterResult.Refused(graphFailure == ChapterContinuationFailureReason.RunEnded
+                    ? DevelopmentFailureReason.RunEnded : DevelopmentFailureReason.InvalidDefinition);
+
+            var nodes = SnapshotNodes(targetGraph.Length == 0 ? generated : targetGraph);
+            var start = nodes.Single(node => node.StageKey.IsEmpty);
+            if (!start.NextNodeIds.Any(node => ChapterProgressionCommands.ClickNode(
+                target, target, target, StageNodeId.Empty, targetClear, nodes, node).Accepted))
+                return DevelopmentChapterResult.Refused(DevelopmentFailureReason.NoSelectableEntry);
+
+            var entry = new ChapterEntryPreparation(source, sourceClear, target, targetClear, targetGraph, generated);
+            reason = transactions.TryPublishChapter(expected, selection, sourceGraph, entry);
+            return reason == DevelopmentFailureReason.None
+                ? DevelopmentChapterResult.Success(target) : DevelopmentChapterResult.Refused(reason);
+
+            DevelopmentFailureReason RecheckSource()
+            {
+                var admission = checkAdmission(expected);
+                if (admission != DevelopmentFailureReason.None) return admission;
+                return _currentRead.CurrentStage.Equals(selection) &&
+                    _mapRead.Maps.Any(map => map.MapKey == source && map.IsClear == sourceClear) &&
+                    ChapterContinuationPreparation.SameGraph(sourceGraph, _stageRead.GetStages(source))
+                    ? DevelopmentFailureReason.None : DevelopmentFailureReason.StaleContext;
+            }
+        }
+#endif
 
         private ChapterContinuationResult ContinueChapter(int chapterKey, StageNodeId bossNodeId, int expectedTarget)
         {
@@ -115,7 +226,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             liveFailure = ValidateContinuationOrigin(chapterKey, bossNodeId, selected, completion, source);
             if (liveFailure != ChapterContinuationFailureReason.None) return ChapterContinuationResult.Reject(liveFailure);
             bool next = definition?.Kind == ChapterContinuationDefinitionKind.NextChapter;
-            var decision = EvaluateContinuation(chapterKey, bossNodeId, selected, definition, maps);
+            var decision = EvaluateContinuation(chapterKey, bossNodeId, definition, maps);
             if (!decision.Accepted) return decision;
             if (expectedTarget > 0 && (!next || decision.NextChapterKey != expectedTarget))
                 return ChapterContinuationResult.Reject(next ? ChapterContinuationFailureReason.ChapterMismatch : ChapterContinuationFailureReason.InvalidDefinition);
@@ -128,6 +239,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
                 var targetFailure = PrepareTargetGraph(decision.NextChapterKey, expectedGraph, out generated);
                 if (targetFailure != ChapterContinuationFailureReason.None) return ChapterContinuationResult.Reject(targetFailure);
             }
+            // 보스를 깨고 다음 챕터로 갈 때만 강화 기회를 판단한다. 챕터 선택과 같은 거래에서 설치된다.
+            var upgradeChanceGrant = next ? PrepareUpgradeChanceGrant(chapterKey) : null;
 
             liveFailure = ValidateContinuationOrigin(chapterKey, bossNodeId, selected, completion, source);
             if (liveFailure != ChapterContinuationFailureReason.None) return ChapterContinuationResult.Reject(liveFailure);
@@ -143,8 +256,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             }
             // 판정에 쓴 챕터 완료 상태를 함께 넘겨 Buffer가 규칙 없이 원본 일치만 확인하게 한다.
             _buffers.ChapterContinuationWriteSink.PublishContinuation(new ChapterContinuationPreparation(decision, selected,
-                completion, source, expectedGraph, generated, _mapRead.GetMap(chapterKey).IsClear, targetClear));
+                completion, source, expectedGraph, generated, _mapRead.GetMap(chapterKey).IsClear, targetClear,
+                upgradeChanceGrant));
             return decision;
+        }
+
+        /// <summary>
+        /// 보스 클리어로 줄 강화 기회다. 메인에 스킬이 있고, 아직 강화하지 않았고, 기회가 없을 때만 준다(쓸 수 없는 기회는 만들지 않음).
+        /// 판단과 Buffer가 비교할 원본(기회·로스터 판 번호)은 같은 가용성 결과 하나에서 가져온다.
+        /// </summary>
+        private PlayerSkillUpgradeChanceGrant PrepareUpgradeChanceGrant(int chapterKey)
+        {
+            var availability = _playerSkillUpgrade.ReadPlayerSkillUpgradeAvailability();
+            return PlayerSkillUpgradeChanceRules.ShouldGrant(availability.FailureReason)
+                ? new PlayerSkillUpgradeChanceGrant(PlayerSkillUpgradeChance.For(chapterKey), availability.Chance, availability.RosterRevision)
+                : null;
         }
 
         private ChapterContinuationFailureReason ValidateBossDefinition(int chapterKey, StageNodeId bossNodeId,
@@ -160,26 +286,53 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
         }
 
         private ChapterContinuationResult EvaluateContinuation(int chapterKey, StageNodeId bossNodeId,
-            StageSelectionData selected, ChapterContinuationDefinition definition, IReadOnlyDictionary<int, bool> maps)
+            ChapterContinuationDefinition definition, IReadOnlyDictionary<int, bool> maps)
         {
             bool next = definition?.Kind == ChapterContinuationDefinitionKind.NextChapter;
-            // 원본 재검증을 통과한 사실과 조회 전 대상 맵 상태로 순수 판단을 만든다.
-            var facts = new ChapterContinuationFacts(
-                outcome: Outcome,
-                requestedChapterKey: chapterKey,
-                currentChapterKey: chapterKey,
-                requestedBossNodeId: bossNodeId,
-                selectedNodeId: bossNodeId,
-                selectedStageKey: new StageKey(selected.StageKey),
-                hasSelection: true,
-                hasBattle: false,
-                sourceMapClear: true,
-                sourceNodeClear: true,
-                isCombatBoss: true,
-                matchingVictory: true,
+            // 지금 Buffer 사실과 조회 전 대상 맵 상태로 순수 판단을 만든다. 진입 조건도 같은 규칙이 다시 본다.
+            var facts = ReadContinuationFacts(chapterKey, bossNodeId,
                 targetRegistered: next && maps.ContainsKey(definition.NextChapterKey),
                 targetClear: next && maps.TryGetValue(definition.NextChapterKey, out bool clear) && clear);
             return ChapterContinuationCommands.Complete(facts, definition);
+        }
+
+        /// <summary>
+        /// 챕터 이어가기 규칙(<see cref="ChapterContinuationCommands"/>)이 판단할 사실을 Buffer에서 읽는다. 판단은 하지 않는다.
+        /// 현재 챕터에서 요청한 보스 노드가 선택되지 않았으면 맵·노드 사실은 읽지 않고 거짓으로 둔다(규칙이 앞 조건에서 이미 거절한다).
+        /// </summary>
+        private ChapterContinuationFacts ReadContinuationFacts(int chapterKey, StageNodeId bossNodeId,
+            bool targetRegistered = false, bool targetClear = false)
+        {
+            bool hasSelection = _currentRead.HasSelection;
+            var selected = hasSelection ? _currentRead.CurrentStage : default;
+            // 규칙이 앞 조건(챕터·선택·보스 노드)에서 거절하는 경우에는 맵·노드 원본을 읽지 않는다. 읽던 순서와 같다.
+            bool reachesNode = _currentRead.CurrentMapKey == chapterKey && hasSelection && selected.NodeId == bossNodeId.Value;
+            bool found = false;
+            StageProgressData node = default;
+            if (reachesNode)
+                foreach (var candidate in _stageRead.GetStages(chapterKey))
+                    if (candidate.NodeId == selected.NodeId && candidate.StageKey == selected.StageKey)
+                    {
+                        node = candidate;
+                        found = true;
+                        break;
+                    }
+            return new ChapterContinuationFacts(
+                outcome: Outcome,
+                requestedChapterKey: chapterKey,
+                currentChapterKey: _currentRead.CurrentMapKey,
+                requestedBossNodeId: bossNodeId,
+                selectedNodeId: hasSelection && selected.NodeId > 0 ? new StageNodeId(selected.NodeId) : StageNodeId.Empty,
+                selectedStageKey: hasSelection && selected.StageKey > 0 ? new StageKey(selected.StageKey) : StageKey.Empty,
+                hasSelection: hasSelection,
+                hasBattle: _buffers.CombatStateReadSink.HasBattle,
+                sourceMapClear: reachesNode && _mapRead.GetMap(chapterKey).IsClear,
+                sourceNodeClear: found && node.IsClear,
+                isCombatBoss: found && StageNodeRoutes.IsBossCombat(node) && node.NextNodeIds.Count == 0,
+                matchingVictory: hasSelection && ChapterContinuationCommands.IsMatchingVictory(
+                    _buffers.CombatStateReadSink.Completion, chapterKey, selected.NodeId, selected.StageKey),
+                targetRegistered: targetRegistered,
+                targetClear: targetClear);
         }
 
         private ChapterContinuationFailureReason PrepareTargetGraph(int targetChapterKey,
@@ -201,22 +354,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
                 ? ChapterContinuationFailureReason.None : ChapterContinuationFailureReason.InvalidDefinition;
         }
 
+        // 진입 조건과 실패 사유의 원본은 순수 규칙이다. 여기서는 사실만 읽는다(설계 C1).
         private ChapterContinuationFailureReason ContinuationAdmission(int chapterKey, StageNodeId bossNodeId)
-        {
-            if (Outcome != RunOutcome.InProgress) return ChapterContinuationFailureReason.RunEnded;
-            if (_buffers.CombatStateReadSink.HasBattle) return ChapterContinuationFailureReason.BattleRetained;
-            if (_currentRead.CurrentMapKey != chapterKey) return ChapterContinuationFailureReason.ChapterMismatch;
-            if (!_currentRead.HasSelection) return ChapterContinuationFailureReason.StageNotFound;
-            var selected = _currentRead.CurrentStage;
-            if (selected.NodeId != bossNodeId.Value) return ChapterContinuationFailureReason.StageMismatch;
-            var node = _stageRead.GetStages(chapterKey).FirstOrDefault(n => n.NodeId == selected.NodeId && n.StageKey == selected.StageKey);
-            if (!_mapRead.GetMap(chapterKey).IsClear || !node.IsClear) return ChapterContinuationFailureReason.ChapterNotCleared;
-            if (node.StageType != StageType.Combat || node.MapRole != StageMapRole.Boss || node.NextNodeIds.Count != 0)
-                return ChapterContinuationFailureReason.InvalidBoss;
-            if (!ChapterContinuationCommands.IsMatchingVictory(_buffers.CombatStateReadSink.Completion, chapterKey, selected.NodeId, selected.StageKey))
-                return ChapterContinuationFailureReason.CompletionMismatch;
-            return ChapterContinuationFailureReason.None;
-        }
+            => ChapterContinuationCommands.Admit(ReadContinuationFacts(chapterKey, bossNodeId));
 
         private ChapterContinuationFailureReason ValidateContinuationOrigin(int chapterKey, StageNodeId bossNodeId,
             StageSelectionData selected, ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.BattleCompletionChanges completion,
@@ -237,7 +377,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             var starts = nodes.Where(n => n.Depth == 0).ToArray();
             if (starts.Length != 1 || starts[0].StageKey != 0 || starts[0].WidthIndex != 0) return false;
             var bosses = nodes.Where(n => n.MapRole == StageMapRole.Boss && n.StageKey != 0).ToArray();
-            if (bosses.Length != 1 || bosses[0].Depth != map.DepthCount - 1 || bosses[0].NextNodeIds.Count != 0 || bosses[0].StageType != StageType.Combat)
+            if (bosses.Length != 1 || bosses[0].Depth != map.DepthCount - 1 || bosses[0].NextNodeIds.Count != 0 || !StageNodeRoutes.IsBossCombat(bosses[0]))
                 return false;
             var byId = nodes.ToDictionary(n => n.NodeId);
             var incoming = new HashSet<int>();
@@ -313,8 +453,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             if (decision.Accepted)
             {
                 var stage = _stageService.ValidateEntry(decision.StageKey.Value);
-                if (stage.StageData is ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Enhancement.EnhancementStageDetail enhancement &&
-                    enhancement.TrainingPrices == null)
+                if (stage.StageData is ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Enhancement.EnhancementStageDetail { OpensTraining: false })
                     decision = ChapterProgressionResult.Reject(ChapterProgressionFailureReason.EnhancementShopUnavailable);
             }
             if (Outcome != RunOutcome.InProgress) return RunEnded();
@@ -328,17 +467,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             return decision;
         }
 
-        public ChapterProgressionResult ConfirmStageEntry(int chapterKey, StageNodeId targetNodeId)
-        {
-            // 진입 준비 성공 후 호출한다. 판단에 쓰는 상태는 항상 Buffer에서 다시 읽는다.
-            ChapterProgressionResult decision = PrepareStageEntry(chapterKey, targetNodeId);
-            if (Outcome != RunOutcome.InProgress) return RunEnded();
-            if (decision.Accepted)
-                _currentWrite.SelectStage(decision.NodeId, decision.StageKey,
-                    $"Stage {decision.StageKey.Value}");
-            return decision;
-        }
-
         private ChapterProgressionResult EvaluateStageEntry(int chapterKey, StageNodeId targetNodeId)
         {
             if (chapterKey < 1) throw new ArgumentOutOfRangeException(nameof(chapterKey));
@@ -349,6 +477,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             if (Outcome != RunOutcome.InProgress) return RunEnded();
             if (growth.Status == TraitGrowthProgressStatus.ChoiceRequired || growth.Status == TraitGrowthProgressStatus.AwaitingAcknowledgement)
                 return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.PendingTraitGrowth);
+            // 진입 전 대기 선택의 조건과 순서(증강 → 스킬 강화)는 이 함수가 원본이다. View는 각 가용성 결과만 읽는다.
+            // 여기서 읽는 사실은 진입 가능 노드 게시의 원본 도장(StageEntryAvailabilitySource)에도 있어야 한다.
+            if (_playerSkillUpgrade.ReadPlayerSkillUpgradeAvailability().CanApply)
+                return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.PendingPlayerSkillUpgrade);
             bool isChapterClear = _mapRead.GetMap(chapterKey).IsClear;
             ChapterNodeProgress[] nodes = SnapshotNodes(chapterKey);
             StageNodeId fromNodeId = _currentRead.HasSelection
@@ -357,17 +489,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             return ChapterProgressionCommands.ClickNode(
                 chapterKey, _currentRead.CurrentMapKey, chapterKey,
                 fromNodeId, isChapterClear, nodes, targetNodeId);
-        }
-
-        public ChapterProgressionResult ResolveStage(int chapterKey, StageOutcome outcome)
-        {
-            ChapterProgressionResult decision = PlanStageResolution(chapterKey, outcome);
-            if (!decision.Accepted) return decision;
-            if (decision.EndAttempt)
-                throw new InvalidOperationException("완전한 전투 정산이 필요합니다 (complete battle settlement required).");
-            if (decision.ClearStage) _stageWrite.SetClear(chapterKey, decision.NodeId.Value, true);
-            if (decision.ClearMap) _mapWrite.SetClear(chapterKey, true);
-            return decision;
         }
 
         /// <summary>외부 정의 조회가 끝난 뒤 성장 진행을 포함한 최신 진입 규칙을 다시 확인한다.</summary>
@@ -450,9 +571,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             return decision;
         }
 
-        private ChapterNodeProgress[] SnapshotNodes(int chapterKey)
+        private ChapterNodeProgress[] SnapshotNodes(int chapterKey) => SnapshotNodes(_stageRead.GetStages(chapterKey));
+
+        private static ChapterNodeProgress[] SnapshotNodes(IReadOnlyList<StageProgressData> stages)
         {
-            var stages = _stageRead.GetStages(chapterKey);
             var nodes = new ChapterNodeProgress[stages.Count];
             for (int i = 0; i < stages.Count; i++)
             {
@@ -470,9 +592,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
 
         private void EnsureBound()
         {
-            if (_currentRead == null || _currentWrite == null ||
-                _stageRead == null || _stageWrite == null ||
-                _mapRead == null || _mapWrite == null || _runRead == null)
+            if (_currentRead == null || _stageRead == null || _mapRead == null || _runRead == null)
                 throw new InvalidOperationException("Chapter progression requires Buffer binding.");
         }
 

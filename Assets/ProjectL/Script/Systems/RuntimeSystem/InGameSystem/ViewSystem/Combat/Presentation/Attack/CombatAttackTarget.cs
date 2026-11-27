@@ -26,6 +26,43 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             Resolve(DeliveryCell(attack), attack.AttackDirection, attack.AffectedCells.Span, mapper, origin);
 
         /// <summary>
+        /// 여러 칸을 차지한 주 대상의 목표점 규칙 원본입니다(2026-11-23 사용자 "넓은 범위의 대상은 공격 경로가 공격 대상에게 이어지게" → "실제 탄도 맞춰줘").
+        /// 주 대상이 칸 둘 이상을 차지하고 주 칸이 그 칸 중 하나면 그 칸 중심들의 평균(필드 바닥, 주 칸과 같은 높이 규칙)이고 true, 아니면 false입니다.
+        /// 넓은 대상의 주 칸은 사거리 안 가장자리 한 칸이라 대상 몸과 떨어져 보이므로, 대상을 겨누는 종류(<see cref="CombatAttackStyle"/>의 직선)가
+        /// 실제 탄·궤적 미리보기·공격자 방향에서 이 점을 봅니다. 주 칸이 점유 칸이 아니면(꼬리 보스의 드러난 꼬리, 끌어오기 도착 칸) 주 칸 그대로입니다.
+        /// 칸은 실제 공격이 <see cref="CombatAttackShape.WithAimCells"/>로, 미리보기가 <see cref="AimCells"/>로 같은 주 대상에서 읽습니다.
+        /// </summary>
+        internal static bool TryWideTarget(CellCoord? primaryCell, ReadOnlySpan<CellCoord> targetCells, FieldGridMapper mapper, out Vector3 target)
+        {
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+            target = default;
+            if (!primaryCell.HasValue || targetCells.Length < 2 || targetCells.IndexOf(primaryCell.Value) < 0)
+                return false;
+            Vector3 sum = Vector3.zero;
+            for (int i = 0; i < targetCells.Length; i++)
+                sum += mapper.CellCenterToWorld(targetCells[i]);
+            target = sum / targetCells.Length;
+            return true;
+        }
+
+        /// <summary>
+        /// 공격 미리보기의 주 대상(<c>PrimaryTargetId</c>)이 차지한 칸입니다(<see cref="TryWideTarget"/>). 주 대상이 없거나 대상 목록에 없으면 비어 있습니다.
+        /// 공격 결과 쪽은 공격 조립이 보인 사실에서 같은 주 대상의 칸을 읽습니다(<see cref="CombatAttackShape.WithAimCells"/>).
+        /// </summary>
+        internal static ReadOnlyMemory<CellCoord> AimCells(in AttackPreview preview)
+        {
+            if (preview.PrimaryTargetId.IsEmpty)
+                return ReadOnlyMemory<CellCoord>.Empty;
+            ReadOnlySpan<AttackTargetPreview> targets = preview.Targets.Span;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i].TargetId == preview.PrimaryTargetId)
+                    return targets[i].TargetOccupiedCells;
+            }
+            return ReadOnlyMemory<CellCoord>.Empty;
+        }
+
+        /// <summary>
         /// 주 셀이 있으면 그 셀 중심, 없으면 공격 방향 앞으로 가장 먼 영향 셀 중심(같으면 축에 가까운 쪽)입니다.
         /// 영향 셀이 없으면 출발점입니다.
         /// </summary>

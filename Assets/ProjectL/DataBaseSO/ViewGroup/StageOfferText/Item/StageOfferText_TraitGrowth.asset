@@ -15,7 +15,7 @@ MonoBehaviour:
   stageOfferTextData:
     target: 1
     stageKeys: []
-    eventName: "증강 선택"
+    eventName: "특성 선택"
     eventDescription: "특성을 하나 선택합니다"
     goldFormat: ""
     priceFormat: ""
@@ -24,7 +24,7 @@ MonoBehaviour:
     unavailableButtonText: ""
     lines:
     - kind: 5
-      format: "{0} Lv.{1} · {2}"
+      format: "{0} Lv.{1}"
     - kind: 6
       format: "신규 특성"
     - kind: 7

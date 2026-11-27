@@ -41,6 +41,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             return CombatEventTypeTable.TryGetOrigins(item, out IReadOnlyList<CombatDamageOrigin> origins) && TryGetKey(origins, out key);
         }
 
+        /// <summary>
+        /// 가시 심장 반사 사건(반사 문맥이 있는 Artifact 사건)이면 그 문맥과 반사 피해를 받는 공격자입니다.
+        /// 반사 사건의 발동이 정확히 하나이고 그 대상이 공격자인 것은 Core 사건 생성자(<c>CombatArtifactEvent</c>)와 <c>ThornHeartAttackScope</c>가 보장합니다.
+        /// 반사 연쇄 규칙(<see cref="CombatReflectionChains"/>)이 이것으로 반사 사건을 알아보고, 동시 묶음(반사 대기)·반사 피해 앞당김 표시·역할 분류기는 그 연쇄를 씁니다.
+        /// </summary>
+        internal static bool TryGetThornHeartReflection(CombatEvent item, out ThornHeartReflectionContext reflection, out EntityId attacker)
+        {
+            if (item is CombatArtifactEvent artifact && artifact.Reflection != null)
+            {
+                reflection = artifact.Reflection;
+                attacker = artifact.Activations[0].TargetId;
+                return true;
+            }
+            reflection = null;
+            attacker = default;
+            return false;
+        }
+
+        /// <summary>그 캐릭터 사건이 이 반사가 공격자에게 준 피해인지입니다(대상 = 공격자, 피해 근원의 공격 그룹 = 반사 공격 그룹). 체력 변화 조건은 부르는 쪽이 정합니다.</summary>
+        internal static bool IsReflectionDamage(CombatCharacterEvent damage, ThornHeartReflectionContext reflection, EntityId attacker)
+        {
+            if (damage == null) throw new ArgumentNullException(nameof(damage));
+            if (reflection == null) throw new ArgumentNullException(nameof(reflection));
+            return damage.Final.EntityId == attacker && TryGetOriginKey(damage, out OriginKey key) &&
+                key.AttackGroup == reflection.ReflectionAttackGroup;
+        }
+
         private static bool TryGetKey(IReadOnlyList<CombatDamageOrigin> origins, out OriginKey key)
         {
             key = default;

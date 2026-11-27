@@ -56,7 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         internal void Render(UnitInfoContent content)
         {
-            RenderValues(content.Category, content.Name, content.Portrait, content.Level, content.Health,
+            RenderValues(content.Category?.ToString() ?? "-", content.Name, content.Portrait, content.Level, content.Health,
                 content.Attack, content.Defense, content.MoveDistance, content.AttackDistance);
         }
 

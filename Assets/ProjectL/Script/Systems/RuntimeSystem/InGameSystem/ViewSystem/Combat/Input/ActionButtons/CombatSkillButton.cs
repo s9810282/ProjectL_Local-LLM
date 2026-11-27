@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons
 {
     /// <summary>
-    /// 행동 패널 스킬 버튼의 표시 값입니다(전투 스킬 View 설계 SK4, 결정 Q-SK5 A). 판단은 하지 않고 Core 가용성 답과 스킬 외형을 한 값으로 묶습니다.
+    /// 행동 패널 스킬 버튼의 표시 값입니다. Core의 스킬 상태와 스킬 외형을 한 값으로 묶습니다.
     /// 기본값은 "스킬 없음(숨김)"입니다.
     /// </summary>
     internal readonly struct CombatSkillButton : IEquatable<CombatSkillButton>
@@ -25,16 +25,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// <summary>메인에 스킬이 묶여 있어 버튼을 보일지입니다.</summary>
         internal bool HasSkill { get; }
 
-        /// <summary>누를 수 있는지입니다. 스킬 모드 중이면 끄기로 늘 누를 수 있습니다.</summary>
+        /// <summary>버튼을 누를 수 있는지입니다. 실제 스킬 사용 가능 여부는 선택 응답이 결정합니다.</summary>
         internal bool CanUse { get; }
 
         /// <summary>스킬 모드 중인지입니다(켜짐 표시).</summary>
         internal bool IsActive { get; }
 
-        /// <summary>남은 사용 횟수입니다(Core 가용성 답).</summary>
+        /// <summary>남은 사용 횟수입니다.</summary>
         internal int RemainingUses { get; }
 
-        /// <summary>스테이지 사용 한도입니다(Core 가용성 답).</summary>
+        /// <summary>스테이지 사용 한도입니다.</summary>
         internal int StageUseLimit { get; }
 
         /// <summary>아이콘입니다(스킬 외형).</summary>

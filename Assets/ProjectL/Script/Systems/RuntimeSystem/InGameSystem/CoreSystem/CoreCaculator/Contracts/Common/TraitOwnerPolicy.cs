@@ -8,6 +8,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     public static class TraitOwnerPolicy
     {
         public static bool IsEnemyOnly(TraitKey key) =>
-            key == TraitKey.Reconstruction || key == TraitKey.SelfDestruct || key == TraitKey.Fear;
+            key == TraitKey.Reconstruction || key == TraitKey.SelfDestruct || key == TraitKey.Fear || key == TraitKey.SoundWave;
     }
 }

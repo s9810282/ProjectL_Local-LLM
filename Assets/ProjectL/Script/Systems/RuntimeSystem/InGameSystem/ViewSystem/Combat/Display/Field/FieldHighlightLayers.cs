@@ -6,11 +6,11 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Intera
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field
 {
     /// <summary>
-    /// 칸 하나에 겹칠 수 있는 강조 층입니다. 비트로 함께 표시합니다(17개째부터 uint).
+    /// 칸 하나에 겹칠 수 있는 강조 층입니다. 비트로 함께 표시합니다(17개째부터 uint, 33개째부터 ulong — 꼬리 보스 View 계획 TP-2).
     /// 값을 더하면 층 표(<see cref="FieldHighlightLayers"/>)에도 한 줄을 더합니다. 빠뜨리면 표를 만들 때 예외입니다.
     /// </summary>
     [Flags]
-    internal enum FieldHighlightLayer : uint
+    internal enum FieldHighlightLayer : ulong
     {
         None = 0,
         /// <summary>Core의 현재 행위자가 점유한 칸입니다.</summary>
@@ -85,7 +85,61 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// </summary>
         SkillCandidate = 1 << 20,
         /// <summary>스킬 모드에서 이미 고른 점입니다(전투 스킬 View 설계 SK2). 영향 칸 위에 보입니다.</summary>
-        SkillPoint = 1 << 21
+        SkillPoint = 1 << 21,
+        /// <summary>
+        /// 다음 턴 경계에 이동 플랫폼이 멈출 칸입니다(Core 플랫폼 예보의 끝 자리, 기둥·플랫폼 View 설계 PP6). 전투 상태를 보이는 층이라 평소 화면에도 나오고
+        /// 행동 중으로 치지 않습니다. 포효 예고처럼 공격·이동 범위 층들보다 아래입니다.
+        /// </summary>
+        PlatformForecast = 1 << 22,
+        /// <summary>공격 호버에서 이 공격으로 부서질 기둥이 덮칠 칸입니다(Core 공격 미리보기의 PillarFalls, 기둥·플랫폼 View 설계 PP6). 행동 중 층입니다.</summary>
+        PillarImpact = 1 << 23,
+        /// <summary>그 기둥이 잔해 벽이나 메운 바닥으로 바꿀 칸입니다(테두리만). 행동 중 층입니다.</summary>
+        PillarDebris = 1 << 24,
+        /// <summary>
+        /// 운석이 떨어질 칸입니다(Core 경고 운석의 칸 전체, 메테오 View 계획 TP-5). 전투 상태를 보이는 층이라 평소 화면에도 나오고 행동 중으로 치지 않습니다.
+        /// 낙석 경고처럼 범위를 보는 동안에도 남고, 겹친 칸에서는 범위 위 안쪽에 그려집니다.
+        /// </summary>
+        MeteorWarning = 1 << 25,
+        /// <summary>
+        /// 운석이 떨어진 자리의 불길 칸입니다(Core 불길 상태, 메테오 View 계획 TP-5). 전투 상태를 보이는 층이라 평소 화면에도 나옵니다.
+        /// 포효 예고처럼 공격·이동 범위 층들보다 아래라 겹친 칸에서는 범위가 안쪽에 그려집니다.
+        /// </summary>
+        MeteorFlame = 1 << 26,
+        /// <summary>
+        /// 용암이 솟구칠 칸입니다(Core 경고 십자의 칸 전체, 용암 분출 View 계획 TP-5). 전투 상태를 보이는 층이라 평소 화면에도 나오고 행동 중으로 치지 않습니다.
+        /// 메테오 경고처럼 범위를 보는 동안에도 남고, 겹친 칸에서는 범위 위 안쪽에 그려집니다.
+        /// </summary>
+        LavaEruptionWarning = 1 << 27,
+        /// <summary>
+        /// 1장 보스 음파가 지나갈 열입니다(Core 음파 예약의 열 전체에서 보스 칸을 뺀 칸, 1장 보스 패턴 View 계획 TP-4·TP-5).
+        /// 전투 상태를 보이는 층이라 평소 화면에도 나오고 행동 중으로 치지 않습니다. 유닛이 움직이거나 조준해도 예약 그대로 남습니다.
+        /// </summary>
+        SoundWaveWarning = 1 << 28,
+        /// <summary>
+        /// 1장 보스 포효가 칠 부채꼴입니다(Core 포효 예약의 칸 그대로, 1장 보스 패턴 View 계획 TP-5). 음파 경고와 같은 자리입니다.
+        /// </summary>
+        Stage1RoarWarning = 1 << 29,
+        /// <summary>
+        /// 백염이 다음 진영 끝에 지나갈 두 칸(가운데·도착)입니다(Core 불꽃의 예고 방향, 백염 View 계획 TP-5). 전투 상태를 보이는 층이라 평소 화면에도 나오고
+        /// 행동 중으로 치지 않습니다. 다른 기믹 경고와 같은 자리입니다. 검은 불꽃의 두 칸은 확정 화상이고, 흰 불꽃의 두 칸은 그 칸 유닛이 불꽃을 얻을 때만 화상입니다.
+        /// </summary>
+        WhiteFlamePath = 1 << 30,
+        /// <summary>
+        /// 용암 사슬 머리가 다음 발동에 지나갈 것으로 Core가 예고한 칸입니다(<c>LavaChainGimmickState.WarningPath</c>). 전투 상태를 보이는 층이라 평소 화면에도 나오고
+        /// 행동 중으로 치지 않습니다. 경로 가운데에는 바닥 느낌표 하나를 놓습니다.
+        /// </summary>
+        LavaChainWarning = 1u << 31,
+        /// <summary>
+        /// 꼬리 보스 지형 분쇄 경고의 중심 칸입니다(Core 경고의 <c>Center</c>, 꼬리 보스 View 계획 TP-3). 전투 상태를 보이는 층이라 평소 화면에도 나오고
+        /// 행동 중으로 치지 않습니다. 불길 칸과 따로 칠합니다(계약 "중심과 둘레를 따로").
+        /// </summary>
+        TailShatterCenter = 1UL << 32,
+        /// <summary>꼬리 보스 지형 분쇄 경고의 둘레 불길 칸입니다(Core 경고의 <c>FireCells</c>, 계획 TP-3). 중심 층과 같은 자리이고 그 아래입니다.</summary>
+        TailShatterFire = 1UL << 33,
+        /// <summary>
+        /// 꼬리 보스 휩쓸기 범위입니다(예약이 있을 때·보스 호버·휩쓸기 사건 동안, 설계 Q-TB4 A, 계획 TP-3). 반경이 커서 공격·이동 범위 층들보다 아래입니다(포효 예고와 같은 자리).
+        /// </summary>
+        TailSweepArea = 1UL << 34
     }
 
     /// <summary>칸에 실제로 칠할 색의 종류입니다.</summary>
@@ -124,7 +178,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>스킬 모드의 다음 점 후보 칸 색입니다.</summary>
         SkillCandidate = 23,
         /// <summary>스킬 모드에서 고른 점 색입니다.</summary>
-        SkillPoint = 24
+        SkillPoint = 24,
+        /// <summary>다음 턴 경계의 플랫폼 끝 자리 색입니다.</summary>
+        PlatformForecast = 25,
+        /// <summary>공격 호버의 기둥 충격 칸·잔해 칸 색입니다.</summary>
+        PillarImpact = 26,
+        /// <summary>운석이 떨어질 칸의 색입니다.</summary>
+        MeteorWarning = 27,
+        /// <summary>운석 불길 칸의 색입니다.</summary>
+        MeteorFlame = 28,
+        /// <summary>용암이 솟구칠 칸의 색입니다.</summary>
+        LavaEruptionWarning = 29,
+        /// <summary>1장 보스 음파가 지나갈 열의 색입니다.</summary>
+        SoundWaveWarning = 30,
+        /// <summary>1장 보스 포효가 칠 부채꼴의 색입니다.</summary>
+        Stage1RoarWarning = 31,
+        /// <summary>백염이 다음 진영 끝에 지나갈 칸의 색입니다.</summary>
+        WhiteFlamePath = 32,
+        /// <summary>용암 사슬 예고 경로의 색입니다.</summary>
+        LavaChainWarning = 33,
+        /// <summary>꼬리 보스 분쇄 경고 중심 칸의 색입니다.</summary>
+        TailShatterCenter = 34,
+        /// <summary>꼬리 보스 분쇄 경고 불길 칸의 색입니다.</summary>
+        TailShatterFire = 35,
+        /// <summary>꼬리 보스 휩쓸기 범위의 색입니다.</summary>
+        TailSweepArea = 36
     }
 
     /// <summary>
@@ -149,6 +227,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             new LayerRow(FieldHighlightLayer.GimmickHoverRange,     FieldHighlightColor.GimmickHoverRange,    true,  true,  SourceOpening.None),
             // 포효 예고는 공격 조준·이동 범위 아래라 겹친 칸에서 조준이 안쪽에 그려집니다(포효 예고 설계 RF4, 계획 TP-16).
             new LayerRow(FieldHighlightLayer.RoarForecast,          FieldHighlightColor.RoarForecast,         true,  true,  SourceOpening.None),
+            // 꼬리 보스 휩쓸기 범위도 포효 예고와 같은 자리입니다(반경 6이라 조준·이동 범위가 그 위 안쪽에 그려지게, 꼬리 보스 View 계획 TP-3).
+            new LayerRow(FieldHighlightLayer.TailSweepArea,         FieldHighlightColor.TailSweepArea,        true,  true,  SourceOpening.None),
+            new LayerRow(FieldHighlightLayer.PlatformForecast,      FieldHighlightColor.PlatformForecast,     true,  true,  SourceOpening.None),
+            // 운석 불길은 남아 있는 지형 위험이라 범위 층들 아래입니다(메테오 View 계획 TP-5).
+            new LayerRow(FieldHighlightLayer.MeteorFlame,           FieldHighlightColor.MeteorFlame,          true,  true,  SourceOpening.None),
             new LayerRow(FieldHighlightLayer.ActiveActor,          FieldHighlightColor.ActiveActor,          false, true,  SourceOpening.Origin),
             new LayerRow(FieldHighlightLayer.MoveRange,             FieldHighlightColor.MoveRange,            true,  false, SourceOpening.Origin),
             // 끌어오기 확장 범위는 이동 범위 색입니다(기본 범위와 칸 집합만 나눔, 거리·공격 가능 여부는 Core 응답).
@@ -165,7 +248,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             new LayerRow(FieldHighlightLayer.EnemyAttackRange,      FieldHighlightColor.EnemyAttackRange,     true,  false, SourceOpening.HoverOrigin, FieldHighlightLayer.EnemyMoveRange),
             new LayerRow(FieldHighlightLayer.HazardRange,           FieldHighlightColor.HazardRange,          true,  false, SourceOpening.None),
             // 낙석 경고는 범위를 보는 동안에도 남고, 겹친 칸에서는 범위 위 안쪽에 그려집니다(낙석 View 계획 RP-16·RP-17).
-            new LayerRow(FieldHighlightLayer.RockfallWarning,       FieldHighlightColor.RockfallWarning,      true,  true,  SourceOpening.None),
+            // 경고 층은 겹쳐 안쪽 판이 돼도 칸마다로 쪼개지지 않고 덩어리로 그립니다(경고 자리 하나 = 판 하나로 읽히게).
+            new LayerRow(FieldHighlightLayer.RockfallWarning,       FieldHighlightColor.RockfallWarning,      true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 운석 경고도 낙석 경고와 같은 자리입니다(범위를 보는 동안 남고 범위 위에 그려짐, 메테오 View 계획 TP-5).
+            new LayerRow(FieldHighlightLayer.MeteorWarning,         FieldHighlightColor.MeteorWarning,        true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 꼬리 보스 분쇄 경고도 같은 자리입니다. 불길(둘레)이 아래, 중심이 위입니다(꼬리 보스 View 계획 TP-3).
+            new LayerRow(FieldHighlightLayer.TailShatterFire,       FieldHighlightColor.TailShatterFire,      true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            new LayerRow(FieldHighlightLayer.TailShatterCenter,     FieldHighlightColor.TailShatterCenter,    true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 용암 분출 경고도 같은 자리입니다. 십자가 칸마다 쪼개지지 않게 덩어리로 그립니다(용암 분출 View 계획 TP-5).
+            new LayerRow(FieldHighlightLayer.LavaEruptionWarning,   FieldHighlightColor.LavaEruptionWarning,  true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 1장 보스 음파·포효 경고도 같은 자리입니다. 열·부채꼴이 칸마다 쪼개지지 않게 덩어리로 그립니다(1장 보스 패턴 View 계획 TP-5).
+            new LayerRow(FieldHighlightLayer.SoundWaveWarning,      FieldHighlightColor.SoundWaveWarning,     true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            new LayerRow(FieldHighlightLayer.Stage1RoarWarning,     FieldHighlightColor.Stage1RoarWarning,    true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 백염 경로도 같은 자리입니다. 불꽃마다 두 칸이 쪼개지지 않게 덩어리로 그립니다(백염 View 계획 TP-5).
+            new LayerRow(FieldHighlightLayer.WhiteFlamePath,        FieldHighlightColor.WhiteFlamePath,       true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
+            // 용암 사슬 예고 경로도 같은 자리입니다. 줄 하나가 칸마다 쪼개지지 않게 덩어리로 그립니다.
+            new LayerRow(FieldHighlightLayer.LavaChainWarning,      FieldHighlightColor.LavaChainWarning,     true,  true,  SourceOpening.None, joinsWhenOverlapped: true),
             new LayerRow(FieldHighlightLayer.MovementDraft,         FieldHighlightColor.MovementDraft,        false, false, SourceOpening.None),
             // 재생 강조는 영향 칸과 같은 색입니다.
             new LayerRow(FieldHighlightLayer.PresentationHighlight, FieldHighlightColor.Affected,             false, true,  SourceOpening.None),
@@ -176,6 +274,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             new LayerRow(FieldHighlightLayer.PullDestination,       FieldHighlightColor.MovementDraft,        false, false, SourceOpening.None),
             // 넉백 도착 칸은 전용 색으로 칸을 채웁니다(2026-10-27 사용자 요청, 넉백 미리보기 계획 §7.5).
             new LayerRow(FieldHighlightLayer.KnockbackDestination,  FieldHighlightColor.KnockbackDestination, true,  false, SourceOpening.None),
+            // 기둥 충격 칸은 채우고, 잔해·메움 칸은 테두리만 같은 색으로 그 위에 둡니다(기둥·플랫폼 View 설계 PP6).
+            new LayerRow(FieldHighlightLayer.PillarImpact,          FieldHighlightColor.PillarImpact,         true,  false, SourceOpening.None),
+            new LayerRow(FieldHighlightLayer.PillarDebris,          FieldHighlightColor.PillarImpact,         false, false, SourceOpening.None),
             // 차단 벽은 공격 조준에서만 생기므로 공격 호버 불가 색입니다.
             new LayerRow(FieldHighlightLayer.BlockedWall,           FieldHighlightColor.AttackHoverInvalid,   false, false, SourceOpening.None)
         };
@@ -311,6 +412,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal static FieldHighlightLayer StacksOn(FieldHighlightLayer layer) =>
             TryRowOf(layer, out LayerRow row) ? row.StacksOn : FieldHighlightLayer.None;
 
+        /// <summary>
+        /// 겹쳐 안쪽 판(깊이 1 이상)이 돼도 View DB의 겹침 방식(overlapCellOutlineStyle)과 상관없이 같은 종류 칸을 덩어리로 잇는 층인지입니다.
+        /// 칸 채우기와 칸 테두리가 같은 답을 씁니다. 표에 없거나 None이면 거짓입니다.
+        /// </summary>
+        internal static bool JoinsWhenOverlapped(FieldHighlightLayer layer) => TryRowOf(layer, out LayerRow row) && row.JoinsWhenOverlapped;
+
         /// <summary>범위 원점 쪽 변을 여는 층인지입니다(층 표의 원점 열기). 단일 강조 층이 아니면(None·여러 층) 거짓입니다.</summary>
         internal static bool OpensAtSource(FieldHighlightLayer layer) => IsSingle(layer) && (OpensAtSourceLayers & layer) != 0;
 
@@ -352,7 +459,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             // 원점 열기는 기본값 없이 줄마다 적습니다. 새 층을 더할 때 빠뜨리면 컴파일에서 걸립니다(평가 C1-21, 결정 Q-N1 A).
             internal LayerRow(FieldHighlightLayer layer, FieldHighlightColor color, bool fills, bool shownWhenIdle,
-                SourceOpening opening, FieldHighlightLayer stacksOn = FieldHighlightLayer.None)
+                SourceOpening opening, FieldHighlightLayer stacksOn = FieldHighlightLayer.None, bool joinsWhenOverlapped = false)
             {
                 Layer = layer;
                 Color = color;
@@ -360,6 +467,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 ShownWhenIdle = shownWhenIdle;
                 Opening = opening;
                 StacksOn = stacksOn;
+                JoinsWhenOverlapped = joinsWhenOverlapped;
             }
 
             internal FieldHighlightLayer Layer { get; }
@@ -369,6 +477,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             internal SourceOpening Opening { get; }
             // 받침 층입니다. 없으면 None입니다.
             internal FieldHighlightLayer StacksOn { get; }
+            // 겹쳐도 덩어리로 그리는지입니다.
+            internal bool JoinsWhenOverlapped { get; }
         }
     }
 }

@@ -18,22 +18,26 @@ namespace ProjectL.Tests.Core
     public sealed class CombatItemPreviewTests
     {
         [Test]
-        public void DeferredRope_RepeatedPreviewDoesNotActivateOrAdvanceRandomState()
+        public void Rope_RepeatedPreviewAndExecutionSelectSameTiedSurvivorWithoutMutatingInput()
         {
             var seed = CombatCommandTestData.Input();
             var chars = seed.Characters.Where(c => c.EntityId.Value != 4).Select(c => c.EntityId.Value == 1
                 ? CombatItemDirectDamageTests.Equip(CombatCommandTestData.With(c, position: new CellCoord(1, 1)), 100, 3)
                 : c.EntityId.Value == 3 ? CombatCommandTestData.With(c, position: new CellCoord(3, 4)) : c).ToArray();
             var input = CombatItemDirectDamageTests.Items(CombatCommandTestData.With(seed, chars),
-                new[] { new ItemDefinition(3, new RopeItemSpec(10)) });
+                new[] { new ItemDefinition(3, new RopeItemSpec(1)) });
             var inventory = input.ItemInventory;
             var state = input.State;
+            var executed = CombatCommandCalculator.Calculate(input, CombatItemDirectDamageTests.NoRules);
+            var bound = executed.Events.OfType<CombatItemEvent>().Single();
+            Assert.That(bound.TargetId, Is.EqualTo(new EntityId(3)));
+            Assert.That(executed.FinalState.ItemRandomState, Is.EqualTo(1013904223u));
             for (int count = 0; count < 3; count++)
             {
                 var preview = CombatCommandCalculator.Preview(input, CombatItemDirectDamageTests.NoRules, out var proposed);
                 Assert.That(preview.CanAttack, Is.True);
-                Assert.That(proposed.Events.OfType<CombatItemEvent>(), Is.Empty);
-                Assert.That(proposed.FinalState.ItemRandomState, Is.EqualTo(state.ItemRandomState));
+                Assert.That(proposed.Events.OfType<CombatItemEvent>().Single().TargetId, Is.EqualTo(bound.TargetId));
+                Assert.That(proposed.FinalState.ItemRandomState, Is.EqualTo(executed.FinalState.ItemRandomState));
                 Assert.That(input.State, Is.SameAs(state));
                 Assert.That(input.State.ItemRandomState, Is.EqualTo(0u));
                 Assert.That(input.ItemInventory.SameValues(inventory), Is.True);

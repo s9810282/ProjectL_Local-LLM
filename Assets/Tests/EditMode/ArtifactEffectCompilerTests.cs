@@ -5,8 +5,11 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Appli
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Artifact;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Artifact;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Artifact.Rules;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Contexts;
 
 namespace ProjectL.Tests.Core
 {
@@ -47,6 +50,17 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
+        public void StageCleared_AppliesAuthoredHealingAmount()
+        {
+            ArtifactEffectData effect = SupportedEffect();
+            effect.value.amount = 10;
+            var rules = ArtifactEffectCompiler.Compile(Snapshot(effect));
+            var result = new CombatEffectEngine().EvaluateStageCleared(rules.CaptureBindings(),
+                new StageClearedEffectContext(new EntityId(1), 2, 20));
+            Assert.That(result.FinalHealth, Is.EqualTo(12));
+        }
+
+        [Test]
         public void Compile_RejectsUnsupportedOrContaminatedAuthoringDataWithContext()
         {
             string[] cases =
@@ -54,7 +68,7 @@ namespace ProjectL.Tests.Core
                 "source.category", "target.category", "target.excludeCategory",
                 "target.useHpRatioFilter", "target.maxHpRatio", "effect.statId",
                 "effect.knockbackDistance", "condition.comparison", "trigger",
-                "target.type", "value.amount.ten", "value.amount.fraction",
+                "target.type", "value.amount.zero", "value.amount.overflow", "value.amount.fraction",
                 "value.amount.negative", "value.amount.nan", "value.amount.infinity",
                 "target.type.undefined", "durationTurns"
             };
@@ -218,8 +232,11 @@ namespace ProjectL.Tests.Core
                 case "target.type":
                     effect.target.type = ArtifactTargetType.AllMatchingUnits;
                     break;
-                case "value.amount.ten":
-                    effect.value.amount = 10f;
+                case "value.amount.zero":
+                    effect.value.amount = 0;
+                    break;
+                case "value.amount.overflow":
+                    effect.value.amount = 2147483648f;
                     break;
                 case "value.amount.fraction":
                     effect.value.amount = 2.5f;

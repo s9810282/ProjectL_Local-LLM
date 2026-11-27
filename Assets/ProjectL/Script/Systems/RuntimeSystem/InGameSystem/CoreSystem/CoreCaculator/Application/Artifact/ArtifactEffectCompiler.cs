@@ -11,8 +11,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 {
     internal static class ArtifactEffectCompiler
     {
-        private const int HealingChaliceAmount = 3;
-        private const int LastStandAmount = 5;
         private const string AttackStatId = "Attack";
 
         internal static CompiledArtifactLoadout Compile(ArtifactLoadoutSnapshot snapshot)
@@ -35,8 +33,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (origins.Add(origin) == false)
                     throw Reject(placed, "entryId", "duplicate Origin", snapshot);
 
-                // 유닛 턴 수명의 영혼 생산만 보류하고 정의 검증은 유지한다.
-                if (schema == ArtifactSchema.SoulAltar) continue;
                 ICombatEffectRule rule = CreateRule(schema, placed.Effect);
                 rules.Add(new CompiledArtifactRule(origin, rule));
             }
@@ -141,12 +137,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 "value.type", "Healing Chalice requires Flat", snapshot);
             Require(placed, data.value.basis == ArtifactValueBasis.None,
                 "value.basis", "Flat value requires None", snapshot);
-            Require(placed,
-                data.value.amount >= 0f && data.value.amount == (float)Math.Truncate(data.value.amount),
-                "value.amount", "must be a non-negative whole number", snapshot);
-            Require(placed,
-                data.value.amount == HealingChaliceAmount,
-                "value.amount", "Healing Chalice amount must be 3", snapshot);
+            ValidateWholeAmount(placed, data.value.amount, 1, snapshot);
             Require(placed,
                 data.durationTurns == 0,
                 "durationTurns", "Healing Chalice is immediate", snapshot);
@@ -177,8 +168,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 "value.type", "Last Stand requires UnitCountDifference", snapshot);
             Require(placed, data.value.basis == ArtifactValueBasis.None,
                 "value.basis", "UnitCountDifference requires None", snapshot);
-            Require(placed, data.value.amount == LastStandAmount,
-                "value.amount", "Last Stand amount must be 5", snapshot);
+            ValidateWholeAmount(placed, data.value.amount, 1, snapshot);
             Require(placed, data.durationTurns == 0,
                 "durationTurns", "Last Stand is active only while equipped", snapshot);
         }
@@ -210,8 +200,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 "value.basis", "Soul Altar keeps an unused None basis", snapshot);
             Require(placed, data.value.amount == 0f,
                 "value.amount", "Soul Altar value amount is unused and must be zero", snapshot);
-            Require(placed, data.durationTurns == 5,
-                "durationTurns", "Soul Altar souls last five Unit turns", snapshot);
+            Require(placed, data.durationTurns == 4,
+                "durationTurns", "Soul Altar souls last four faction turns", snapshot);
         }
 
         private static void ValidateThornHeart(
@@ -239,7 +229,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 "value.type", "Thorn Heart requires Flat", snapshot);
             Require(placed, data.value.basis == ArtifactValueBasis.None,
                 "value.basis", "Flat value requires None", snapshot);
-            ToNonNegativeWholeInt(placed, data.value.amount, "value.amount", snapshot);
+            ValidateWholeAmount(placed, data.value.amount, 0, snapshot);
             Require(placed, data.durationTurns == 0,
                 "durationTurns", "Thorn Heart is immediate", snapshot);
         }
@@ -282,17 +272,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 "effect.soulGrowth", "soul growth is unused", snapshot);
         }
 
-        private static int ToNonNegativeWholeInt(
+        private static void ValidateWholeAmount(
             ArtifactPlacedEffectSnapshot placed,
             float value,
-            string field,
+            int minimum,
             ArtifactLoadoutSnapshot snapshot)
         {
             double exact = value;
             Require(placed,
-                exact >= 0d && exact <= int.MaxValue && exact == Math.Truncate(exact),
-                field, "must be a non-negative whole number within Int32 range", snapshot);
-            return checked((int)exact);
+                exact >= minimum && exact <= int.MaxValue && exact == Math.Truncate(exact),
+                "value.amount", $"must be a whole number between {minimum} and {int.MaxValue}", snapshot);
         }
 
         private static ICombatEffectRule CreateRule(ArtifactSchema schema, ArtifactEffectData data)
@@ -300,9 +289,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             switch (schema)
             {
                 case ArtifactSchema.HealingChalice:
-                    return new HealingChaliceRule(HealingChaliceAmount);
+                    return new HealingChaliceRule(checked((int)(double)data.value.amount));
                 case ArtifactSchema.LastStand:
-                    return new LastStandRule(LastStandAmount);
+                    return new LastStandRule(checked((int)(double)data.value.amount));
                 case ArtifactSchema.SoulAltar:
                     return new SoulAltarRule(
                         new SoulGrowthAmounts(

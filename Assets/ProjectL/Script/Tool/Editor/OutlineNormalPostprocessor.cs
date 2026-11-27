@@ -20,6 +20,7 @@ namespace ProjectL.Tool.Editor
         // TEXCOORD2 = UV2
         // TEXCOORD3 = UV3
         private const int OutlineNormalChannel = 3;
+        private const string TangentOutlineImportTag = "ProjectL.TangentSpaceOutline";
 
         // ��ġ �� ��� ����.
         // 0.0001 �������� ���� ��ġ�� ���.
@@ -56,11 +57,13 @@ namespace ProjectL.Tool.Editor
                 if (mesh == null)
                     continue;
 
-                GenerateOutlineNormals(mesh);
+                BakeOutlineNormals(mesh, assetImporter.userData == TangentOutlineImportTag);
             }
         }
 
-        private static void GenerateOutlineNormals(Mesh mesh)
+        private static void GenerateOutlineNormals(Mesh mesh) => BakeOutlineNormals(mesh, false);
+
+        private static void BakeOutlineNormals(Mesh mesh, bool tangentSpace)
         {
             Vector3[] vertices = mesh.vertices;
             Vector3[] normals = mesh.normals;
@@ -128,7 +131,34 @@ namespace ProjectL.Tool.Editor
             }
 
             // TEXCOORD3�� Vector3 ���·� ����.
-            mesh.SetUVs(OutlineNormalChannel, outlineNormals);
+            if (!tangentSpace)
+            {
+                mesh.SetUVs(OutlineNormalChannel, outlineNormals);
+                return;
+            }
+
+            // 본을 따라 회전하는 노멀·탄젠트 기준으로 평균 노멀을 저장한다.
+            // w=2는 탄젠트 공간 표식이다. 기존 3성분 채널은 셰이더가 w=1로 읽는다.
+            Vector4[] tangents = mesh.tangents;
+            var encoded = new Vector4[vertices.Length];
+            for (int i = 0; i < encoded.Length; i++)
+            {
+                Vector3 direction = Vector3.forward;
+                if (tangents.Length == encoded.Length)
+                {
+                    Vector3 n = normals[i].normalized;
+                    Vector4 tangent = tangents[i];
+                    Vector3 t = Vector3.ProjectOnPlane((Vector3)tangent, n).normalized;
+                    if (n.sqrMagnitude > 0f && t.sqrMagnitude > 0f)
+                    {
+                        Vector3 b = Vector3.Cross(n, t) * (tangent.w < 0f ? -1f : 1f);
+                        Vector3 smooth = outlineNormals[i];
+                        direction = new Vector3(Vector3.Dot(smooth, t), Vector3.Dot(smooth, b), Vector3.Dot(smooth, n));
+                    }
+                }
+                encoded[i] = new Vector4(direction.x, direction.y, direction.z, 2f);
+            }
+            mesh.SetUVs(OutlineNormalChannel, encoded);
         }
 
         private static Vector3Int QuantizePosition(Vector3 position)

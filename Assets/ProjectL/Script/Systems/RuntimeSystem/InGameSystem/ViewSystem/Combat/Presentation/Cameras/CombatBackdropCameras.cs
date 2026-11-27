@@ -18,7 +18,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             {
                 CinemachineVirtualCameraBase camera = cameras[i];
                 camera.enabled = false;
-                camera.gameObject.name = $"_CombatBackdrop_{instance}_{i}_{camera.gameObject.name}";
+                string prefix = $"_CombatBackdrop_{instance}_{i}_";
+                if (!camera.gameObject.name.StartsWith(prefix, StringComparison.Ordinal))
+                    camera.gameObject.name = prefix + camera.gameObject.name;
             }
             CinemachineImpulseListener[] listeners = backdrop.GetComponentsInChildren<CinemachineImpulseListener>(true);
             for (int i = 0; i < listeners.Length; i++)

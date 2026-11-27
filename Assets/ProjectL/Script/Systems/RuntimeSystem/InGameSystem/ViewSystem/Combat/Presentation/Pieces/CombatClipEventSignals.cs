@@ -20,6 +20,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             (CombatClipEventId.Event1, CombatPieceSignal.ClipEvent),
             (CombatClipEventId.Event2, CombatPieceSignal.ClipEvent2),
             (CombatClipEventId.Event3, CombatPieceSignal.ClipEvent3),
+            (CombatClipEventId.Event4, CombatPieceSignal.ClipEvent4),
+            (CombatClipEventId.Event5, CombatPieceSignal.ClipEvent5),
         };
 
         // 명시적 정적 생성자입니다. 표를 처음 쓸 때 한 번 검사합니다.

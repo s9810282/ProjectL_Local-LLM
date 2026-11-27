@@ -10,6 +10,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         Event1 = 1,
         Event2 = 2,
         Event3 = 3,
+        Event4 = 4,
+        Event5 = 5,
     }
 
     /// <summary>

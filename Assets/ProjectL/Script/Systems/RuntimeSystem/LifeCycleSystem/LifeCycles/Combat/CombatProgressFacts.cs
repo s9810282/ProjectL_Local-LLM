@@ -32,7 +32,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
             bool isAbandonRequested = false,
             RunOutcome runOutcome = RunOutcome.InProgress,
             bool isEntryPresentationPending = false,
-            AdvancePreparationState preparation = AdvancePreparationState.NotRequired)
+            AdvancePreparationState preparation = AdvancePreparationState.NotRequired,
+            bool hasPendingDefeat = false)
         {
             HasBattle = hasBattle;
             BattleInstanceId = battleInstanceId;
@@ -52,6 +53,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
             RunOutcome = runOutcome;
             IsEntryPresentationPending = isEntryPresentationPending;
             Preparation = preparation;
+            HasPendingDefeat = hasPendingDefeat;
         }
 
         public bool HasBattle { get; }
@@ -103,6 +105,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
         public RunOutcome RunOutcome { get; }
 
         public bool HasCompletion => Completion != null;
+        public bool HasPendingDefeat { get; }
 
         public bool HasNextCommand => NextCommandNumber > 0;
 

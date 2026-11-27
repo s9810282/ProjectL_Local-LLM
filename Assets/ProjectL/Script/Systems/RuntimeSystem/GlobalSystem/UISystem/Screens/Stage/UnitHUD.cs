@@ -18,7 +18,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 이 기능의 계측 정의입니다. 일반 배포 빌드에서는 선언과 호출을 함께 제외합니다.
-        private static readonly Unity.Profiling.ProfilerMarker _profileUIUnitHUDClick = new("Combat.Action.UI.UnitHUD.Click");
         private static readonly Unity.Profiling.ProfilerMarker _profileUIUnitHUDHoverEnter = new("Combat.Action.UI.UnitHUD.HoverEnter");
         private static readonly Unity.Profiling.ProfilerMarker _profileUIUnitHUDHoverExit = new("Combat.Action.UI.UnitHUD.HoverExit");
         private static readonly Unity.Profiling.ProfilerMarker _profileUIUnitHUDSecondaryClick = new("Combat.Action.UI.UnitHUD.SecondaryClick");
@@ -67,6 +66,34 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (damageText != null) damageText.Show(damage);
         }
 
+        [Header("Item Activation")]
+        [SerializeField] private TMP_Text itemActivationText;
+        private const float ItemActivationHoldSeconds = .5f;
+        private const float ItemActivationFadeSeconds = .65f;
+        private float _itemActivationRemaining;
+        private float _itemActivationAlpha;
+
+        internal bool IsHoldingItemActivation => _itemActivationRemaining > ItemActivationFadeSeconds;
+
+        internal bool ShowItemActivation(string text, Color color)
+        {
+            if (!isActiveAndEnabled || itemActivationText == null) return false;
+
+            _itemActivationRemaining = ItemActivationHoldSeconds + ItemActivationFadeSeconds;
+            _itemActivationAlpha = color.a;
+            itemActivationText.text = text;
+            itemActivationText.color = color;
+            itemActivationText.gameObject.SetActive(true);
+            return true;
+        }
+
+        internal void ClearItemActivation()
+        {
+            _itemActivationRemaining = 0f;
+            if (itemActivationText == null) return;
+            itemActivationText.gameObject.SetActive(false);
+            itemActivationText.text = string.Empty;
+        }
 
         [Header("Health")]
         [SerializeField] private Image healthFill;
@@ -89,14 +116,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         [Tooltip("예상 피해 구간이 가장 흐려졌을 때의 Alpha 배율.")]
         [SerializeField, Range(0f, 1f)] private float healthPreviewMinAlpha = 0.15f;
 
-        [Header("Item")]
-        [Tooltip("HP바 왼쪽 위 고정 아이템입니다. 같은 HUD의 Mask/Status Root 밖에 둔 BuffIcon 인스턴스의 루트 Image를 연결합니다.")]
-        [SerializeField] private Image itemIcon;
-        private const int ItemSlot = int.MaxValue;
-        private UnitHUDStatus? _itemStatus;
-        private StatusSlot _itemSlot;
-        private Sprite _itemFallbackIcon;
-
         [Header("Buff / Debuff")]
         [SerializeField] private Transform statusRoot;
         [Tooltip("버프/디버프 배경 Image 프리팹. 상태 Sprite는 자식 Icon의 Image에 표시하며, 입력용 Button·UIInputBinding·UISecondaryClickBinding은 배경에 자동 연결한다.")]
@@ -105,8 +124,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         [SerializeField, Min(0f)] private float statusIconSpacing = 10f;
         [Tooltip("여러 행으로 배치할 때 행 사이의 세로 간격입니다.")]
         [SerializeField, Min(0f)] private float statusIconRowSpacing = 4f;
-        [SerializeField] private GameObject descriptionPanel;
-        [SerializeField] private TMP_Text descriptionText;
         [SerializeField] private GameObject buffPanel;
         [SerializeField] private TMP_Text buffTitleText;
         [SerializeField] private TMP_Text buffDescriptionText;
@@ -126,7 +143,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private bool _healthPreviewColorCaptured;
         private Color _healthPreviewTextColor;
         private bool _healthPreviewTextColorCaptured;
-        private int _hoveredStatus = -1, _pinnedStatus = -1;
+        private int _hoveredStatus = -1;
         private Owner _owner = Owner.Player;
         private bool _isObstacle;
         private bool _isRider;
@@ -151,7 +168,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             if (infoPanel != null) infoPanel.Prepare();
             ClearDescription();
-            if (itemIcon != null) itemIcon.gameObject.SetActive(false);
             SetActionAvailability(null);
         }
 
@@ -244,14 +260,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 throw new InvalidOperationException($"[UnitHUD] UIId.UnitHUDLayer, '{name}': 행동 상태를 표시하려면 Sprite 1과 Sprite 2를 함께 지정해야 합니다.");
             if (statusRoot != null && (!statusRoot.IsChildOf(transform) || statusRoot == transform))
                 throw new InvalidOperationException($"[UnitHUD] UIId.UnitHUDLayer, '{name}': statusRoot는 같은 HUD 내부에 있어야 합니다.");
-            if (itemIcon == null)
-                throw new InvalidOperationException($"[UnitHUD] UIId.UnitHUDLayer, '{name}': itemIcon 참조가 필요합니다.");
-            if (!itemIcon.transform.IsChildOf(transform) || itemIcon.transform == transform ||
-                itemIcon == actionStateImage || itemIcon.transform.IsChildOf(infoPanel.transform.parent) ||
-                (statusRoot != null && (itemIcon.transform.IsChildOf(statusRoot) || statusRoot.IsChildOf(itemIcon.transform))) ||
-                actionStateImage.transform.IsChildOf(itemIcon.transform) || itemIcon.transform.IsChildOf(actionStateImage.transform))
-                throw new InvalidOperationException($"[UnitHUD] UIId.UnitHUDLayer, '{name}': itemIcon은 같은 HUD의 Mask/Status Root 밖, actionStateImage와 별개의 고정 슬롯이어야 합니다.");
-            RequireStatusIcon(itemIcon);
             infoPanel.Prepare();
         }
 
@@ -265,9 +273,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _owner = structure.Owner;
             _isRider = false;
             _isObstacle = ObstacleContentProfile.IsNativeObstacleKey(structure.Definition.Key);
-            SetItem(null);
             SetUnitExtrasVisible(false);
-            SetHealth(structure.Health.CurrentHealth, structure.Health.MaxHealth);
+            // 장애물은 체력 대신 타수(남은/필요)를 같은 바·숫자로 보입니다(기둥·플랫폼 View 설계 2판 Q-PP3 B). 장애물의 Health는 생존(1/1)만입니다.
+            if (structure.ObstacleDurability != null)
+                SetHealth(structure.ObstacleDurability.RemainingHits, structure.ObstacleDurability.RequiredHits);
+            else
+                SetHealth(structure.Health.CurrentHealth, structure.Health.MaxHealth);
         }
 
         internal void SetStructureInfo(string displayName, int attackPower)
@@ -280,7 +291,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private void SetUnitExtrasVisible(bool visible)
         {
             if (!visible) SetActionAvailability(null);
-            if (itemIcon != null) itemIcon.gameObject.SetActive(visible && _itemStatus.HasValue);
             if (statusRoot != null) statusRoot.gameObject.SetActive(visible);
         }
 
@@ -443,8 +453,20 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void LateUpdate()
         {
-            AnimateHealthPreview(Time.unscaledDeltaTime);
+            float deltaTime = Time.unscaledDeltaTime;
+            AnimateHealthPreview(deltaTime);
+            if (_itemActivationRemaining > 0f)
+                TickItemActivation(deltaTime);
             RefreshStatusLayout();
+        }
+
+        private void TickItemActivation(float deltaTime)
+        {
+            _itemActivationRemaining -= deltaTime;
+            if (_itemActivationRemaining <= 0f)
+                ClearItemActivation();
+            else if (_itemActivationRemaining < ItemActivationFadeSeconds)
+                itemActivationText.alpha = _itemActivationAlpha * (_itemActivationRemaining / ItemActivationFadeSeconds);
         }
 
         /// <summary>예상 피해 구간의 Alpha만 갱신한다. 반복된 예상값 전달은 주기를 초기화하지 않는다.</summary>
@@ -458,63 +480,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             ApplyHealthPreview();
         }
 
-        /// <summary>프리팹에 배치된 고정 아이템 한 칸입니다. 버프/디버프 목록과 레이아웃에는 넣지 않습니다.</summary>
-        internal void SetItem(UnitHUDStatus? item)
-        {
-            if (item.HasValue)
-            {
-                ValidateReferences();
-                if (_itemSlot == null)
-                {
-                    Image icon = RequireStatusIcon(itemIcon);
-                    Button button = itemIcon.GetComponent<Button>();
-                    if (button == null) button = itemIcon.gameObject.AddComponent<Button>();
-                    if (button.targetGraphic == null) button.targetGraphic = itemIcon;
-                    icon.raycastTarget = false;
-                    _itemFallbackIcon = icon.sprite;
-                    _itemSlot = new StatusSlot
-                    {
-                        Root = itemIcon, Icon = icon, Button = button, Transition = button.transition,
-                        Input = UIInputBinding.Attach(button, this, ItemSlot, hasHover: true),
-                        Secondary = UISecondaryClickBinding.Attach(itemIcon.gameObject, this, ItemSlot)
-                    };
-                }
-            }
-            bool sameKey = _itemStatus.HasValue && item.HasValue && _itemStatus.Value.Key == item.Value.Key;
-            if (!sameKey)
-            {
-                _itemSlot?.Input.OnHoverExit();
-                if (_hoveredStatus == ItemSlot) _hoveredStatus = -1;
-                if (_pinnedStatus == ItemSlot) _pinnedStatus = -1;
-            }
-            _itemStatus = item;
-            if (item.HasValue)
-            {
-                UnitHUDStatus status = item.Value;
-                _itemSlot.Icon.sprite = status.Icon != null ? status.Icon : _itemFallbackIcon;
-                bool canDescribe = CanDescribe(ItemSlot);
-                if (!canDescribe) _itemSlot.Input.OnHoverExit();
-                _itemSlot.Button.transition = canDescribe ? _itemSlot.Transition : Selectable.Transition.None;
-                _itemSlot.Button.interactable = canDescribe;
-                _itemSlot.Root.raycastTarget = canDescribe || status.HasSecondaryAction;
-            }
-            else if (_itemSlot != null)
-            {
-                _itemSlot.Icon.sprite = null;
-                _itemSlot.Root.raycastTarget = false;
-                _itemSlot.Button.interactable = false;
-            }
-            if (itemIcon != null) itemIcon.gameObject.SetActive(item.HasValue);
-            RefreshDescription();
-        }
-
-        /// <summary>View가 준비한 버프/디버프 아이콘과 설명. 순서 변경 시에도 Key로 선택을 유지한다.</summary>
+        /// <summary>View가 준비한 버프/디버프 아이콘과 호버 설명을 표시합니다.</summary>
         public void SetStatuses(IReadOnlyList<UnitHUDStatus> statuses)
         {
             if (statuses == null) throw new ArgumentNullException(nameof(statuses));
             // 구성 오류는 기존 상태/입력 수명을 바꾸기 전에 거절합니다.
             if (statuses.Count > 0) ReadStatusLayout(statuses.Count);
-            string pinnedKey = IsStatusValid(_pinnedStatus) ? StatusAt(_pinnedStatus).Key : null;
             bool sameKeys = statuses.Count == _statuses.Count;
             for (int i = 0; i < statuses.Count; i++)
             {
@@ -530,15 +501,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (!sameKeys)
             {
                 for (int i = 0; i < _statusSlots.Count; i++) _statusSlots[i].Input.OnHoverExit();
-                if (_hoveredStatus != ItemSlot) _hoveredStatus = -1;
+                _hoveredStatus = -1;
             }
             _statuses.Clear();
-            _pinnedStatus = pinnedKey != null && _itemStatus.HasValue && _itemStatus.Value.Key == pinnedKey ? ItemSlot : -1;
-            for (int i = 0; i < statuses.Count; i++)
-            {
-                _statuses.Add(statuses[i]);
-                if (statuses[i].Key == pinnedKey) _pinnedStatus = i;
-            }
+            _statuses.AddRange(statuses);
             if (statusRoot != null && statusIconPrefab != null)
             {
                 while (_statusSlots.Count < statuses.Count)
@@ -573,7 +539,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                         if (!canDescribe) slot.Input.OnHoverExit();
                         slot.Button.transition = canDescribe ? slot.Transition : Selectable.Transition.None;
                         slot.Button.interactable = canDescribe;
-                        // 설명이 없어도 우클릭 동작(아이템 해제 등)이 있으면 입력을 받는다. 왼쪽 클릭 고정은 설명 가능할 때만이다(가방 설계 P6).
+                        // 설명이 없어도 상태에 우클릭 동작이 있으면 입력을 받습니다.
                         slot.Root.raycastTarget = canDescribe || statuses[i].HasSecondaryAction;
                     }
                     slot.Button.gameObject.SetActive(i < statuses.Count);
@@ -643,20 +609,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             return icon;
         }
 
-        void IUIInputReceiver.Click(int slot)
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            using var profileUIUnitHUDClickSample = _profileUIUnitHUDClick.Auto();
-#endif
-
-            // 버프는 호버 중에만 표시하고, 장착 아이템만 기존 클릭 고정을 사용합니다.
-            if (slot != ItemSlot) return;
-            if (!isActiveAndEnabled || !CanDescribe(slot)) return;
-            _pinnedStatus = _pinnedStatus == slot ? -1 : slot;
-            // 같은 아이콘을 다시 클릭하면 hover 중이어도 닫는다.
-            if (_pinnedStatus < 0) _hoveredStatus = -1;
-            RefreshDescription();
-        }
+        void IUIInputReceiver.Click(int slot) { }
 
         void IUIInputReceiver.HoverEnter(int slot)
         {
@@ -697,21 +650,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _statusSecondary(_entityId, StatusAt(slot).Key);
         }
 
-        private bool IsStatusValid(int slot) => slot == ItemSlot ? _itemStatus.HasValue : slot >= 0 && slot < _statuses.Count;
-        private UnitHUDStatus StatusAt(int slot) => slot == ItemSlot ? _itemStatus.Value : _statuses[slot];
+        private bool IsStatusValid(int slot) => slot >= 0 && slot < _statuses.Count;
+        private UnitHUDStatus StatusAt(int slot) => _statuses[slot];
         private bool CanDescribe(int slot) => IsStatusValid(slot) &&
-            (slot == ItemSlot
-                ? descriptionPanel != null && descriptionText != null && !string.IsNullOrWhiteSpace(StatusAt(slot).Description)
-                : buffPanel != null && buffTitleText != null && buffDescriptionText != null &&
-                    (!string.IsNullOrWhiteSpace(StatusAt(slot).Title) || !string.IsNullOrWhiteSpace(StatusAt(slot).Description)));
+            buffPanel != null && buffTitleText != null && buffDescriptionText != null &&
+            (!string.IsNullOrWhiteSpace(StatusAt(slot).Title) || !string.IsNullOrWhiteSpace(StatusAt(slot).Description));
 
         private void RefreshDescription()
         {
-            int slot = IsStatusValid(_pinnedStatus) ? _pinnedStatus : _hoveredStatus;
-            bool show = isActiveAndEnabled && slot == ItemSlot && CanDescribe(slot);
-            if (descriptionText != null)
-                descriptionText.SetText(show ? StatusAt(slot).Description : string.Empty);
-            if (descriptionPanel != null) descriptionPanel.SetActive(show);
             bool showBuff = isActiveAndEnabled && _hoveredStatus >= 0 && CanDescribe(_hoveredStatus);
             if (buffTitleText != null)
                 buffTitleText.SetText(showBuff ? StatusAt(_hoveredStatus).Title : string.Empty);
@@ -726,14 +672,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void ClearDescription()
         {
-            _hoveredStatus = _pinnedStatus = -1;
+            _hoveredStatus = -1;
             RefreshDescription();
         }
 
-        /// <summary>화면에서 숨길 때 hover만 정리합니다. 핀 선택·수치·진행 중인 연출은 보존합니다.</summary>
+        /// <summary>화면에서 숨길 때 호버를 정리합니다. 수치와 진행 중인 연출은 보존합니다.</summary>
         internal void ClearStatusHover()
         {
-            _itemSlot?.Input.OnHoverExit();
             for (int i = 0; i < _statusSlots.Count; i++) _statusSlots[i].Input.OnHoverExit();
             _hoveredStatus = -1;
             RefreshDescription();
@@ -751,7 +696,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         public void Clear()
         {
             if (damageText != null) damageText.Clear();
-            SetItem(null);
+            ClearItemActivation();
             // 바인딩 전 정리와 반복 풀 반환도 허용한다.
             _entityId = EntityId.Empty;
             _isRider = false;
@@ -772,7 +717,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         protected override void OnUIHidden()
         {
-            _itemSlot?.Input.OnHoverExit();
+            ClearItemActivation();
             for (int i = 0; i < _statusSlots.Count; i++) _statusSlots[i].Input.OnHoverExit();
             ClearDescription();
             ClearPreview();

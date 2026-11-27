@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 332c90a102c94b7a8171a3f0065dc12d, type: 3}
+  m_Name: UnitVisual_Pillar
+  m_EditorClassIdentifier: 
+  unitVisualData:
+    key: 28
+    prefab: {fileID: 6132801064528248355, guid: c3158814a68db5e4684ed1887c6313e0, type: 3}
+    displayName: "\uAE30\uB465"
+    description: "\uD06C\uACE0 \uB2E8\uB2E8\uD55C \uAE30\uB465.\n\uACF5\uACA9\uBC1B\uC740
+      \uBC29\uD5A5 \uBC18\uB300 \uBC29\uD5A5\uC73C\uB85C \uC4F0\uB7EC\uC9C0\uBA70\n\uC4F0\uB7EC\uC9C4
+      \uC704\uCE58\uC758 \uB300\uC0C1\uC744 \uC989\uC0AC\uC2DC\uD0B5\uB2C8\uB2E4.\n\uB0AD\uB5A0\uB7EC\uC9C0\uC5D0
+      \uC4F0\uB7EC\uC9C8 \uACBD\uC6B0, \uBC1F\uC744 \uC218 \uC788\uB294 \uC9C0\uD615\uC73C\uB85C
+      \uBCC0\uD569\uB2C8\uB2E4."
+    timelineIcon: {fileID: 0}
+    infoIcon: {fileID: 0}
+    hudCanvasYOffset: 0
+    mainPortraitOffset: {x: 0, y: -30}
+    mainPortraitScale: 1
+    attackPresentation: {fileID: 0}
+    reactionPresentation: {fileID: 0}
+    animationPresentation: {fileID: 0}
+    unitSoundPreset: -1
+    obstacleHitCues:
+      effects: []
+      shakes: []
+    structureHitCues:
+      effects: []
+      shakes: []
+    structureDestroyedCues:
+      effects: []
+      shakes: []
+    obstacleDestroyedCues:
+      effects: []
+      shakes: []
+    attackSounds: []
+    hitSounds: []
+    deathSounds: []

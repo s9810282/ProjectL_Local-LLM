@@ -1,7 +1,7 @@
 using System;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
@@ -15,7 +15,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
     internal sealed class RecoveryPopupViewFactory
     {
         private readonly ICurrentProgressBufferReadSink _current;
-        private readonly IRecoveryStateReadSink _state;
+        private readonly IRecoveryStateQuery _state;
         private readonly IRecoveryRequestStatus _status;
         private readonly IRecoveryRequestSubmitter _requests;
         private readonly IUISystemService _ui;
@@ -23,11 +23,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
         private readonly IStageOfferTextTableQuery _texts;
         private readonly RuntimeFaultBoundary _faults;
         private readonly IAudioSystemService _audio;
+        private readonly StageMapViewNotice _notice;
 
-        internal RecoveryPopupViewFactory(ICurrentProgressBufferReadSink current, IRecoveryStateReadSink state,
+        internal RecoveryPopupViewFactory(ICurrentProgressBufferReadSink current, IRecoveryStateQuery state,
             IRecoveryRequestStatus status, IRecoveryRequestSubmitter requests, IUISystemService ui,
             IRecoveryOptionVisualTableQuery visuals, IStageOfferTextTableQuery texts, RuntimeFaultBoundary faults,
-            IAudioSystemService audio)
+            IAudioSystemService audio, StageMapViewNotice notice)
         {
             _current = current ?? throw new ArgumentNullException(nameof(current));
             _state = state ?? throw new ArgumentNullException(nameof(state));
@@ -38,6 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             _texts = texts ?? throw new ArgumentNullException(nameof(texts));
             _faults = faults ?? throw new ArgumentNullException(nameof(faults));
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+            _notice = notice ?? throw new ArgumentNullException(nameof(notice));
         }
         internal RecoveryPopupController Create(IStageOfferDisplay screen, PopupInputSession input,
             IPopupViewHost host, Action mapChanged, StageMapSelectionPresentation selection)
@@ -45,7 +47,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Recove
             if (_faults.IsFaulted)
                 throw new InvalidOperationException("[RecoveryPopup] 정지한 런타임에는 팝업을 만들 수 없습니다.");
             return new RecoveryPopupController(_current, _state, _status, _requests, _ui, screen, input, host,
-                mapChanged, Report, _faults, new RecoveryPopupModelBuilder(_visuals, _texts), _texts, _audio,
+                mapChanged, Report, _faults, new RecoveryPopupModelBuilder(_visuals, _texts), _texts, _audio, _notice,
                 (selection ?? throw new ArgumentNullException(nameof(selection))).Observe(new StageOfferPopupViewScreen(screen)));
         }
 

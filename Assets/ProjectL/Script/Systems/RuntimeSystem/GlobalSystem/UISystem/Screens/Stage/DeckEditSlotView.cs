@@ -8,9 +8,10 @@ using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
-    /// <summary>저작한 DeckSlot의 표시·버튼·드롭 영역입니다. Parallel 내부 위젯으로 DeckEditUI에 소유됩니다.</summary>
+    /// <summary>저작한 DeckSlot의 표시·버튼·드래그·드롭 영역입니다. Parallel 내부 위젯으로 DeckEditUI에 소유됩니다.</summary>
     [DisallowMultipleComponent]
-    public sealed class DeckEditSlotView : UIWidgetBase, IUIInputReceiver, IDropHandler, IPointerClickHandler
+    public sealed class DeckEditSlotView : UIWidgetBase, IUIInputReceiver, IDropHandler, IPointerClickHandler,
+        IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private GameObject info;
         [SerializeField] private Image portrait;
@@ -29,6 +30,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private int _index;
         private Color _normalColor;
         private bool _bound;
+        private bool _canDrag;
+        private bool _dragging;
+        private int _dragPointerId;
         // 입력 콜백에서 문자열을 새로 만들지 않도록 바인딩 때 표시 문구만 준비합니다.
         private string _occupiedLabel;
         private string _emptyLabel;
@@ -36,6 +40,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private string _lockedOccupiedLabel;
 
         internal DeckEditCardModel Card { get; private set; }
+        internal Sprite Portrait => portrait.sprite;
+        internal Vector2 PortraitSize => portrait.rectTransform.rect.size;
 
         internal void Validate()
         {
@@ -62,6 +68,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (input == null) throw new ArgumentNullException(nameof(input));
             Validate();
             var category = DeckEditSlotLayout.CategoryAt(index);
+            CancelDrag();
             _drag = drag;
             _input = input;
             _index = index;
@@ -79,6 +86,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         internal void Render(DeckEditCardModel card, string displayName, Sprite icon, Sprite categorySprite, bool canEdit)
         {
+            CancelDrag();
             Card = card;
             bool occupied = card != null;
             nameText.text = occupied ? (string.IsNullOrWhiteSpace(displayName) ? card.CharacterKey.ToString() : displayName) : string.Empty;
@@ -97,6 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         internal void SetChangeMode(bool selected, bool canEdit)
         {
+            _canDrag = canEdit;
+            if (!canEdit) CancelDrag();
             EventSystem events = EventSystem.current;
             bool ownsSelection = events != null && (events.currentSelectedGameObject == changeButton.gameObject ||
                 events.currentSelectedGameObject == deleteButton.gameObject);
@@ -140,8 +150,45 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (isActiveAndEnabled && _bound) _drag.DropOwned(_index, eventData);
         }
 
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (!isActiveAndEnabled || !_bound || !_canDrag || _dragging || Card == null ||
+                eventData.button != PointerEventData.InputButton.Left) return;
+            // 본문·초상화에서만 편성 해제를 시작하고 하위 버튼은 기존 클릭·Submit 경로를 유지합니다.
+            GameObject pressed = eventData.pointerPressRaycast.gameObject;
+            Button pressedButton = pressed != null ? pressed.GetComponentInParent<Button>() : null;
+            if (pressedButton == infoButton || pressedButton == changeButton || pressedButton == deleteButton) return;
+            if (!_drag.BeginSlotDrag(_index, eventData)) return;
+            eventData.eligibleForClick = false;
+            _dragging = true;
+            _dragPointerId = eventData.pointerId;
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (_dragging && eventData.pointerId == _dragPointerId)
+                _drag.MoveSlotDrag(_index, eventData);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (!_dragging || eventData.pointerId != _dragPointerId ||
+                eventData.button != PointerEventData.InputButton.Left) return;
+            _dragging = false;
+            eventData.eligibleForClick = false;
+            _drag.EndSlotDrag(_index, eventData);
+        }
+
+        internal void CancelDrag()
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            _drag.CancelSlotDrag(_index);
+        }
+
         protected override void OnUIHidden()
         {
+            CancelDrag();
             if (_bound) SetDropHighlighted(false);
         }
 

@@ -18,7 +18,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     {
         internal static CombatCommandTransition Calculate(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
         {
-            bool judgment = input.State.PlayerSkill.UpgradeKey == PlayerSkillUpgradeKey.Judgment;
+            var skill = input.State.PlayerSkill;
+            bool judgment = skill.UpgradeKey == PlayerSkillUpgradeKey.Judgment;
             var actor = input.Characters.Single(c => c.EntityId == input.ActorId);
             var profile = CombatCommandCalculator.RequiredProfile(input, actor);
             var route = Path(input).ToArray();
@@ -26,19 +27,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var characters = input.Characters.Where(c => AttackTargetEligibility.CanTargetCharacter(actor, c, policy)).ToArray();
             var structures = input.State.Structures.Where(s => AttackTargetEligibility.CanTargetStructure(actor, s,
                 input.EnvironmentBindings.ObstacleEntityIds.Contains(s.EntityId), policy)).ToArray();
-            var encountered = new HashSet<EntityId>();
-            var contacts = new List<(EntityId Id, int PathIndex)>();
+            var candidates = AttackTargetContact.Enumerate(characters, structures, input.State.TailBossPattern)
+                .OrderBy(contact => contact.Key).ThenBy(contact => contact.Part).ToArray();
+            var encountered = new HashSet<(EntityId, AttackContactPart)>();
+            var contacts = new List<(AttackTargetContact Target, int PathIndex)>();
             for (int i = 0; i < route.Length; i++)
             {
                 var cell = route[i].Cell;
-                foreach (var id in characters.Where(c => c.OccupiedCells.Contains(cell)).Select(c => c.EntityId)
-                    .Concat(structures.Where(s => s.OccupiedCells.Contains(cell)).Select(s => s.EntityId)).OrderBy(id => id))
-                    if (encountered.Add(id)) contacts.Add((id, i));
+                foreach (var candidate in candidates)
+                    if (candidate.OccupiedCells.Contains(cell) && encountered.Add((candidate.Key, candidate.Part)))
+                        contacts.Add((candidate.WithRole(AttackTargetRole.Effect), i));
             }
             var cells = new AttackCellSelection(null, route.Select(p => p.Cell).ToArray(), Array.Empty<CellCoord>());
             // 심판의 범위와 적 수는 첫 조우에서 끝난다. 뒤의 경로 후보는 포함하지 않는다.
-            var selection = new ResolvedAttackSelection(cells, cells, contacts.Take(judgment ? 1 : contacts.Count).Select(c =>
-                new KeyValuePair<EntityId, AttackTargetRole>(c.Id, AttackTargetRole.Effect)).ToArray(), characters, structures, policy);
+            var selection = new ResolvedAttackSelection(cells, cells, contacts.Take(judgment ? 1 : contacts.Count)
+                .Select(c => c.Target).ToArray(), characters, structures, policy);
             var world = new CommandAttackProjection(input, input.State.Environment, null);
             // 투사체의 범위 적 수는 각 타격 직전에 남은 조우 예산으로 계산한다.
             var scope = new AttackTraitScope(actor);
@@ -56,26 +59,32 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 budget = falloff.TargetBudget.Value;
             }
             var delivery = new ResolvedAttackDelivery(contacts.Select(c =>
-                new DeliveredAttackHit(c.Id, AttackTargetRole.Effect, common, 100, actor.Anchor)), cells.DesignatedCells.ToArray());
+                new DeliveredAttackHit(c.Target.Key, c.Target.Value, common, 100, actor.Anchor,
+                    part: c.Target.Part, cells: c.Target.OccupiedCells, contactCell: route[c.PathIndex].Cell)), cells.DesignatedCells.ToArray());
             var walls = WallGeometryBuilder.Build(input.State.BoardWidth, input.State.BoardHeight, input.State.Environment,
                 input.EnvironmentBindings, input.State.WallBlocking);
             var plan = new CommandAttackPlan(input, rules, profile, actor, actor, input.State.Environment, walls,
                 selection, delivery, engine, bindings, new TargetDamagePipeline(new CategoryMatchupResolver(CategoryMatchupSpec.CreateDefault())),
                 common, actor.Rotation.Value, false, damageKind: CombatDamageKind.PlayerSkillAttack, attackGroup: world.AttackGroups.Next(),
-                traitScope: scope, completeConsequences: true, damagePercent: judgment ? 150 : 100,
+                traitScope: scope, completeConsequences: true, damagePercent: skill.Definition.GetDamagePercent(skill.UpgradeKey),
                 bypassPhysicalDefense: judgment, projectileTargetBudget: budget, projectileFalloff: !judgment,
                 forcedDisplacement: judgment && contacts.Count > 0
                     ? new AttackDisplacementRequest(route[contacts[0].PathIndex].Incoming, 2) : null,
                 // 꺾인 뒤 맞은 대상은 공격자 칸 기준 방향이 탄 진행과 다르다. 넉백은 맞은 구간의 들어온 방향을 쓴다(넉백 방향 설계 2026-11-17).
-                projectileIncomingSteps: judgment ? null : contacts.ToDictionary(c => c.Id, c => route[c.PathIndex].Incoming));
+                projectileIncomingSteps: judgment ? null : contacts.ToDictionary(c => (c.Target.Key, c.Target.Part), c => route[c.PathIndex].Incoming));
             var ledger = new CommandAttackLedger();
             var arrival = AttackDeliveryExecutor.Execute(plan, world, ledger, new HashSet<EntityId>());
             var actual = ledger.HitIds.SelectMany(id => ledger.Contacts(id)).OrderBy(c => c.DeliveryIndex).ToArray();
-            var positions = contacts.ToDictionary(c => c.Id, c => c.PathIndex);
-            int length = budget == 0 ? 0 : actual.Length >= budget ? positions[actual.Last().OriginalTargetId] + 1 : route.Length;
+            var positions = contacts.ToDictionary(c => (c.Target.Key, c.Target.Part), c => c.PathIndex);
+            int length = budget == 0 ? 0 : route.Length;
+            if (budget > 0 && actual.Length >= budget)
+            {
+                var last = actual.Last();
+                length = positions[(last.OriginalTargetId, last.Part)] + 1;
+            }
             var path = route.Take(length).Select(p => p.Cell).ToArray();
-            var incoming = actual.ToDictionary(c => c.DeliveryIndex, c => route[positions[c.OriginalTargetId]].Incoming);
-            var impacts = actual.ToDictionary(c => c.DeliveryIndex, c => route[positions[c.OriginalTargetId]].Cell);
+            var incoming = actual.ToDictionary(c => c.DeliveryIndex, c => route[positions[(c.OriginalTargetId, c.Part)]].Incoming);
+            var impacts = actual.ToDictionary(c => c.DeliveryIndex, c => route[positions[(c.OriginalTargetId, c.Part)]].Cell);
             var effects = world.Events.OfType<CombatEffectsEvent>().ToArray();
             var traits = effects.SelectMany(e => e.Traits).Where(t => t.ChildAttack == null &&
                 (t.ResultOrigin == null || t.ResultOrigin.AttackGroup == plan.AttackGroup &&
@@ -94,7 +103,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var actor = input.Characters.Single(c => c.EntityId == input.ActorId);
             var walls = WallGeometryBuilder.Build(input.State.BoardWidth, input.State.BoardHeight,
                 input.State.Environment, input.EnvironmentBindings, input.State.WallBlocking);
-            int range = EnvironmentTerrainRules.AppointRange(input, actor);
+            int range = CombatAttackQueries.BasicRange(input, actor);
             var failure = points.Count > required ? PlayerSkillFailureReason.WrongPointCount : PlayerSkillFailureReason.None;
             for (int i = 0; failure == PlayerSkillFailureReason.None && i < points.Count; i++)
                 failure = ValidatePoint(input, walls, actor.Anchor.Value, points, i, points[i], range);

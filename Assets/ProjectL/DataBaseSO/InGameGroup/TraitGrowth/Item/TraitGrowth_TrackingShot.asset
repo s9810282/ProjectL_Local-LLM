@@ -22,11 +22,7 @@ MonoBehaviour:
   rank3:
     rid: 1200
   displayName: "\uCD94\uC801 \uC0AC\uACA9"
-  description: "\uB9E4 \uD0C0\uACA9 \uC9C1\uC804 \uB300\uC0C1\uC758 \uD604\uC7AC
-    \uCCB4\uB825\uC774 \uCD5C\uB300 \uCCB4\uB825\uC758 50% \uC774\uC0C1\uC774\uBA74
-    \uD53C\uD574\uAC00 20% \uC99D\uAC00\uD569\uB2C8\uB2E4."
   enhancedName: 
-  enhancedDescription: 
   references:
     version: 2
     RefIds:

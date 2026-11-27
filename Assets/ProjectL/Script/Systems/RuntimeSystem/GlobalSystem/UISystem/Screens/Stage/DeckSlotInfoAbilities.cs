@@ -1,22 +1,31 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Framework.SystemBase;
+using ProjectL.Systems.DataBaseSystem;
+using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 {
-    /// <summary>상세창의 병종·유닛 고유·추가 특성에 표시값을 전달합니다.</summary>
+    /// <summary>상세창의 병종·유닛 고유·추가 특성과 메인 스킬에 표시값을 전달합니다.</summary>
     [Serializable]
     internal sealed class DeckSlotInfoAbilities
     {
         [SerializeField] private ScrollRect scroll;
         [SerializeField] private DeckSlotCategoryAbility category = new();
         [SerializeField] private DeckSlotAbilitySection unit = new();
+        [SerializeField] private DeckSlotAbilitySection skill = new();
         [SerializeField] private DeckSlotAbilitySection growth = new();
+        private ICategoryVisualTableQuery _categoryVisuals;
+
+        internal void BindVisuals(IServiceModule query) =>
+            _categoryVisuals = (query as IHasViewQuery)?.ViewQuery.CategoryVisualTableQuery;
 
         internal void Validate(Transform owner)
         {
@@ -29,12 +38,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 !scroll.content.TryGetComponent(out ContentSizeFitter fitter) || !fitter.enabled ||
                 fitter.verticalFit != ContentSizeFitter.FitMode.PreferredSize)
                 throw DeckSlotInfoReferences.Error(owner, "abilities.scroll에는 세로 스크롤·뷰포트 마스크·세로 자동 배치가 필요합니다.");
-            if (unit == null || growth == null)
-                throw DeckSlotInfoReferences.Error(owner, "abilities.unit·growth 영역이 필요합니다.");
+            if (unit == null || skill == null || growth == null)
+                throw DeckSlotInfoReferences.Error(owner, "abilities.unit·skill·growth 영역이 필요합니다.");
             unit.Validate(owner, "abilities.unit");
+            skill.Validate(owner, "abilities.skill");
             growth.Validate(owner, "abilities.growth");
-            if (unit.Root.parent != scroll.content || growth.Root.parent != scroll.content || unit.Root == growth.Root)
-                throw DeckSlotInfoReferences.Error(owner, "abilities.unit·growth는 스크롤 콘텐츠의 서로 다른 직계 자식이어야 합니다.");
+            if (unit.Root.parent != scroll.content || skill.Root.parent != scroll.content || growth.Root.parent != scroll.content ||
+                unit.Root == skill.Root || unit.Root == growth.Root || skill.Root == growth.Root)
+                throw DeckSlotInfoReferences.Error(owner, "abilities.unit·skill·growth는 스크롤 콘텐츠의 서로 다른 직계 자식이어야 합니다.");
             if (category == null)
                 throw DeckSlotInfoReferences.Error(owner, "abilities.category 영역이 필요합니다.");
             category.Validate(owner);
@@ -47,16 +58,15 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (contents == null) throw new ArgumentNullException(nameof(contents));
         }
 
-        internal void Render(UnitCardTraitContent[] contents, IReadOnlyDictionary<TraitKey, int> ownedRanks = null)
+        internal void Render(UnitInfoContent info, AttackPatternSnapshot attackPattern,
+            IReadOnlyDictionary<TraitKey, int> ownedRanks = null)
         {
+            var contents = info.Abilities;
             ValidateContent(contents);
-            category.Render(contents);
-            unit.Render(contents, TraitOrigin.Unit, ownedRanks);
-            growth.Render(contents, TraitOrigin.Growth, ownedRanks);
-
-            // 세로 레이아웃은 같은 부모 아래의 형제 순서를 따릅니다.
-            if (unit.Root.GetSiblingIndex() > growth.Root.GetSiblingIndex())
-                unit.Root.SetSiblingIndex(growth.Root.GetSiblingIndex());
+            category.Render(contents, UnitCardTraitContent.ReadLobbedAttack(_categoryVisuals, info.Category, attackPattern?.AttackMethod?.Kind));
+            unit.Render(contents, static content => content.IsInSection(TraitOrigin.Unit), ownedRanks);
+            skill.Render(contents, static content => content.IsPlayerSkill, ownedRanks);
+            growth.Render(contents, static content => content.IsInSection(TraitOrigin.Growth), ownedRanks);
         }
 
         internal void ResetForSelection()
@@ -97,11 +107,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             _input = UIInputBinding.Attach(button, this, 0, hasHover: true);
         }
 
-        internal void Render(UnitCardTraitContent[] contents)
+        internal void Render(UnitCardTraitContent[] contents, UnitCardTraitContent? lobbed)
         {
-            int index = Array.FindIndex(contents, content => content.Origin == TraitOrigin.Category);
-            bool visible = index >= 0;
-            _content = visible ? contents[index] : default;
+            int index = lobbed.HasValue ? -1 : Array.FindIndex(contents, static content => content.IsInSection(TraitOrigin.Category));
+            bool visible = lobbed.HasValue || index >= 0;
+            _content = lobbed ?? (index >= 0 ? contents[index] : default);
             icon.sprite = _content.Icon;
             icon.enabled = _content.Icon != null;
             if (!visible) ClearHover();
@@ -137,13 +147,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 throw DeckSlotInfoReferences.Error(owner, field + ".template은 영역 내부의 세로 목록에 연결해야 합니다.");
         }
 
-        internal void Render(UnitCardTraitContent[] contents, TraitOrigin origin, IReadOnlyDictionary<TraitKey, int> ownedRanks)
+        internal void Render(UnitCardTraitContent[] contents, Predicate<UnitCardTraitContent> includes,
+            IReadOnlyDictionary<TraitKey, int> ownedRanks)
         {
             if (_slots.Count == 0) _slots.Add(template);
             int count = 0;
             foreach (UnitCardTraitContent content in contents)
             {
-                if (content.Origin != origin) continue;
+                if (!includes(content)) continue;
                 if (count == _slots.Count) _slots.Add(template.Clone(template.Root.parent));
                 _slots[count++].Render(content, true, ownedRanks);
             }
@@ -182,6 +193,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         internal void Render(UnitCardTraitContent content, bool visible, IReadOnlyDictionary<TraitKey, int> ownedRanks = null)
         {
             icon.sprite = visible ? content.Icon : null;
+            icon.enabled = visible && content.Icon != null;
             name.text = visible ? content.Name : string.Empty;
             description.text = visible ? content.Description : string.Empty;
             string label = visible ? content.FormatLevel(ownedRanks) : string.Empty;

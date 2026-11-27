@@ -1,3 +1,13 @@
+## 2026-11-27 체력 글자에 보호막 +값 (호진 요청, 현강님 미전달)
+
+- 사용자 요청: 보호막이 있으면 체력 글자를 `30 / 30+5`처럼 보이고, `+5`는 보호막 바와 같은 파란색으로 쓴다. 보호막이 0이면 지금처럼 `30 / 30`이다.
+- 바꾼 곳: `CombatUnitInfoView.ShowCombat`의 MaxHP 글자(`healthText`) 한 줄. 보호막이 있으면 `/ {최대 HP}<color=#보호막색>+{보호막}</color>`, 없으면 `/ {최대 HP}`. CurrHP 글자·바·Clear·Hide 수명은 그대로다.
+- 값의 원본: 보호막 수는 보호막 바와 같은 `_currentShield`(`CombatInspectionInfo.Shield` = Buffer 사실의 `TraitEffects.ActiveShieldTotal`, 음수는 0), 색은 `shieldFill.color`(지금 프리팹 (0.41, 0.72, 0.88))다. 색을 따로 두지 않아 바 색을 바꾸면 글자 색도 따라간다(SSOT). Core·Buffer·Factory·프리팹·UIId·서비스 조립은 바꾸지 않았다.
+- GC: TMP `SetText(서식, 숫자, 숫자)`라 정보창을 다시 그릴 때 새 문자열이 생기지 않는다. 색이 든 서식 문자열은 처음과 `shieldFill` 색이 바뀔 때만 만든다(`ShieldHealthFormat`).
+- 한계: MaxHP 칸은 너비 74·글자 크기 15~23 자동 맞춤·넘치면 잘림이다. `+5`가 붙으면 그 칸만 글자가 작아져 CurrHP보다 작게 보일 수 있다(특히 `/ 300+45`). 어색하면 프리팹에서 MaxHP 칸을 넓힌다(Unity 화면 작업).
+- 현강님께(미전달): `CombatUnitInfoView.ShowCombat`의 `healthText.text = $"/ {maxHealth}"` 줄(현강님 `f698edef87`)을 위처럼 바꾸고 `ShieldHealthFormat`·필드 둘을 더했다. 공유 메모는 `docs/superpowers/handoffs/2026-11-27-unit-info-card-portrait-share-Hojin.md` §1.
+- **컴파일 미확인.** 새 시험 없음, MSBuild 안 돌림. Unity 확인: ① 보호막 없는 유닛 `30 / 30` ② 보호막 생김 → `30 / 30+5`, `+5`가 바와 같은 파란색 ③ 피격으로 보호막이 줄면 숫자가 줄고, 다 깎이면 `+` 사라짐 ④ 구조물(적 본부) 선택은 `+` 없음 ⑤ 큰 수에서 MaxHP 글자 크기.
+
 ## 2026-11-03 후속: 호버에 특성 이름도, 정보창 칸은 아이콘만 (호진 요청, 현강님 미전달)
 
 - 아래 절의 Unity 확인 문제 없음(사용자). 이어서 사용자 요청: UnitInfo 특성 칸에서 이름도 숨기고, 호버 패널에 제목(특성 이름)과 설명을 같이 띄운다. 아래 절의 "제목은 비운다", "칸에는 이름·아이콘"은 이 후속이 대신한다.
@@ -114,7 +124,9 @@ The original implementation notes below are historical where they conflict with 
 
 # Combat UnitInfo 변경 기록 — 2026-10-18
 
-> **현재 기준 — 2026-10-26 V5-d:** 아래 날짜별 설계/검증은 당시 이력이다. 현재 선택 원본은 Display 소유 `Selection/CombatSelectionState`이며 UnitInfo는 `ICombatSelectionReader`를 빌린다. 같은 필드 유닛 재클릭은 선택 유지, 빈 칸은 해제, 적은 정보만 표시한다. 같은 국면의 턴/일반 결과는 유효 선택을 유지하고 죽음/필드 이탈/국면 변경·Display Clear/Release/새 Install이 정리한다. UI의 Hide/Clear는 선택을 쓰지 않는다. 비용/행동 사용은 Core 가용성 응답을 표시한다. 4라운드 V4-n 및 5라운드 a/b/c 각각 사용자 컴파일·기존 시험·Unity 정상 보고로 인수했으며 상세 근거/확인 공백은 [5라운드 계획 §10](../../../../../../../../../../docs/superpowers/plans/2026-10-26-combat-view-stage-round5-plan.md#10-v5-d-최종-인수와-잔여-2026-10-26)에 둔다.
+> **현재 동작.** 아래 날짜별 설계/검증은 당시 이력이다. 현재 선택 원본은 Display 소유 `Selection/CombatSelectionState`이며 UnitInfo는 `ICombatSelectionReader`를 빌린다. 같은 필드 유닛을 다시 클릭하면 선택을 유지하고 적을 클릭하면 정보를 표시한다. 같은 국면의 턴/일반 결과는 유효 선택을 유지하고 죽음/필드 이탈/국면 변경·Display Clear/Release/새 Install이 정리한다. UI의 Hide/Clear는 선택을 쓰지 않는다. 비용/행동 사용은 Core 가용성 응답을 표시한다. 2026-10-26 V5-d에서 4라운드 V4-n 및 5라운드 a/b/c 각각 사용자 컴파일·기존 시험·Unity 정상 보고로 인수했으며 상세 근거/확인 공백은 [5라운드 계획 §10](../../../../../../../../../../docs/superpowers/plans/2026-10-26-combat-view-stage-round5-plan.md#10-v5-d-최종-인수와-잔여-2026-10-26)에 둔다.
+>
+> **2026-11-26 빈 지점 클릭.** 유닛 선택 중 빈 지점을 클릭하면 필드에 살아 있는 마지막 선택 아군으로 돌아간다. 아군 전투 턴에는 조작 유닛과 UnitInfo를 함께 전환한다. 마지막 아군이 이동과 공격 모두 불가능하면 메인 캐릭터 → Rider → Cannon → Heavy 순으로 이동 또는 공격이 가능한 아군을 고른다. 같은 순위에서는 EntityId가 작은 유닛을 우선한다. 상태 이상에 따른 제한은 같은 전투·턴·판의 Core 응답으로 확인한다. 대체 후보가 없으면 현재 선택을 유지하고 공용 NoticePannel에 `행동 가능한 유닛이 없습니다.`를 0.3초간 한 번 표시한다. 마지막으로 선택한 아군을 표시할 수 없으면 정보창을 닫는다.
 
 ## 확정 설계
 

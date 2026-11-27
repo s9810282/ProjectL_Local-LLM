@@ -31,7 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// <remarks>
     /// 그리는 값은 Buffer 캐릭터 사실(<c>CharacterData</c>)과 Core 계산기의 표시 값(HUD 공격력 <c>CombatEffectiveStatsCalculator.AttackPower</c>)에서 읽고 판단은 하지 않습니다. 외형은 View DB(UnitVisual)의 프리팹을 종류별 풀로 만듭니다.
     /// 부르는 쪽은 원하는 표시 상태만 말하고 View 찾기는 여기서 합니다(<see cref="SetHiddenEntity"/>, 설계 §3).
-    /// 재생 쪽의 유닛 표시 채널(자세·서는 자리·크기·걸음 배치·표시 회전·사망 유지·이동 투명도)은 창구(<see cref="Presentation"/>)가 소유하고,
+    /// 재생 쪽의 유닛 표시 채널(자세·서는 자리·크기·걸음 배치·표시 회전·사망 유지·이동 원본 숨김)은 창구(<see cref="Presentation"/>)가 소유하고,
     /// 사실 그리기는 그 창구에 소유 사실(배치 유지·회전 덮기)을 묻습니다(연출 조립 설계 B13). 사망 모션이 유지하는 대여는 완료 뒤 기존 풀로 반환합니다.
     /// 피해 숫자·공격 예상 체력 같은 HUD 일시 피드백은 <see cref="HudFeedback"/>이 소유합니다(설계 §9 I-2).
     /// </remarks>
@@ -49,8 +49,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         [SerializeField] private GameObject unitActionCursorPrefab;
         [Tooltip("유닛 원점에서 커서 형상 중심까지의 월드 위치 보정입니다.")]
         [SerializeField] private Vector3 unitActionCursorOffset = new(0f, 2.2f, 0f);
-        [Tooltip("이동을 마치고 공격 행동이 남은 유닛의 커서 색입니다. 미이동 색은 프리팹 머티리얼을 따릅니다.")]
-        [SerializeField] private Color unitActionCursorMovedColor = new(1f, 0.75f, 0.15f, 1f);
+        [Tooltip("이동 후 커서의 Tint와 Outline 색을 읽을 Select Tile 머티리얼입니다. 이동 전 색은 프리팹 머티리얼을 따릅니다.")]
+        [SerializeField] private Material unitActionCursorMovedMaterial;
         [Header("Unit HUD")]
         [SerializeField] private UnitHUD unitHudPrefab;
         internal UnitDamageText DamageTemplate => unitHudPrefab != null ? unitHudPrefab.DamageTemplate :
@@ -83,13 +83,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private EntityId _hiddenEntityId = EntityId.Empty;
         private CombatUnitPresentationWindow _presentation;
         private CombatUnitHudFeedback _hudFeedback;
-        private IConsumableItemVisualTableQuery _itemVisuals;
         private CombatUnitStatuses _statuses;
         // 사실 → 보일 모습(재구성 연출 설계 RE2). 그리기마다 대리자를 만들지 않게 처음 Configure에서 한 번 만듭니다.
         private Func<CharacterCombatFacts, GameObject> _resolveAppearance;
         private CombatUnitActionCursorPresenter _actionCursors;
-        // HUD 아이템 아이콘 우클릭의 해제 입구입니다(가방 설계 P6). 입력이 표시보다 늦게 만들어져 조정자가 따로 겁니다.
-        private Action<EntityId> _itemUnequip;
         private UnitHUDLayer _hudLayer;
         // 덱 hover 계약은 유지하지만 HUD의 화살표 표시는 제거되었다.
         public void SetDeckHoveredUnit(EntityId id) { }
@@ -128,11 +125,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// 걸린 상태(버프·디버프) HUD 칸의 줄 표입니다(특성 발동 연출 설계 TA9). 필수입니다 — 빠뜨리면 사냥꾼의 표식을 포함한 걸린 상태 칸이 조용히 사라지므로
         /// 선택 인자로 두지 않습니다(묶음 끝 검토 L8, View 2라운드 "운영 입구 필수"와 같은 규칙).
         /// </param>
-        /// <param name="itemVisuals">장착 아이템 HUD 아이콘의 외형 표입니다(가방 설계 P5). 없으면 기본 아이콘과 키 숫자를 씁니다.</param>
         /// <param name="traitVisuals">기존 조립 호출 호환용입니다. 보유 특성 아이콘을 표시하지 않아 사용하지 않습니다(UH1).</param>
         internal void Configure(IUnitVisualTableQuery visuals, float unitScale, CombatUnitStatuses statuses,
-            ITraitVisualTableQuery traitVisuals = null, UnitHUDLayer hudLayer = null,
-            IConsumableItemVisualTableQuery itemVisuals = null)
+            ITraitVisualTableQuery traitVisuals = null, UnitHUDLayer hudLayer = null)
         {
             _visuals = visuals ?? throw new ArgumentNullException(nameof(visuals));
             if (!(unitScale > 0f) || float.IsInfinity(unitScale))
@@ -140,7 +135,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             _unitScale = unitScale;
             _statuses = statuses ?? throw new ArgumentNullException(nameof(statuses));
-            _itemVisuals = itemVisuals;
             if (_hudLayer != hudLayer) ReleaseHudLayer();
             _hudLayer = hudLayer;
             _bodyShapes.Clear();
@@ -152,13 +146,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             // 특성 미리보기 씬도 이 Presenter를 사용하지만 행동 커서는 운영 전투에서만 요청합니다.
             if (unitActionCursorPrefab != null)
                 _actionCursors ??= new CombatUnitActionCursorPresenter(CursorAnchorOf, unitActionCursorPrefab,
-                    unitActionCursorOffset, unitActionCursorMovedColor);
+                    unitActionCursorOffset, unitActionCursorMovedMaterial);
         }
 
         internal void ValidateActionCursorReference()
         {
             if (unitActionCursorPrefab == null)
                 throw new InvalidOperationException("[FieldUnitPresenter] Combat 씬의 Unit Action Cursor 프리팹 연결이 필요합니다.");
+            if (unitActionCursorMovedMaterial == null)
+                throw new InvalidOperationException("[FieldUnitPresenter] Combat 씬의 unitActionCursorMovedMaterial 연결이 필요합니다.");
+            CombatUnitActionCursorPresenter.ValidateMovedMaterial(unitActionCursorMovedMaterial);
         }
 
         internal void RefreshActionCursors(IReadOnlyList<CharacterData> characters, CombatTurnFacts turn, CombatFlowPhase phase,
@@ -194,11 +191,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// 연출 값도 이때 읽어 둡니다. 실패하면 그대로 던집니다(계획 TP-7, 처음 나올 때 났을 실패가 앞당겨질 뿐).
         /// </summary>
         /// <param name="counts">키별로 미리 둘 표시 수입니다. 어떤 캐릭터를 셀지는 부르는 쪽(설치)이 정합니다.</param>
-        internal void Prewarm(IReadOnlyDictionary<EntityKey, int> counts)
+        /// <param name="structureCounts">키별로 미리 둘 구조물 표시 수입니다(구조물 HUD 자리로 만듦 — 지금은 1장 보스 잔해, <see cref="CombatPrewarmPlan.StructureCounts"/>).</param>
+        internal void Prewarm(IReadOnlyDictionary<EntityKey, int> counts, IReadOnlyDictionary<EntityKey, int> structureCounts)
         {
             if (counts == null) throw new ArgumentNullException(nameof(counts));
+            if (structureCounts == null) throw new ArgumentNullException(nameof(structureCounts));
             if (_views == null)
                 throw new InvalidOperationException("[FieldUnitPresenter] Configure가 먼저 필요합니다.");
+            PrewarmKeys(counts, isStructure: false);
+            // 구조물은 구조물 HUD 자리로 만듭니다(한 번 붙은 HUD는 다시 붙이지 않아, 유닛 자리로 만들면 구조물로 쓸 때 어긋남).
+            PrewarmKeys(structureCounts, isStructure: true);
+        }
+
+        private void PrewarmKeys(IReadOnlyDictionary<EntityKey, int> counts, bool isStructure)
+        {
             foreach (KeyValuePair<EntityKey, int> pair in counts)
             {
                 PresentationValuesOf(pair.Key);
@@ -207,8 +213,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 for (int i = created; i < pair.Value; i++)
                 {
                     FieldUnitView view = CreateView(pair.Key);
-                    // HUD 생성이 실패해도 표시는 숨겨 풀에 둡니다(켜진 채 원점에 남지 않게). 셀 캐릭터만 세므로 구조물 HUD 자리는 쓰지 않습니다.
-                    try { EnsureUnitHud(view, pair.Key, isStructure: false); }
+                    // HUD 생성이 실패해도 표시는 숨겨 풀에 둡니다(켜진 채 원점에 남지 않게).
+                    try { EnsureUnitHud(view, pair.Key, isStructure); }
                     finally { pool.Return(view); }
                 }
             }
@@ -229,16 +235,52 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// </summary>
         internal Func<(bool Bound, Vector3? Body)> TrackBodyPresence(EntityId id)
         {
+            Func<(bool Bound, Pose? Point)> point = TrackBodyPointPresence(id, top: false);
+            if (point == null) return null;
+            return () =>
+            {
+                var (bound, pose) = point();
+                return (bound, pose?.position);
+            };
+        }
+
+        /// <summary>
+        /// <see cref="TrackBodyPresence"/>와 같은 수명으로 몸 상자 <b>윗면 가운데</b>와 표시 회전을 조회합니다(가시 폭탄 부착물 위치).
+        /// 몸 상자가 없는 유닛은 표시 루트 위치입니다. 지금 그 유닛의 표시가 없으면 null입니다.
+        /// </summary>
+        internal Func<(bool Bound, Pose? Top)> TrackBodyTopPresence(EntityId id) => TrackBodyPointPresence(id, top: true);
+
+        /// <summary>
+        /// 그 개체의 지금 표시와 같은 외형 프리팹 사본을 같은 부모·자리·회전·배율로 만듭니다(기둥 붕괴 연출, 2026-11-21 사용자).
+        /// 사본은 풀 밖이라 HUD·표시 부품이 없고, 만든 쪽이 지웁니다. 지금 그 개체의 보이는 표시가 없으면 null입니다.
+        /// </summary>
+        internal GameObject CreateModelCopy(EntityId id)
+        {
+            if (_views == null || !_views.TryGet(id, out var view) || view == null || !view.isActiveAndEnabled) return null;
+            Transform source = view.transform;
+            GameObject copy = Instantiate(_visuals.GetUnitVisual(view.EntityKey).Prefab, source.parent, false);
+            copy.transform.SetPositionAndRotation(source.position, source.rotation);
+            copy.transform.localScale = source.localScale;
+            return copy;
+        }
+
+        // 몸 상자 가운데(top 거짓) 또는 윗면 가운데(top 참)를 표시 로컬 점으로 한 번 구해 두고, 읽을 때마다 표시 Transform으로 옮깁니다.
+        // 몸 상자 값은 프리팹 루트 배율이 곱해진 크기라 루트 배율로 나눠 표시 로컬로 바꿉니다.
+        private Func<(bool Bound, Pose? Point)> TrackBodyPointPresence(EntityId id, bool top)
+        {
             if (_views == null || !_views.TryGet(id, out var view) || view == null) return null;
             int version = view.BodyTrackingVersion;
-            TryGetBodyShape(view.EntityKey, out Vector3 center, out _);
+            TryGetBodyShape(view.EntityKey, out Vector3 center, out Vector3 size);
+            if (top) center.y += size.y * .5f;
             Vector3 scale = _visuals.GetUnitVisual(view.EntityKey).Prefab.transform.localScale;
             Vector3 local = new(scale.x == 0 ? 0 : center.x / scale.x, scale.y == 0 ? 0 : center.y / scale.y, scale.z == 0 ? 0 : center.z / scale.z);
             return () =>
             {
                 bool bound = view != null && view.EntityId == id && view.BodyTrackingVersion == version &&
                     _views != null && _views.TryGet(id, out var current) && ReferenceEquals(current, view);
-                return (bound, bound && view.isActiveAndEnabled ? view.transform.TransformPoint(local) : (Vector3?)null);
+                return (bound, bound && IsShownBody(view)
+                    ? new Pose(view.transform.TransformPoint(local), view.transform.rotation)
+                    : (Pose?)null);
             };
         }
 
@@ -255,10 +297,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 bool bound = view != null && view.EntityId == id && view.BodyTrackingVersion == version &&
                     _views != null && _views.TryGet(id, out FieldUnitView current) && ReferenceEquals(current, view);
-                return (bound, bound && view.isActiveAndEnabled
+                return (bound, bound && IsShownBody(view)
                     ? mapper.OnSurface(view.transform.position) : (Vector3?)null);
             };
         }
+
+        // 몸 조회가 "보인다"고 답하는 조건입니다. 표시가 꺼졌거나(배치 끌기의 원래 유닛 등) 이동 숨김 층이 켜졌으면(경로를 고르는 동안)
+        // 같은 표시가 숨었을 뿐이라 위치를 주지 않습니다 → 몸에 붙은 유지 이펙트·가시 폭탄 부착물도 그리지 않습니다(FE11, 2026-11-23 사용자).
+        private static bool IsShownBody(FieldUnitView view) => view.isActiveAndEnabled && !view.IsMovementHidden;
 
         /// <summary>
         /// 그 키의 외형 프리팹 루트 BoxCollider 모양(프리팹 루트 크기 반영, 루트 로컬 좌표)입니다. 콜라이더가 없거나 XZ 크기가 0이면 false이며
@@ -476,7 +522,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 {
                     CharacterCombatFacts character = characters[i];
                     if (character.Area != CharacterRuntimeArea.Field || character.Health.IsDead)
-                        presentation.EndMovementOpacityFor(character.EntityId);
+                        presentation.EndMovementHiddenFor(character.EntityId);
                     bool heldDeath = presentation.HoldsDeath(character.EntityId);
                     if (!heldDeath && (character.Area != CharacterRuntimeArea.Field || !character.Anchor.HasValue ||
                         character.Health.IsDead))
@@ -488,6 +534,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     FieldUnitView view = _views.Acquire(character.EntityId, character.CharacterKey);
                     view.Bind(character.EntityId, character.CharacterKey);
                     view.SetCartoonMaterialFallback(character.Owner == Owner.Enemy && character.Health.MaxHealth > 0);
+                    view.SetPillarOutline(character.Owner == Owner.Enemy);
                     EnsureUnitHud(view, character.CharacterKey, isStructure: false);
                     // 사망 Final은 Excluded로 위치가 없어도 기존 표시 대여의 자세만 유지합니다.
                     // 걸음 보간 중인 유닛은 보간이 Transform을 소유하므로 위치·회전을 그대로 둡니다(이동 접촉 설계 M5 (a)).
@@ -514,6 +561,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
                     FieldUnitView view = _views.Acquire(structure.EntityId, structure.Definition.Key);
                     view.Bind(structure.EntityId, structure.Definition.Key);
+                    view.SetCountsHits(CombatObstacleHits.IsObstacle(structure));
                     view.SetCartoonMaterialFallback(structure.Owner == Owner.Enemy && structure.Health.MaxHealth > 0);
                     EnsureUnitHud(view, structure.Definition.Key, isStructure: true);
                     bool showHealthHud = view.Hud != null &&
@@ -531,8 +579,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     view.Apply(
                         CenterOf(structure.OccupiedCells, structure.Anchor, mapper),
                         mapper.RotationToWorld(structure.Rotation),
-                        structure.Health.CurrentHealth,
-                        structure.Health.MaxHealth,
+                        // 장애물은 체력 대신 타수(남은/필요)입니다(기둥·플랫폼 View 설계 PP2).
+                        CombatObstacleHits.Current(structure),
+                        CombatObstacleHits.Maximum(structure),
                         structure.EntityId != _hiddenEntityId);
                 }
             }
@@ -562,12 +611,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 CombatEffectiveStatsCalculator.AttackPower(character),
                 character.TraitEffects.ActiveShieldTotal);
             _hudStatuses.Clear();
-            // 아이템은 고정 슬롯으로 전달하고, 상태 영역에는 버프/디버프만 둡니다.
-            hud.SetItem(character.Items.EquippedItemKey is int itemKey
-                ? ItemStatus(itemKey, character.Owner == Owner.Player) : (UnitHUDStatus?)null);
             // 현재 효과만 버프 → 디버프로 더합니다. 격파 목표·보유 특성은 이 영역에 표시하지 않습니다(UH1).
             _statuses.AddTo(character, _hudStatuses);
             hud.SetStatuses(_hudStatuses);
+            // 연출이 먼저 보인 피해가 있으면 사실로 다시 쓴 체력을 그 값으로 낮춥니다(2026-11-18 HUD 먼저 보인 체력).
+            view.ApplyHeldHealthToHud(character.TraitEffects.ActiveShieldTotal);
             view.RememberHudFacts(character);
         }
 
@@ -622,31 +670,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
-        /// <summary>장착 아이템 HUD 상태의 키입니다. HUD 우클릭(가방 설계 P6)이 이 키로 아이템 아이콘을 가립니다.</summary>
-        internal const string ItemStatusKey = "Item";
-
-        private UnitHUDStatus ItemStatus(int itemKey, bool canUnequip)
-        {
-            if (_itemVisuals != null && _itemVisuals.TryGet(itemKey, out var visual))
-                return new UnitHUDStatus(ItemStatusKey, visual.Icon,
-                    string.IsNullOrEmpty(visual.Description) ? visual.DisplayName : $"{visual.DisplayName}\n{visual.Description}",
-                    canUnequip);
-            return new UnitHUDStatus(ItemStatusKey, null, itemKey.ToString(), canUnequip);
-        }
-
-        /// <summary>
-        /// HUD 아이템 아이콘 우클릭을 보낼 해제 입구입니다(가방 설계 P6). 조정자가 입력을 만든 뒤 걸고, 입력을 정리할 때 null로 풉니다.
-        /// 걸려 있지 않으면 우클릭은 아무것도 하지 않습니다. 해제 가능 여부(국면·아군·장착 칸)는 입구가 판단합니다.
-        /// </summary>
-        internal void BindItemUnequip(Action<EntityId> unequip) => _itemUnequip = unequip;
-
-        // HUD는 (개체, 상태 Key)만 넘깁니다. 아이템 상태일 때만 해제 입구로 보냅니다.
-        private void OnHudStatusSecondary(EntityId id, string statusKey)
-        {
-            if (statusKey == ItemStatusKey)
-                _itemUnequip?.Invoke(id);
-        }
-
         /// <summary>지정한 개체의 View만 숨깁니다(Drag 중 원본 숨김 등). Core 상태는 바꾸지 않습니다.</summary>
         internal void SetHiddenEntity(EntityId entityId)
         {
@@ -670,7 +693,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _preparedCounts.Clear();
             SetDeckHoveredUnit(EntityId.Empty);
             List<Exception> errors = null;
-            try { Presentation.EndMovementOpacity(); }
+            try { Presentation.EndMovementHidden(); }
             catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
             // 반환 콜백의 반응 취소가 같은 대여를 다시 반환하지 않도록 유지권부터 무효화합니다. 표시 회전·걸음 배치도 함께 버립니다.
             Presentation.Reset();
@@ -750,6 +773,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return false;
             target = view;
             return true;
+        }
+
+        internal void SetAttackPreviewOutline(EntityId id, bool visible)
+        {
+            if (_views != null && _views.TryGet(id, out FieldUnitView view) && view != null &&
+                (!visible || view.isActiveAndEnabled))
+                view.SetAttackPreviewOutline(visible);
         }
 
         bool ICombatUnitPlacementReader.TryGetPlacedPosition(EntityId id, out Vector3 position)
@@ -972,20 +1002,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             float scale = isObstacle ? obstacleHudScreenScale : unitHudScreenScale;
             if (!(scale > 0f) || float.IsInfinity(scale))
                 throw new InvalidOperationException("[FieldUnitPresenter] HUD 화면 배율은 유한한 양수여야 합니다.");
+            float canvasYOffset = _visuals.GetUnitVisual(key).HudCanvasYOffset;
             UnitHUD hud = Instantiate(unitHudPrefab, _hudLayer.transform, false);
             var rect = (RectTransform)hud.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.localRotation = Quaternion.identity;
             rect.localScale *= scale;
             Vector3 offset = isObstacle ? obstacleHudOffset : isStructure ? structureHudOffset : unitHudOffset;
-            try { view.AttachUnitHud(hud, offset, _hudLayer); }
+            try { view.AttachUnitHud(hud, offset, _hudLayer, canvasYOffset); }
             catch
             {
                 if (Application.isPlaying) Destroy(hud.gameObject);
                 else DestroyImmediate(hud.gameObject);
                 throw;
             }
-            hud.SetStatusSecondaryHandler(OnHudStatusSecondary);
         }
 
         private sealed class ViewLifecycle : IPoolLifecycle<FieldUnitView>

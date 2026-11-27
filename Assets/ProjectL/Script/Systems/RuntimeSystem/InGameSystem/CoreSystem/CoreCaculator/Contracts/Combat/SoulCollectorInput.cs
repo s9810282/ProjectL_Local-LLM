@@ -4,7 +4,8 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat
 {
-    public enum SoulArrivalKind { SettledVoluntary, ResolvedPath, Forced }
+    /// <summary>영혼을 먹은 계기입니다. PassedPath = 스스로 걸어간 경로의 중간 칸을 지나감(소울 드롭 지나가기, 2026-11-26).</summary>
+    public enum SoulArrivalKind { SettledVoluntary, ResolvedPath, Forced, PassedPath }
 
     public sealed class SoulCollectorInput
     {

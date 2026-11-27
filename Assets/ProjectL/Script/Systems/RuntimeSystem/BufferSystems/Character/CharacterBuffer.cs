@@ -9,6 +9,7 @@ using System.Linq;
 using System.Collections.ObjectModel;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -51,6 +52,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
 
     internal interface ICharacterBufferStore : IServiceModule
     {
+        /// <summary>읽기 계약의 같은 값이다. 거래가 판단 때의 로스터와 같은지 비교할 때 쓴다.</summary>
+        long RosterRevision { get; }
         PreparedRosterAcquisition PrepareAcquire(IReadOnlyList<RosterAcquireRequest> requests);
         /// <summary>새 Run 로스터를 빈 로스터 기준으로 준비한다. 설치 전에 ClearRoster가 먼저 실행되어야 한다.</summary>
         PreparedRosterAcquisition PrepareInitialRoster(IReadOnlyList<RosterAcquireRequest> requests);
@@ -65,6 +68,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
         /// <summary>참가 목록은 Combat 상태가 소유한다. 이 Store는 목록을 저장하지 않고 넘겨받은 목록으로 전투 캐릭터 묶음을 검증한다.</summary>
         PreparedCharacterBattle PrepareBattle(IReadOnlyList<CharacterCombatFacts> characters, RunDeckSnapshot membership);
         void InstallBattle(PreparedCharacterBattle prepared);
+        CharacterBattleOpening CaptureOpening(PreparedCharacterBattle prepared);
+        (long Revision, CharacterData[] Views) PrepareRestart(CharacterBattleOpening opening);
+        void InstallRestart(CharacterBattleOpening opening, (long Revision, CharacterData[] Views) prepared);
         /// <param name="membership">활성 전투의 참가 목록(Combat 상태)이다. 전투가 없을 때만 null이다.</param>
         PreparedCharacterChanges PrepareChanges(CharacterChanges changes, RunDeckSnapshot membership);
         /// <summary>전투 명령 게시 전용이다. 적 생성(Created)은 Combat Store의 할당·소환 기록 검증과 함께 이 경로로만 허용한다.</summary>
@@ -98,6 +104,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
         private readonly ReadOnlyCollection<CharacterData> _readOnlyCharacters;
 
         private readonly TraitGrowthOfferState _traitGrowth = new();
+        private readonly ICombatStateBufferReadSink _combat;
         internal ITraitGrowthResultReadSink TraitGrowthResults => _traitGrowth;
         private long _nextOwnedId;
         private readonly Dictionary<CharacterInstanceId, MainCharacterPersistentState> _mainStates = new();
@@ -113,12 +120,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
         public IReadOnlyList<OwnedCharacterRecord> Owned => _readOnlyOwned;
         public IReadOnlyList<CharacterData> Characters => _readOnlyCharacters;
 
-        public CharacterBuffer() : this(1)
+        internal CharacterBuffer(ICombatStateBufferReadSink combat, long nextOwnedId = 1, long rosterRevision = 0)
         {
-        }
-
-        internal CharacterBuffer(long nextOwnedId, long rosterRevision = 0)
-        {
+            _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             if (nextOwnedId < 1 || nextOwnedId > (long)int.MaxValue + 1)
                 throw new ArgumentOutOfRangeException(nameof(nextOwnedId));
 
@@ -272,6 +276,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
         public RosterAcquireResult Acquire(IReadOnlyList<RosterAcquireRequest> requests)
         {
             PreparedRosterAcquisition prepared = PrepareAcquire(requests);
+            if (_combat.PendingDefeat != null)
+                return RosterAcquireResult.Failure(RosterAcquireFailureReason.DefeatDecisionPending);
             if (prepared.Result.Succeeded)
                 InstallAcquire(prepared);
 
@@ -417,7 +423,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
             var finalOwned = new Dictionary<CharacterInstanceId, OwnedCharacterRecord>(_owned);
             foreach (var pair in proposedOwned) finalOwned[pair.Key] = pair.Value;
             RequireSingleChangePerTarget(changes);
-            var proposedSouls = PrepareSoulChanges(changes);
+            var proposedSouls = PrepareSoulChanges(changes, undo);
             var proposedMain = PrepareMainChange(changes);
             var proposedRecords = new Dictionary<EntityId, BattleCharacterRecord>(_battleRecords);
             PrepareCharacterRecords(changes, commandPublication, proposedRecords, proposedMain, proposedSouls, finalOwned, undo);
@@ -473,7 +479,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
         }
 
         /// <summary>영혼 개수 변경의 기대값을 확인하고 제안 값을 만든다.</summary>
-        private Dictionary<CharacterInstanceId, int> PrepareSoulChanges(CharacterChanges changes)
+        private Dictionary<CharacterInstanceId, int> PrepareSoulChanges(CharacterChanges changes, MovementUndoResult undo)
         {
             var proposedSouls = new Dictionary<CharacterInstanceId, int>(_souls);
             foreach (SoulCountChange change in changes.Souls)
@@ -482,6 +488,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
                     current != change.ExpectedCount)
                     throw new InvalidOperationException("영혼 변경의 예상 값이 현재 상태와 다릅니다.");
 
+                if (change.FinalCount < current && (undo == null || undo.Moves.SelectMany(m => m.RemovedEffects)
+                    .OfType<MovementRecoveryReceipt>().Where(r => r.OwnedId == change.Id).Sum(r => r.Souls.Count) != current - change.FinalCount))
+                    throw new InvalidOperationException("보유 영혼 수 감소에는 같은 수집의 취소 영수증이 필요합니다.");
                 proposedSouls[change.Id] = change.FinalCount;
             }
             return proposedSouls;
@@ -534,9 +543,16 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
                 // 스테이지 기록도 같은 수명·같은 규칙이다. 경험치 계산의 입력이므로 다른 쓰기 경로가 바꾸면 안 된다.
                 CharacterStageRecord recordBefore = change.Expected.StageRecord;
                 CharacterStageRecord recordAfter = change.Final.StageRecord;
-                bool undoActor = commandPublication && undo != null && undo.ActorId == currentFacts.EntityId;
-                if (undoActor ? !recordAfter.SameValues(recordBefore.UndoMovement(undo.DistanceReverted)) :
-                    commandPublication ? !recordAfter.IsAtLeast(recordBefore) : !recordAfter.SameValues(recordBefore))
+                if (commandPublication && undo != null)
+                {
+                    int distance = undo.Moves.Where(m => m.ActorId == currentFacts.EntityId).Sum(m => m.DistanceReverted);
+                    int recovery = undo.Moves.SelectMany(m => m.RemovedEffects).OfType<MovementRecoveryReceipt>()
+                        .Where(r => r.OwnedId.HasValue && r.RecipientId == currentFacts.EntityId).Sum(r => r.ActualRecovery);
+                    if (distance > recordBefore.DistanceMoved || recovery > recordBefore.MovementRecoveryReceived ||
+                        !recordAfter.SameValues(recordBefore.UndoMovement(distance).UndoRecovery(recovery)))
+                        throw new InvalidOperationException("이동 거리·회복 기록의 환급 범위가 다릅니다.");
+                }
+                else if (commandPublication ? !recordAfter.IsAtLeast(recordBefore) : !recordAfter.SameValues(recordBefore))
                     throw new InvalidOperationException(commandPublication
                         ? "스테이지 기록은 줄어들 수 없습니다."
                         : "스테이지 기록은 전투 명령 게시로만 바꿀 수 있습니다.");
@@ -725,13 +741,46 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
             if (_battleRecords.Count != 0)
                 throw new InvalidOperationException("이미 준비된 전투가 있습니다.");
 
-            foreach (BattleCharacterRecord record in prepared.Records)
+            InstallBattleRecords(prepared.Records, prepared.Views);
+        }
+
+        CharacterBattleOpening ICharacterBufferStore.CaptureOpening(PreparedCharacterBattle prepared) =>
+            new CharacterBattleOpening(prepared.Records, _ownedItems.ToArray(),
+                new Dictionary<CharacterInstanceId, int>(_souls),
+                new Dictionary<CharacterInstanceId, MainCharacterPersistentState>(_mainStates));
+
+        (long Revision, CharacterData[] Views) ICharacterBufferStore.PrepareRestart(CharacterBattleOpening opening) =>
+            (checked(RosterRevision + 1),
+                opening.Records.Select(record => new CharacterData(record.BuildFacts(opening.Mains))).ToArray());
+
+        void ICharacterBufferStore.InstallRestart(CharacterBattleOpening opening, (long Revision, CharacterData[] Views) prepared)
+        {
+            // 발급한 보유 ID는 되감지 않는다. 전투 중 생성된 레코드는 최초 참가 순서를 다시 설치하면서 사라진다.
+            ClearRosterItems();
+            foreach (var record in opening.Owned)
+            {
+                _owned.Add(record.Id, record);
+                _ownedItems.Add(record);
+            }
+            foreach (var pair in opening.Souls)
+                _souls.Add(pair.Key, pair.Value);
+            foreach (var pair in opening.Mains)
+                _mainStates.Add(pair.Key, pair.Value);
+            RosterRevision = prepared.Revision;
+            _battleRecords.Clear();
+            _battleOrder.Clear();
+            InstallBattleRecords(opening.Records, prepared.Views);
+        }
+
+        private void InstallBattleRecords(IReadOnlyList<BattleCharacterRecord> records, IReadOnlyList<CharacterData> views)
+        {
+            foreach (BattleCharacterRecord record in records)
             {
                 _battleRecords.Add(record.EntityId, record);
                 _battleOrder.Add(record.EntityId);
             }
 
-            InstallViews(prepared.Views);
+            InstallViews(views);
         }
 
         public void EndBattle()
@@ -890,6 +939,23 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
             Views = views;
             Souls = souls;
             Owned = owned;
+        }
+    }
+
+    internal sealed class CharacterBattleOpening
+    {
+        internal IReadOnlyList<BattleCharacterRecord> Records { get; }
+        internal IReadOnlyList<OwnedCharacterRecord> Owned { get; }
+        internal IReadOnlyDictionary<CharacterInstanceId, int> Souls { get; }
+        internal IReadOnlyDictionary<CharacterInstanceId, MainCharacterPersistentState> Mains { get; }
+
+        internal CharacterBattleOpening(IReadOnlyList<BattleCharacterRecord> records, OwnedCharacterRecord[] owned,
+            Dictionary<CharacterInstanceId, int> souls, Dictionary<CharacterInstanceId, MainCharacterPersistentState> mains)
+        {
+            Records = records;
+            Owned = Array.AsReadOnly(owned);
+            Souls = new ReadOnlyDictionary<CharacterInstanceId, int>(souls);
+            Mains = new ReadOnlyDictionary<CharacterInstanceId, MainCharacterPersistentState>(mains);
         }
     }
 

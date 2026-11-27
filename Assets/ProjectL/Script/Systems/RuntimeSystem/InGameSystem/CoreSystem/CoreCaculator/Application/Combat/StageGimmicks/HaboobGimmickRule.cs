@@ -10,16 +10,22 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domai
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks
 {
-    internal sealed class HaboobGimmickRule : IStageGimmickRule
+    internal sealed class HaboobGimmickRule : IStageGimmickRule, IStageGimmickReinforcementRule
     {
+        /// <summary>하부브 구름 칸은 점유가 아니지만 증원이 피한다.</summary>
+        public void AddReinforcementAvoidCells(CombatCommandInput input, StageGimmickState state, ISet<CellCoord> cells) =>
+            cells.UnionWith(((HaboobGimmickState)state).Cells);
+
         public IEnumerator<HazardCellFact?> EnumerateForecast(CombatCommandInput input, StageGimmickSpec definition,
             StageGimmickId id, long lastBoundaryCount)
         {
             var spec = definition as HaboobGimmickSpec ?? throw new InvalidOperationException("하부브 설정 형식이 다릅니다.");
             var state = (HaboobGimmickState)input.State.Gimmicks.Get(id);
-            long boundary = input.State.Turn.CompletedControllerTurnCount;
+            long current = input.State.Turn.CompletedControllerTurnCount;
+            long boundary = current;
             long next = state.NextBoundaryCount;
             if (next <= boundary) throw new InvalidOperationException("하부브의 예정 경계가 현재 종료 누계보다 뒤여야 합니다.");
+            var designation = new RegionDesignation(state.Cells);
             var phase = state.Phase;
             int minX = int.MaxValue, minY = int.MaxValue;
             foreach (var cell in state.Cells)
@@ -43,11 +49,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                             maxY = Math.Max(maxY, offset.Y);
                             yield return null;
                         }
-                        canRelocate = HasAlternativeAnchor(AnchorLimit(input.State, maxX, maxY), new CellCoord(minX, minY));
+                        var limits = AnchorLimit(input.State, maxX, maxY);
+                        var excluded = ExcludedAnchors(input.State, spec, limits, new CellCoord(minX, minY));
+                        canRelocate = (long)limits.Width * limits.Height > excluded.Count;
                     }
                     if (canRelocate.Value)
                     {
-                        yield return new HazardCellFact(id, Key, boundary, null, gaps: CombatAssessmentGap.FutureWarning);
+                        yield return new HazardCellFact(id, Key, boundary, null, CombatAssessmentGap.FutureWarning,
+                            designation: HazardDesignation.Unknown);
                         yield break;
                     }
                     (phase, next) = AfterPlacement(spec, boundary);
@@ -61,10 +70,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
 
             HazardCellFact Region(CellCoord cell) => new HazardCellFact(id, Key, boundary, cell,
-                haboobRegion: state.Cells, haboobPhase: phase, haboobNextBoundaryCount: next);
+                designation: boundary == current ? designation : null);
+        }
+
+        private sealed class RegionDesignation : HazardDesignation
+        {
+            private readonly IReadOnlyList<CellCoord> _region;
+
+            internal RegionDesignation(IReadOnlyList<CellCoord> region)
+            {
+                _region = region ?? throw new ArgumentNullException(nameof(region));
+            }
+
+            internal override bool CanDesignate(CellCoord attacker, CellCoord primary) =>
+                HaboobTargetingRules.CanDesignate(_region, attacker, primary);
         }
 
         public StageGimmickKey Key => StageGimmickKey.Haboob;
+
+        public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) =>
+            new HeadquartersReads(input.State);
+
+        private static IEnumerable<CellCoord> LivingHeadquartersCells(CombatCommandState state) =>
+            state.Structures.Where(s => s.Owner == Owner.Enemy && s.Definition.Key == EntityKey.Structure_Headquarters && !s.IsDestroyed)
+                .SelectMany(s => s.OccupiedCells);
+
+        private sealed class HeadquartersReads
+        {
+            private readonly HashSet<CellCoord> _cells;
+
+            internal HeadquartersReads(CombatCommandState state) => _cells = LivingHeadquartersCells(state).ToHashSet();
+
+            public override bool Equals(object obj) => obj is HeadquartersReads other && _cells.SetEquals(other._cells);
+            public override int GetHashCode() => _cells.Count;
+        }
 
         public bool RunsAt(StageGimmickBoundaryPhase phase) => phase == StageGimmickBoundaryPhase.Scheduled;
 
@@ -129,19 +168,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             IReadOnlyList<CellCoord> current, ref uint random)
         {
             var limits = AnchorLimit(state, spec);
-            var (width, height) = limits;
             var old = current == null ? (CellCoord?)null : new CellCoord(current.Min(c => c.X), current.Min(c => c.Y));
+            var excluded = ExcludedAnchors(state, spec, limits, old);
+            int available = checked(limits.Width * limits.Height) - excluded.Count;
             // 유일한 위치면 같은 영역을 유지하되 재배치 사건과 주기는 정상적으로 게시한다.
-            if (!HasAlternativeAnchor(limits, old)) return current;
-            var candidates = new List<CellCoord>();
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
+            if (available == 0)
+                return current ?? throw new InvalidOperationException("적 본진을 피해서 하부브 영역을 배치할 수 없습니다.");
+
+            int index = EnvironmentRandom.Choose(ref random, available);
+            foreach (int blocked in excluded)
             {
-                var cell = new CellCoord(x, y);
-                if (cell != old) candidates.Add(cell);
+                if (blocked > index) break;
+                index++;
             }
-            var anchor = candidates[EnvironmentRandom.Choose(ref random, candidates.Count)];
+            var anchor = new CellCoord(index % limits.Width, index / limits.Width);
             return CellsAt(spec, anchor);
+        }
+
+        private static SortedSet<int> ExcludedAnchors(CombatCommandState state, HaboobGimmickSpec spec,
+            (int Width, int Height) limits, CellCoord? current)
+        {
+            var excluded = new SortedSet<int>();
+            if (current.HasValue) Exclude(current.Value);
+            // 본진 점유 칸에서 구름 오프셋을 빼면 그 칸을 덮는 기준점이다. 구름 모양의 빈칸은 허용한다.
+            foreach (var cell in LivingHeadquartersCells(state))
+                foreach (var offset in spec.FootprintOffsets)
+                    Exclude(cell - offset);
+            return excluded;
+
+            void Exclude(CellCoord anchor)
+            {
+                if (anchor.X >= 0 && anchor.X < limits.Width && anchor.Y >= 0 && anchor.Y < limits.Height)
+                    excluded.Add(checked(anchor.Y * limits.Width + anchor.X));
+            }
         }
 
         // 상대 좌표 (0,0)을 놓을 수 있는 칸은 X < Width, Y < Height다(설계 HA1).
@@ -155,9 +214,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (width <= 0 || height <= 0) throw new InvalidOperationException("하부브 영역 전체가 들어가는 위치가 없습니다.");
             return (width, height);
         }
-
-        private static bool HasAlternativeAnchor((int Width, int Height) limits, CellCoord? old) =>
-            limits.Width > 1 || limits.Height > 1 || old != CellCoord.Zero;
 
         private static IReadOnlyList<CellCoord> CellsAt(HaboobGimmickSpec spec, CellCoord anchor) =>
             spec.FootprintOffsets.Select(c => new CellCoord(anchor.X + c.X, anchor.Y + c.Y)).ToArray();

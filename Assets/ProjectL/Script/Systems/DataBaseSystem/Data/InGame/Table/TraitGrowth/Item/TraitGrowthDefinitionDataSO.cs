@@ -17,9 +17,10 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item
         [SerializeReference] private TraitRankAuthoring rank3;
         [SerializeField] private bool allowUnchangedRankValues;
         [SerializeField] private string displayName = "";
-        [SerializeField, TextArea] private string description = "";
-        [SerializeField] private string enhancedName = "";
-        [SerializeField, TextArea] private string enhancedDescription = "";
+        // 기존 데이터 계약을 위한 필드입니다. 화면 설명은 TraitVisual에서 편집합니다.
+        [SerializeField, HideInInspector] private string description = "";
+        [SerializeField, HideInInspector] private string enhancedName = "";
+        [SerializeField, HideInInspector] private string enhancedDescription = "";
         internal TraitKey Key => ((TraitGrowthDefinitionData)GetData()).Key;
 
         public override IData GetData()

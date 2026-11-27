@@ -7,9 +7,6 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactInput;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Artifact;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
-using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 {
@@ -32,6 +29,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         private readonly ArtifactPopupStatus _status;
         private readonly ArtifactDragController _drag;
         private readonly IArtifactPopupOutput _popupOutput;
+        private readonly ArtifactPopupTransition _transition;
         // 아티팩트 도메인 정지 사실입니다. 멈춘 동안 편집 입력을 막고 안내를 보입니다(로비 리팩토링 2차 설계 M-06).
         private readonly Func<bool> _isStopped;
         private IArtifactInputReceiver _inputReceiver;
@@ -41,15 +39,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         private bool _displayActive;
 
         /// <param name="pointer">화면 영역·보드 칸 판정입니다. Factory가 팝업 표시의 보드 변환기 하나로 만듭니다(N-02).</param>
+        /// <param name="drop">드롭 연출입니다. 팝업 표시(씬)가 구현하며, 현재 호스트만 부르도록 감쌉니다(아티팩트 Drop·Idle 계획 c.4).</param>
         internal ArtifactPopupController(RuntimeFaultBoundary faults, ArtifactPopupServices services,
-            IArtifactPopupPresenter presenter, IArtifactDragPresenter drag, IArtifactPopupDisplay display,
-            IArtifactPopupLifetime lifetime, ArtifactPointerMapper pointer, PopupInputSession popupInput,
-            IPopupViewHost host, IArtifactPopupOutput popupOutput)
+            IArtifactPopupPresenter presenter, IArtifactDragPresenter drag, IArtifactDropPresentation drop,
+            IArtifactPopupDisplay display, IArtifactPopupLifetime lifetime, ArtifactPointerMapper pointer,
+            PopupInputSession popupInput, IPopupViewHost host, IArtifactPopupOutput popupOutput, ArtifactPopupTransition transition)
         {
             _faults = faults ?? throw new ArgumentNullException(nameof(faults));
             if (services == null) throw new ArgumentNullException(nameof(services));
             if (presenter == null) throw new ArgumentNullException(nameof(presenter));
             if (drag == null) throw new ArgumentNullException(nameof(drag));
+            if (drop == null) throw new ArgumentNullException(nameof(drop));
             if (display == null) throw new ArgumentNullException(nameof(display));
             if (lifetime == null) throw new ArgumentNullException(nameof(lifetime));
             if (pointer == null) throw new ArgumentNullException(nameof(pointer));
@@ -60,17 +60,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _layers = services.Layers;
             _board = services.Board;
             _inputSlot = services.Slot;
+            _transition = transition ?? throw new ArgumentNullException(nameof(transition));
             _isStopped = services.IsStopped;
             // 공유 장면은 감싼 판만 필드로 둡니다. 원본은 여기서만 감싸고 다시 쓰지 않습니다(M-11).
-            _writer = new OwnedWriter(services.Writer, host);
-            var ownedPresenter = new OwnedPresenter(presenter, drag, host);
+            // 감싸개는 ArtifactPopupHostGuards.cs에 있습니다(로비 리팩토링 3차 설계 LR3-2).
+            _writer = new OwnedArtifactWriter(services.Writer, host);
+            var ownedPresenter = new OwnedArtifactPresenter(presenter, drag, drop, host);
             _presenter = ownedPresenter;
-            _lifetime = new OwnedLifetime(lifetime, host);
-            var ownedDisplay = new OwnedDisplay(display, host);
-            _status = new ArtifactPopupStatus(ownedDisplay, services.Delay);
+            _lifetime = new OwnedArtifactLifetime(lifetime, host);
+            var ownedDisplay = new OwnedArtifactDisplay(display, host);
+            _status = new ArtifactPopupStatus(ownedDisplay, services.Text);
             _refresher = new ArtifactBoardRefresher(_board, services.FindVisual, ownedPresenter, ownedDisplay, _status, CancelDrag);
             _drag = new ArtifactDragController(pointer, _board, services.Input, _writer,
-                services.Results, _refresher, ownedPresenter, _status, AllowsInput);
+                services.Results, _refresher, ownedPresenter, ownedPresenter, _status, services.Audio, AllowsInput);
             _scope = new PopupViewScope(services.UI, new ArtifactPopupViewScreen(_lifetime), popupInput,
                 ArtifactInputLayers.Artifact, this, host, faults);
         }
@@ -102,16 +104,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             if (CanWork) _lifetime.SetCanClose(CanOpen);
         }
 
-        internal void Open()
+        internal void Open(Action onOpened)
         {
-            if (!CanOpen || IsOpen) return;
-            // 지난 프리뷰는 표시가 켜질 때(Show) 지웁니다(로비 리팩토링 2차 설계 N-25).
-            _scope.Open();
+            if (!CanOpen || IsOpen || _transition.IsPlaying) return;
+            var entryLayer = _layers.CurrentLayer;
+            _transition.Begin(() =>
+            {
+                if (!CanWork) return;
+                try
+                {
+                    if (!_layers.CurrentLayer.Equals(entryLayer)) return;
+                    _scope.Open();
+                    if (CanWork && IsOpen) onOpened();
+                }
+                finally
+                {
+                    if (CanWork && !IsOpen) _host.SetPopupBlocked(false);
+                }
+            });
+            _host.SetPopupBlocked(true);
         }
 
         internal void Close()
         {
-            if (!CanWork) return;
+            if (!IsDisplayCurrent || _transition.IsPlaying) return;
+            var receiver = _closeReceiver;
+            _transition.Begin(() =>
+            {
+                if (IsDisplayCurrent && ReferenceEquals(receiver, _closeReceiver))
+                    CloseAtBlack();
+            });
+        }
+
+        private void CloseAtBlack()
+        {
             try
             {
                 _scope.Close();
@@ -130,6 +156,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 
         internal void Tick()
         {
+            if (CanWork) _transition.Tick(UnityEngine.Time.unscaledDeltaTime);
             _scope.Tick();
             if (!CanWork) return;
             if (!_displayActive)
@@ -140,6 +167,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _status.SetStopped(_isStopped());
             _refresher.Refresh();
             if (CanWork && _displayActive) _drag.Tick(true);
+            // 보드 반영·결과 소비 뒤 모델 재생(Idle 반복·Drop 끝 섞기)을 진행합니다(아티팩트 Drop·Idle 계획 b.4).
+            if (CanWork && _displayActive) _presenter.Tick();
         }
 
         /// <summary>바꾼 공유 출력 설정을 되돌립니다. 로비 연결 정리가 다른 정리 콜백보다 먼저 부릅니다(로비 리팩토링 2차 설계 M-14).</summary>
@@ -177,6 +206,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _disposed = true;
             List<Exception> errors = null;
             // 화면 정리 콜백이 새 호스트를 연결하기 전에 출력 대여를 먼저 끝냅니다.
+            CleanupErrors.Try(_transition.Dispose, ref errors);
             CleanupErrors.Try(_popupOutput.Exit, ref errors);
             _status.Suspend();
             CleanupErrors.Try(BlockScreen, ref errors);
@@ -204,7 +234,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             CleanupErrors.ThrowIfAny(errors, "[ArtifactPopup] 표시 정리 중 실패했습니다.");
         }
 
-        private bool AllowsInput() => IsDisplayCurrent && !_isStopped() &&
+        private bool AllowsInput() => IsDisplayCurrent && !_transition.IsPlaying && !_isStopped() &&
             _layers.CurrentLayer.Equals(ArtifactInputLayers.Artifact);
         // 드래그 취소는 감싼 Buffer·표시에만 씁니다. 교체된 연결이면 그 쓰기를 감싸개가 막습니다(M-11).
         private void CancelDrag() => _drag.SelectCanceled();
@@ -291,128 +321,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 if (!ReferenceEquals(_owner._closeReceiver, this) || !_owner.IsDisplayCurrent) return;
                 try { _owner.Close(); }
                 catch (Exception error) { _owner._faults.Report(error); }
-            }
-        }
-
-        /// <summary>정리 중 재진입한 새 연결의 공유 입력을 보존합니다.</summary>
-        private sealed class OwnedWriter : IArtifactViewBufferWriteSink
-        {
-            private readonly IArtifactViewBufferWriteSink _writer;
-            private readonly IPopupViewHost _host;
-            internal OwnedWriter(IArtifactViewBufferWriteSink writer, IPopupViewHost host)
-            {
-                _writer = writer;
-                _host = host;
-            }
-            public int Submit(ArtifactViewCommandData command) => _host.IsCurrent ? _writer.Submit(command) : 0;
-            public int SetPreview(ArtifactViewPreviewData preview) => _host.IsCurrent ? _writer.SetPreview(preview) : 0;
-            public void ClearPreview()
-            {
-                if (_host.IsCurrent) _writer.ClearPreview();
-            }
-            public void RemoveCommandsThrough(int number)
-            {
-                if (_host.IsCurrent) _writer.RemoveCommandsThrough(number);
-            }
-            public void Clear()
-            {
-                if (_host.IsCurrent) _writer.Clear();
-            }
-        }
-
-        /// <summary>이전 연결의 드래그 정리가 새 표시를 변경하지 않도록 합니다.</summary>
-        private sealed class OwnedPresenter : IArtifactPopupPresenter, IArtifactDragPresenter
-        {
-            private readonly IArtifactPopupPresenter _boardPresenter;
-            private readonly IArtifactDragPresenter _presenter;
-            private readonly IPopupViewHost _host;
-            internal OwnedPresenter(IArtifactPopupPresenter boardPresenter, IArtifactDragPresenter presenter, IPopupViewHost host)
-            {
-                _boardPresenter = boardPresenter;
-                _presenter = presenter;
-                _host = host;
-            }
-            public void Show()
-            {
-                if (_host.IsCurrent) _boardPresenter.Show();
-            }
-            public void Hide()
-            {
-                if (_host.IsCurrent) _boardPresenter.Hide();
-            }
-            public void Render(ArtifactPopupBoard board)
-            {
-                if (_host.IsCurrent) _boardPresenter.Render(board);
-            }
-            public void ClearBoard()
-            {
-                if (_host.IsCurrent) _boardPresenter.ClearBoard();
-            }
-            public void BeginDrag(GameObject prefab, int instanceId, bool placed)
-            {
-                if (_host.IsCurrent) _presenter.BeginDrag(prefab, instanceId, placed);
-            }
-            public void ClearPreview()
-            {
-                if (_host.IsCurrent) _presenter.ClearPreview();
-            }
-            public void ShowPreview(ArtifactPlacementPreview preview, Rotation4 rotation, int width, int height)
-            {
-                if (_host.IsCurrent) _presenter.ShowPreview(preview, rotation, width, height);
-            }
-            public void EndDrag()
-            {
-                if (_host.IsCurrent) _presenter.EndDrag();
-            }
-        }
-
-        /// <summary>공유 화면 콜백 뒤에도 현재 호스트만 표시 값을 갱신합니다.</summary>
-        private sealed class OwnedDisplay : IArtifactPopupDisplay
-        {
-            private readonly IArtifactPopupDisplay _screen;
-            private readonly IPopupViewHost _host;
-            internal OwnedDisplay(IArtifactPopupDisplay screen, IPopupViewHost host)
-            {
-                _screen = screen;
-                _host = host;
-            }
-            public void RenderPool(IReadOnlyList<ArtifactPoolItemContent> items)
-            {
-                if (_host.IsCurrent) _screen.RenderPool(items);
-            }
-            public void ShowStatus(string message)
-            {
-                if (_host.IsCurrent) _screen.ShowStatus(message);
-            }
-            public void ShowDetail(string name, string description)
-            {
-                if (_host.IsCurrent) _screen.ShowDetail(name, description);
-            }
-        }
-
-        /// <summary>현재 호스트만 공유 화면의 닫기 연결·닫기 허용을 바꿉니다. 열림 상태와 알림은 그대로 전달합니다.</summary>
-        private sealed class OwnedLifetime : IArtifactPopupLifetime
-        {
-            private readonly IArtifactPopupLifetime _screen;
-            private readonly IPopupViewHost _host;
-            internal OwnedLifetime(IArtifactPopupLifetime screen, IPopupViewHost host)
-            {
-                _screen = screen;
-                _host = host;
-            }
-            public event Action<bool> OpenStateChanged
-            {
-                add => _screen.OpenStateChanged += value;
-                remove => _screen.OpenStateChanged -= value;
-            }
-            public bool IsOpen => _screen.IsOpen;
-            public void BindClose(IArtifactPopupCloseReceiver receiver)
-            {
-                if (_host.IsCurrent) _screen.BindClose(receiver);
-            }
-            public void SetCanClose(bool value)
-            {
-                if (_host.IsCurrent) _screen.SetCanClose(value);
             }
         }
     }

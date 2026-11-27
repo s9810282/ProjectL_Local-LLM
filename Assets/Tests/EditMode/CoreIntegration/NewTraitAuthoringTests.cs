@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Trait;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Enhancements;
@@ -21,6 +22,7 @@ namespace ProjectL.Tests.CoreIntegration
     public sealed class NewTraitAuthoringTests
     {
         private const string InGame = "Assets/ProjectL/DataBaseSO/InGameGroup";
+        private const string TraitVisualRoot = "Assets/ProjectL/DataBaseSO/ViewGroup/TraitVisual";
         private readonly List<TraitGrowthDefinitionDataSO> _owned = new();
 
         [TearDown]
@@ -127,7 +129,10 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That((definition.Key, definition.Group), Is.EqualTo((key, group)));
             Assert.That(definition.Enhanced, Is.Null);
             Assert.That(definition.Name, Is.Not.Empty);
-            Assert.That(definition.Description, Is.Not.Empty);
+            // 성장 화면 문구는 TraitVisual이 원본입니다(e68e12d37). InGame description은 남은 빈 칸입니다.
+            var visual = GrowthVisual(key);
+            Assert.That(visual.GrowthName, Is.Not.Null.And.Not.Empty);
+            Assert.That(visual.GrowthDescription, Is.Not.Empty);
             Assert.That(definition.IsTrainable, Is.EqualTo(key != TraitKey.LavaCannon));
 
             var roots = new[] { $"{InGame}/TraitGrowth/TraitGrowthDefinitionTable.asset",
@@ -151,6 +156,18 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         private static TraitGrowthDefinitionData Read(TraitGrowthDefinitionDataSO so) => (TraitGrowthDefinitionData)so.GetData();
+
+        private static TraitVisualData GrowthVisual(TraitKey key)
+        {
+            var visuals = AssetDatabase.FindAssets("t:TraitVisualDataSO", new[] { TraitVisualRoot })
+                .Select(guid => AssetDatabase.LoadAssetAtPath<TraitVisualDataSO>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(so => so != null)
+                .Select(so => (TraitVisualData)so.GetData())
+                .Where(data => data.Key == key)
+                .ToArray();
+            Assert.That(visuals, Has.Length.EqualTo(1), $"TraitVisual {key}");
+            return visuals[0];
+        }
 
         private static TraitGrowthDefinition Definition(TraitGrowthDefinitionData data) =>
             new(data.Group, TraitSpecAdapter.Read(data.Normal), data.Enhanced == null ? null : TraitSpecAdapter.Read(data.Enhanced),

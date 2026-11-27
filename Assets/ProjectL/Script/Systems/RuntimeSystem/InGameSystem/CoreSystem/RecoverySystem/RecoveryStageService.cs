@@ -12,6 +12,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Appli
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
 {
@@ -115,8 +116,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
                 mutation = _buffers.RecoveryOperations.PrepareCompletion(command.Context);
                 result = RecoveryOperationResult.Completed(_projection.Project(facts, completed: true), progression);
             }
-            else if (recovery.AppliedOptionId.HasValue)
+            else if (recovery.IsApplied(option.Id))
             {
+                // 선택지마다 한 방문에 한 번이다. 마지막 적용을 다시 고르면 기존 선택 수락(바뀜 없음), 그 전에 적용한 선택지는 거절한다.
                 result = recovery.AppliedOptionId == option.Id
                     ? RecoveryOperationResult.Selected(state, alreadyApplied: true)
                     : RecoveryOperationResult.TradeRejected(RecoveryFailureReason.AlreadyResolved, state);
@@ -199,8 +201,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem
                     return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.StageMismatch);
                 if (node.IsClear)
                     return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.StageAlreadyCleared);
-                if (current.Recovery == null || current.Shop != null ||
-                    node.StageType != StageType.Event || node.MapRole == StageMapRole.Boss)
+                if (current.Recovery == null || current.Shop != null || !StageNodeRoutes.IsRecovery(node))
                     throw new InvalidOperationException("준비된 일반 회복 노드가 필요합니다.");
                 return ChapterProgressionResult.EnterStage(chapterKey, nodeId, new StageKey(node.StageKey));
             }

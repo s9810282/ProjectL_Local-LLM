@@ -14,6 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 4
-    displayName: "방어력 감소"
-    icon: {fileID: 0}
-    descriptionTemplate: "현재 유효 방어력 {0}"
+    displayName: "\uBC29\uC5B4\uB825 \uAC10\uC18C"
+    icon: {fileID: 1312904707, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uD604\uC7AC \uC720\uD6A8 \uBC29\uC5B4\uB825 {0}"
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

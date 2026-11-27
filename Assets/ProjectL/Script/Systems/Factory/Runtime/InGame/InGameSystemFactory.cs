@@ -9,6 +9,9 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Framework.SystemBase;
 using UnityEngine;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev;
+#endif
 
 namespace ProjectL.Systems.Factory.Runtime.InGame
 {
@@ -31,6 +34,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame
         /// </summary>
         /// <param name="deckEditAvailability">LifeCycle이 만든 덱 편집 창(C1). InGame은 등록하지 않고 참조로만 Core에 넘깁니다.</param>
         /// <param name="autoStartTutorial">튜토리얼 자동 시작 여부입니다. View에만 전달합니다.</param>
+        /// <param name="allowOrdinaryDefeatChoice">패배 선택을 처리할 Plan·화면을 연결한 조립에서만 켭니다.</param>
         public static InGameSystemComposition CreateComposition(
             IBattleInitializationSource battleSource,
             RuntimeFaultBoundary faultBoundary,
@@ -39,6 +43,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame
             , bool includeDevelopmentTools = false
 #endif
             , bool autoStartTutorial = true
+            , bool allowOrdinaryDefeatChoice = false
             )
             => Compose(battleSource, null, faultBoundary, deckEditAvailability
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -46,6 +51,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame
 #endif
                 , usePreparedEnemyAdvance: true
                 , autoStartTutorial: autoStartTutorial
+                , allowOrdinaryDefeatChoice: allowOrdinaryDefeatChoice
                 );
 
         internal static IExportSystemServices CreateWithBattleSource(IBattleInitializationSource battleSource)
@@ -69,6 +75,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame
 #endif
             , bool usePreparedEnemyAdvance = false
             , bool autoStartTutorial = true
+            , bool allowOrdinaryDefeatChoice = false
             )
         {
             RuntimeFaultBoundary faults = faultBoundary ?? throw new ArgumentNullException(nameof(faultBoundary));
@@ -79,10 +86,12 @@ namespace ProjectL.Systems.Factory.Runtime.InGame
                 , includeDevelopmentTools
 #endif
                 , usePreparedEnemyAdvance: usePreparedEnemyAdvance
+                , allowOrdinaryDefeatChoice: allowOrdinaryDefeatChoice
                 ).ExportServices(builder);
             InGameViewSystemComposition view = InGameViewSystemFactory.CreateComposition(faults
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 , includeDevelopmentTools
+                , devBattleStage: battleSource as IDevBattleStageSelection
 #endif
                 , autoStartTutorial: autoStartTutorial
                 );

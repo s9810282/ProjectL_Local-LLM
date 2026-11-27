@@ -110,7 +110,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             long start = _readTimestamp();
             RequireBound();
             if (!_usePreparation) return AdvancePreparationState.NotRequired;
-            if (SpentThisFrame) return AdvancePreparationState.FrameDeferred;
+            if (SpentThisFrame && _combat.PendingDefeat == null) return AdvancePreparationState.FrameDeferred;
             if (!CanAdvance || !IsEnemyController)
             {
                 CancelPreparation();
@@ -174,7 +174,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
         public PreparedAdvanceResult AdvancePreparedCombat()
         {
             RequireBound();
-            if (SpentThisFrame)
+            if (SpentThisFrame && _combat.PendingDefeat == null)
                 throw new InvalidOperationException("이번 프레임의 전투 준비·실행 예산을 이미 사용했습니다.");
             if (!CanAdvance)
             {
@@ -335,7 +335,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
 
         private bool SourceIsCurrent => _source != null && _sourceRun == _run.RunId && _assembler.IsCurrent(_source);
         private bool SpentThisFrame => _hasSpentFrame && _lastSpentFrame == _readFrame();
-        private bool CanAdvance => !RunEnded && _combat.HasBattle && _combat.Completion == null &&
+        private bool CanAdvance => !RunEnded && _combat.HasBattle && _combat.Completion == null && _combat.PendingDefeat == null &&
             _combat.Phase == CombatFlowPhase.Automatic;
         private bool IsEnemyController => _combat.Current.CommandState.Turn.ControllerPhase == CombatControllerPhase.Enemy;
 
@@ -459,8 +459,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
         public bool AdvanceCombat()
         {
             RequireBound();
-            if (RunEnded) return false;
-            if (!_combat.HasBattle || _combat.Phase != CombatFlowPhase.Automatic)
+            if (RunEnded || _combat.PendingDefeat != null || !_combat.HasBattle || _combat.Phase != CombatFlowPhase.Automatic)
                 return false;
 
             if (_usePreparation)
@@ -472,7 +471,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
 
             using var sample = CoreProfilerMarkers.Advance.Auto();
             var input = _assembler.Assemble(CreateRequest());
-            if (RunEnded) return false;
+            if (RunEnded || !_combat.HasBattle || _combat.BattleInstanceId != input.BattleInstanceId ||
+                _combat.PendingDefeat != null) return false;
             if (_usePreparation && CombatCommandCalculator.RequiresEnemyDecision(input))
                 throw new InvalidOperationException("준비 경로의 적 행동은 준비된 행동 실행으로만 처리해야 합니다.");
             CombatCommandTransition transition;

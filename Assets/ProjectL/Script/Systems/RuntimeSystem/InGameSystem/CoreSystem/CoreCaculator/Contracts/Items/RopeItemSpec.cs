@@ -4,12 +4,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 {
     public sealed class RopeItemSpec : ItemEffectSpec
     {
-        public int PriorityPenalty { get; }
+        public int BindTurns { get; }
 
-        public RopeItemSpec(int priorityPenalty)
+        public RopeItemSpec(int bindTurns)
         {
-            if (priorityPenalty < 1) throw new ArgumentOutOfRangeException(nameof(priorityPenalty));
-            PriorityPenalty = priorityPenalty;
+            if (bindTurns < 1) throw new ArgumentOutOfRangeException(nameof(bindTurns));
+            BindTurns = bindTurns;
         }
     }
 }

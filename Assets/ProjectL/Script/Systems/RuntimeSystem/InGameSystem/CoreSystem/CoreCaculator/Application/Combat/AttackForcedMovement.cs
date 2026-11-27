@@ -37,13 +37,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (!input.State.IsInside(to) || !EnvironmentTerrainRules.CanKnockback(environment, bindings, from, to))
                 return ForcedMovementBlocker.Wall;
             // 기믹 점유는 앵커뿐 아니라 이동할 전체 모양을 검사한다. 기존 지형 판정 범위는 유지한다.
-            if (GimmickOccupancyRules.Blocks(input.State.Gimmicks, to, transientReservations)) return ForcedMovementBlocker.Wall;
+            var tail = TailOccupancy.Cell(input.State, characters);
+            if (to == tail || GimmickOccupancyRules.Blocks(input.State.Gimmicks, to, transientReservations)) return ForcedMovementBlocker.Wall;
             var mover = characters.FirstOrDefault(c => c.EntityId == id);
             if (mover?.Anchor is CellCoord anchor)
             {
                 var offset = to - anchor;
                 foreach (var occupied in mover.OccupiedCells)
-                    if (GimmickOccupancyRules.Blocks(input.State.Gimmicks, occupied + offset, transientReservations))
+                    if (occupied + offset == tail || GimmickOccupancyRules.Blocks(input.State.Gimmicks, occupied + offset, transientReservations))
                         return ForcedMovementBlocker.Wall;
             }
             var character = characters.Where(c => c.EntityId != id && c.Area == CharacterRuntimeArea.Field &&

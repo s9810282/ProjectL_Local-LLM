@@ -34,7 +34,7 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 14
+        - effect: 33
           anchor: 1
           delay: 0
           point: 4

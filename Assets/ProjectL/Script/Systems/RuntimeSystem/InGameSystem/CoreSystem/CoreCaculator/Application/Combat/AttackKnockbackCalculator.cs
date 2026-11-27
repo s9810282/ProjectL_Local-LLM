@@ -111,14 +111,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (victim.Health.IsDead)
                 {
                     // 직접 피해로 죽은 사망 특성 보유자는 시체를 옮기지 않고 넉백 끝 칸만 사망 위치로 정한다(적 전용 특성 설계 D5·§6.3).
-                    if (plan.CompleteConsequences) DisplaceCorpse(plan, world, arrival, id, origin, impactCenter, distance, explicitStep);
+                    if (plan.CompleteConsequences) DisplaceCorpse(plan, world, arrival, ledger, id, origin, impactCenter, distance, explicitStep);
                     continue;
                 }
                 CellCoord step = default;
                 if (explicitStep.HasValue) step = explicitStep.Value;
                 else if (impactCenter)
                 {
-                    if (!ImpactBoltTraitRule.TryResolveStep(victim, origin, out step)) continue;
+                    if (!TryImpactStep(plan, ledger, victim, origin, out step)) continue;
                 }
                 else
                 {
@@ -175,8 +175,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (plan.ForcedDisplacement.HasValue) return plan.ForcedDisplacement.Value.Step;
             if (plan.ProjectileIncomingSteps.Count == 0) return null;
             var original = ledger.Contacts(recipient).OrderBy(contact => contact.DeliveryIndex)
-                .Select(contact => contact.OriginalTargetId).DefaultIfEmpty(recipient).First();
+                .Select(contact => (contact.OriginalTargetId, contact.Part)).DefaultIfEmpty((recipient, AttackContactPart.Body)).First();
             return plan.ProjectileIncomingSteps.TryGetValue(original, out var step) ? step : (CellCoord?)null;
+        }
+
+        private static bool TryImpactStep(CommandAttackPlan plan, CommandAttackLedger ledger, CharacterCombatFacts receiver,
+            CellCoord center, out CellCoord step)
+        {
+            // 희생은 실제 수신자의 위치를 쓴다. 장부가 없는 전달 단계에서도 원래 후보와 중복 제거 순서를 유지한다.
+            var contacts = ledger.Contacts(receiver.EntityId);
+            var cells = contacts.Count > 0
+                ? contacts.SelectMany(c => c.OriginalTargetId == receiver.EntityId && c.Cells.Count > 0 ? c.Cells : receiver.OccupiedCells)
+                : plan.Delivery.Hits.Where(h => h.TargetId == receiver.EntityId)
+                    .SelectMany(h => h.Cells.Count > 0 ? h.Cells : receiver.OccupiedCells);
+            var hitCell = ImpactCenterGeometry.ClosestCell(center, cells);
+            return ImpactCenterGeometry.TryResolveStep(center, hitCell, out step);
         }
 
         private static EffectKnockbackEvaluation EvaluateKnockback(CommandAttackPlan plan)
@@ -218,7 +231,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 끝 칸을 사망 위치로 덮어써 영혼과 사망 특성이 그 칸을 쓰고, View를 위해 시작 → 끝 칸 목록을 발동 사건으로 남긴다.
         /// </summary>
         private static void DisplaceCorpse(CommandAttackPlan plan, CommandAttackProjection world, MovementProjection arrival,
-            EntityId id, CellCoord origin, bool impactCenter, int distance, CellCoord? explicitStep)
+            CommandAttackLedger ledger, EntityId id, CellCoord origin, bool impactCenter, int distance, CellCoord? explicitStep)
         {
             var input = plan.Input;
             var corpse = CommandDeathSettlement.PreDeathFact(input, world.Events, id);
@@ -231,7 +244,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (explicitStep.HasValue) step = explicitStep.Value;
             else if (impactCenter)
             {
-                if (!ImpactBoltTraitRule.TryResolveStep(corpse, origin, out step)) return;
+                if (!TryImpactStep(plan, ledger, corpse, origin, out step)) return;
             }
             else step = ForcedDisplacementGeometry.ResolveBranchStep(origin, start);
             if (KnockbackImmunityCheck.IsImmune(input, corpse, out _)) return;
@@ -241,7 +254,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 var next = current + step;
                 if (!AttackForcedMovement.CanEnterUnit(input, arrival.Environment, arrival.Bindings, world.Characters.Values,
-                    world.Structures.Values, id, current, next)) break;
+                    world.Structures.Values, id, current, next, arrival.GimmickReservations)) break;
                 cells.Add(next);
                 current = next;
             }
@@ -283,6 +296,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
                 var current = observation.Result;
                 allowed(cells.All(c => current.State.IsInside(c)) &&
+                    !(TailOccupancy.Cell(current.State, current.Characters) is CellCoord tail && cells.Contains(tail)) &&
                     BoardSurfaceRules.AdmitsObstacleAt(projection.Environment, projection.Bindings, cells) &&
                     structure.OccupiedCells.All(c => EnvironmentTerrainRules.CanKnockback(projection.Environment, projection.Bindings, c, c + offset)) &&
                     !current.Characters.Any(c => !c.Health.IsDead && c.OccupiedCells.Intersect(cells).Any()) &&

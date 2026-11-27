@@ -7,18 +7,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
     internal sealed class SoulAltarRule : ICombatEffectRule
     {
         internal SoulGrowthAmounts Amounts { get; }
-        internal int DurationUnitTurns { get; }
+        internal int DurationFactionTurns { get; }
 
-        internal SoulAltarRule(SoulGrowthAmounts amounts, int durationUnitTurns)
+        internal SoulAltarRule(SoulGrowthAmounts amounts, int durationFactionTurns)
         {
-            if (durationUnitTurns <= 0)
-                throw new ArgumentOutOfRangeException(nameof(durationUnitTurns));
+            if (durationFactionTurns <= 0)
+                throw new ArgumentOutOfRangeException(nameof(durationFactionTurns));
 
             Amounts = new SoulGrowthAmounts(
                 amounts.AttackBonus,
                 amounts.MaxHealthBonus,
                 amounts.HealAmount);
-            DurationUnitTurns = durationUnitTurns;
+            DurationFactionTurns = durationFactionTurns;
         }
 
         internal bool CanSpawn(bool inCombat, bool isEnemyUnitDeath)

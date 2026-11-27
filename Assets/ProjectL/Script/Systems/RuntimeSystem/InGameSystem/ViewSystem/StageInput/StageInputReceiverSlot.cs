@@ -95,6 +95,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
 
         public void EndTurnRequested() => _receiver?.EndTurnRequested();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DevelopmentVictoryRequested()
+        {
+            if (_receiver is IStageDevelopmentInputReceiver development)
+                development.DevelopmentVictoryRequested();
+        }
+#endif
+
         public void AttackModeRequested() => _receiver?.AttackModeRequested();
 
         public void CycleUnitCategoryRequested() => _receiver?.CycleUnitCategoryRequested();

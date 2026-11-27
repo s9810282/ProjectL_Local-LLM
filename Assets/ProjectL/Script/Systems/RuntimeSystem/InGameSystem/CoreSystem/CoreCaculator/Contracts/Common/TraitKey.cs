@@ -54,6 +54,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         CrashImpact = 520, // 작렬. 넉백 변형: 날아가다 막혀 멈추면 날아간 대상(과 부딪힌 유닛)이 최대 체력 비율 피해를 입는다.
         DeadHand = 530,
         ThornBomb = 540,
+        SoundWave = 550,
         // 폐기된 특성의 직렬화 번호 120은 재사용하지 않습니다.
         // 아래 세 값도 실행하지 않는 폐기 특성의 예약 번호다.
         DoorBreaching = 130,

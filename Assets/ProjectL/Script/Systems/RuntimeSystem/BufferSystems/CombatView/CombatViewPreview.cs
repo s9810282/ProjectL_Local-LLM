@@ -100,6 +100,10 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView
         public static CombatViewPreviewData PlatformForecast() =>
             new CombatViewPreviewData(CombatViewPreviewKind.PlatformForecast, EntityId.Empty, default, default, default);
 
+        /// <summary>1장 보스 패턴(음파·포효) 예보 요청입니다(행위자 없음, 예약은 Core 상태에서 읽음, 음파 예고 끊기 설계 WB2·WR3).</summary>
+        public static CombatViewPreviewData Stage1BossForecast() =>
+            new CombatViewPreviewData(CombatViewPreviewKind.Stage1BossForecast, EntityId.Empty, default, default, default);
+
         public static CombatViewPreviewData AttackRange(EntityId attacker)
         {
             CombatViewInputGuard.RequireEntity(attacker, nameof(attacker));
@@ -113,6 +117,26 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView
             CombatViewInputGuard.RequireAim(aim);
             return new CombatViewPreviewData(CombatViewPreviewKind.Attack,
                 attacker, default, default, aim, sweepSide: sweepSide);
+        }
+
+        /// <summary>그 경로로 이동한 뒤 자리의 공격 범위를 묻습니다(고스트 공격 설계 GA1). 이동은 공개 시점으로만 계산합니다.</summary>
+        public static CombatViewPreviewData MoveAttackRange(EntityId attacker, MovementPath path)
+        {
+            CombatViewInputGuard.RequireEntity(attacker, nameof(attacker));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            return new CombatViewPreviewData(CombatViewPreviewKind.MoveAttackRange,
+                attacker, default, default, default, path);
+        }
+
+        /// <summary>그 경로로 이동한 뒤 그 조준으로 공격한 예상 결과를 묻습니다(고스트 공격 설계 GA1). 이동은 공개 시점으로만 계산합니다.</summary>
+        public static CombatViewPreviewData MoveAttack(EntityId attacker, MovementPath path, AttackAim aim,
+            AttackSweepSide? sweepSide = null)
+        {
+            CombatViewInputGuard.RequireEntity(attacker, nameof(attacker));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            CombatViewInputGuard.RequireAim(aim);
+            return new CombatViewPreviewData(CombatViewPreviewKind.MoveAttack,
+                attacker, default, default, aim, path, sweepSide);
         }
 
         public static CombatViewPreviewData UnitAttackRange(EntityId unit)

@@ -36,7 +36,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 foreach (var id in deliveredVictims.Distinct())
                 {
                     if (!projected.TryGetValue(id, out var victim) || victim.Health.IsDead ||
-                        !hostility.AreHostile(attackerAtStart.Owner, victim.Owner)) continue;
+                        !hostility.AreHostile(attackerAtStart.Owner, victim.Owner) ||
+                        !UnitBehaviorRules.AllowsStatus(input, victim, StatusEffectKey.AttackDecrease)) continue;
                     var statuses = AppliedStatusRules.Apply(victim.StatusEffects, new AttackDecreaseStatus(sourceOrigin, spec.AttackReductionPercent));
                     var updated = victim.WithStatusEffects(statuses);
                     var debuffs = updated.Debuffs;

@@ -1,4 +1,5 @@
 using ProjectL.Framework.SystemBase;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
 
@@ -16,5 +17,6 @@ namespace ProjectL.Systems.ServiceKeys.Runtime.Global
             new(nameof(UITextPresentation));
 
         public static readonly SystemGroupKey<IAudioSystemService> Audio = new(nameof(Audio));
+        public static readonly SystemGroupKey<IGameTimeService> GameTime = new(nameof(GameTime));
     }
 }

@@ -36,6 +36,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return source.Active && IsKnownToPlayer(source);
         }
 
+        /// <summary>
+        /// 원본이 이동 플랫폼인지입니다. 플랫폼은 Core가 지형 원본으로 분류하지만 지형 표시가 그리지 않고 플랫폼 표시(<c>FieldPlatformPresenter</c>)가 맡습니다.
+        /// 지형 표시·환경 설명이 이 판단 하나를 씁니다(기둥·플랫폼 View 설계 PP1).
+        /// </summary>
+        internal static bool IsMovingPlatform(MovementTileFact source) =>
+            (source ?? throw new ArgumentNullException(nameof(source))) is MovingPlatformFact;
+
+        /// <summary>보이는 이동 플랫폼이 하나라도 있는지입니다(플랫폼 예보 조회가 매 Tick 묻습니다, 할당 없음).</summary>
+        internal static bool HasShownPlatform(MovementEnvironmentFacts environment)
+        {
+            if (environment == null) return false;
+            IReadOnlyList<MovementTileFact> tiles = environment.Tiles;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] is MovingPlatformFact platform && IsShown(platform)) return true;
+            return false;
+        }
+
         /// <summary>구조물이 장애물로 분류됐으면 그 장애물 프로필을 찾습니다. 분류 밖이거나 프로필이 없으면 false입니다.</summary>
         internal static bool TryGetObstacle(EnvironmentSemanticBindings bindings, IReadOnlyList<ObstacleContentProfile> obstacles,
             StructureCombatFacts structure, out ObstacleContentProfile profile)

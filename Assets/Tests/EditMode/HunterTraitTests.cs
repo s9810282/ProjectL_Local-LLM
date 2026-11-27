@@ -14,6 +14,55 @@ namespace ProjectL.Tests.Core
 {
     public sealed class HunterTraitTests
     {
+        [TestCase(0, false)]
+        [TestCase(6, false)]
+        [TestCase(6, true)]
+        public void AttackCompletion_SpendsBeforeHunterReselectsUnlessTerminal(int held, bool terminal)
+        {
+            var input = TraitCombatFixtures.Equip(Input(), EntityKey.Unit_Akimbo, new HunterTraitSpec(2, 3), new AccelerationTraitSpec(2));
+            var marked = new EntityId(2);
+            input = ThornHeartTestData.Replace(input, marked.Value, c => c.WithHealth(new HealthStateSnapshot(2, 100)));
+            if (terminal)
+            {
+                var s = input.State;
+                input = CombatCommandTestData.With(input, state: new CombatCommandState(s.BoardWidth, s.BoardHeight, s.Phase,
+                    s.Structures, s.Turn, objective: BattleObjective.DesignatedBoss(marked)));
+            }
+            input = CombatCommandTestData.NextPlayerTurn(TraitMovementAttackTests.WithState(input, 1, held, false));
+            Assert.That(Target(Actor(input)), Is.EqualTo(marked));
+            Assert.That(CombatCommandCalculator.Preview(input, Array.Empty<IMovementTileRule>()).CanAttack, Is.True);
+            Assert.That((Target(Actor(input)), TraitMovementAttackTests.Held(Actor(input)), Bonus(input), input.State.EnvironmentProgress.RandomState),
+                Is.EqualTo(((EntityId?)marked, held, 0, 1u)));
+
+            var result = TraitCombatFixtures.Attack(input);
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(result.Outcome.Outcome, Is.EqualTo(terminal ? StageOutcome.Victory : StageOutcome.InProgress));
+            var events = result.Events.ToList();
+            var spend = events.FindIndex(e => e is CombatEffectsEvent effects && effects.Traits.Any(t => t.TraitKey == TraitKey.Acceleration &&
+                t.TraitActivationKind == TraitActivationKind.StatusConsumed));
+            var select = events.FindIndex(e => e is CombatEffectsEvent effects && effects.Traits.Any(t => t.TraitActivationKind == TraitActivationKind.HunterTargetSelected));
+            Assert.That(spend >= 0, Is.EqualTo(held > 0));
+            Assert.That(select >= 0, Is.EqualTo(!terminal));
+            if (held > 0)
+            {
+                var consumed = ((CombatEffectsEvent)events[spend]).Traits.Single();
+                var state = (CombatTraitStateEvent)events[spend + 1];
+                Assert.That((consumed.SourceUnitId, consumed.TargetId, consumed.Magnitude), Is.EqualTo((input.ActorId, (EntityId?)input.ActorId, held)));
+                Assert.That(consumed.ResultOrigin.CreditedCharacterId, Is.EqualTo(input.ActorId));
+                Assert.That(state.Origin, Is.SameAs(consumed.ResultOrigin));
+                Assert.That((TraitMovementAttackTests.Held(state.Expected), TraitMovementAttackTests.Held(state.Final)), Is.EqualTo((held, 0)));
+                if (!terminal) Assert.That(select, Is.GreaterThan(spend + 1));
+            }
+            var final = CombatCommandComposition.Project(result);
+            Assert.That(Bonus(final), Is.EqualTo(2));
+            Assert.That(result.FinalState.EnvironmentProgress.RandomState, Is.EqualTo(terminal ? 1u : 1015568748u));
+            if (!terminal)
+            {
+                Assert.That(Target(Actor(final)), Is.EqualTo(new EntityId(3)));
+                Assert.That(Rewards(Actor(final)), Is.EqualTo(1));
+            }
+        }
+
         [Test]
         public void EnterCombat_HunterTie_PublishesTargetAndAdvancedRng()
         {

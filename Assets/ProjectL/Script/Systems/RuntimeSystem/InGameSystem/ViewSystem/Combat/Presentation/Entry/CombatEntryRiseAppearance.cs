@@ -25,6 +25,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private readonly CombatAbilityMotionSettings _settings;
         // 오류 문구의 대상 이름입니다("적", "구조물").
         private readonly string _subject;
+        // 챕터별 소환 이펙트입니다. 적 등장만 받고 구조물 등장은 null입니다.
+        private readonly CombatChapterSpawnEffects _spawnEffects;
         private readonly List<FieldUnitView> _views = new();
         // 준비 때 표시의 신원입니다. 정리 때 다른 개체로 재사용된 표시는 건드리지 않습니다(Nexus 낙하와 같은 정책, 평가 G2-01).
         private readonly List<EntityId> _ids = new();
@@ -37,8 +39,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private bool _unavailable;
 
         internal CombatEntryRiseAppearance(CombatUnitPresentationWindow window, CombatCameraWindow camera,
-            CombatAbilityMotionSettings settings, string subject)
+            CombatAbilityMotionSettings settings, string subject, CombatChapterSpawnEffects spawnEffects = null)
         {
+            _spawnEffects = spawnEffects;
             _window = window ?? throw new ArgumentNullException(nameof(window));
             _camera = camera ?? throw new ArgumentNullException(nameof(camera));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -85,6 +88,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                     _settings.SummonRiseSeconds, _settings.SummonRiseDepth, _settings.SummonRiseTurns, _mapper.WorldUp);
                 composition.Add(new VisibleRisePiece(rise, _visibility[i]),
                     CombatPieceStart.AtStart(_startDelays[i]), waits: true);
+                _spawnEffects?.AddTo(composition, view.EntityId, _startDelays[i] + _settings.SummonRiseDelaySeconds);
             }
             var run = new CombatPieceRun(composition, _window, _camera, EntrySources.Instance,
                 () => _generation, () => _mapper, () => _frame, null, _generation, Ended, Unavailable);

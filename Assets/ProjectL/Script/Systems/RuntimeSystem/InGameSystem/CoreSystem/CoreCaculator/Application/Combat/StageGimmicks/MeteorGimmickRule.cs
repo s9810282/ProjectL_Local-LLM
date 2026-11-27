@@ -11,11 +11,16 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domai
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks
 {
-    internal sealed class MeteorGimmickRule : IStageGimmickRule, IStageGimmickEntryRule
+    internal sealed class MeteorGimmickRule : IStageGimmickRule, IStageGimmickEntryRule, IStageGimmickPublicationRule
     {
         private readonly IReadOnlyList<IMovementTileRule> _rules;
         internal MeteorGimmickRule(IReadOnlyList<IMovementTileRule> rules = null) { _rules = rules; }
         public StageGimmickKey Key => StageGimmickKey.Meteor;
+
+        public void ValidatePublication(CombatCommandTransition transition, IReadOnlyList<CharacterCombatFacts> preparedCharacters) =>
+            MeteorGimmickEvidenceValidator.Validate(transition);
+
+        public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
 
         public bool RunsAt(StageGimmickBoundaryPhase phase) =>
             phase is StageGimmickBoundaryPhase.Expiry or StageGimmickBoundaryPhase.Scheduled or
@@ -92,46 +97,60 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             int side = spec.FootprintSideLength;
             long availableCells = (long)width * height - blocked.Count;
             if (availableCells / ((long)side * side) < spec.MinimumMeteorCount) return Array.Empty<MeteorFootprint>();
-            var candidates = new List<CellCoord[]>();
+            int cellCount = width >= side && height >= side ? checked(side * side) : 0;
+            var candidates = new List<CellCoord>();
             for (int y = 0; y <= height - side; y++)
             for (int x = 0; x <= width - side; x++)
             {
-                var cells = new CellCoord[checked(side * side)];
-                for (int row = 0; row < side; row++)
-                for (int col = 0; col < side; col++) cells[row * side + col] = new CellCoord(x + col, y + row);
-                if (!cells.Any(blocked.Contains)) candidates.Add(cells);
+                bool clear = true;
+                for (int row = 0; row < side && clear; row++)
+                for (int col = 0; col < side; col++)
+                    if (blocked.Contains(new CellCoord(x + col, y + row))) { clear = false; break; }
+                if (clear) candidates.Add(new CellCoord(x, y));
             }
             if (candidates.Count < spec.MinimumMeteorCount) return Array.Empty<MeteorFootprint>();
-            var selected = new List<CellCoord[]>();
+            var selected = new List<CellCoord>();
             var remaining = candidates.ToList();
             while (selected.Count < wanted && remaining.Count > 0)
             {
-                var cells = remaining[EnvironmentRandom.Choose(ref random, remaining.Count)];
-                selected.Add(cells);
-                var occupied = cells.ToHashSet();
-                remaining.RemoveAll(c => c.Any(occupied.Contains));
+                var anchor = remaining[EnvironmentRandom.Choose(ref random, remaining.Count)];
+                selected.Add(anchor);
+                remaining.RemoveAll(candidate => Overlaps(candidate, anchor));
             }
             if (selected.Count < spec.MinimumMeteorCount)
             {
                 // 첫 선택에 길이 막혀도 최소 개수를 놓을 수 있는 판을 건너뛰지 않는다.
                 // 경고가 없는 상태에서만 원래 후보 순서로 최소 배치를 찾으며 난수를 더 쓰지 않는다.
                 selected.Clear();
-                if (!FitMinimum(0, new HashSet<CellCoord>())) return Array.Empty<MeteorFootprint>();
+                if (!FitMinimum(0)) return Array.Empty<MeteorFootprint>();
             }
-            return selected.Select((cells, index) => new MeteorFootprint(impactAt, index + 1, cells)).ToArray();
+            return selected.Select((anchor, index) => new MeteorFootprint(impactAt, index + 1, CellsAt(anchor))).ToArray();
 
-            bool FitMinimum(int start, HashSet<CellCoord> occupied)
+            // 같은 크기의 축 정렬 정사각형이므로 기준 칸 거리만으로 정확히 겹침을 판단한다.
+            bool Overlaps(CellCoord a, CellCoord b) =>
+                Math.Abs((long)a.X - b.X) < side && Math.Abs((long)a.Y - b.Y) < side;
+
+            CellCoord[] CellsAt(CellCoord anchor)
+            {
+                var cells = new CellCoord[cellCount];
+                for (int row = 0; row < side; row++)
+                for (int col = 0; col < side; col++) cells[row * side + col] = new CellCoord(anchor.X + col, anchor.Y + row);
+                return cells;
+            }
+
+            bool FitMinimum(int start)
             {
                 int needed = spec.MinimumMeteorCount - selected.Count;
                 if (needed == 0) return true;
                 for (int index = start; index <= candidates.Count - needed; index++)
                 {
-                    var cells = candidates[index];
-                    if (cells.Any(occupied.Contains)) continue;
-                    selected.Add(cells);
-                    occupied.UnionWith(cells);
-                    if (FitMinimum(index + 1, occupied)) return true;
-                    occupied.ExceptWith(cells);
+                    var anchor = candidates[index];
+                    bool overlaps = false;
+                    for (int chosen = 0; chosen < selected.Count; chosen++)
+                        if (Overlaps(anchor, selected[chosen])) { overlaps = true; break; }
+                    if (overlaps) continue;
+                    selected.Add(anchor);
+                    if (FitMinimum(index + 1)) return true;
                     selected.RemoveAt(selected.Count - 1);
                 }
                 return false;
@@ -139,18 +158,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>
-        /// 운석 칸이 될 수 없는 칸이다: 살아 있는 구조물, 일반 진입이 막힌 지형, 기믹 확정 점유(사슬 머리 등).
-        /// 유닛 점유는 막지 않는다(피해 대상). 경고 선정과 충돌 직전 재검증이 같은 판정을 쓴다.
+        /// 운석 칸이 될 수 없는 칸의 조합이다: 살아 있는 구조물, 일반 진입이 막힌 지형, 기믹 확정 점유(사슬 머리 등).
+        /// 플랫폼 칸은 막지 않는다(사용자 결정 2026-11-22, 설계 B1). 유닛 점유도 막지 않는다(피해 대상).
         /// </summary>
+        internal const HazardCellBlockers Blockers =
+            HazardCellBlockers.LivingStructures | HazardCellBlockers.VoluntaryBlockedTerrain | HazardCellBlockers.GimmickOccupancy;
+
+        /// <summary>운석 칸이 될 수 없는 칸이다. 경고 선정·충돌 직전 재검증·게시 검증이 같은 판정을 쓴다.</summary>
         internal static HashSet<CellCoord> BlockedCells(IEnumerable<StructureCombatFacts> structures,
-            MovementEnvironmentFacts environment, EnvironmentSemanticBindings bindings, StageGimmickStateSet gimmicks)
-        {
-            var blocked = structures.Where(s => !s.Health.IsDead).SelectMany(s => s.OccupiedCells).ToHashSet();
-            foreach (var cell in EnvironmentTerrainRules.VoluntaryBlockedCellSteps(environment, bindings))
-                if (cell.HasValue) blocked.Add(cell.Value);
-            blocked.UnionWith(GimmickOccupancyRules.BlockingCells(gimmicks));
-            return blocked;
-        }
+            MovementEnvironmentFacts environment, EnvironmentSemanticBindings bindings, StageGimmickStateSet gimmicks) =>
+            HazardCellRules.BlockedCells(Blockers, structures, environment, bindings, gimmicks);
 
         private CombatCommandTransition Impact(CombatCommandInput input, MeteorGimmickSpec spec,
             MeteorGimmickState state, StageGimmickBoundary end)
@@ -177,7 +194,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     int amount = HealthDamage(projection.Character(victim).Health.MaxHealth, spec);
                     foreach (var _ in projection.ChangeHealthSteps(new MovementHealthRequest(victim, amount), false,
                         damageOrigin, contextEvent: impact, effectOrigin: fireOrigin)) { }
-                    PeriodicStatusApplication.RefreshFire(projection.Damage.Characters, projection.Events, victim, fireOrigin, spec.FireAffectedSideStarts);
+                    PeriodicStatusApplication.RefreshFire(projection.Input, projection.Damage.Characters, projection.Events, victim, fireOrigin, spec.FireAffectedSideStarts);
                 }
                 flames.Add(new MeteorFlameArea(footprint, checked(count + spec.FlameControllerTurns)));
             }
@@ -197,7 +214,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead).OrderBy(c => c.EntityId))
             {
                 var area = state.FlameAt(current.OccupiedCells);
-                if (area != null) PeriodicStatusApplication.RefreshFire(characters, events, current.EntityId,
+                if (area != null) PeriodicStatusApplication.RefreshFire(input, characters, events, current.EntityId,
                     area.Footprint.FireOrigin(state.Id), spec.FireAffectedSideStarts);
             }
             return events.Count == 0 ? null : CombatTurnCalculator.Changed(input, characters, input.State, events);
@@ -214,30 +231,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (character.Health.IsDead || character.Area != CharacterRuntimeArea.Field) return;
             var flame = state.FlameAt(character.OccupiedCells);
             if (flame == null) return;
-            PeriodicStatusApplication.RefreshFire(projection.Damage.Characters, projection.Events, arriver,
-                flame.Footprint.FireOrigin(state.Id), spec.FireAffectedSideStarts);
-        }
-
-        /// <summary>
-        /// 이 이동에서 불길 진입이 새로 부여·연장한 화상만 되돌림 영수증으로 인정한다.
-        /// 더 긴 기존 화상이 남은 경우와 다른 출처의 화상은 이동의 몫이 아니다.
-        /// </summary>
-        public void CollectEntryReceipts(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id,
-            MovementEffectId movement, CharacterCombatFacts before, CharacterCombatFacts after, bool requireContact,
-            ICollection<MovementEffectReceipt> receipts)
-        {
-            var spec = RequireSpec(definition);
-            var expected = after.StatusEffects.Entries.OfType<FireStatus>().SingleOrDefault();
-            if (expected?.Origin is not EffectOriginKey origin || origin.Kind != EffectOwnerKind.StageGimmick ||
-                origin.OwnerInstanceId != id.Value || origin.DefinitionKey != (int)Key ||
-                expected.RemainingAffectedSideStarts != spec.FireAffectedSideStarts) return;
-            var previous = before.StatusEffects.Entries.OfType<FireStatus>().SingleOrDefault();
-            if (expected.SameValues(previous) || previous?.RemainingAffectedSideStarts > expected.RemainingAffectedSideStarts) return;
-            if (input.State.Gimmicks.Entries.FirstOrDefault(e => e.Id == id) is not MeteorGimmickState state) return;
-            bool fromFlame = requireContact
-                ? state.FlameAt(after.OccupiedCells)?.Footprint.FireOrigin(state.Id) == origin
-                : state.Flames.Any(f => f.Footprint.FireOrigin(state.Id) == origin);
-            if (fromFlame) receipts.Add(new MovementFireReceipt(movement, after.EntityId, previous, expected));
+            PeriodicStatusApplication.RefreshFire(projection.Input, projection.Damage.Characters, projection.Events, arriver,
+                flame.Footprint.FireOrigin(state.Id), spec.FireAffectedSideStarts, projection.ProfileReads);
         }
 
         public IEnumerator<HazardCellFact?> EnumerateForecast(CombatCommandInput input, StageGimmickSpec definition,
@@ -245,21 +240,42 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             var spec = RequireSpec(definition);
             var state = (MeteorGimmickState)input.State.Gimmicks.Get(id);
+            long current = input.State.Turn.CompletedControllerTurnCount;
+            if (state.NextBoundaryCount <= current)
+                throw new InvalidOperationException("운석의 예정 경계가 현재 종료 누계보다 뒤여야 합니다.");
+            var impact = new MeteorImpact(spec);
             foreach (var flame in state.Flames)
                 foreach (var cell in flame.Footprint.Cells)
-                    yield return new HazardCellFact(id, Key, input.State.Turn.CompletedControllerTurnCount, cell, meteorFlame: flame);
+                    yield return new HazardCellFact(id, Key, current, cell);
             long next = state.NextBoundaryCount;
             if (state.Warnings.Count != 0)
             {
                 if (next > lastBoundaryCount) yield break;
                 foreach (var footprint in state.Warnings)
                     foreach (var cell in footprint.Cells)
-                        yield return new HazardCellFact(id, Key, next, cell, gaps: CombatAssessmentGap.UnsupportedEffect,
-                            meteor: spec, meteorFootprint: footprint);
+                        yield return new HazardCellFact(id, Key, next, cell, CombatAssessmentGap.UnsupportedEffect,
+                            site: footprint.Ordinal, impact: impact);
                 next = checked(next + spec.CycleControllerTurns - spec.WarningLeadControllerTurns);
             }
             for (; next <= lastBoundaryCount; next = checked(next + spec.CycleControllerTurns))
                 yield return new HazardCellFact(id, Key, next, null, gaps: CombatAssessmentGap.FutureWarning);
+        }
+
+        private sealed class MeteorImpact : IHazardImpact
+        {
+            public object VerificationParameters => _spec.MaximumHealthDamagePercent;
+
+            private readonly MeteorGimmickSpec _spec;
+            public bool AppliesWhenPositionUnknown => true;
+
+            internal MeteorImpact(MeteorGimmickSpec spec)
+            {
+                _spec = spec ?? throw new ArgumentNullException(nameof(spec));
+            }
+
+            // 수치 피해 보호와 경고 뒤 지형 변화는 정적 판독으로 확정하지 않으므로 늘 가능한 손실이다.
+            public HazardImpactOutcome Evaluate(in HazardImpactContext context, CharacterCombatFacts actor) =>
+                HazardImpactOutcome.Damage(HazardHealthLoss.Of(HealthDamage(actor.Health.MaxHealth, _spec)), lossCanBeKnown: false);
         }
     }
 }

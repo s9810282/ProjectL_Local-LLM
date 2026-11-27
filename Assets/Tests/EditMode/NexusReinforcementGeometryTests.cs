@@ -63,7 +63,10 @@ namespace ProjectL.Tests.Core
             var hidden = new[] { Owner.Enemy };
             var staticTerrain = ((StaticTerrainKind[])Enum.GetValues(typeof(StaticTerrainKind)))
                 .Select((kind, index) => new StaticTerrainFact(index + 1, new CellCoord(index, 0), kind,
-                    true, hidden, entryThreshold: kind == StaticTerrainKind.WeakGround ? 2 : 0)).ToArray();
+                    true, hidden, entryThreshold: kind == StaticTerrainKind.WeakGround ? 2 : 0,
+                    endOccupancy: kind == StaticTerrainKind.Fumarole
+                        ? TurnEndTerrainDefinition.ForFumarole(new FumaroleRoll[] { new(10, 15), new(20, 30), new(30, 45) })
+                        : null)).ToArray();
             var mine = new MineSourceFact(10, new CellCoord(0, 1), 1, 1, true, hidden);
             var consumedMine = new MineSourceFact(11, new CellCoord(1, 1), 2, 1, false, hidden);
             var flag = new FlagSourceFact(12, new CellCoord(2, 1), 3, 1, true, hidden);

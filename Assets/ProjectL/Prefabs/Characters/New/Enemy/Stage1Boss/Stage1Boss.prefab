@@ -34,15 +34,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 8.04
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 25.263012
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -16.095938
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_LocalRotation.w
@@ -434,7 +434,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3752453539315792029, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 0ccc0701f9651bc40bac3f0ef8030077, type: 2}
     - target: {fileID: -3747637082795829660, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_Layer
@@ -942,7 +942,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4376788999009981625, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: ee0b6d8fd25bf0546bdaa65ced3e6e6e, type: 2}
     - target: {fileID: 4467613626480239369, guid: e7fc13c691a653f4a88584763e64c768, type: 3}
       propertyPath: m_Layer
@@ -1393,9 +1393,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 378d3a5b11384872878d44f32311cd40, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  muzzle: {fileID: 0}
-  effectPoint: {fileID: 0}
-  additionalAttackPoints: []
+  eventPoints: []
 --- !u!114 &6669522191466381537
 MonoBehaviour:
   m_ObjectHideFlags: 0

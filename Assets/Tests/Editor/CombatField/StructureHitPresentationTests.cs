@@ -262,7 +262,7 @@ namespace ProjectL.CombatField.Editor.Tests
         public void Assets_StructureEffectAndInfoReferencesAreConfigured()
         {
             var visual = AssetDatabase.LoadAssetAtPath<ProjectL.Systems.DataBaseSystem.Data.View.Table.Unit.Item.UnitVisualDataSO>(
-                "Assets/ProjectL/DataBaseSO/ViewGroup/UnitVisual/Item/Enemy/UnitVisual_Headquarters.asset");
+                "Assets/ProjectL/DataBaseSO/ViewGroup/UnitVisual/Item/Stage1/Enemy/UnitVisual_Headquarters.asset");
             var data = (ProjectL.Systems.DataBaseSystem.Data.View.Table.Unit.Item.UnitVisualData)visual.GetData();
             data.Validate();
             Assert.That(data.StructureHitCues.Effects.Count, Is.GreaterThan(0));

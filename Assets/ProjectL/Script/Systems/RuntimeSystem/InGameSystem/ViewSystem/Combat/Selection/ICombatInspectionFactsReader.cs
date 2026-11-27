@@ -16,9 +16,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selectio
     internal readonly struct CombatInspectionFacts
     {
 
-        internal CombatInspectionFacts(CharacterCombatFacts character)
+        internal CombatInspectionFacts(CharacterCombatFacts character, int? consumedItemKey = null)
         {
             Character = character;
+            ConsumedItemKey = consumedItemKey;
             StructureAttackPower = null;
             Id = character.EntityId;
             Key = character.CharacterKey;
@@ -30,6 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selectio
         internal CombatInspectionFacts(StructureCombatFacts structure)
         {
             Character = null;
+            ConsumedItemKey = null;
             StructureAttackPower = structure.Definition.AttackPower;
             Id = structure.EntityId;
             Key = structure.Definition.Key;
@@ -45,6 +47,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selectio
         internal int MaxHealth { get; }
         internal IReadOnlyList<CellCoord> Cells { get; }
         internal CharacterCombatFacts Character { get; }
+        internal int? ConsumedItemKey { get; }
         internal int? StructureAttackPower { get; }
 
         /// <summary>정보창과 HUD가 공유하는 구조물 표시 자격입니다.</summary>

@@ -47,14 +47,17 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
         /// 환경 설명·기믹 호버 범위에 필요한 표·집기·표시 서비스만 연결합니다. 연결 입력 묶음(<see cref="CreateSceneInput"/>)이 부릅니다.
         /// 기믹·본부 범위 계약은 표시의 입력 피드백 묶음이 내놓으므로 형식 검사로 꺼내지 않습니다(씬 표시 나누기 설계 DS2, 평가 C2-15 일부).
         /// </summary>
+        /// <remarks>영혼 칸 설명은 Buffer 읽기 창구의 영혼 필드를 읽습니다(영혼 필드는 CombatStateData 밖에 있음).</remarks>
         private static CombatEnvironmentHover CreateEnvironmentHover(CombatInputFeedback feedback,
-            CombatDisplayTables tables, IUITextPresentation text)
+            CombatDisplayTables tables, IUITextPresentation text, ICharacterBufferReadSink characters, ICombatStateBufferReadSink state)
         {
             if (feedback == null) throw new ArgumentNullException(nameof(feedback));
             if (tables == null) throw new ArgumentNullException(nameof(tables));
             return new CombatEnvironmentHover(feedback.Picker, feedback.Occlusion,
-                new CombatEnvironmentText(tables.Objects, tables.Terrains, tables.Units, tables.Rockfall, tables.Haboob, tables.Traits,
-                    CombatEnvironmentDescriptionFactory.Create(tables)), text, feedback.GimmickRange, new CombatNexusRangeHover(feedback.NexusRange));
+                new CombatEnvironmentText(tables.Objects, tables.Terrains, tables.Units, tables.Railway, tables.Rockfall, tables.Meteor, tables.LavaEruption, tables.LavaChain, tables.Haboob, tables.Platform,
+                    tables.WhiteFlame, tables.Stage1Boss, tables.TailBoss, feedback.TailBossInspection, feedback.Stage1BossReach, characters, tables.Traits,
+                    tables.SoulField, state, CombatEnvironmentDescriptionFactory.Create(tables)),
+                text, feedback.GimmickRange, new CombatNexusRangeHover(feedback.NexusRange));
         }
 
         /// <summary>
@@ -80,14 +83,16 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             var hudActionAvailability = new CombatHudActionAvailability(sources.InputRead, sources.InputWrite, display.SetUnitActionAvailability);
             // 포효 예고 조회는 HUD 조회와 같은 배경 조회 꼴이고, 바닥 범위는 표시 묶음의 계약으로 그립니다(포효 예고 계획 TP-11·TP-16).
             var roarForecast = new CombatRoarForecastTracker(sources.InputRead, sources.InputWrite, feedback.RoarForecast);
-            // 스킬 버튼의 배경 가용성 조회는 행동 가능 여부 조회와 같은 꼴이고, 아이콘·이름은 스킬 외형 표에서 읽습니다(전투 스킬 View 설계 SK4).
-            var skillAvailability = new CombatPlayerSkillAvailabilityTracker(sources.InputRead, sources.InputWrite, sources.State, sources.Tables.PlayerSkills);
+            // 플랫폼 예보 조회도 같은 꼴이고, 끝 자리는 플랫폼 표시가 그립니다(기둥·플랫폼 View 설계 PP6).
+            var platformForecast = new CombatPlatformForecastTracker(sources.InputRead, sources.InputWrite, feedback.PlatformForecast);
+            // 1장 보스 패턴 예보 조회도 같은 꼴이고, 닿는 범위는 1장 보스 경고 표시가 기억해 칠합니다(음파 예고 끊기 설계 WB5·WB6·WR5).
+            var stage1BossForecast = new CombatStage1BossForecastTracker(sources.InputRead, sources.InputWrite, feedback.Stage1BossForecast);
             (CombatInteraction interaction, CombatActionNotice notices) = CreateSceneInteraction(
                 feedback, sources.State, sources.Characters, sources.InputRead, sources.InputWrite, gate, sources.ReadPathFacts,
                 new CombatInputSounds(sources.Audio, sources.Tables.SoundPresets), sources.ItemStock, sources.Text, actionAvailability,
                 sources.ReportBlockedInput, sources.Tables.PlayerSkills);
             // Router는 조정자의 사실 공급자를 받는다. UI 위의 Select를 공격으로 쓰지 않는다(행동 버튼 설계 B5).
-            var movementUndo = new CombatMovementUndoInput(actionAvailability, gate, sources.ReadInputFacts, () => interaction.IsInputOwnerActive);
+            var movementUndo = new CombatMovementUndoInput(actionAvailability, gate, sources.ReadInputFacts, interaction.BlocksMovementUndo);
             var router = new CombatInputRouter(interaction, gate, sources.ReadInputFacts, CreateCursorSnap(feedback), feedback.Occlusion,
                 sources.ReportBlockedInput, movementUndo);
             var deckPlacement = new CombatDeckPlacementInput(interaction, sources.Characters, sources.ReadInputFacts,
@@ -95,18 +100,19 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             // 가방 아이템 입력은 손패 카드와 같은 수신 조건을 쓴다(가방 설계 P4).
             var itemInput = new CombatItemInput(interaction, sources.Characters, sources.ReadInputFacts, sources.CanReceiveUiInput,
                 sources.Faults);
-            CombatEnvironmentHover environmentHover = CreateEnvironmentHover(feedback, sources.Tables, sources.Text);
+            CombatEnvironmentHover environmentHover = CreateEnvironmentHover(feedback, sources.Tables, sources.Text, sources.Characters, sources.State);
             // 서비스 바인딩에서 확인한 계약을 넘기며 여기서 표시 형식을 발견하지 않습니다.
             var deployment = new CombatDeploymentEntry(sources.State, sources.Characters, sources.Confirmation,
                 sources.Faults, sources.IsInputReady, sources.ReadInputFacts, router, notices, sources.AfterConfirmedSubmit);
             // 턴 종료 확인창은 배치 확인창과 같은 공용 확인창·같은 콜백을 쓴다.
-            var endTurn = new CombatEndTurnEntry(sources.Characters, sources.Confirmation, sources.Faults, sources.IsInputReady,
+            var endTurn = new CombatEndTurnEntry(sources.Characters, sources.Tables.Units, sources.Confirmation, sources.Faults, sources.IsInputReady,
                 sources.ReadInputFacts, router, sources.AfterConfirmedSubmit);
             // 카메라 조작 입력은 이 연결 표시의 시점만 움직이고, 가장자리 이동은 Router와 같은 UI 가림 판정을 씁니다(카메라 조작 설계 CC1·Q-CC5 A).
             var camera = new CombatCameraInput(display.CameraControl, feedback.Occlusion,
                 () => new UnityEngine.Vector2(UnityEngine.Screen.width, UnityEngine.Screen.height));
             return new CombatSceneInput(gate, interaction, router, deckPlacement, itemInput, environmentHover, notices, deployment,
-                endTurn, actionAvailability, hudActionAvailability, camera, movementUndo, roarForecast, skillAvailability);
+                endTurn, actionAvailability, hudActionAvailability, camera, movementUndo, roarForecast, platformForecast,
+                stage1BossForecast);
         }
 
         /// <summary>
@@ -168,17 +174,24 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             var item = new CombatItemDragInteraction(feedback.Picker, feedback.HoverCell, feedback.ItemDrag, gate, itemStock);
             // 유닛 호버 공격 범위는 씬 조립에서만 만든다(호버 공격 범위 설계 §4.1). 칸 집기·UI 가림·호버 범위는 묶음의 계약이다.
             // 이동 모드 행위자는 경로 입력이 알려 준다(설계 §9, 그 유닛은 호버하지 않음).
-            var rangeHover = new CombatUnitRangeHover(inputWrite, inputRead, state, feedback.Picker, feedback.Occlusion, feedback.UnitRange, path, gate);
+            // 받은 유닛 범위 답은 호버와 정보창(고른 유닛 범위 답)이 나눠 씁니다. 씬 입력마다 하나입니다(보스 패턴 정보창 설계 BI9, 계획 TP-16).
+            var rangeAnswers = new CombatUnitRangeAnswers();
+            var rangeHover = new CombatUnitRangeHover(inputWrite, inputRead, state, feedback.Picker, feedback.Occlusion, feedback.UnitRange, path, gate,
+                feedback.TailBossInspection, rangeAnswers);
+            // 정보창이 고른 유닛의 범위 답(1장 음파 보스 패턴)을 받아 넘깁니다(설계 BI8).
+            var selectedRange = new CombatSelectedUnitRangeRequest(inputWrite, inputRead, state, feedback.InspectionRange, rangeAnswers, gate);
             // 배치·공격 조준의 효과음·궤적·거절 안내·가용성 조회는 모두 필수다(평가 C5-02). 고스트·공격 범위와 호버 칸은 따로 받는다(결정 Q-DS2 A).
             var placement = new PlacementDragInteraction(inputWrite, feedback.Picker, feedback.Placement, feedback.HoverCell, gate, sounds);
             // 넉백 미리보기·공격 모드 대상 표시 의도도 묶음이 내놓는다(넉백 미리보기 설계 KB1, 결정 Q-KB4 A / 이펙트 끝 규칙 계획 TP-E16).
-            var attack = new AttackTargetingInteraction(inputWrite, inputRead, feedback.Picker, feedback.AttackRange, feedback.HoverCell, gate,
+            // 전투 상태는 여러 칸 구조물(본부 등)의 어느 칸을 눌러도 조준되게 점유 칸을 읽는 데 씁니다(2026-11-23).
+            var attack = new AttackTargetingInteraction(inputWrite, inputRead, state, feedback.Picker, feedback.AttackRange, feedback.HoverCell, gate,
                 feedback.Knockback, feedback.AttackModeTargets, sounds,
                 rejections: notices, trajectory: feedback.Trajectory, actionAvailability: actionAvailability);
             // 플레이어 액티브 스킬 모드는 스킬 외형 표(공격 연출·선 높이)와 거절 안내를 받는다(전투 스킬 View 설계 SK1·SK2).
             var skill = new CombatPlayerSkillInteraction(inputWrite, inputRead, state, feedback.Picker, feedback.PlayerSkill, feedback.HoverCell,
                 gate, notices, playerSkills, sounds);
-            return (new CombatInteraction(placement, attack, path, new CombatAttackDragGesture(feedback.Mapping), item, rangeHover, skill), notices);
+            return (new CombatInteraction(placement, attack, path, new CombatAttackDragGesture(feedback.Mapping), item, rangeHover, skill,
+                selectedRange), notices);
         }
 
         /// <summary>배치 Drag·경로 지정·공격 모드 중 칸이 바뀔 때만 OS 커서를 칸 중심으로 옮기는 스냅을 만듭니다(커서 그리드 스냅 설계). 연결 입력 묶음을 만드는 <see cref="CreateSceneInput"/>이 부릅니다.</summary>

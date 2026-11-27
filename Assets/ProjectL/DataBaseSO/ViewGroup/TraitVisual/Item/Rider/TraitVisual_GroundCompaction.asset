@@ -15,10 +15,32 @@ MonoBehaviour:
   traitVisualData:
     key: 340
     displayName: "\uB545 \uB2E4\uC9C0\uAE30"
+    growthName: "\uB545 \uB2E4\uC9C0\uAE30"
+    growthDescription: "\uC774\uB3D9\uD55C \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC720\uC9C0\uB418\uB294 \uD754\uC801\uC744 \uB0A8\uAE41\uB2C8\uB2E4. \n\uD754\uC801
+      \uC704\uC5D0\uC11C \uC774\uB3D9\uC744 \uC2DC\uC791\uD558\uBA74 \n\uC774\uB3D9
+      \uBC94\uC704\uAC00 {\uC774\uB3D9\uBC94\uC704\uC99D\uAC00\uB7C9} \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 3f4eb41384cb48e4989b98a2c81b9625, type: 3}
-    description: "이동한 경로에 1턴간 유지되는 흔적을 남깁니다. \n흔적 위에서 이동을 시작하면 \n이동 범위가 1 증가합니다."
-    defenseReductionDescription: 
+    description: "\uC774\uB3D9\uD55C \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC720\uC9C0\uB418\uB294 \uD754\uC801\uC744 \uB0A8\uAE41\uB2C8\uB2E4. \n\uD754\uC801
+      \uC704\uC5D0\uC11C \uC774\uB3D9\uC744 \uC2DC\uC791\uD558\uBA74 \n\uC774\uB3D9
+      \uBC94\uC704\uAC00 {\uC774\uB3D9\uBC94\uC704\uC99D\uAC00\uB7C9} \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: "\uC774\uB3D9 \uBC94\uC704 {0} \u2192 {2} (+{1})"
+    rankDescriptionFormat: "\uC774\uB3D9\uD55C \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC720\uC9C0\uB418\uB294 \uD754\uC801\uC744 \uB0A8\uAE41\uB2C8\uB2E4.\n\uD754\uC801
+      \uC704\uC5D0\uC11C \uC774\uB3D9\uC744 \uC2DC\uC791\uD558\uBA74 \uC774\uB3D9
+      \uBC94\uC704\uAC00 {0} \uC99D\uAC00\uD569\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 260
       direction: 0
@@ -38,11 +60,41 @@ MonoBehaviour:
       cues:
         effects: []
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 761963859207522334, guid: 4326ffaa781cf22a89fdb95d280283eb, type: 3}
     trailLocalOffset: {x: 0, y: 0, z: 0}

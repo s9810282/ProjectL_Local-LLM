@@ -1,5 +1,6 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Lobby
 {
@@ -9,6 +10,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Lobby
     /// </summary>
     public interface ILobbyDeckDisplay
     {
+        /// <summary>
+        /// 닫기 버튼의 입력 슬롯 번호입니다. 목록 칸(0 이상)과 겹치지 않습니다. 화면과 Presenter가 이 값 하나를 함께 읽습니다
+        /// (로비 리팩토링 3차 설계 LR3-4).
+        /// </summary>
+        const int CloseSlot = -1;
+
         UIId ID { get; }
         bool IsOpen { get; }
         event Action<bool> OpenStateChanged;
@@ -20,19 +27,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Lobby
         bool IsShown { get; }
 
         void SetModel(LobbyDeckDisplayModel model);
-        void ShowDetails(LobbyDeckCardContent card);
+        /// <summary>다음 Run의 메인으로 고른 후보에 테두리를 표시합니다. 카드를 누르면 그 후보가 바로 메인이 됩니다.</summary>
+        void SetConfirmedMain(EntityKey key);
+        void SetPreview(LobbyDeckCardContent card);
         void BindInput(IUIInputReceiver receiver);
-
-        /// <summary>
-        /// 다음 Run 메인으로 고른 목록 칸을 표시합니다. 지금 목록의 그 칸만 켜고 나머지는 끕니다. -1이면 모두 끕니다.
-        /// 무엇이 골라졌는지는 화면이 판단하지 않고 칸 번호만 받습니다.
-        /// </summary>
-        void ShowSelected(int slot);
-
-        /// <summary>
-        /// "다음 Run 메인으로 선택" 버튼을 누를 수 있는지 받습니다. 화면은 이 값과 자기 입력 수신 상태가 둘 다 참일 때만 버튼을 켭니다.
-        /// 목록을 바꾸거나 수신자를 바꾸거나 닫으면 화면이 이 값을 거짓으로 되돌리므로, 부르는 쪽이 다시 판정해 넘깁니다.
-        /// </summary>
-        void SetSelectEnabled(bool enabled);
     }
 }

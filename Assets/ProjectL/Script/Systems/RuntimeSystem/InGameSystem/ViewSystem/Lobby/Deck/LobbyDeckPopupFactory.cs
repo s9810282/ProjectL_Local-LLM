@@ -13,8 +13,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby.Deck
     {
         private readonly IUISystemService _ui;
         private readonly ILobbyDeckDisplay _screen;
-        private readonly LobbyMainSelection _selection;
-        // 메인 후보 카드(이름·아이콘)입니다. 연결마다 생성자에서 한 번 만들고 팝업을 열 때마다 다시 만들지 않습니다.
+        // 덱 팝업은 후보 읽기와 선택 쓰기만 합니다(로비 리팩토링 3차 설계 LR3-4).
+        private readonly ILobbyMainSelectionWriter _selection;
+        // 후보 카드와 시작 정보는 로비 연결마다 한 번 만듭니다.
         private readonly IReadOnlyList<LobbyDeckCardContent> _cards;
         private readonly RuntimeFaultBoundary _faults;
 
@@ -30,7 +31,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby.Deck
             _screen = screen ?? throw new ArgumentNullException(nameof(screen));
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _faults = faults ?? throw new ArgumentNullException(nameof(faults));
-            _cards = LobbyMainCards.Build(selection.Candidates, deck.UnitVisuals);
+            _cards = LobbyMainCards.Build(selection.Options.Candidates, deck);
         }
 
         public ILobbyPopup Create(IPopupViewHost host, PopupInputSession input, Camera output, Transform lobbyRoot)

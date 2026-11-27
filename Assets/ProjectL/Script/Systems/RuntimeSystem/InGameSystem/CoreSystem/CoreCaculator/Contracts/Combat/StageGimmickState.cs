@@ -151,7 +151,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 var definition = definitions[i];
                 if (definition is RailwayGimmickSpec) continue;
                 if (definition is not RockfallGimmickSpec && definition is not HaboobGimmickSpec &&
-                    definition is not TornadoGimmickSpec && definition is not MeteorGimmickSpec && definition is not LavaChainGimmickSpec)
+                    definition is not TornadoGimmickSpec && definition is not MeteorGimmickSpec && definition is not LavaChainGimmickSpec &&
+                    definition is not LavaEruptionGimmickSpec && definition is not WhiteFlameGimmickSpec)
                     throw new InvalidOperationException("지원하지 않는 기믹 정의입니다.");
                 var entry = Get(new StageGimmickId(i + 1));
                 if (entry.Key != definition.GimmickKey) throw new InvalidOperationException("기믹 정의와 상태 종류가 다릅니다.");
@@ -173,6 +174,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 if (entry is LavaChainGimmickState chain && definitions[entry.Id.Value - 1] is LavaChainGimmickSpec)
                 {
                     chain.ValidateBoard(width, height);
+                    continue;
+                }
+                if (entry is LavaEruptionGimmickState eruption && definitions[entry.Id.Value - 1] is LavaEruptionGimmickSpec eruptionSpec)
+                {
+                    eruption.ValidateDefinition(eruptionSpec, width, height);
+                    continue;
+                }
+                if (entry is WhiteFlameGimmickState flames && definitions[entry.Id.Value - 1] is WhiteFlameGimmickSpec flameSpec)
+                {
+                    flames.ValidateDefinition(flameSpec, width, height);
                     continue;
                 }
                 var cells = entry is RockfallGimmickState rockfall ? rockfall.WarnedCells :

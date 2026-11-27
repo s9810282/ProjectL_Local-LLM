@@ -20,7 +20,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
 
         /// <summary>
         /// 앞·뒤 단계 몸 클립의 시각을 읽습니다(클립 칸 다시 짜기 설계 CS6·P7). <c>ClipStart</c>·<c>ClipEnd</c>가 하나씩 있어야 하고,
-        /// 중간 이벤트(<c>ClipEvent</c>~<c>ClipEvent3</c>)는 본 단계에만 찍으므로 있으면 실패합니다. 만든 값은 중간 이벤트가 없습니다.
+        /// 중간 이벤트(<c>ClipEvent</c>~<c>ClipEvent5</c>)는 본 단계에만 찍으므로 있으면 실패합니다. 만든 값은 중간 이벤트가 없습니다.
         /// </summary>
         /// <exception cref="InvalidOperationException">시작·끝이 빠졌거나·겹치거나·중간 이벤트가 있거나·순서·범위가 틀렸을 때입니다.</exception>
         internal static CombatClipTimings ReadStageTimings(AnimationClip clip) => Read(clip, stage: true);

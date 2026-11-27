@@ -17,6 +17,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Combat.unity
     guid: 896c37c9b0bc8494187f34f0deba4b65
+  - enabled: 1
+    path: Assets/Scenes/StageSelect_Chapter2.unity
+    guid: e1c11e991bdb28143af8e7a6cfc299f7
+  - enabled: 1
+    path: Assets/Scenes/Combat_Chapter2.unity
+    guid: 89280256a2a8e33428765e654dbaeee6
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: f0a1c4ce891944d489eff2442e0eafdf, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -13,8 +13,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public long SourceId { get; }
         public CellCoord Center { get; }
         public int StepIndex { get; }
+        internal CombatEnvironmentRandomEvent LandingDraw { get; }
 
         public TornadoContactOrigin(StageGimmickId gimmickId, long sourceId, CellCoord center, int stepIndex)
+            : this(gimmickId, sourceId, center, stepIndex, null)
+        {
+        }
+
+        internal TornadoContactOrigin(StageGimmickId gimmickId, long sourceId, CellCoord center, int stepIndex,
+            CombatEnvironmentRandomEvent landingDraw)
         {
             if (gimmickId.IsEmpty || sourceId < 1 || center.X < 0 || center.Y < 0 || stepIndex < -1)
                 throw new ArgumentException("토네이도 접촉의 원본·중심·순번이 잘못되었습니다.");
@@ -22,6 +29,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             SourceId = sourceId;
             Center = center;
             StepIndex = stepIndex;
+            LandingDraw = landingDraw;
         }
     }
 

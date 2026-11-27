@@ -12,7 +12,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
         TestGlobal = 7,
         MainCharactor = 8,
         Deck = 9,
-        CombatLog = 10,
         UnitCard = 11,
         Artifact = 13,
         Shop = 14,
@@ -48,8 +47,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem
         DeckSlotInfo = 46,
         /// <summary>Combat 덱 카드의 공용 상세창입니다.</summary>
         CombatCardInfo = 47,
-        /// <summary>개별 Cost 위젯을 함께 표시하는 전투 HUD입니다.</summary>
-        TurnCost = 39,
+        /// <summary>골드로 특성을 강화하는 훈련소 전용 화면입니다.</summary>
+        Training = 48,
+        /// <summary>비전투/승리 보상에서 보는 보유 유닛 공용 상세창입니다.</summary>
+        NonCombatUnitInfo = 49,
+        /// <summary>메인 캐릭터 교체 화면에서 확인하는 후보의 시작 정보입니다.</summary>
+        LobbyUnitInfo = 50,
+        /// <summary>챕터 보스를 클리어한 뒤 플레이어 스킬 강화 갈래를 고르는 화면입니다.</summary>
+        PlayerSkillUpgrade = 51,
         /// <summary>비전투 스테이지 화면들의 부모입니다.</summary>
         StageScreenRoot = 40,
         /// <summary>전투 턴 전환을 잠시 알리는 화면입니다.</summary>

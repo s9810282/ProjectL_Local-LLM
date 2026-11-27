@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,20 +12,41 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         [SerializeField] private Canvas canvas;
         [SerializeField] private StageSelectPanelUI selection;
         [SerializeField] private StageScreenRootUI screens;
+        [Tooltip("보스 클리어 후 플레이어 스킬 강화 선택 화면입니다.")]
+        [SerializeField] private PlayerSkillUpgradeUI playerSkillUpgrade;
         [Tooltip("레벨업 특성 성장(증강) 선택 화면입니다. 공통 Canvas 바로 아래 마지막 자식으로 배치합니다.")]
         [SerializeField] private TraitGrowthUI traitGrowth;
 
         internal StageSelectPanelUI Selection => selection;
         internal StageScreenRootUI Screens => screens;
+        internal PlayerSkillUpgradeUI PlayerSkillUpgrade => playerSkillUpgrade;
         internal TraitGrowthUI TraitGrowth => traitGrowth;
+
+        internal NonCombatUnitInfoUI RequireUnitInfo()
+        {
+            // 상세창은 공통 Canvas 밖에도 있을 수 있습니다. 연결 시점에 현재 씬 범위에서 한 번 찾습니다.
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                var detail = root.GetComponentInChildren<NonCombatUnitInfoUI>(true);
+                if (detail == null)
+                    continue;
+
+                if (!detail.RegisterWithScene || detail.OwnerGroup != null || detail.ParentID != UIId.None)
+                    throw new InvalidOperationException($"[UIId.NonCombatUnitInfo] '{detail.name}'은 독립 씬 UI로 등록되어야 합니다.");
+                detail.ValidateComposition();
+                return detail;
+            }
+
+            throw new InvalidOperationException($"[UIId.NonCombatUnitInfo] '{gameObject.scene.name}' 씬에 NonCombatUnitInfoUI가 필요합니다.");
+        }
 
         /// <summary>공통 Canvas와 기존 등록 화면의 구성 관계를 연결 전에 검사합니다.</summary>
         internal void ValidateComposition()
         {
-            if (canvas == null || selection == null || screens == null || traitGrowth == null)
+            if (canvas == null || selection == null || screens == null || playerSkillUpgrade == null || traitGrowth == null)
             {
                 throw new InvalidOperationException(
-                    "[StageMapCanvasView] canvas, selection, screens, traitGrowth 연결이 필요합니다.");
+                    "[StageMapCanvasView] canvas, selection, screens, playerSkillUpgrade, traitGrowth 연결이 필요합니다.");
             }
             if (canvas.gameObject != gameObject)
             {
@@ -42,6 +64,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             {
                 throw new InvalidOperationException(
                     "[StageMapCanvasView] screens는 같은 씬의 공통 Canvas 바로 아래에 있어야 합니다.");
+            }
+
+            if (playerSkillUpgrade.gameObject.scene != gameObject.scene || playerSkillUpgrade.transform.parent != canvas.transform)
+            {
+                throw new InvalidOperationException(
+                    "[StageMapCanvasView] playerSkillUpgrade(UIId.PlayerSkillUpgrade)는 같은 씬의 공통 Canvas 바로 아래에 있어야 합니다.");
             }
 
             if (traitGrowth.gameObject.scene != gameObject.scene ||
@@ -63,6 +91,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 }
             }
             screens.ValidateComposition();
+            playerSkillUpgrade.Validate();
             traitGrowth.Validate();
         }
 

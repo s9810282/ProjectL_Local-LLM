@@ -86,6 +86,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             // 여러 턴 추정 전용 색인이다. 이번 턴 경로의 PursuitTraversal과 달리 아군 칸을 따로 둔다.
             // 막는 칸은 PursuitTraversal과 같다: 기믹 확정 점유(사슬 머리 등)와 자발 진입을 막는 지형.
             var terrain = new HashSet<CellCoord>(GimmickOccupancyRules.BlockingCells(input.State.Gimmicks));
+            if (TailOccupancy.Cell(input.State, input.Characters) is CellCoord tail) terrain.Add(tail);
             foreach (var cell in EnvironmentTerrainRules.VoluntaryBlockedCellSteps(environment, input.EnvironmentBindings))
             {
                 if (cell.HasValue) terrain.Add(cell.Value);
@@ -258,14 +259,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         /// <summary>
         /// 공격 위치 후보 칸의 대상까지 체비쇼프 반경이다. <see cref="CombatAttackQueries.EnumerateAimsThatCanHit"/>와 같은 기준을 쓴다:
-        /// 선택 사거리(지형은 줄이기만 하고 끌어오기만 늘림)와 지정 모양의 너비, 스플래시 한 칸을 봅니다.
+        /// 지형 감소 전의 선택 사거리(흰 불꽃 고정 포함)와 지정 모양의 너비, 스플래시 한 칸을 봅니다.
         /// 관통과 전체 지정은 판 끝까지 닿아 -1(전체 탐색)입니다.
         /// </summary>
         private static int BoundRadius(CharacterCombatFacts actor, CombatAttackProfile profile)
         {
             var method = profile.Method;
             if (profile.UsesPiercingShot || method.ChoiceMode == TargetingChoiceMode.All) return -1;
-            int range = PullAttackCalculator.SelectionRange(actor, profile, actor.Stats.AppointRange);
+            int range = CombatAttackQueries.EffectiveRanges(actor, profile, actor.Stats.AppointRange).Selection;
             int maximumDistance = AppointShapeCalculator.MaximumBaseDistance(method, range);
             return checked(maximumDistance + (method.Splash == TargetingSplash.None ? 0 : 1));
         }

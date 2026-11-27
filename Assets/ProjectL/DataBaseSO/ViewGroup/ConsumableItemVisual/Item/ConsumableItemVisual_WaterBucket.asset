@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0673b4fb0ebe160be586f71a90eb2a0f, type: 3}
+  m_Name: ConsumableItemVisual_WaterBucket
+  m_EditorClassIdentifier: 
+  consumableItemVisualData:
+    itemKey: 7
+    displayName: "\uBB3C\uC591\uB3D9\uC774"
+    icon: {fileID: -591521708, guid: 2a460388b89bbc9469c3aa9cf1382efe, type: 3}
+    description: "\uC0AC\uB9C9\uC5D0\uC11C \uC218\uBD84\uC740 \uD544\uC218\uC801\uC778
+      \uC694\uC18C\uC9C0.\n\uC9C0\uAE08 \uAC19\uC740 \uC0C1\uD669\uC5D0\uC11C\uB294
+      \uB354\uB354\uC6B1\uC774\uB098."
+    itemSoundPreset: -1
+    activationCues:
+      effects: []
+      shakes: []
+    activationTexts:
+    - effectKind: 6
+      effectText: "\uBCF4\uD638\uB9C9 +{amount}"
+      color: {r: 0.62, g: 0.9, b: 1, a: 1}

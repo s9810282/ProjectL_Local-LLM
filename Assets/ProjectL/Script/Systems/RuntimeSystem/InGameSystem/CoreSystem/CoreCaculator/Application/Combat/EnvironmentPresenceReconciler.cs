@@ -35,8 +35,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (character.OccupiedCells.Count != 1)
                 {
                     // 다중 셀 접촉 규칙이 정해질 때까지 위치 효과가 없는 기존 배치만 유지한다.
-                    if (character.PositionModifier.SourceIds.Count > 0 || character.OccupiedCells.Any(cell =>
-                        PositionTileModifierCalculator.ResolveAt(cell, finalEnvironment).SourceIds.Count > 0))
+                    if (character.PositionModifier.SourceIds.Count > 0 || !SupportsFootprint(character.OccupiedCells, finalEnvironment))
                         throw new NotSupportedException("다중 셀 캐릭터의 위치 효과에는 접촉 정책이 필요합니다.");
                     continue;
                 }
@@ -55,5 +54,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             return new CharacterChanges(changes, Array.Empty<SoulCountChange>(), mainChange);
         }
+
+        internal static bool SupportsFootprint(IReadOnlyList<CellCoord> cells, MovementEnvironmentFacts environment) =>
+            cells.Count == 1 || cells.All(cell => PositionTileModifierCalculator.ResolveAt(cell, environment).SourceIds.Count == 0);
     }
 }

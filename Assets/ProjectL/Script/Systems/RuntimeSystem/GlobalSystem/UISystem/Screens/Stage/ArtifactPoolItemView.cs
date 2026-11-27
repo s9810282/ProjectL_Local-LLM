@@ -16,11 +16,16 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     public sealed class ArtifactPoolItemView : UIWidgetBase
     {
         private readonly List<Image> _shapeCells = new();
+        private readonly List<CellCoord> _drawnCells = new();
         private CustomPool<Image> _shapePool;
+        private Vector2 _drawnAreaSize;
 
         /// <summary>받은 로컬 셀을 UI 아이콘으로 그립니다. 배치 규칙이나 회전 계산은 하지 않습니다.</summary>
         internal void DrawShape(IReadOnlyList<CellCoord> cells)
         {
+            Rect area = ((RectTransform)transform).rect;
+            if (MatchesDrawnShape(cells, area.size)) return;
+
             ClearShape();
             if (cells == null || cells.Count == 0) return;
             int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
@@ -30,7 +35,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 minX = Math.Min(minX, cell.X); minY = Math.Min(minY, cell.Y);
                 maxX = Math.Max(maxX, cell.X); maxY = Math.Max(maxY, cell.Y);
             }
-            Rect area = ((RectTransform)transform).rect;
             float unit = Mathf.Min(area.width, area.height) * .55f / Math.Max(maxX - minX + 1, maxY - minY + 1);
             _shapePool ??= new CustomPool<Image>(new PoolContext<Image>(() =>
             {
@@ -53,7 +57,21 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                     (cell.Y - (minY + maxY) * .5f) * unit);
                 rect.sizeDelta = Vector2.one * unit * .88f;
                 image.gameObject.SetActive(true);
+                _drawnCells.Add(cell);
             }
+            _drawnAreaSize = area.size;
+        }
+
+        private bool MatchesDrawnShape(IReadOnlyList<CellCoord> cells, Vector2 areaSize)
+        {
+            if (cells == null || cells.Count != _drawnCells.Count || !_drawnAreaSize.Equals(areaSize))
+                return false;
+
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (!cells[i].Equals(_drawnCells[i])) return false;
+            }
+            return true;
         }
 
         public override void Hide()
@@ -71,6 +89,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
                 _shapePool.Return(image);
             }
             _shapeCells.Clear();
+            _drawnCells.Clear();
         }
     }
 }

@@ -5,7 +5,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support
 {
     /// <summary>
-    /// 씬 표시와 결과 화면 표면이 내는 배경음 정책입니다(평가 C2-03 1단계, 씬 표시 나누기 설계 DS4). 국면 배경음, 승리 보상 효과음, 완료 확인 뒤 배경음을 언제 어떻게 바꾸는지 한 곳에 둡니다.
+    /// 씬 표시와 결과 화면 표면이 내는 배경음 정책입니다(평가 C2-03 1단계, 씬 표시 나누기 설계 DS4). 국면 배경음, 결과 효과음, 완료 확인 뒤 배경음을 언제 어떻게 바꾸는지 한 곳에 둡니다.
     /// 프리셋 번호는 소리 프리셋(<see cref="CombatSoundPresets.Bgm"/>)이 답하고, 이 객체는 AudioSystem에 내는 차례만 정합니다.
     /// </summary>
     /// <remarks>
@@ -16,6 +16,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     {
         private readonly IAudioSystemService _audio;
         private readonly CombatSoundPresets _sounds;
+        private int _chapterKey = 1;
+        private bool _fieldAmbientAttached;
 
         /// <param name="audio">오디오 서비스입니다(필수).</param>
         /// <param name="sounds">국면·완료 뒤 배경음 프리셋 번호를 답합니다(필수).</param>
@@ -23,6 +25,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         {
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
             _sounds = sounds ?? throw new ArgumentNullException(nameof(sounds));
+        }
+
+        internal void BindChapter(int chapterKey) => _chapterKey = chapterKey;
+
+        /// <summary>필드 설치가 끝나면 해당 챕터의 전투 환경음을 한 번 재생합니다.</summary>
+        internal void StartFieldAmbient()
+        {
+            if (_chapterKey != 1 || _fieldAmbientAttached)
+                return;
+
+            _fieldAmbientAttached = true;
+            _audio.Play(AmbgmEvent.Stage1Ambient);
+        }
+
+        /// <summary>필드 연결이 끝나면 전투 환경음을 즉시 정지합니다.</summary>
+        internal void StopFieldAmbient()
+        {
+            if (!_fieldAmbientAttached)
+                return;
+
+            _fieldAmbientAttached = false;
+            _audio.Stop(AmbgmEvent.Stage1Ambient, AudioStopMode.Immediate);
         }
 
         /// <summary>국면(낮·밤)의 배경음으로 바꾸고, 배경음이 멈춰 있으면 틉니다. 표시를 그릴 때마다 부릅니다.</summary>
@@ -33,14 +57,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         {
             if (outcome == StageOutcome.Victory)
             {
-                _audio.Play(AmbgmEvent.UIReward);
-                // 신규 승리·패배 효과음은 사용 가능해지면 연결을 활성화합니다.
-                // _audio.Play(UiEvent.StageWin);
+                _audio.Play(UiEvent.Reward);
+                _audio.Play(UiEvent.StageWin);
             }
-            // else if (outcome == StageOutcome.Defeat)
-            // {
-            //     _audio.Play(UiEvent.StageDefeat);
-            // }
+            else if (outcome == StageOutcome.Defeat)
+            {
+                _audio.Play(UiEvent.StageDefeat);
+            }
         }
 
         /// <summary>완료 확인이 받아들여진 뒤 맵으로 돌아가는 배경음으로 바꾸고, 배경음이 멈춰 있으면 틉니다.</summary>
@@ -49,8 +72,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         // 프리셋을 먼저 바꾸고, 멈춰 있을 때만 틉니다. 이미 돌고 있으면 프리셋 바꾸기로 이어집니다.
         private void Apply(CombatBgmPhase phase)
         {
-            _audio.SetPreset(AmbgmEvent.BGM, _sounds.Bgm(phase));
-            if (!_audio.IsPlaying(AmbgmEvent.BGM)) _audio.Play(AmbgmEvent.BGM);
+            if (_audio.IsPlaying(AmbgmEvent.Title)) _audio.Stop(AmbgmEvent.Title, AudioStopMode.Immediate);
+            ChapterBgm.Apply(_audio, _chapterKey, _sounds.Bgm(phase));
         }
     }
 }

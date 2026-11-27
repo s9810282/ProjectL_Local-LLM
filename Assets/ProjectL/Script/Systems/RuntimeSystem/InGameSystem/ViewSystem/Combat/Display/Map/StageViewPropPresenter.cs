@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using ProjectL.Tool.Runtime;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item;
-using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Entry;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -13,14 +11,11 @@ using Object = UnityEngine.Object;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map
 {
     /// <summary>
-    /// 스테이지 배경 프랍(View DB StageViewProp)을 필드 기준으로 하나 세웁니다.
-    /// Combat 씬 로드 때 스테이지 키로 한 번 고르고, 씬 연결을 놓을 때 없앱니다. 게임 상태와 무관한 장식입니다.
+    /// 전달받은 전투 배경과 스테이지 데이터를 필드에 맞춥니다.
     /// </summary>
     /// <remarks>
-    /// 세우는 방식은 프랍의 배경 방식(<see cref="StageViewPropMode"/>)입니다. 맵 SO는 MapDefinition 방식에서만 읽히고(<c>StageViewPropData.Map</c>),
-    /// PrefabWithTiles 방식이면 바닥 타일 루트를 배경 아래 자식으로 데이터의 Offset 자리에 세우고(<see cref="StageMapTiles"/>),
+    /// 타일 배치가 있으면 타일 루트를 배경 그룹 아래 데이터의 Offset 자리에 세우고(<see cref="StageMapTiles"/>),
     /// 배경을 돌리고 옮겨(타일은 자식이라 따라옴) 게임 (0,0) 칸을 데이터의 기준 타일 칸에 둡니다(<see cref="CombatMapTileAlignment"/>, 타일 맞춤 설계 TA3 2026-10-28 개정 5). 필드는 움직이지 않습니다.
-    /// 같은 스테이지로 다시 세우면 기존 인스턴스를 그대로 둡니다. 키에 맞는 프랍이 없으면 아무것도 두지 않습니다.
     /// 필드 칸 집기는 평면 계산이라 프랍의 콜라이더가 입력을 가리지 않습니다.
     /// 주인은 전투 표시가 아니라 조정자의 씬 수명이고, 카메라 다시 연결(Combat Enter <c>SceneNodeOrder.BindCameras</c>)보다 먼저 세웁니다(배경 설계 BD1·BD3).
     /// 배경 인스턴스의 옛 가상 카메라는 비활성화하며, 전투 시점은 씬의 공용 카메라가 맡습니다.
@@ -34,7 +29,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal const string RockfallRidgeStartObjectName = "RockfallRidgeStart";
         internal const string RockfallRidgeEndObjectName = "RockfallRidgeEnd";
 
-        private readonly IStageViewPropTableQuery _props;
         private readonly Transform _parent;
         // 바닥 타일을 칸 경계에 맞출 때 칸 간격을 읽는 필드 표시 설정입니다(필드는 씬 로드 뒤에 만들어져 Mapper를 쓸 수 없음).
         private readonly StageFieldViewData _field;
@@ -48,11 +42,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private Transform _rockfallRidgeEnd;
         private bool _rockfallTunnelExplosionEnabled = true;
         private GameObject _instance;
-        private int _stageKey;
+        private Vector3 _authoredPosition;
+        private Quaternion _authoredRotation;
+        private GameObject _tileRoot;
+        private readonly CombatBackdropCutout _cutout = new();
 
-        internal StageViewPropPresenter(IStageViewPropTableQuery props, Transform parent, StageFieldViewData field)
+        internal StageViewPropPresenter(Transform parent, StageFieldViewData field)
         {
-            _props = props ?? throw new ArgumentNullException(nameof(props));
             if (parent == null)
                 throw new ArgumentNullException(nameof(parent));
             _parent = parent;
@@ -79,59 +75,59 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>세운 프랍 안의 낙석 능선 다른 쪽 끝입니다(낙석 View 설계 RG2). 배경을 옮기면 함께 움직입니다. 프랍에 없으면 null입니다.</summary>
         internal Transform RockfallRidgeEnd => _rockfallRidgeEnd;
 
-        /// <summary>스테이지 키의 프랍을 필드 아래에 둡니다. 키가 0이거나 등록된 프랍이 없으면 기존 것만 치웁니다.</summary>
+        /// <summary>씬 바인딩에서 받은 배경을 표시하고 타일과 연출 위치를 연결합니다.</summary>
+        /// <param name="chapterKey">
+        /// 이 전투의 챕터(맵 키)입니다. 바닥 타일 세트의 챕터와 다르면 예외입니다(타일 맞춤 설계 TA6).
+        /// 1 미만이면 챕터를 모르는 것(맵 없이 세우는 개발 미리보기)이라 대조하지 않습니다.
+        /// </param>
         /// <param name="boardSize">이 전투의 보드 크기입니다. 바닥 타일 방식이면 필요하고, 없으면(전투 없음) 그 방식은 예외입니다(계획 P5).</param>
-        internal void Show(int stageKey, Vector2Int? boardSize)
+        internal void BindScene(GameObject backdrop, int stageKey, CombatMapTilesData tiles, bool rockfallTunnelExplosionEnabled,
+            int chapterKey, Vector2Int? boardSize)
         {
-            if (_instance != null && _stageKey == stageKey)
-                return;
+            if (backdrop == null) throw new ArgumentNullException(nameof(backdrop));
+            if (backdrop.transform.parent != _parent || backdrop.scene != _parent.gameObject.scene)
+                throw new InvalidOperationException("[Combat] 배경은 같은 씬의 필드 칸 루트 바로 아래에 있어야 합니다.");
+            if (_instance != null)
+                throw new InvalidOperationException("[Combat] 이전 배경 연결을 해제한 뒤 다시 연결해야 합니다.");
+            if (tiles != null && chapterKey >= 1 && tiles.ChapterKey != chapterKey)
+            {
+                throw new InvalidOperationException(
+                    $"[StageViewPropPresenter] 바닥 타일 세트가 챕터 {tiles.ChapterKey}용인데 이 전투는 챕터 {chapterKey}입니다. " +
+                    $"스테이지 맵 프랍(mapTiles.tileSet)에 챕터 {chapterKey}의 타일 세트를 고르세요. StageKey: {stageKey}");
+            }
 
-            Release();
-            if (stageKey < 1 || !_props.TryGetStageViewProp(stageKey, out StageViewPropData data))
-                return;
-
-            _instance = data.Map != null ? MapAssembler.Instantiate(data.Map, _parent) : Object.Instantiate(data.GameObject, _parent, false);
-            Transform instance = _instance.transform;
-            instance.localPosition = data.PositionOffset;
-            instance.localRotation = Quaternion.Euler(data.RotationOffset);
-            // 옛 카메라를 차단하거나 타일을 세우고 맞추지 못하면 세운 프랍도 치워, 다음 같은 키 설치가 반쯤 세운 채 지나가지 않게 합니다.
             try
             {
-                CombatBackdropCameras.Suppress(_instance.transform);
-                CombatMapTilesData tiles = data.MapTiles;
-                if (tiles != null)
-                {
-                    FieldCellSpacing spacing = FieldCellSpacing.FromGridOutline(_field);
-                    instance.localScale = CombatMapAuthoringMetrics.Scale(spacing.Width, spacing.Length,
-                        data.GameObject.transform.localScale, $"StageKey {stageKey} / {data.GameObject.name}");
-                }
-                else
-                    instance.localScale = Vector3.Scale(data.GameObject.transform.localScale, data.ScaleOffset);
+                _instance = backdrop;
+                Transform instance = backdrop.transform;
+                _authoredPosition = instance.localPosition;
+                _authoredRotation = instance.localRotation;
                 if (tiles != null)
                     ShowTiles(tiles, boardSize, stageKey);
                 _backdropRevealTargets = CombatBackdropRevealTargets.Read(instance, _parent, _placedTiles);
-                _rockfallTunnelExplosionEnabled = data.RockfallTunnelExplosionEnabled;
+                _rockfallTunnelExplosionEnabled = rockfallTunnelExplosionEnabled;
                 _rockfallTunnel = FindUniqueByName(_instance.transform, RockfallTunnelObjectName, stageKey);
                 _rockfallRidgeStart = FindUniqueByName(_instance.transform, RockfallRidgeStartObjectName, stageKey);
                 _rockfallRidgeEnd = FindUniqueByName(_instance.transform, RockfallRidgeEndObjectName, stageKey);
+                backdrop.SetActive(true);
             }
             catch
             {
                 Release();
                 throw;
             }
-            _stageKey = stageKey;
         }
 
         /// <summary>
-        /// 세운 프랍과 아래의 바닥 타일을 없앱니다. 공용 카메라의 수명은 표시 연결이 맡습니다.
+        /// 배경을 숨기고 이 연결에서 생성한 타일만 제거합니다.
         /// 여러 번 불려도 안전합니다.
         /// </summary>
         internal void Release()
         {
             GameObject instance = _instance;
+            GameObject tileRoot = _tileRoot;
             _instance = null;
-            _stageKey = 0;
+            _tileRoot = null;
             _tileSurface = null;
             _placedTiles = Array.Empty<Transform>();
             _backdropRevealTargets = Array.Empty<CombatBoardRevealTarget>();
@@ -139,7 +135,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _rockfallRidgeStart = null;
             _rockfallRidgeEnd = null;
             _rockfallTunnelExplosionEnabled = true;
-            DestroyObject(instance);
+            if (instance != null)
+            {
+                instance.SetActive(false);
+                instance.transform.SetLocalPositionAndRotation(_authoredPosition, _authoredRotation);
+            }
+            _cutout.Release();
+            if (tileRoot != null)
+            {
+                tileRoot.SetActive(false);
+                tileRoot.transform.SetParent(null, false);
+                DestroyObject(tileRoot);
+            }
         }
 
         // 프랍 아래(비활성 포함)에서 그 이름의 오브젝트를 찾습니다. 없으면 null이고, 둘이면 어느 자리인지 정할 수 없어 예외입니다.
@@ -168,7 +175,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
             FieldCellSpacing spacing = FieldCellSpacing.FromGridOutline(_field);
             Transform backdrop = _instance.transform;
-            Transform tileRoot = StageMapTiles.Build(backdrop, tiles, out Transform[,] placed).transform;
+            _tileRoot = new GameObject("MapTileRoot");
+            Transform tileRoot = _tileRoot.transform;
+            tileRoot.SetParent(backdrop, false);
+            Transform[,] placed = StageMapTiles.Populate(tileRoot, tiles);
             Vector3 columnLocal = new(tiles.TileSize.x, 0f, 0f);
             Vector3 rowLocal = new(0f, 0f, tiles.TileSize.y);
 
@@ -180,6 +190,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             backdrop.localPosition = placement.TransformPoint(backdrop.localPosition);
             backdrop.localRotation = placement.Rotation * backdrop.localRotation;
             bool fieldExceedsTiles = placement.FieldExceedsTiles;
+
+            var bounds = new Bounds(tiles.GridCenter, new Vector3(tiles.Columns * tiles.TileSize.x, 0f, tiles.Rows * tiles.TileSize.y));
+            var fieldBounds = new Bounds(Vector3.zero, new Vector3(boardSize.Value.x * spacing.Width, 0f, boardSize.Value.y * spacing.Length));
+            _cutout.Bind(backdrop, tileRoot, bounds, fieldBounds, _parent);
 
             // 3) 맞춘 자리로 필드 칸마다 타일 윗면 높이와 타일을 적습니다(타일 높이 설계 TH2, 타일 교체 설계 TR2). 배경은 이 뒤로 움직이지 않습니다.
             _tileSurface = CombatMapTileSurface.Build(_parent, tileRoot, tiles, placed, boardSize.Value, spacing, out bool sharesTiles);

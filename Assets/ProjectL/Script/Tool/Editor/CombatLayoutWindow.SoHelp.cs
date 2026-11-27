@@ -19,7 +19,7 @@ namespace ProjectL.Tool.Editor
         private SoHelpTopic CurrentSoHelpTopic()
         {
             if (SoDraftBlocked || _soDraftInvalidDocument || soCatalog == null) return SoHelpTopic.Troubleshooting;
-            if (!soDocument.IsOpen || _soShowStages || _soShowCreation) return SoHelpTopic.GettingStarted;
+            if (!soDocument.IsOpen || _soShowCreation) return SoHelpTopic.GettingStarted;
             if (GetSoWorkspace() == SoWorkspace.Tiles || soTool == SoTool.TileRotate && GetSoWorkspace() == SoWorkspace.Layout)
                 return SoHelpTopic.Tiles;
             if (GetSoWorkspace() != SoWorkspace.Settings) return SoHelpTopic.Placement;
@@ -49,7 +49,7 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoHelpLink(string label, SoHelpTopic topic)
         {
-            if (!GUILayout.Button(label, EditorStyles.miniButton, GUILayout.ExpandWidth(false))) return;
+            if (!GUILayout.Button(label, CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) return;
             ShowSoHelp(topic);
             GUIUtility.ExitGUI();
         }
@@ -66,11 +66,11 @@ namespace ProjectL.Tool.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.LabelField("빠른 사용법", EditorStyles.boldLabel);
-                if (GUILayout.Button("상세 사용법 파일", GUILayout.Width(140))) { OpenSoUsageGuide(); GUIUtility.ExitGUI(); }
-                if (GUILayout.Button("닫고 돌아가기 (Esc)", GUILayout.Width(160))) { CloseSoHelp(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("상세 사용법 파일", CombatStageSoTheme.Button, GUILayout.Width(140))) { OpenSoUsageGuide(); GUIUtility.ExitGUI(); }
+                if (GUILayout.Button("닫고 돌아가기 (Esc)", CombatStageSoTheme.Button, GUILayout.Width(160))) { CloseSoHelp(); GUIUtility.ExitGUI(); }
             }
             EditorGUI.BeginChangeCheck();
-            int topic = GUILayout.SelectionGrid((int)_soHelpTopic, SoHelpTopics, 3);
+            int topic = GUILayout.SelectionGrid((int)_soHelpTopic, SoHelpTopics, 3, CombatStageSoTheme.Button);
             if (EditorGUI.EndChangeCheck()) { ShowSoHelp((SoHelpTopic)topic); GUIUtility.ExitGUI(); }
             using (var scroll = new EditorGUILayout.ScrollViewScope(_soHelpScroll))
             {
@@ -105,7 +105,7 @@ namespace ProjectL.Tool.Editor
         {
             using (new EditorGUI.DisabledScope(soCatalog == null || !soDocument.IsOpen || !SoDraftEditable))
             {
-                if (!GUILayout.Button(label)) return;
+                if (!GUILayout.Button(label, CombatStageSoTheme.Button)) return;
                 SetSoWorkspace(workspace);
                 GUIUtility.ExitGUI();
             }
@@ -115,7 +115,7 @@ namespace ProjectL.Tool.Editor
         {
             using (new EditorGUI.DisabledScope(soCatalog == null || !soDocument.IsOpen || !SoDraftEditable))
             {
-                if (!GUILayout.Button(label)) return;
+                if (!GUILayout.Button(label, CombatStageSoTheme.Button)) return;
                 OpenSoInspector(section);
                 GUIUtility.ExitGUI();
             }
@@ -123,12 +123,15 @@ namespace ProjectL.Tool.Editor
 
         private void DrawSoGettingStartedHelp()
         {
-            SoHelpText("1. 상단 스테이지 선택/전체 목록에서 틀을 고릅니다.\n2. 새로 만들기 / 복제에서 이름·키를 정하고 생성 방식을 고릅니다. 이 단계에서 에셋 파일이 생깁니다.\n3. 배치 → 필요한 경우 바닥 타일·공유 SO 설정 → 검사 → 저장 → 필요한 경우 등록 → Unity 전투 진입 확인 순서로 진행하세요.");
-            SoHelpText("배치 비우고 만들기와 배치까지 복제 모두 틀의 참조·View·낙석·하붑 설정을 이어받습니다. 새 스테이지는 표 미등록으로 만들어집니다.");
+            SoHelpText("기존 맵을 고치려면 챕터를 고르고 이름이나 키로 찾아 행을 누르세요. 편집 중에도 상단 ‘챕터 목록’에서 검색할 수 있습니다.\n새 맵을 만들 때는 ‘새로 만들기 / 복제’에서 대상 챕터와 저장된 원본 틀, 이름·키, 가져올 내용을 확인한 뒤 생성 방식을 고르세요. 이 단계에서 에셋 파일이 생깁니다.");
+            SoHelpText("‘배치’의 왼쪽 ‘배치할 항목’에서 지형을 고르고 이름을 누른 뒤 지도 칸을 누르세요. 1·2챕터 스테이지를 열면 해당 챕터의 목록이 먼저 보입니다. ‘1챕터 / 2챕터 / 전체’를 바꿔도 같은 스테이지를 편집합니다.");
+            SoHelpText("‘검사’로 문제를 보고 ‘저장’으로 에셋에 반영합니다. 새 스테이지를 Run 후보에 넣을 때는 저장 후 별도로 등록하세요.");
+            SoHelpText("모래 언덕은 1챕터, 화산은 2챕터입니다. 교차 검은 일반 전투, 왕관은 보스입니다. 열린 행에는 민트색 테두리와 ‘열림’이 붙습니다. 목록 필터를 바꾼 뒤에는 상단에서 현재 편집할 스테이지를 확인하세요.");
+            SoHelpText("두 생성 방식 모두 틀의 참조·View와 낙석·하붑·메테오·용암 사슬·용암 분출·백염 설정을 이어받습니다. 새 스테이지는 표 미등록으로 만들어집니다.");
             using (new EditorGUI.DisabledScope(soCatalog == null || !SoDraftEditable))
             {
-                if (GUILayout.Button("전체 스테이지 목록 위치 열기")) OpenSoHelpLibrary(false);
-                if (GUILayout.Button("새로 만들기 / 복제 위치 열기")) OpenSoHelpLibrary(true);
+                if (GUILayout.Button("챕터별 스테이지 목록 열기", CombatStageSoTheme.Button)) OpenSoHelpLibrary(false);
+                if (GUILayout.Button("새로 만들기 / 복제 위치 열기", CombatStageSoTheme.Button)) OpenSoHelpLibrary(true);
             }
             DrawSoHelpWorkspaceLink("배치 작업 영역 열기", SoWorkspace.Layout);
             DrawSoHelpLink("저장·등록 차이 보기", SoHelpTopic.SaveAndRegister);
@@ -139,7 +142,7 @@ namespace ProjectL.Tool.Editor
             CloseSoHelp();
             CancelSoWorkspaceInput();
             _soShowCreation = creation;
-            _soShowStages = !creation;
+            if (!creation) _soShowStages = true;
             GUIUtility.ExitGUI();
         }
 
@@ -147,12 +150,20 @@ namespace ProjectL.Tool.Editor
         {
             if (GetSoWorkspace() == SoWorkspace.Layout && soDocument.IsOpen && soCatalog != null && !_soDraftInvalidDocument)
                 EditorGUILayout.HelpBox(SoToolHint(), MessageType.Info);
+            SoHelpText("지형·구조물·장애물·오브젝트·유닛은 종류를 고른 뒤 이름으로 검색하세요. ‘공용’은 여러 챕터에서 함께 쓰는 정의이고, ‘미분류’는 아직 소속을 정하지 않은 정의입니다. 찾는 항목이 없으면 ‘전체’를 여세요. 아군 정의는 열람할 수 있습니다.");
+            SoHelpText("적 유닛은 ‘1챕터 · 해골’, ‘2챕터 · 악마’로 나옵니다. 검색에 ‘해골’ 또는 ‘악마’를 입력하면 현재 보고 있는 범위에서 해당 챕터의 적도 찾을 수 있습니다.");
+            SoHelpText("이름을 우클릭하거나 미분류 항목 옆 ‘분류’를 눌러 챕터를 고르세요. ‘기본 분류로’는 해당 지정을 지웁니다. 분류는 툴의 CombatStageSoPaletteChapters.json에 즉시 저장됩니다. 팀원과는 이 파일을 공유하세요. 지도 배치는 ‘검사 → 저장’으로 스테이지에 반영합니다.");
             SoHelpText("선택 도구에서 빈 칸부터 끌거나 Shift+끌기로 상자를 만듭니다. 복사(Ctrl+C) 후 목적지 칸을 고르고 붙여넣기(Ctrl+V)를 누릅니다. 목적지 칸은 복사한 상자의 왼쪽 아래입니다. 다른 스테이지에도 붙일 수 있고, 막힌 칸은 기존 규칙대로 건너뜁니다.");
             SoHelpText("복사에 검사 통과는 필요하지 않습니다. 숫자·글자 입력 중 Ctrl+C/V는 입력 칸에 적용됩니다. 맵을 눌러 포커스를 옮긴 뒤 영역을 고르세요. 영역 복사는 본부·아군 구역·바닥 타일·낙석/하붑 설정을 담지 않습니다. 타일 클립보드는 별도입니다.");
             SoHelpText("기믹 배치: 하붑 시작 도구는 클릭/끌어 놓은 칸을 구름 가운데 근처로 맞춥니다. 설정의 시작 X/Y는 왼쪽 아래 기준점입니다. 이후 이동은 무작위입니다. 시작 위치 비우기는 하붑 사용 여부를 유지합니다. 상자 없이 구름 칸에서 Delete하면 배치를 먼저 지우고, 배치가 없을 때 시작 위치를 비웁니다.");
-            SoHelpText("낙석 도구는 낙석을 켭니다. 클릭한 칸이 낙하 위치는 아닙니다. 모양은 돌 하나의 영역이며 돌 수와 다릅니다. 터널 폭발 사용을 꺼도 낙하·착지는 유지됩니다. 토네이도·레일과 기존 기믹 설정은 배치/기믹 화면에서 편집합니다.");
-            DrawSoHelpWorkspaceLink("배치·복사 버튼 위치 열기", SoWorkspace.Layout);
-            DrawSoHelpInspectorLink("낙석·하붑 설정 위치 열기", SoInspectorSection.Gimmicks);
+            SoHelpText("낙석 도구는 낙석을 켭니다. 클릭한 칸이 낙하 위치는 아닙니다. 모양은 돌 하나의 영역이며 돌 수와 다릅니다. 터널 폭발 사용을 꺼도 낙하·착지는 유지됩니다.");
+            using (new EditorGUI.DisabledScope(soCatalog == null || !soDocument.IsOpen || !SoDraftEditable))
+                if (GUILayout.Button("영역 편집·복사 버튼 열기", CombatStageSoTheme.Button)) OpenSoAreaTools();
+            DrawSoHelpInspectorLink("사용 중·챕터별 기믹 보기", SoInspectorSection.GimmickLibrary);
+            SoHelpText("왼쪽에서 ‘기믹’을 고르거나 오른쪽 기믹 카드를 여세요. 두 곳은 같은 챕터를 보여 줍니다. 열린 맵에서 쓰는 기믹은 어느 챕터를 골라도 맨 위에 있습니다. 낙석·하붑·이동 플랫폼은 왼쪽에서 지도로 끌어놓을 수도 있습니다.");
+            SoHelpText("토네이도의 기본 추천은 1챕터입니다. ‘토네이도 놓기’를 누르고 중심 칸을 고르거나 왼쪽에서 지도에 끌어 놓으세요. 무작위 시작으로 설정한 토네이도는 ‘무작위 지형’에서 다시 찾을 수 있습니다.");
+            SoHelpText("‘메테오 설정’·‘용암 분출 설정’에서 주기와 효과를 고칩니다. ‘용암 사슬 시작 칸’은 머리 한 칸을, ‘백염 시작 위치’는 무작위 또는 번호순 시작 칸을 고릅니다. 호박색 점선은 배치 후보입니다. ‘배치 적용’으로 확정하거나 Esc로 취소하세요. 적용한 위치는 Undo 한 번으로 되돌릴 수 있습니다.");
+            DrawSoHelpInspectorLink("기믹 세부 설정 열기", SoInspectorSection.Gimmicks);
             DrawSoHelpLink("숨김·붙여넣기가 막힐 때", SoHelpTopic.Troubleshooting);
         }
 

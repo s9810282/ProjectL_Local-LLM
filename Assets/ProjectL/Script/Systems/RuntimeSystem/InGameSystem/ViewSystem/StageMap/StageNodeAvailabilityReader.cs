@@ -2,86 +2,52 @@ using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
-using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 {
     /// <summary>
-    /// 기본·호버 표시 전용 진입 조회입니다. 2026-11-05 사용자 승인 예외로 공개 조회 API만 사용하며 현재 위치·Buffer를 쓰지 않습니다.
-    /// 캐시는 표시용이며 클릭 승인에 사용하지 않습니다. 맵 재표시나 진행 사실 변경 때 버립니다.
+    /// 기본·호버 표시 전용 진입 가능 노드 읽기입니다. Core가 진입 판정으로 계산해 Buffer에 게시한 값만 읽고,
+    /// 게시 전이거나 원본이 바뀌었으면 재게시를 요청한 뒤 이번 프레임은 비워 둡니다.
+    /// 클릭 승인에는 쓰지 않습니다(진입 경로가 다시 판정).
     /// </summary>
+    /// <remarks>
+    /// 2026-11-21: 옛 판(2026-11-05 사용자 승인 예외)은 호버 Tick에서 Core 진입 준비를 노드마다 직접 불렀습니다.
+    /// 지금은 Core Tick 게시자(<c>StageEntryAvailabilityPublisher</c>)가 같은 판정으로 게시합니다.
+    /// </remarks>
     internal sealed class StageNodeAvailabilityReader
     {
-        private readonly IChapterProgressionCoordinator _progression;
+        private readonly IStageEntryAvailabilityReadSink _availability;
+        private readonly IStageEntryAvailabilityRequestSink _requests;
         private readonly ICurrentProgressBufferReadSink _current;
-        private readonly IStageProgressBufferReadSink _stages;
-        private readonly IStageTraitGrowthFacts _growth;
-        private IReadOnlyList<StageProgressData> _nodes;
-        private readonly Dictionary<int, bool> _decisions = new();
-        private bool[] _cleared;
-        private int _mapKey;
-        private (int Current, bool Growth, RunOutcome Outcome) _key;
-        private bool _cached;
 
-        internal StageNodeAvailabilityReader(IChapterProgressionCoordinator progression,
-            ICurrentProgressBufferReadSink current, IStageProgressBufferReadSink stages, IStageTraitGrowthFacts growth)
+        internal StageNodeAvailabilityReader(IStageEntryAvailabilityReadSink availability,
+            IStageEntryAvailabilityRequestSink requests, ICurrentProgressBufferReadSink current)
         {
-            _progression = progression ?? throw new ArgumentNullException(nameof(progression));
+            _availability = availability ?? throw new ArgumentNullException(nameof(availability));
+            _requests = requests ?? throw new ArgumentNullException(nameof(requests));
             _current = current ?? throw new ArgumentNullException(nameof(current));
-            _stages = stages ?? throw new ArgumentNullException(nameof(stages));
-            _growth = growth ?? throw new ArgumentNullException(nameof(growth));
         }
 
-        internal void Invalidate()
-        {
-            _cached = false;
-            _nodes = null;
-            _cleared = null;
-            _mapKey = 0;
-            _decisions.Clear();
-        }
-
-        /// <summary>표시용 목록에 가능한 노드만 담습니다. 진행이 같으면 Core 조회 결과를 노드별로 재사용합니다.</summary>
+        /// <summary>표시용 목록에 가능한 노드만 담습니다. 지금 진행 중인 챕터 맵만 봅니다.</summary>
         internal void FillAvailable(int chapterKey, IReadOnlyList<int> visibleNodes, HashSet<int> available)
         {
             available.Clear();
-            if (chapterKey < 1 || !_current.HasMap || _current.CurrentMapKey != chapterKey)
+            if (chapterKey < 1 || !_current.HasMap || _current.CurrentMapKey != chapterKey) return;
+            if (!_availability.TryGetAvailable(chapterKey, out IReadOnlyList<int> nodes))
             {
-                Invalidate();
+                // 게시 대기는 정상 상태다. 다음 Core Tick이 게시하면 그다음 프레임부터 외곽선이 나온다.
+                _requests.RequestRefresh(chapterKey);
                 return;
             }
-            if (_nodes == null || _mapKey != chapterKey)
-            {
-                Invalidate();
-                _nodes = _stages.GetStages(chapterKey);
-                _cleared = new bool[_nodes.Count];
-                _mapKey = chapterKey;
-            }
-            int currentNode = _current.HasSelection ? _current.CurrentStage.NodeId : 0;
-            var key = (currentNode, _growth.IsPending, _progression.Outcome);
-            bool changed = !_cached || !_key.Equals(key);
-            for (int i = 0; i < _nodes.Count; i++)
-            {
-                bool cleared = _nodes[i].IsClear;
-                if (_cleared[i] != cleared) changed = true;
-                _cleared[i] = cleared;
-            }
-            if (changed) _decisions.Clear();
-            _key = key;
-            _cached = true;
             for (int i = 0; i < visibleNodes.Count; i++)
             {
                 int nodeId = visibleNodes[i];
-                if (!_decisions.TryGetValue(nodeId, out bool accepted))
+                for (int j = 0; j < nodes.Count; j++)
                 {
-                    // Prepare는 현재 위치를 기록하지 않습니다. 실제 클릭 승인은 기존 진입 경로가 다시 판정합니다.
-                    accepted = _progression.PrepareStageEntry(chapterKey, new StageNodeId(nodeId)).Accepted;
-                    _decisions.Add(nodeId, accepted);
+                    if (nodes[j] != nodeId) continue;
+                    available.Add(nodeId);
+                    break;
                 }
-                if (accepted) available.Add(nodeId);
             }
         }
     }

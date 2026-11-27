@@ -10,7 +10,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
     [Serializable]
     internal sealed class CombatClipEventEntryInput
     {
-        [Tooltip("등록할 클립 이벤트 번호입니다(Event1 = ClipEvent, Event2 = ClipEvent2, Event3 = ClipEvent3). 주 클립에 그 이름표가 있어야 합니다.")]
+        [Tooltip("등록할 클립 이벤트 번호입니다(Event1 = ClipEvent, Event2 = ClipEvent2 … Event5 = ClipEvent5). 주 클립에 그 이름표가 있어야 합니다.")]
         [SerializeField] private CombatClipEventId eventId = CombatClipEventId.Event1;
         [Tooltip("원거리 공격 = 발사 지점 번호(이벤트 컴포넌트 Event Points의 칸). 근접·피격은 지금 쓰지 않으며 값 제약이 없습니다.")]
         [SerializeField, Min(0)] private int point;

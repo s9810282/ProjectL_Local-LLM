@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using ProjectL.Framework.DataBase;
 using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSettings.Item;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using UnityEngine;
 
 namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item
@@ -12,8 +14,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item
     /// </summary>
     internal sealed class ConsumableItemVisualData : IData
     {
+        private readonly IReadOnlyDictionary<ItemActivationKind, ConsumableItemActivationText> _activationTexts;
+
         internal ConsumableItemVisualData(int itemKey, string displayName, Sprite icon, string description,
-            int itemSoundPreset, CombatEventCues activationCues)
+            int itemSoundPreset, CombatEventCues activationCues,
+            IReadOnlyDictionary<ItemActivationKind, ConsumableItemActivationText> activationTexts)
         {
             ItemKey = itemKey;
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? itemKey.ToString() : displayName;
@@ -21,6 +26,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item
             Description = description ?? string.Empty;
             ItemSoundPreset = itemSoundPreset;
             ActivationCues = activationCues ?? throw new ArgumentNullException(nameof(activationCues));
+            _activationTexts = activationTexts ?? throw new ArgumentNullException(nameof(activationTexts));
         }
 
         public int ItemKey { get; }
@@ -33,6 +39,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item
         /// <summary>쓰인 순간의 큐입니다. 조회마다 새 Data와 함께 새로 만듭니다(이펙트 창구 확장 계획 P6).</summary>
         internal CombatEventCues ActivationCues { get; }
 
+        internal bool TryGetActivationText(ItemActivationKind kind, out ConsumableItemActivationText text) =>
+            _activationTexts.TryGetValue(kind, out text);
+
         internal void Validate()
         {
             if (ItemKey < 1)
@@ -40,5 +49,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem.Item
             CombatPresentationSettingsData.ValidateSoundPreset(ItemSoundPreset, $"itemSoundPreset (Key: {ItemKey})");
             CombatPresentationCueRules.Require(ActivationCues, CombatCueEvent.ItemActivated, $"[ConsumableItemVisualData] Key: {ItemKey}");
         }
+    }
+
+    internal readonly struct ConsumableItemActivationText
+    {
+        internal ConsumableItemActivationText(string effectText, Color color)
+        {
+            EffectText = effectText;
+            Color = color;
+        }
+
+        internal string EffectText { get; }
+        internal Color Color { get; }
     }
 }

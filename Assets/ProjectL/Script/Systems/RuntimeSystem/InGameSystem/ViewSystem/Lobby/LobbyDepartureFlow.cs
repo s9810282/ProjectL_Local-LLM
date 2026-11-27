@@ -9,7 +9,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
     /// 처리 단계는 저장하지 않고 요청(Buffer)에서 읽습니다(검사 후속 정리 설계 §12.2 B4, TP-R7).
     /// 제출 순간 다음 Run 메인 선택을 요청에 담고, 이후 실행은 요청에 담긴 키만 씁니다(로비 메인 선택 설계 LM4).
     /// </summary>
-    internal sealed class LobbyDepartureFlow : ILobbyDepartureHold
+    internal sealed class LobbyDepartureFlow : ILobbyDepartureHold, ILobbyFacilityAction
     {
         // 거절 안내 시간(초)입니다. 기획 확인 전 임시 값입니다(검사 후속 정리 계획 TP-R7).
         private const float RejectionNoticeSeconds = 3f;
@@ -37,6 +37,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
 
         // 메인 선택의 잠김이 같은 판정을 읽습니다. 판정식은 위 한 곳입니다(로비 메인 선택 설계 LM2).
         bool ILobbyDepartureHold.IsHolding => IsHolding;
+
+        // 스테이지 입장 시설의 실행 항목입니다. 막힘(출발 처리 중·팝업·Layer)은 시설 실행 표의 판정이 따로 보므로
+        // 여기서는 늘 열 수 있다고 답합니다. 출발 사전 조건이 바뀌면 이 한 곳만 고칩니다(로비 리팩토링 3차 설계 LR3-3).
+        bool ILobbyFacilityAction.CanOpen => true;
+        void ILobbyFacilityAction.Open() => Submit();
 
         /// <summary>
         /// 지금 고른 다음 Run 메인을 담아 출발을 제출합니다. 열어도 되는지는 부르는 쪽(시설 실행)이 이미 확인했습니다.

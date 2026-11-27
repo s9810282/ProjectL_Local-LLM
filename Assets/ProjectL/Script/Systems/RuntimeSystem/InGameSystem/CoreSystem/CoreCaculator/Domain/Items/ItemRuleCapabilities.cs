@@ -10,6 +10,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
     {
         ItemRuleDecision Evaluate(ItemDefinition definition, ItemDamageContext context);
     }
+
+    internal interface IItemLethalProtectionRule : IItemRule
+    {
+        ItemRuleDecision Evaluate(ItemDefinition definition, ItemDamageContext context, int settledHealthLoss);
+    }
+
     public interface IItemAfterDamageRule : IItemRule
     {
         ItemRuleDecision Evaluate(ItemDefinition definition, ItemAfterDamageContext context);

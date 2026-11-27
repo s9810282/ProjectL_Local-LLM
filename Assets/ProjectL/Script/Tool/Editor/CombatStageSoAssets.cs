@@ -23,7 +23,7 @@ namespace ProjectL.Tool.Editor
 {
     // SO 에셋과 작업본 사이의 창구입니다. SO 직렬화 필드 이름은 이 클래스에만 둡니다(설계 SM3, Q-SM1 A).
     // DB SO 형식 대부분이 internal이라 형식은 이름으로 찾고 값은 SerializedObject로 읽습니다.
-    internal static class CombatStageSoAssets
+    internal static partial class CombatStageSoAssets
     {
         internal const string RootType = "StageRootDataSO", CombatType = "CombatStageData", ViewType = "ViewStageDataSO";
         internal const string UnitType = "UnitDataSO", StructureType = "StructureDataSO", TerrainType = "TerrainDefinitionDataSO";
@@ -93,6 +93,10 @@ namespace ProjectL.Tool.Editor
         internal const string TileSetType = "CombatMapTileSetSO";
         private const string ViewMode = "mode", MapTiles = "mapTiles", TileSet = "tileSet", TileColumns = "columns", TileRows = "rows";
         private const string TileOffset = "offset", AnchorTile = "anchorTile", Tiles = "tiles", TileRotations = "rotations", TilePrefabs = "prefabs";
+        // 타일 세트의 챕터(맵 키)입니다(타일 맞춤 설계 TA6). 스테이지 챕터와 같은지는 게임 StageViewPropPresenter.Show가 원본입니다.
+        private const string TileSetChapter = "chapterKey";
+        // 지형 외형의 챕터 모습 목록입니다(타일 맞춤 설계 TA7). 줄의 칸 이름은 기본 모습과 같고, 고르는 규칙의 원본은 게임 TerrainVisualData.ForChapter입니다.
+        private const string TerrainChapterLooks = "chapterLooks", TerrainLookChapter = "chapterKey";
         private const string TableItems = "databaseItems", FootprintWidth = "footprintWidth", FootprintHeight = "footprintHeight";
         private const string FieldColumns = "columnCount", FieldRows = "rowCount", PlayerDepth = "playerDeploymentDepth", EnemyDepth = "enemyDeploymentDepth";
         // 맵 생성 규칙 판정 재료입니다(병합 대응 설계 MG5). 맵 SO는 읽기만 합니다.
@@ -131,6 +135,46 @@ namespace ProjectL.Tool.Editor
         }
 
         internal static int ViewStageKey(Object view) => Require(Require(new SerializedObject(view), Prop), StageKey).intValue;
+
+
+        // 생성 확인에는 열린 초안 대신 실제로 복사할 저장된 틀을 표시합니다. 비활성 기믹의 시작 값도 복제됩니다.
+        internal static string DescribeTemplate(Object root, Object view, int targetMapKey, out string tileSetProblem)
+        {
+            var names = new CombatStageSoNames();
+            CombatStageSoDocument source = Read(root, view, names);
+            tileSetProblem = TemplateTileSetProblem(source, names, targetMapKey);
+            string flameCells = source.whiteFlame.startingCells.Count == 0 ? "무작위" : string.Join(", ", source.whiteFlame.startingCells);
+            string cloudStart = source.haboob.fixedInitialAnchor ? source.haboob.initialAnchor.ToString() : "무작위";
+            string headquarters = source.HasHeadquarters
+                ? $"{TemplateReferenceName(source.headquartersGuid)} ({source.enemyHeadquarters.x}, {source.enemyHeadquarters.y})"
+                : "없음";
+            string viewMode = NameAt(names.viewMode, source.view.mode);
+            string background = source.HasView ? CombatStageSoBackground.Label(viewMode) : "짝 View 없음";
+            string tileSet = TemplateReferenceName(source.view.tiles.tileSetGuid);
+
+            return $"공유 참조  필드 {TemplateReferenceName(source.fieldGuid)} · 로스터 {TemplateReferenceName(source.rosterGuid)} · " +
+                $"경제 {TemplateReferenceName(source.economyGuid)} · 적 로드아웃 {TemplateReferenceName(source.enemyLoadoutGuid)}\n" +
+                $"배경  {background} · 타일 세트 {tileSet}\n" +
+                $"틀의 기믹  레일 {Usage(source.railwayEnabled)} · 낙석 {Usage(source.rockfall.enabled)} · 하붑 {Usage(source.haboob.enabled)}\n" +
+                $"메테오 {Usage(source.meteor.enabled)} · 용암 사슬 {Usage(source.lavaChain.enabled)} · " +
+                $"용암 분출 {Usage(source.lavaEruption.enabled)} · 백염 {Usage(source.whiteFlame.enabled)}\n" +
+                $"두 방식 모두 승계  본부 {headquarters} · 하붑 시작 {cloudStart} · 사슬 머리 {source.lavaChain.initialHeadCell} · 백염 시작 {flameCells}\n" +
+                $"틀의 배치  적 {source.enemyUnits.Count} · 구조물 {source.structures.Count} · 지형 {source.terrains.Count} · " +
+                $"장애물 {source.obstacles.Count} · 오브젝트 {source.objects.Count} · 선로 {source.railCells.Count}칸 · " +
+                $"플랫폼 {source.platforms.Count} · 아군 지정 구역 {source.playerDeploymentCells.Count}칸 · " +
+                $"호환 배치 {source.legacyWallCount + source.legacyTerrainSourceIds.Count}";
+        }
+
+        private static string Usage(bool enabled) => enabled ? "켬" : "끔";
+
+        private static string TemplateReferenceName(string guid) => string.IsNullOrEmpty(guid) ? "없음" : NameOf(guid);
+
+        internal static string TemplateTileSetProblem(CombatStageSoDocument source, CombatStageSoNames names, int targetMapKey)
+        {
+            if (!source.HasView || !CombatStageSoBackground.UsesTiles(NameAt(names.viewMode, source.view.mode))) return null;
+            string problem = TileSetChapterProblem(source.view.tiles.tileSetGuid, targetMapKey);
+            return problem == null ? null : problem + $" 원본 틀 목록에서 {targetMapKey}챕터에 맞는 다른 틀을 선택하세요.";
+        }
 
         // 맵 작업실의 전투 구도 맥락입니다. SO를 고르기만 하며 값이나 프리팹은 바꾸지 않습니다.
         internal static (int StageKey, string Mode, GameObject Prefab) ReadStageViewPropSource(Object asset)
@@ -381,11 +425,27 @@ namespace ProjectL.Tool.Editor
         {
             var names = new CombatStageSoNames();
             var document = Read(root, view, names);
-            var values = new SerializedObject(combat);
+            using var values = new SerializedObject(combat);
             var field = ReadField(Require(values, Field).objectReferenceValue);
             if (field == null) throw new InvalidOperationException("배치 검사에 필요한 필드가 없습니다.");
             var grid = new CombatStageSoGrid(field.Columns, field.Rows,
                 guid => Footprint(Load(guid)), names.IsQuarterTurn);
+            var (walls, cliffs) = FixedTerrainCells(document, combat);
+            var placed = document.Placements(grid);
+            var targets = placed.Where(p => p.Layer == CombatStageSoLayer.Unit ||
+                p.Layer == CombatStageSoLayer.Structure || p.Layer == CombatStageSoLayer.Headquarters)
+                .Select(p => (Label: CombatStageSoDocument.LayerName(p.Layer) + " " + NameOf(document.DefinitionOf(p.Item)), Cells: p.Cells, Target: CombatStageSoIssueTarget.Of(document, p.Item)));
+            var supported = new HashSet<Vector2Int>(document.platforms.SelectMany(platform => platform.InitialCells()));
+            var issues = CombatStageSoPlacementChecks.Check(targets, walls, cliffs, supported);
+            CombatStageSoValidation.CheckGimmickStarts(document, grid, walls, cliffs, placed, supported, issues);
+            return issues;
+        }
+
+        // 호환 벽/지형은 현재 Combat에서, 편집 가능한 고정 지형은 작업본에서 읽습니다.
+        internal static (HashSet<Vector2Int> Walls, HashSet<Vector2Int> Cliffs) FixedTerrainCells(CombatStageSoDocument document, Object combat)
+        {
+            if (combat == null) throw new InvalidOperationException("고정 지형을 확인할 전투 데이터가 없습니다.");
+            using var values = new SerializedObject(combat);
             var walls = new HashSet<Vector2Int>(Elements(Require(values, LegacyWalls)).Select(ReadCell));
             var cliffs = new HashSet<Vector2Int>();
             foreach (var legacy in Elements(Require(values, LegacyTerrains)))
@@ -399,27 +459,14 @@ namespace ProjectL.Tool.Editor
             {
                 Object definition = Load(terrain.definitionGuid);
                 if (definition == null) throw new InvalidOperationException("배치 검사에서 지형 정의를 찾을 수 없습니다.");
-                var kind = Require(new SerializedObject(definition), Kind);
+                using var terrainValues = new SerializedObject(definition);
+                var kind = Require(terrainValues, Kind);
                 string name = NameAt(kind.enumNames, kind.enumValueIndex);
                 var cell = new Vector2Int(terrain.x, terrain.y);
                 if (name == "Wall") walls.Add(cell);
                 if (name == "Cliff") cliffs.Add(cell);
             }
-            var targets = document.Placements(grid).Where(p => p.Layer == CombatStageSoLayer.Unit ||
-                p.Layer == CombatStageSoLayer.Structure || p.Layer == CombatStageSoLayer.Headquarters)
-                .Select(p => (Label: CombatStageSoDocument.LayerName(p.Layer) + " " + NameOf(document.DefinitionOf(p.Item)), Cells: p.Cells, Target: CombatStageSoIssueTarget.Of(document, p.Item)));
-            var supported = new HashSet<Vector2Int>();
-            if (document.platformSourceIds.Count > 0)
-            {
-                // 형상 변환과 초기 바닥 검증은 SO의 기존 GetData 경계가 맡습니다.
-                var data = ((DatabaseItem)combat).GetData();
-                var platforms = data.GetType().GetProperty("MovingPlatforms")?.GetValue(data) as IReadOnlyList<MovingPlatformSpec>
-                    ?? throw new InvalidOperationException("스테이지 데이터에 플랫폼 정의 목록이 없습니다.");
-                foreach (var platform in platforms)
-                    foreach (var cell in platform.FootprintAt(platform.InitialAnchor))
-                        supported.Add(new Vector2Int(cell.X, cell.Y));
-            }
-            return CombatStageSoPlacementChecks.Check(targets, walls, cliffs, supported);
+            return (walls, cliffs);
         }
 
         // 지형 종류 이름은 직렬화된 원본에서 읽습니다. 정의가 빈 배치는 토네이도가 아닌 것으로 답하고, SO 검사가 빈 정의를 알립니다.
@@ -515,8 +562,9 @@ namespace ProjectL.Tool.Editor
         internal static Dictionary<int, CombatStageSoVisual> UnitVisuals() =>
             VisualTable(UnitVisualType, UnitVisualKey, UnitVisualPrefab, null, null, null, null);
 
+        // 지형 외형은 챕터 모습 줄도 읽습니다(TA7). 3D 미리보기는 스테이지 챕터로 그 모습을 고릅니다(CombatStageSoVisual.ForChapter).
         internal static Dictionary<int, CombatStageSoVisual> TerrainVisuals() =>
-            VisualTable(TerrainVisualType, Kind, VisualPrefab, VisualOffset, VisualScale, VisualSurface, VisualMode);
+            VisualTable(TerrainVisualType, Kind, VisualPrefab, VisualOffset, VisualScale, VisualSurface, VisualMode, TerrainChapterLooks);
 
         internal static Dictionary<int, CombatStageSoVisual> ObjectVisuals() =>
             VisualTable(ObjectVisualType, Kind, VisualPrefab, VisualOffset, VisualScale, null, null);
@@ -768,8 +816,9 @@ namespace ProjectL.Tool.Editor
 
         // 경로가 null인 값은 기본값(오프셋 0·배율 1·표면 높이 0)입니다. 같은 번호의 외형이 여럿이면 이름순 첫 에셋을 씁니다.
         // modePath는 지형 외형 방식 칸입니다. 열거 이름이 ReplaceTile이면 바닥 교체입니다(게임 TerrainVisualMode, 계획 P-UTT6).
+        // looksPath는 챕터 모습 목록 칸입니다(지형만, TA7). 줄은 기본 모습과 같은 칸 이름을 쓰고, 방식은 기본 모습 것을 함께 씁니다.
         private static Dictionary<int, CombatStageSoVisual> VisualTable(string visualType, string keyPath, string prefabPath,
-            string offsetPath, string scalePath, string surfacePath, string modePath)
+            string offsetPath, string scalePath, string surfacePath, string modePath, string looksPath = null)
         {
             var visuals = new Dictionary<int, CombatStageSoVisual>();
             foreach (Object visual in FindAll(visualType))
@@ -778,15 +827,35 @@ namespace ProjectL.Tool.Editor
                 int id = Require(values, keyPath).intValue;
                 if (visuals.ContainsKey(id)) continue;
                 SerializedProperty mode = modePath == null ? null : Require(values, modePath);
+                bool replacesTile = mode != null && NameAt(mode.enumNames, mode.enumValueIndex) == ReplaceTileMode;
+                Dictionary<int, CombatStageSoVisual> looks = null;
+                if (looksPath != null)
+                {
+                    SerializedProperty list = Require(values, looksPath);
+                    for (int i = 0; i < list.arraySize; i++)
+                    {
+                        SerializedProperty look = list.GetArrayElementAtIndex(i);
+                        (looks ??= new Dictionary<int, CombatStageSoVisual>())[Require(look, TerrainLookChapter).intValue] =
+                            VisualOf(look, prefabPath, offsetPath, scalePath, surfacePath, replacesTile);
+                    }
+                }
                 visuals.Add(id, new CombatStageSoVisual(
                     Require(values, prefabPath).objectReferenceValue as GameObject,
                     offsetPath == null ? Vector3.zero : Require(values, offsetPath).vector3Value,
                     scalePath == null ? Vector3.one : Require(values, scalePath).vector3Value,
                     surfacePath == null ? 0f : Require(values, surfacePath).floatValue,
-                    mode != null && NameAt(mode.enumNames, mode.enumValueIndex) == ReplaceTileMode));
+                    replacesTile, looks));
             }
             return visuals;
         }
+
+        // 챕터 모습 줄 하나의 외형입니다. 줄 안 칸 이름은 기본 모습과 같습니다.
+        private static CombatStageSoVisual VisualOf(SerializedProperty look, string prefabPath, string offsetPath, string scalePath,
+            string surfacePath, bool replacesTile) =>
+            new CombatStageSoVisual(Require(look, prefabPath).objectReferenceValue as GameObject,
+                offsetPath == null ? Vector3.zero : Require(look, offsetPath).vector3Value,
+                scalePath == null ? Vector3.one : Require(look, scalePath).vector3Value,
+                surfacePath == null ? 0f : Require(look, surfacePath).floatValue, replacesTile);
 
         private static Dictionary<int, string> VisualNames(string visualType, string keyPath, string namePath)
         {
@@ -822,14 +891,14 @@ namespace ProjectL.Tool.Editor
             document.terrains = Elements(Require(environment, Terrains)).Select(e => ReadMarker(e, true, names)).ToList();
             document.obstacles = Elements(Require(environment, Obstacles)).Select(e => ReadPiece(e, Definition, names)).ToList();
             document.objects = Elements(Require(environment, Objects)).Select(e => ReadMarker(e, false, names)).ToList();
-            document.platformSourceIds = Elements(Require(environment, Platforms))
-                .Select(element => Require(element, SourceId).longValue).ToList();
+            document.platforms = Elements(Require(environment, Platforms)).Select(ReadPlatform).ToList();
             document.railwayEnabled = Require(combat, RailwayEnabled).boolValue;
             SerializedProperty railway = Require(combat, Railway);
             document.railCells = Elements(Require(railway, RailCells)).Select(ReadCell).ToList();
             document.railFirstActivation = Require(railway, RailFirst).intValue;
             document.railRepeatInterval = Require(railway, RailRepeat).intValue;
             ReadHaboob(combat, document);
+            ReadChapterGimmicks(combat, document);
             SerializedProperty rockfall = Require(combat, Rockfall);
             document.rockfall = new CombatStageSoRockfall
             {
@@ -867,6 +936,11 @@ namespace ProjectL.Tool.Editor
             var values = new SerializedObject(combatCopy);
             Require(Require(values, Haboob), HaboobEnabled).boolValue = false;
             values.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void DisableChapterGimmickOnCopy(SerializedObject copy, string field)
+        {
+            Require(Require(copy, field), nameof(CombatStageSoMeteor.enabled)).boolValue = false;
         }
 
         // 작업본 승리 조건이 본부 파괴인지 봅니다. combat은 열거 이름을 읽는 데만 씁니다. 원본은 Core BattleObjectiveKind입니다.
@@ -920,6 +994,25 @@ namespace ProjectL.Tool.Editor
             anchorTile = Require(tiles, AnchorTile).vector2IntValue,
             kinds = Elements(Require(tiles, Tiles)).Select(kind => kind.intValue).ToArray(),
         };
+
+        // 타일 세트의 챕터(맵 키)입니다(타일 맞춤 설계 TA6). 세트가 없거나 타일 세트가 아니면 0입니다. 값 검사(1 이상)는 게임 CreateVisuals가 합니다.
+        internal static int TileSetChapterKey(Object set) =>
+            IsType(set, TileSetType) ? Require(new SerializedObject(set), TileSetChapter).intValue : 0;
+
+        // 바닥 타일 세트가 스테이지 챕터(Stage Root mapKey)의 것이 아니면 그 문구, 맞거나 세트가 없으면 null입니다(타일 맞춤 설계 TA6).
+        // 규칙의 원본은 게임 StageViewPropPresenter.Show이고, SO 모드 화면·저장 검사·맵 에디터가 이 문구 하나를 씁니다.
+        // 세트 없음은 게임 View GetData가 따로 알립니다.
+        internal static string TileSetChapterProblem(string tileSetGuid, int mapKey)
+        {
+            if (string.IsNullOrEmpty(tileSetGuid)) return null;
+            int setChapter = TileSetChapterKey(Load(tileSetGuid));
+            return setChapter == mapKey
+                ? null
+                : $"바닥 타일 세트 {NameOf(tileSetGuid)}는 챕터 {setChapter}용인데 스테이지는 챕터 {mapKey}입니다. 전투 진입 때 멈춥니다. 챕터 {mapKey}의 타일 세트를 고르세요.";
+        }
+
+        // Stage Root의 챕터(맵 키)입니다. 맵 에디터 맥락이 읽습니다.
+        internal static int RootMapKey(Object root) => Require(new SerializedObject(root), MapKey).intValue;
 
         // 타일 세트의 종류 줄을 세트 순서대로 읽습니다(설계 §12 UT3). 세트가 없으면 빈 목록입니다. 검사는 저장 검사(게임 CreateVisuals)가 합니다.
         internal static List<CombatStageSoTileKind> ReadTileSet(string guid)
@@ -1021,6 +1114,7 @@ namespace ProjectL.Tool.Editor
             WriteArray(Require(environment, Terrains), document.terrains, (element, marker) => WriteMarker(element, marker, true));
             WriteArray(Require(environment, Obstacles), document.obstacles, (element, piece) => WritePiece(element, Definition, piece));
             WriteArray(Require(environment, Objects), document.objects, (element, marker) => WriteMarker(element, marker, false));
+            WriteArray(Require(environment, Platforms), document.platforms, WritePlatform);
             Require(combat, RailwayEnabled).boolValue = document.railwayEnabled;
             SerializedProperty railway = Require(combat, Railway);
             WriteArray(Require(railway, RailCells), document.railCells, (element, cell) => WriteCell(element, cell.x, cell.y));
@@ -1036,6 +1130,7 @@ namespace ProjectL.Tool.Editor
             Require(rockfall, RockfallBind).intValue = document.rockfall.bindTurns;
             WriteArray(Require(rockfall, RockfallFootprint), document.rockfall.footprintOffsets, (element, cell) => WriteCell(element, cell.x, cell.y));
             WriteHaboob(combat, document);
+            WriteChapterGimmicks(combat, document);
             // Core PlayerDeploymentZone.Of와 같은 y → x 순서로 써서 에셋 diff가 흔들리지 않게 합니다(설계 P-AZ1).
             var zoneCells = document.playerDeploymentCells.OrderBy(cell => cell.y).ThenBy(cell => cell.x).ToList();
             WriteArray(Require(combat, PlayerDeploymentCells), zoneCells, (element, cell) => WriteCell(element, cell.x, cell.y));
@@ -1142,6 +1237,32 @@ namespace ProjectL.Tool.Editor
 
         private static Vector2Int ReadCell(SerializedProperty cell) => new Vector2Int(Require(cell, X).intValue, Require(cell, Y).intValue);
 
+        // 이동 플랫폼 입력(MovingPlatformAuthoring)의 칸 이름입니다. 모양 축은 PlatformAxis 값(1 = 가로, 2 = 세로)을 그대로 씁니다.
+        private const string PlatformLength = "length", PlatformShapeAxis = "shapeAxis", PlatformRouteStart = "routeStart",
+            PlatformRouteEnd = "routeEnd", PlatformAnchor = "initialAnchor", PlatformSign = "initialSign";
+
+        private static CombatStageSoPlatform ReadPlatform(SerializedProperty element) => new CombatStageSoPlatform
+        {
+            sourceId = Require(element, SourceId).longValue,
+            length = Require(element, PlatformLength).intValue,
+            shapeAxis = Require(element, PlatformShapeAxis).intValue,
+            routeStart = ReadCell(Require(element, PlatformRouteStart)),
+            routeEnd = ReadCell(Require(element, PlatformRouteEnd)),
+            initialAnchor = ReadCell(Require(element, PlatformAnchor)),
+            initialSign = Require(element, PlatformSign).intValue,
+        };
+
+        private static void WritePlatform(SerializedProperty element, CombatStageSoPlatform platform)
+        {
+            Require(element, SourceId).longValue = platform.sourceId;
+            Require(element, PlatformLength).intValue = platform.length;
+            Require(element, PlatformShapeAxis).intValue = platform.shapeAxis;
+            WriteCell(Require(element, PlatformRouteStart), platform.routeStart.x, platform.routeStart.y);
+            WriteCell(Require(element, PlatformRouteEnd), platform.routeEnd.x, platform.routeEnd.y);
+            WriteCell(Require(element, PlatformAnchor), platform.initialAnchor.x, platform.initialAnchor.y);
+            Require(element, PlatformSign).intValue = platform.initialSign;
+        }
+
         private static string Reference(SerializedObject owner, string name) => GuidOf(Require(owner, name).objectReferenceValue);
 
         private static int EnumIndex(SerializedProperty property, ref string[] names)
@@ -1187,15 +1308,18 @@ namespace ProjectL.Tool.Editor
     internal sealed class CombatStageSoChoices
     {
         private readonly Dictionary<string, string> cellNames = new Dictionary<string, string>();
+        private readonly SoDefinitionChapter[] defaultChapters;
         public readonly List<string> Guids;
         public readonly string[] Labels;
 
-        public CombatStageSoChoices(List<Object> assets, Func<Object, string> koreanName = null)
+        public CombatStageSoChoices(List<Object> assets, Func<Object, string> koreanName = null, Func<Object, SoDefinitionChapter> defaultChapterOf = null)
         {
             Guids = assets.Select(CombatStageSoAssets.GuidOf).ToList();
+            defaultChapters = defaultChapterOf == null ? Array.Empty<SoDefinitionChapter>() : new SoDefinitionChapter[assets.Count];
             var labels = new List<string> { "(없음)" };
             for (int i = 0; i < assets.Count; i++)
             {
+                if (defaultChapterOf != null) defaultChapters[i] = defaultChapterOf(assets[i]);
                 string shortName = CombatStageSoAssets.ShortAssetName(assets[i].name);
                 string korean = koreanName?.Invoke(assets[i]);
                 if (korean == null) labels.Add(assets[i].name);
@@ -1206,6 +1330,14 @@ namespace ProjectL.Tool.Editor
         }
 
         public int Count => Guids.Count;
+
+        // 팔레트는 Guids와 같은 0부터의 행 번호를 사용합니다. 팝업의 "(없음)" 오프셋은 포함하지 않습니다.
+        public SoDefinitionChapter ChapterAt(int index)
+        {
+            if (index < 0 || index >= defaultChapters.Length) return SoDefinitionChapter.Unassigned;
+            var chapter = CombatStageSoPaletteChapters.ExplicitChapter(Guids[index]);
+            return chapter == SoDefinitionChapter.Unassigned ? defaultChapters[index] : chapter;
+        }
 
         // 이 목록에 없는 에셋이면 null입니다.
         public string CellName(string guid) => guid != null && cellNames.TryGetValue(guid, out string name) ? name : null;
@@ -1298,8 +1430,19 @@ namespace ProjectL.Tool.Editor
         public CombatStageSoChoices Economies { get; private set; }
         public CombatStageSoChoices Loadouts { get; private set; }
         public CombatStageSoChoices Items { get; private set; }
-        // 타일 세트는 표 없이 View가 직접 참조하는 SO입니다(계획 P-UTT5). 이름순입니다.
-        public CombatStageSoChoices TileSets { get; private set; }
+        // 타일 세트는 표 없이 View가 직접 참조하는 SO입니다(계획 P-UTT5). 스테이지는 자기 챕터의 세트만 쓰므로(타일 맞춤 설계 TA6)
+        // 챕터(맵 키)마다 그 챕터 세트만 이름순으로 냅니다. 세트의 챕터 키를 고치면 '새로고침' 뒤에 반영됩니다(다른 목록과 같음).
+        private readonly Dictionary<int, CombatStageSoChoices> tileSetsByChapter = new Dictionary<int, CombatStageSoChoices>();
+
+        public CombatStageSoChoices TileSetsOf(int mapKey)
+        {
+            if (!tileSetsByChapter.TryGetValue(mapKey, out CombatStageSoChoices choices))
+            {
+                choices = Choices(CombatStageSoAssets.TileSetType, set => CombatStageSoAssets.TileSetChapterKey(set) == mapKey);
+                tileSetsByChapter[mapKey] = choices;
+            }
+            return choices;
+        }
         // 이웃 모양을 쓰는 지형 종류입니다(EdgeShapeTerrainKinds). 화면용이고, 저장 검사는 새로 읽습니다(계획 P-MG1).
         public HashSet<int> EdgeShapeKinds { get; private set; }
         // 맵 생성 줄(병합 대응 설계 MG9)이 쓰는 표 등록 상태와 맵 규칙입니다. 등록·빼기·저장이 막을지는 새로 읽어 정합니다(MG-P7).
@@ -1309,6 +1452,7 @@ namespace ProjectL.Tool.Editor
 
         public static CombatStageSoCatalog Build()
         {
+            CombatStageSoPaletteChapters.Reload();
             Dictionary<int, string> unitNames = CombatStageSoAssets.UnitVisualNames();
             var catalog = new CombatStageSoCatalog
             {
@@ -1316,18 +1460,17 @@ namespace ProjectL.Tool.Editor
                 RegisteredViews = CombatStageSoAssets.RegisteredItems(CombatStageSoAssets.ViewTableType),
                 viewsByKey = CombatStageSoAssets.ViewsByStageKey(),
                 shares = CombatStageSoAssets.ShareUsers(),
-                EnemyUnits = Choices(CombatStageSoAssets.UnitType, unitNames, CombatStageSoAssets.CanBeEnemy),
-                PlayerUnits = Choices(CombatStageSoAssets.UnitType, unitNames, unit => !CombatStageSoAssets.CanBeEnemy(unit)),
-                Structures = Choices(CombatStageSoAssets.StructureType, unitNames),
-                Terrains = Choices(CombatStageSoAssets.TerrainType, CombatStageSoAssets.TerrainVisualNames()),
-                Obstacles = Choices(CombatStageSoAssets.ObstacleType, unitNames),
-                Objects = Choices(CombatStageSoAssets.ObjectType, CombatStageSoAssets.ObjectVisualNames()),
+                EnemyUnits = PaletteChoices(CombatStageSoAssets.UnitType, unitNames, CombatStageSoAssets.CanBeEnemy),
+                PlayerUnits = PaletteChoices(CombatStageSoAssets.UnitType, unitNames, unit => !CombatStageSoAssets.CanBeEnemy(unit)),
+                Structures = PaletteChoices(CombatStageSoAssets.StructureType, unitNames),
+                Terrains = PaletteChoices(CombatStageSoAssets.TerrainType, CombatStageSoAssets.TerrainVisualNames()),
+                Obstacles = PaletteChoices(CombatStageSoAssets.ObstacleType, unitNames),
+                Objects = PaletteChoices(CombatStageSoAssets.ObjectType, CombatStageSoAssets.ObjectVisualNames()),
                 Fields = Choices(CombatStageSoAssets.FieldType),
                 Rosters = Choices(CombatStageSoAssets.RosterType),
                 Economies = Choices(CombatStageSoAssets.EconomyType),
                 Loadouts = Choices(CombatStageSoAssets.LoadoutType),
                 Items = Choices(CombatStageSoAssets.ItemType),
-                TileSets = Choices(CombatStageSoAssets.TileSetType),
                 EdgeShapeKinds = CombatStageSoAssets.EdgeShapeTerrainKinds(),
                 ChapterStages = CombatStageSoAssets.ReadChapterStages(),
                 MapRules = CombatStageSoAssets.ReadMapRules(),
@@ -1338,17 +1481,22 @@ namespace ProjectL.Tool.Editor
             return catalog;
         }
 
-        private static CombatStageSoChoices Choices(string typeName, Dictionary<int, string> koreanNames = null, Func<Object, bool> where = null)
+        private static CombatStageSoChoices Choices(string typeName, Func<Object, bool> where = null)
+        {
+            List<Object> assets = CombatStageSoAssets.FindAll(typeName);
+            return new CombatStageSoChoices(where == null ? assets : assets.Where(where).ToList());
+        }
+
+        private static CombatStageSoChoices PaletteChoices(string typeName, Dictionary<int, string> koreanNames, Func<Object, bool> where = null)
         {
             List<Object> assets = CombatStageSoAssets.FindAll(typeName);
             if (where != null) assets = assets.Where(where).ToList();
-            if (koreanNames == null) return new CombatStageSoChoices(assets);
             return new CombatStageSoChoices(assets, asset =>
             {
                 // 외형 표에 없는 정의(또는 Core가 모르는 장애물 종류)는 에셋 이름으로 둡니다.
-                try { return koreanNames.TryGetValue(CombatStageSoAssets.VisualId(asset), out string name) ? name : null; }
+                try { return koreanNames != null && koreanNames.TryGetValue(CombatStageSoAssets.VisualId(asset), out string name) ? name : null; }
                 catch (ArgumentOutOfRangeException) { return null; }
-            });
+            }, CombatStageSoPaletteChapters.DefaultChapter);
         }
 
         private IEnumerable<CombatStageSoChoices> Definitions => new[] { EnemyUnits, PlayerUnits, Structures, Terrains, Obstacles, Objects };
@@ -1378,6 +1526,9 @@ namespace ProjectL.Tool.Editor
 
         public IReadOnlyList<Object> ViewsFor(int stageKey) =>
             viewsByKey.TryGetValue(stageKey, out var views) ? views : (IReadOnlyList<Object>)Array.Empty<Object>();
+
+        // 새 셋은 같은 키의 View도 만들기 때문에 Root가 없는 기존 View의 키도 제안에서 제외합니다.
+        public IEnumerable<int> StageCreationKeys => RootKeys.Values.Concat(viewsByKey.Keys);
 
         // 이 스테이지(self: 전투 데이터·View GUID)를 뺀 사용처 수입니다. 0이면 이 스테이지만 쓰는 SO라 바로 고칠 수 있습니다(계획 P4).
         public int OtherUsers(string guid, params string[] self) =>

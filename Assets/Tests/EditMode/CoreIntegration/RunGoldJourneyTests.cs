@@ -96,7 +96,8 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(core.Shop.EnterShop(1, new StageNodeId(3), 17).Accepted, Is.True);
             var recruit = Shop(ShopViewCommandData.Purchase(Context(3, 1201), buffers.CurrentProgressReadSink.Shop.Offers.Single().OfferId));
             Assert.That(recruit.Accepted, Is.True);
-            Assert.That(recruit.CompletionResult.Accepted, Is.True);
+            Assert.That(recruit.CompletionResult, Is.Null);
+            Assert.That(Shop(ShopViewCommandData.Complete(Context(3, 1201))).CompletionResult.Accepted, Is.True);
             var recruited = buffers.CharacterReadSink.Owned.Single(o => !beforeRecruit.Contains(o.Id));
             Assert.That(recruited.CharacterKey, Is.EqualTo(EntityKey.Unit_Ballista));
             Assert.That(buffers.CurrencyReadSink.Amount, Is.EqualTo(390));
@@ -109,7 +110,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That((choice.CurrentRank, choice.NextRank, choice.Price, choice.CanPurchase), Is.EqualTo((1, 2, 10, true)));
             var trained = Shop(ShopViewCommandData.PurchaseTraining(Context(4, 1202), choice.OwnedId, choice.TraitKey, choice.CurrentRank));
             Assert.That(trained.Accepted, Is.True);
-            Assert.That(trained.CompletionResult.Accepted, Is.True);
+            Assert.That(trained.CompletionResult, Is.Null);
             Assert.That((trained.PurchaseResult.Training.OwnedId, trained.PurchaseResult.Training.PreviousRank,
                 trained.PurchaseResult.Training.FinalRank, trained.PurchaseResult.Training.Price), Is.EqualTo((targetId, 1, 2, 10)));
             Assert.That(Current().Growth.Selections, Is.EqualTo(selections));
@@ -117,6 +118,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(buffers.CharacterReadSink.Owned.Single(o => o.Id == recruited.Id), Is.SameAs(recruited));
             Assert.That(PublishedStats().Items.Single(o => o.OwnedId == targetId).ReconSquadDescription.IncreasePercent, Is.EqualTo(15));
 
+            Assert.That(Shop(ShopViewCommandData.Complete(Context(4, 1202))).CompletionResult.Accepted, Is.True);
             Assert.That(core.Shop.EnterShop(1, new StageNodeId(5), 17).Accepted, Is.True);
             Assert.That(buffers.CurrentProgressReadSink.Shop.TrainingChoices.Any(c => c.OwnedId == targetId && c.CanPurchase), Is.True);
             var beforeSkip = Current();
@@ -135,7 +137,10 @@ namespace ProjectL.Tests.CoreIntegration
 
             game.Database.SetStage(combat);
             Assert.That(core.BattleEntry.EnterBattle(1, new StageNodeId(6)).Accepted, Is.True);
-            Assert.That(PublishedStats().Status, Is.EqualTo(CharacterStatsQueryStatus.BattleActive));
+            // 전투 중에도 보유 능력치는 전투 전과 같은 값으로 게시된다(전투 진입은 보유 능력치를 바꾸지 않음).
+            var inBattle = PublishedStats();
+            Assert.That(inBattle.Status, Is.EqualTo(CharacterStatsQueryStatus.Ready));
+            Assert.That(inBattle.Items.Single(o => o.OwnedId == targetId).TraitRanks[TraitKey.ReconSquad], Is.EqualTo(2));
             var actor = buffers.CharacterReadSink.Characters.Single(c => c.OwnedId == targetId).ToFacts();
             Assert.That(actor.Stats.TraitStatuses.ToArray().OfType<ReconSquadTraitStatusSnapshot>().Single().IncreasePercent, Is.EqualTo(15));
             Assert.That(buffers.CurrencyReadSink.Amount, Is.EqualTo(380));

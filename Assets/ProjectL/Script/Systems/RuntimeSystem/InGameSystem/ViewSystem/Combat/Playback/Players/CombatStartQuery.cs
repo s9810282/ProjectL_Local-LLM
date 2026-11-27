@@ -1,5 +1,7 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Ordering;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Players
 {
@@ -28,14 +30,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     {
         None,
 
-        /// <summary>공격·조각 실행(피격·사망 반응 포함) 중 유닛·무기 표시가 사라졌습니다. 다음 Tick이 그 원인으로 실패를 알립니다.</summary>
+        /// <summary>조각 실행(공격·피격·사망 포함) 중 유닛 표시가 사라졌습니다. 다음 Tick이 그 원인으로 실패를 알립니다.</summary>
         Unavailable,
 
         /// <summary>공격 출처 Gate가 아직 이 사건을 허락하지 않습니다(히트 타이밍 설계 H3).</summary>
         AttackGate,
 
-        /// <summary>히트 전 공격이 진행 중입니다.</summary>
-        AttackBusy,
+        // 옛 AttackBusy(코드 모션 공격 진행 중)는 코드 모션과 함께 걷었습니다(포효 설계 RA8). 히트 전 공격은 조각 실행이 막습니다(PieceBusy·PieceSubject).
 
         /// <summary>조각 행동 실행(조립된 포효·소환)이 진행 중이고 겹침이 허용되지 않습니다(조각·조립 설계 BP5).</summary>
         PieceBusy,
@@ -63,10 +64,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     /// </summary>
     internal readonly struct CombatStartQuery
     {
-        private CombatStartQuery(CombatStartProfile profile, CombatEvent item)
+        private CombatStartQuery(CombatStartProfile profile, CombatEvent item, EntityId? scheduledSubject = null)
         {
             Profile = profile;
             Item = item;
+            ScheduledSubject = scheduledSubject;
         }
 
         internal CombatStartProfile Profile { get; }
@@ -74,14 +76,38 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>시작할 사건입니다. 결과 시작·동시 사망 프로필에서는 없습니다.</summary>
         internal CombatEvent Item { get; }
 
+        /// <summary>
+        /// 순차 재생기가 정한 묶음 주체입니다(동시 밀림 대상 차례 계획 TP-1). 여러 대상 밀림에서 한 대상이 일으킨 주체 없는 사건(추락·지나간 칸 오브젝트 발동 등,
+        /// <see cref="CombatConcurrentGroups.TryGetScheduledSubject"/>)만 값이 있고, 그 사건은 그 대상의 일로 막기 판정을 받습니다. 없으면 사건 형식 표의 주체를 씁니다.
+        /// </summary>
+        internal EntityId? ScheduledSubject { get; }
+
+        /// <summary>
+        /// 막기 판정이 볼 주체입니다. 묶음 주체가 있으면 그것, 없으면 사건 형식 표의 주체입니다. 시작할 사건이 없거나 둘 다 없으면 거짓입니다.
+        /// 주체 막기 판정(<see cref="CombatSubjectBlocking"/>)과 유닛 실행의 통과 규칙 조회가 이것 하나를 씁니다.
+        /// </summary>
+        internal bool TryGetSubject(out EntityId subject)
+        {
+            if (ScheduledSubject is EntityId scheduled)
+            {
+                subject = scheduled;
+                return true;
+            }
+            if (Item != null && CombatEventTypeTable.TryGetSubject(Item, out subject))
+                return true;
+            subject = EntityId.Empty;
+            return false;
+        }
+
         /// <summary>사건 완료를 알린 출처(공격·포효·걸음)의 남은 연출과 겹쳐도 되는지입니다.</summary>
         internal bool AllowsOverlap => Profile == CombatStartProfile.Start;
 
         /// <summary>반응을 사망끼리만 겹치는지입니다.</summary>
         internal bool AllowsDeaths => Profile == CombatStartProfile.ConcurrentDeaths;
 
-        internal static CombatStartQuery Start(CombatEvent item) =>
-            new(CombatStartProfile.Start, item ?? throw new ArgumentNullException(nameof(item)));
+        /// <param name="scheduledSubject">순차 재생기가 정한 묶음 주체입니다(<see cref="ScheduledSubject"/>). 대부분의 사건은 null입니다.</param>
+        internal static CombatStartQuery Start(CombatEvent item, EntityId? scheduledSubject = null) =>
+            new(CombatStartProfile.Start, item ?? throw new ArgumentNullException(nameof(item)), scheduledSubject);
 
         internal static CombatStartQuery Result() => new(CombatStartProfile.Result, null);
 

@@ -23,6 +23,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView
         UnequipItem = 11,
         ReplaceItem = 12,
         UndoMove = 15,
-        UsePlayerSkill = 16
+        UsePlayerSkill = 16,
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        DevelopmentVictory = 18,
+#endif
     }
 }

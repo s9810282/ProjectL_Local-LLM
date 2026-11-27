@@ -19,7 +19,7 @@ namespace ProjectL.Tests.CoreIntegration
 
         [TestCase(true)]
         [TestCase(false)]
-        public void TrainingCommand_DispatchesTargetAndCompletesOnlyAfterSuccess(bool succeeds)
+        public void TrainingCommand_DispatchesTargetAndKeepsVisitOpen(bool succeeds)
         {
             var service = new ShopStub { Succeeds = succeeds };
             var input = new ShopViewBuffer();
@@ -31,7 +31,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(executor.ProcessNext(request), Is.True);
             Assert.That(service.TrainingCalls, Is.EqualTo(1));
             Assert.That(service.OrdinaryCalls, Is.Zero);
-            Assert.That(service.CompleteCalls, Is.EqualTo(succeeds ? 1 : 0));
+            Assert.That(service.CompleteCalls, Is.Zero);
             Assert.That(service.Target, Is.EqualTo((Context, OwnedId, TraitKey.Taunt, 2)));
             Assert.That(results.TryGetShopResult(out var result), Is.True);
             Assert.That(result.Kind, Is.EqualTo(ShopCommandKind.PurchaseTraining));
@@ -39,7 +39,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That((result.OwnedId, result.TraitKey, result.ExpectedRank), Is.EqualTo((OwnedId, TraitKey.Taunt, 2)));
             Assert.That(result.Accepted, Is.EqualTo(succeeds));
             Assert.That(result.PurchaseResult, Is.SameAs(service.PurchaseResult));
-            Assert.That(result.CompletionResult != null, Is.EqualTo(succeeds));
+            Assert.That(result.CompletionResult, Is.Null);
             Assert.That(executor.ProcessNext(request), Is.False);
             Assert.That(service.TrainingCalls, Is.EqualTo(1));
         }
@@ -54,13 +54,21 @@ namespace ProjectL.Tests.CoreIntegration
             executor.Bind(input, results, results);
             int request = input.Submit(ShopViewCommandData.PurchaseTraining(Context, OwnedId, TraitKey.Taunt, 2));
 
-            Assert.Throws<InvalidOperationException>(() => executor.ProcessNext(request));
+            Assert.That(executor.ProcessNext(request), Is.True);
+            input.RemoveCommandsThrough(request);
+            int leave = input.Submit(ShopViewCommandData.Complete(Context));
+            Assert.Throws<InvalidOperationException>(() => executor.ProcessNext(leave));
             Assert.That(results.TryGetShopResult(out var result), Is.True);
             Assert.That(result.Accepted, Is.True);
             Assert.That(result.CompletionResult, Is.Null);
             Assert.That(result.PurchaseResult, Is.SameAs(service.PurchaseResult));
             Assert.That(executor.ProcessNext(request), Is.False);
             Assert.That(service.TrainingCalls, Is.EqualTo(1));
+            service.ThrowOnComplete = false;
+            Assert.That(executor.ProcessNext(leave), Is.True);
+            Assert.That(results.TryGetShopResult(out var completed), Is.True);
+            Assert.That(completed.CompletionResult.Accepted, Is.True);
+            Assert.That(completed.PurchaseResult, Is.Null);
         }
 
         [Test]

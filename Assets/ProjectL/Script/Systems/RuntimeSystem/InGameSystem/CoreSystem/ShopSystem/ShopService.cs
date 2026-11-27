@@ -27,6 +27,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -126,7 +127,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
             var visitKind = ShopVisitKind.Ordinary;
             if (shop is EnhancementStageDetail enhancement)
             {
-                if (enhancement.TrainingPrices == null)
+                if (!enhancement.OpensTraining)
                     return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.EnhancementShopUnavailable);
                 var tables = _query as IHasTraitGrowthTables;
                 var catalog = TraitGrowthDefinitionAdapter.Build(tables?.CategoryTraitProgressions,
@@ -183,7 +184,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
                 return ShopPurchaseResult.Failure(ShopFailureReason.SubTraitPurchaseUnavailable);
             if (shop.VisitKind != ShopVisitKind.Training)
                 return ShopPurchaseResult.Failure(ShopFailureReason.WrongPhase);
-            if (shop.HasPurchase) return ShopPurchaseResult.Failure(ShopFailureReason.PurchaseAlreadyUsed);
             var source = RosterSourceVersion.Capture(_run, _characters, _deck);
             int balance = _currency.Amount;
             if (!IsShopDefinition(context.ChapterKey, stageKey))
@@ -207,7 +207,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
             var shop = _current.Shop;
             if (shop.EntryId != context.EntryId || stageKey != context.StageKey)
                 return ShopPurchaseResult.Failure(ShopFailureReason.StaleEntry);
-            if (shop.HasPurchase) return ShopPurchaseResult.Failure(ShopFailureReason.PurchaseAlreadyUsed);
             if (shop.VisitKind == ShopVisitKind.Enhancement)
                 return ShopPurchaseResult.Failure(ShopFailureReason.SubTraitPurchaseUnavailable);
             if (shop.VisitKind == ShopVisitKind.Training)
@@ -223,9 +222,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
             if (failure != ShopFailureReason.None) return ShopPurchaseResult.Failure(failure);
 
             shop.TryGetOffer(offerId, out var offer);
+            // 상품 칸마다 한 방문에 한 번이다(2026-11-27). 산 아이템 칸은 매진으로 거절한다.
+            // 산 유닛 칸은 아래 보유 규칙(ShopPurchaseRules → 소유 한도)이 그대로 답한다. Buffer 게시도 다시 확인한다.
+            if (offer != null && offer.Kind != ShopProductKind.Unit && shop.IsPurchased(offerId))
+                return ShopPurchaseResult.Failure(ShopFailureReason.SoldOut);
             // 유닛 상품이 아니면 소유 한도 판정이 없으므로 정의를 읽지 않고 빈 표를 넘긴다.
             IReadOnlyDictionary<EntityKey, CharacterDefinitionFacts> definitions = offer?.Kind == ShopProductKind.Unit
-                ? CharacterDefinitionAdapter.ReadAll(_units, owned, new[] { offer.CharacterKey })
+                ? CharacterDefinitionAdapter.ReadAll(_units, owned, shop.Offers.Where(o => o.Kind == ShopProductKind.Unit).Select(o => o.CharacterKey))
                 : new Dictionary<EntityKey, CharacterDefinitionFacts>();
             var definition = offer?.Kind == ShopProductKind.Unit
                 ? definitions[offer.CharacterKey] : null;
@@ -242,10 +245,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
             var decision = ShopPurchaseRules.Plan(new ShopPurchaseInput(offer, shop.HasPurchase, balance, owned, definition, main, inventory, items, definitions));
             if (!expectedSource.IsCurrent(_run, _characters, _deck))
                 throw new InvalidOperationException("상점 결제 정의를 읽는 동안 보유 원본이 변경되었습니다.");
-            return decision.Succeeded
-                ? _purchaseWrite.PublishPurchase(new ShopPurchasePreparation(context, shop, balance,
-                    owned, main, offerId, decision))
-                : ShopPurchaseResult.Failure(decision.FailureReason);
+            if (!decision.Succeeded) return ShopPurchaseResult.Failure(decision.FailureReason);
+            return _purchaseWrite.PublishPurchase(new ShopPurchasePreparation(context, shop, balance,
+                owned, main, offerId, decision, definitions));
         }
 
         public ChapterProgressionResult CompleteShop(ShopVisitContext context)
@@ -283,23 +285,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem
             if (detail is not EnhancementStageDetail enhancement) return _current.Shop.VisitKind == ShopVisitKind.Ordinary;
             // 방문 때 게시한 가격·정의를 사용한다. 가격을 미설정으로 바꿔도 활성 방문은 유지한다.
             if (_current.Shop.VisitKind == ShopVisitKind.Training) return true;
-            return enhancement.TrainingPrices == null && _current.Shop.VisitKind == ShopVisitKind.Enhancement;
+            return !enhancement.OpensTraining && _current.Shop.VisitKind == ShopVisitKind.Enhancement;
         }
 
-        /// <summary>상점 노드의 지도 역할이다. 상점 진입·준비·구매·완료가 모두 이 값 하나로 판정한다.</summary>
-        private const StageMapRole ShopMapRole = StageMapRole.Regular;
-
-        /// <summary>DB 정의가 지정된 챕터·스테이지의 상점인지 판정하고, 맞으면 상점 상세를 돌려준다.</summary>
+        /// <summary>
+        /// DB 정의가 지정된 챕터·스테이지의 상점인지 판정하고, 맞으면 상점 상세를 돌려준다.
+        /// 상점 경로 판정은 노드 판정과 같은 <see cref="StageNodeRoutes.IsShop(StageType, StageMapRole)"/>다(일반 상점·강화 상세가 StageType.Shop).
+        /// </summary>
         private static bool TryGetShopDetail(StageRootData root, int chapterKey, StageKey stageKey, out IStageData shop)
         {
-            shop = root.StageKey == stageKey.Value && root.MapKey == chapterKey && root.MapRole == ShopMapRole
-                && (root.StageData is ShopStageDetail || root.StageData is EnhancementStageDetail) ? root.StageData : null;
+            shop = root.StageKey == stageKey.Value && root.MapKey == chapterKey && StageNodeRoutes.IsShop(root.StageType, root.MapRole)
+                ? root.StageData : null;
             return shop != null;
         }
 
-        /// <summary>진행 기록의 노드가 상점 노드인지 판정한다. 정의 판정(TryGetShopDetail)과 같은 역할 값을 쓴다.</summary>
-        private static bool IsShopNode(StageProgressData node)
-            => node.StageType == StageType.Shop && node.MapRole == ShopMapRole;
+        /// <summary>진행 기록의 노드가 상점 노드인지 판정한다. 정의 판정(TryGetShopDetail)과 같은 경로 판정을 쓴다.</summary>
+        private static bool IsShopNode(StageProgressData node) => StageNodeRoutes.IsShop(node);
 
         private ShopFailureReason RevalidatePurchase(int chapterKey, StageNodeId nodeId, StageKey expectedKey, CurrentShopData expectedShop)
         {

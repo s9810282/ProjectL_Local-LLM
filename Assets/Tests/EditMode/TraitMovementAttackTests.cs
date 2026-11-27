@@ -10,11 +10,39 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
 
 namespace ProjectL.Tests.Core
 {
     public sealed class TraitMovementAttackTests
     {
+        [TestCase(3, 3, 0)]
+        [TestCase(8, 6, 2)]
+        public void NestedCompletion_SpendsOnlyAvailableReservedAttackOnce(int available, int spent, int remaining)
+        {
+            var input = TraitCombatFixtures.Equip(SingleTarget(), EntityKey.Unit_Akimbo, new AccelerationTraitSpec(2));
+            input = WithState(input, 1, 6, false);
+            var actor = input.Characters.Single(c => c.EntityId == input.ActorId);
+            var outer = new AttackTraitScope(actor);
+            var nested = new AttackTraitScope(actor, outer);
+            var facts = WithState(input, 1, available, false).Characters.ToDictionary(c => c.EntityId);
+            var events = new List<CombatEvent>();
+            Assert.That(nested.HasActiveAncestor, Is.True);
+            Assert.That(nested.CapturedAcceleration, Is.Zero);
+            Assert.That(nested.Finish(facts, events), Is.True);
+            Assert.That(nested.Finish(facts, events), Is.False);
+            Assert.That(events, Is.Empty);
+            Assert.That(outer.Finish(facts, events), Is.True);
+            Assert.That(outer.Finish(facts, events), Is.False);
+            Assert.That(events.Select(e => e.GetType()), Is.EqualTo(new[] { typeof(CombatEffectsEvent), typeof(CombatTraitStateEvent) }));
+            var activation = ((CombatEffectsEvent)events[0]).Traits.Single();
+            Assert.That((activation.TraitKey, activation.TraitActivationKind, activation.Magnitude),
+                Is.EqualTo((TraitKey.Acceleration, TraitActivationKind.StatusConsumed, spent)));
+            var state = (CombatTraitStateEvent)events[1];
+            Assert.That((Held(state.Expected), Held(state.Final)), Is.EqualTo((available, remaining)));
+            Assert.That(state.Final, Is.SameAs(facts[input.ActorId]));
+        }
+
         [Test]
         public void CompletedThreeSteps_AddSixWithoutChangingBaseAttack()
         {
@@ -64,6 +92,28 @@ namespace ProjectL.Tests.Core
             Assert.That(Held(actor), Is.EqualTo(6));
             Assert.That(actor.Stats.TraitAttackBonus, Is.EqualTo(6));
             Assert.That(Moved(actor), Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void StationaryFire_OwnStartReusesStatsWhenNoFlagNeedsClearing(bool alreadyReady)
+        {
+            var stats = CombatCommandTestData.Input().Characters[0].Stats;
+            var traits = new List<TraitStatusSnapshot> { new AccelerationTraitStatusSnapshot(6) };
+            if (alreadyReady) traits.Add(new StationaryFireTraitStatusSnapshot());
+            stats = stats.With(traitStatuses: traits.ToArray(), traitAttackBonus: 6);
+
+            var after = StationaryFireTraitRule.BeginOwnTurn(stats);
+
+            Assert.That(after.SameValues(stats), Is.True);
+            Assert.That(after.TraitStatuses.Equals(stats.TraitStatuses), Is.True);
+        }
+
+        [Test]
+        public void StationaryFire_OwnStartPreservesDefaultStatsValidation()
+        {
+            var error = Assert.Throws<ArgumentNullException>(() => StationaryFireTraitRule.BeginOwnTurn(default));
+            Assert.That(error.ParamName, Is.EqualTo("category"));
         }
 
         [TestCase(false)]

@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
@@ -61,11 +63,21 @@ namespace ProjectL.Tests.Core
                     events.Add(new CombatItemEvent(1, new EntityId(1), new EntityId(2), stage, ItemEventReason.DuplicateEffect, 0, 1, null,
                         stage == ItemEventStage.AttackCompleted ? null : CombatDamageKind.OrdinaryAttack, ItemActivationKind.TemporaryEffect));
             }
+            var holder = new EntityId(1);
+            var lethalProtection = ItemCharacterChanges.AppendDecisionEvent(new List<CombatEvent>(),
+                new ItemDefinition(9, new LuckyCoinItemSpec(1)), holder, ItemRuleDecision.Mitigation(holder, 0),
+                ItemEventStage.FinalHealthLoss, CombatDamageKind.OrdinaryAttack, 1,
+                origin: new CombatDamageOrigin(CellCoord.Zero, new EntityId(2), 1));
+            events.Add(lethalProtection);
+            events.Add(new CombatItemEvent(7, holder, holder, ItemEventStage.FactionTurnEnd,
+                ItemEventReason.Activated, 50, 7, null, activationKind: ItemActivationKind.Shield));
+            events.Add(new CombatItemEvent(5, holder, holder, ItemEventStage.VictorySettlement,
+                ItemEventReason.Activated, 40, 5, null, activationKind: ItemActivationKind.GoldBonus));
             foreach (var reason in new[] { ItemEventReason.Equipped, ItemEventReason.Unequipped, ItemEventReason.Replaced, ItemEventReason.ReturnedToHand })
                 events.Add(new CombatItemEvent(1, new EntityId(1), null, ItemEventStage.Equipment, reason, 0,
                     reason == ItemEventReason.Equipped ? null : reason == ItemEventReason.Replaced ? 2 : 1,
                     reason is ItemEventReason.Equipped or ItemEventReason.Replaced ? 1 : null));
-            foreach (var reason in new[] { ItemEventReason.Death, ItemEventReason.BattleEnded })
+            foreach (var reason in new[] { ItemEventReason.Death, ItemEventReason.BattleEnded, ItemEventReason.DamageTaken })
                 events.Add(new CombatItemEvent(1, new EntityId(1), null, ItemEventStage.Lifecycle, reason, 0, 1, null));
             Assert.That(events.Select(e => e.Stage).Distinct(), Is.EquivalentTo(Enum.GetValues(typeof(ItemEventStage))));
             Assert.That(events.Select(e => e.Reason).Distinct(), Is.EquivalentTo(Enum.GetValues(typeof(ItemEventReason))));
@@ -73,7 +85,8 @@ namespace ProjectL.Tests.Core
             {
                 var evidence = CombatChangeEvidenceReader.ReadEventShapes(new[] { e }).Single();
                 Assert.That(evidence.Kind, Is.EqualTo(CombatChangeEvidenceKind.Effect));
-                Assert.That(evidence.AffectedEntityIds.Select(id => id.Value), Is.EquivalentTo(e.Reason == ItemEventReason.Activated && e.Stage != ItemEventStage.BeforeDamage ? new[] { 1, 2 } : new[] { 1 }));
+                bool affectsTarget = e.Reason == ItemEventReason.Activated && e.ActivationKind == ItemActivationKind.TemporaryEffect;
+                Assert.That(evidence.AffectedEntityIds.Select(id => id.Value), Is.EquivalentTo(affectsTarget ? new[] { 1, 2 } : new[] { 1 }));
                 Assert.That(evidence.ChangedSourceCells, Is.Empty);
             }
         }

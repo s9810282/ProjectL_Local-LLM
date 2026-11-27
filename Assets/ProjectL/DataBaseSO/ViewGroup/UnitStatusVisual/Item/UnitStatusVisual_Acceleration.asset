@@ -15,5 +15,13 @@ MonoBehaviour:
   unitStatusVisualData:
     effectKey: 1
     displayName: "\uAC00\uC18D"
-    icon: {fileID: -1442006907, guid: fa5c5b5cc117af54e8458c91a1521809, type: 3}
-    descriptionTemplate: "총 +{0} (부여 +{1}, 다음 공격 보유 +{2})"
+    icon: {fileID: 1390746294, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uCD1D +{0} (\uBD80\uC5EC +{1}, \uB2E4\uC74C \uACF5\uACA9
+      \uBCF4\uC720 +{2})"
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

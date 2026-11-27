@@ -31,22 +31,34 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         /// <summary>지금 입력 Layer가 맵 선택인지입니다. 팝업·설정 창이 Layer를 가져가면 거짓입니다. 쓰는 순간 원본을 읽습니다.</summary>
         internal bool IsSelectionLayer => _services.Layers.CurrentLayer.Equals(StageSelectionInputLayers.Selection);
 
+        /// <summary>지금 입력 Layer가 접힌 팝업 Layer인지입니다. 설정 창이 Layer를 가져가면 거짓입니다. 쓰는 순간 원본을 읽습니다.</summary>
+        internal bool IsMinimizedPopupLayer =>
+            _services.Layers.CurrentLayer.Equals(StageSelectionInputLayers.PopupMinimized);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool IsPopupLayer => _services.Layers.CurrentLayer.Equals(StageSelectionInputLayers.Popup);
+#endif
+
         /// <summary>표시된 노드를 집는 맵 선택 입력을 만듭니다. 수신 슬롯 연결은 <see cref="Connect"/>에서 합니다.</summary>
-        /// <param name="blocksEntry">노드를 눌렀을 때 진입 대신 다른 일을 했으면 참입니다(증강 선택이 남았을 때, 계획 P-TG1).</param>
+        /// <param name="blocksEntry">노드를 눌렀을 때 먼저 선택해야 할 보상이 남아 있으면 참입니다.</param>
         /// <param name="canEnterNode">노드 진입 요청을 받아도 되는지입니다(맵이 한가하고 선택 화면이 열려 있음).</param>
-        /// <param name="isMapIdle">노드 호버·배경 끌기·휠처럼 맵을 만져도 되는지입니다.</param>
+        /// <param name="canBrowseMap">노드 호버·배경 끌기·휠처럼 맵을 만져도 되는지입니다(맵이 한가하거나 팝업을 접어 둠).</param>
         /// <param name="interceptEntry">노드 명령 대신 출전 미리 이동이 받았으면 참입니다.</param>
         internal void Create(StageMapViewScene scene, Func<bool> blocksEntry, Func<bool> canEnterNode,
-            Func<bool> isMapIdle, Func<int, int, bool> interceptEntry)
+            Func<bool> canBrowseMap, Func<int, int, bool> interceptEntry)
         {
             if (scene == null) throw new ArgumentNullException(nameof(scene));
             StageNodePicker picker = scene.CreatePicker(_services.MapData.PickDistance);
             _hover = new StageNodeHoverFeedback(_services.Feedback, _services.NodeAvailability,
                 scene.Display, _services.MapData.HoverStyle);
             _interaction = new StageMapInteraction(picker, _services.Requests, _services.RequestWriter,
-                _hover, canEnterNode, isMapIdle, scene.CameraDrag, new StageMapPointerBlocker(), blocksEntry, interceptEntry);
+                _hover, canEnterNode, canBrowseMap, scene.CameraDrag, new StageMapPointerBlocker(), blocksEntry, interceptEntry);
             // 입력 콜백은 런타임 Tick 밖에서 오므로 예외를 오류 경계로 보내는 감싸개를 슬롯에 겁니다(평가 C-18).
-            _receiver = new FaultReportingStageSelectionReceiver(_interaction, _faults);
+            _receiver = new FaultReportingStageSelectionReceiver(_interaction, _faults
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , _services.DevelopmentTools
+#endif
+                );
         }
 
         /// <summary>입력과 기본 윤곽선에 같은 표시 문맥을 전달합니다. 포인터 이동 여부와 관계없이 호출합니다.</summary>
@@ -75,11 +87,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         /// <summary>
         /// 맵 선택 입력이 아닌 동안(상점·회복·덱·증강 팝업, 설정 창) 건물 호버를 지웁니다(스테이지 맵 설계 §5.7 구현 메모).
         /// 설정 창은 팝업 Scope를 거치지 않고 Layer만 덮어써 알림이 없으므로 Scope Tick이 부릅니다. 호버가 없으면 Layer를 읽지 않습니다.
+        /// 팝업을 접어 둔 Layer는 맵을 둘러보는 동안이라 지우지 않습니다(비전투 팝업 접기 설계 MN3).
         /// </summary>
         internal void ReleaseHoverOutsideSelection()
         {
             StageMapInteraction interaction = _interaction;
-            if (interaction == null || interaction.HoveredNodeId == 0 || IsSelectionLayer) return;
+            if (interaction == null || interaction.HoveredNodeId == 0 || IsSelectionLayer || IsMinimizedPopupLayer) return;
             interaction.ClearPointer();
         }
 

@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Tutorial.Item;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
@@ -26,6 +27,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
 
         /// <summary>모든 표시와 화면 막을 닫습니다. 열린 것이 없거나 연결이 없으면 아무것도 하지 않습니다. 실패는 예외입니다.</summary>
         void Close();
+    }
+
+    /// <summary>실제 화면과 입력에서만 확인 가능한 실습 결과입니다.</summary>
+    internal interface ITutorialPracticeView
+    {
+        bool HasMetViewGoal(TutorialSessionSnapshot session, TutorialPracticeGoal goal);
     }
 
     /// <summary>표시 하나의 내용입니다. 문구·보일 대상·덮개는 정의의 그 단계에서 읽습니다(설계 §15.11).</summary>

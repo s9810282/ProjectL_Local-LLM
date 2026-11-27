@@ -13,7 +13,18 @@ namespace ProjectL.Tests.Core
     public sealed class CombatItemEquipmentTests
     {
         internal static readonly ItemDefinition[] Definitions = {
-            new ItemDefinition(1, new WhiskeyItemSpec(50, 10)), new ItemDefinition(2, new RoketItemSpec(20, 50)) };
+            new ItemDefinition(1, new WhiskeyItemSpec(50, 10)), new ItemDefinition(2, new RoketItemSpec(20, 50)),
+            new ItemDefinition(3, new RopeItemSpec(1)), new ItemDefinition(8, new SoupItemSpec(30)) };
+
+        [TestCase(3)]
+        [TestCase(8)]
+        public void Deployment_EquipsAttackCompletionItemFromInventory(int key)
+        {
+            var result = ItemEquipmentCalculator.Calculate(Input(CombatCommandKind.EquipItem, key: key));
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            Assert.That(result.InventoryChange.Final.GetCount(key), Is.Zero);
+            Assert.That(result.Characters.Characters.Single().Final.Items.EquippedItemKey, Is.EqualTo(key));
+        }
 
         [Test]
         public void EquipAndUnequip_TransferExactlyOneAndPreserveTargetEffects()
@@ -109,7 +120,7 @@ namespace ProjectL.Tests.Core
                 original.Main, original.Owned, original.SoulCounts, original.Souls, original.Artifacts,
                 battle: new CombatBattleFacts(10, 1, 0, 0, Array.Empty<CharacterInstanceId>(), 0),
                 itemKey: kind == CombatCommandKind.UnequipItem ? null : key,
-                itemInventory: new ItemInventorySnapshot(new Dictionary<int, int> { [1] = countA, [2] = countB }),
+                itemInventory: new ItemInventorySnapshot(new Dictionary<int, int> { [1] = countA, [2] = countB, [3] = 1, [8] = 1 }),
                 itemDefinitions: Definitions,
                 expectedBattleInstanceId: 0, expectedControllerTurnSequence: (state).Turn.ControllerTurnSequence);
         }

@@ -59,6 +59,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DissolveTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _EmissionMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -115,6 +119,9 @@ Material:
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DirectStrength: 1
+    - _DissolveAmount: 0
+    - _DissolveEdgeIntensity: 2
+    - _DissolveEdgeWidth: 0.05
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EmissionStrength: 1
@@ -142,7 +149,7 @@ Material:
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
-    - _SpecularIntensity: 0.3
+    - _SpecularIntensity: 0
     - _SpecularPower: 48
     - _SpecularSoftness: 0.02
     - _SpecularThreshold: 0.5
@@ -154,6 +161,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.8867924, g: 0.85401165, b: 0.58143467, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DissolveEdgeColor: {r: 1, g: 0.3, b: 0.03, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _OutlineColor: {r: 0.035, g: 0.025, b: 0.049999982, a: 1}
     - _RimColor: {r: 1, g: 0.85, b: 0.65, a: 1}

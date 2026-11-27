@@ -63,8 +63,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 }
 
                 // 전달된 사실의 일관성만 확인한다. 회복 규칙의 실제 계산은 Core가 맡는다.
+                // 적용 여부는 선택지마다 본다. 적용하지 않은 선택지는 지금 효과·골드로 판정된다(2026-11-27).
                 RecoveryFailureReason expectedReason = isCompleted ? RecoveryFailureReason.StaleEntry :
-                    receipt.AppliedOptionId.HasValue ? RecoveryFailureReason.AlreadyResolved :
+                    receipt.IsApplied(option.Option.Id) ? RecoveryFailureReason.AlreadyResolved :
                     option.ProjectedHealAmount == 0 && option.ProjectedMaxHealthIncrease == 0 ? RecoveryFailureReason.NoEffect :
                     option.Option.Cost > gold ? RecoveryFailureReason.InsufficientFunds : RecoveryFailureReason.None;
                 if (option.UnavailableReason != expectedReason)
@@ -78,7 +79,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 copiedOptions[i] = option;
             }
 
-            // 이미 적용한 효과는 과거 값이므로 현재 부족한 체력과 비교하지 않는다.
+            foreach (RecoveryOptionId applied in receipt.AppliedOptionIds)
+            {
+                if (!optionIds.Contains(applied))
+                {
+                    throw new ArgumentException("회복 영수증의 적용 선택지가 설치된 옵션이어야 합니다.", nameof(receipt));
+                }
+            }
+
+            // 이미 적용한 효과는 과거 값이므로 현재 부족한 체력과 비교하지 않는다. 금액·효과는 마지막 적용의 값이다.
             if (receipt.AppliedOptionId.HasValue &&
                 (appliedOption == null || receipt.SpentAmount != appliedOption.Cost ||
                     (appliedOption.EffectKind == RecoveryEffectKind.Heal

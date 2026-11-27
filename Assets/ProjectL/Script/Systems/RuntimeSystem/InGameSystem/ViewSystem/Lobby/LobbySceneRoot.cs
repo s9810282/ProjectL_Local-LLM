@@ -15,10 +15,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         [Header("로비 공간")]
         [FormerlySerializedAs("boardRoot")]
         [SerializeField] private Transform worldRoot;
+        [SerializeField] private Transform startPoint;
+        [SerializeField] private Transform facilitiesRoot;
 
         internal CinemachineVirtualCamera LobbyCamera => lobbyCamera;
         internal LobbyCanvasView UI => ui;
         internal Transform WorldRoot => worldRoot;
+        internal Transform StartPoint => startPoint;
+        internal Transform FacilitiesRoot => facilitiesRoot;
 
         internal void Validate()
         {
@@ -30,6 +34,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
                 throw new InvalidOperationException("[Lobby] 고정 카메라는 타깃이 없는 직교 카메라여야 합니다.");
 
             LobbySceneLayout.Validate(this);
+            if (startPoint == null || startPoint.parent != worldRoot ||
+                facilitiesRoot == null || facilitiesRoot.parent != worldRoot || startPoint == facilitiesRoot)
+                throw new InvalidOperationException("[Lobby] WorldRoot 바로 아래에 캐릭터 시작점과 시설 그룹을 각각 연결해야 합니다.");
             // 로비 씬 루트의 연결 검사는 이 한 곳입니다(가상 카메라·worldRoot·UI). 로비 연결은 이것만 부릅니다(로비 리팩토링 2차 설계 N-51).
             if (ui == null || ui.gameObject.scene != gameObject.scene)
                 throw new InvalidOperationException("[Lobby] LobbySceneRoot.ui에 같은 씬의 LobbyCanvasView가 필요합니다.");

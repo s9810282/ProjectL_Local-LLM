@@ -12,19 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02cd36963ad840ee8b87036c6b357004, type: 3}
   m_Name: LobbyBoard_Default
   m_EditorClassIdentifier: 
-  boardColumns: 4
-  boardRows: 4
-  cellSize: {x: 4.25, y: 3.85}
-  boardCenter: {x: 0, y: 0.1, z: -0.98}
-  startCell: {x: 1, y: 2}
   startFacing: 0
   facilityArrivals:
   - kind: 0
-    cell: {x: 0, y: 2}
     facing: 3
+    stopDistance: 2.5
   - kind: 1
-    cell: {x: 1, y: 3}
     facing: 0
+    stopDistance: 2.6
   - kind: 2
-    cell: {x: 2, y: 2}
     facing: 1
+    stopDistance: 5.2

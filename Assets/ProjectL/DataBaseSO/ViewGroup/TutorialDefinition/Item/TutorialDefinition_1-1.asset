@@ -18,16 +18,77 @@ MonoBehaviour:
     targetMapKey: 1
     overlayColor: {r: 0, g: 0, b: 0, a: 0.95}
     steps:
-    - stepKey: 8
+    - stepKey: 26
       kind: 1
-      explanationText: "\uCE74\uB4DC\uB97C \uD544\uB4DC\uC758 \uBC30\uCE58 \uAC00\uB2A5\uD55C
-        \uCE78\uC73C\uB85C \uB4DC\uB798\uADF8\uD574 \uC720\uB2DB\uC744 \uBC30\uCE58\uD558\uC138\uC694."
-      focusTargets: 01000000
-      explanationAnchor: 1
+      explanationText: "\uCE74\uB4DC\uC5D0\uC11C \uC720\uB2DB\uC758 \uB2A5\uB825\uCE58\uB97C
+        \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.\\n\uC815\uBCF4 \uBC84\uD2BC\uC744
+        \uB204\uB974\uBA74 \uC720\uB2DB\uC758 \uD2B9\uC131\uACFC\\n\uACF5\uACA9 \uBC29\uC2DD\uB3C4
+        \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      focusTargets: 020000000e000000
+      explanationAnchor: 2
       explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
+      blockedInputText: 
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 
+    - stepKey: 27
+      kind: 2
+      explanationText: 
+      focusTargets: 
+      explanationAnchor: 0
+      explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 5
+      inputRestriction: 4
+      practiceGuideText: "{MainCharacter} \uCE74\uB4DC\uC758 \uC815\uBCF4 \uBC84\uD2BC\uC744
+        \uB20C\uB7EC \uD2B9\uC131\uC744 \uD655\uC778\uD558\uC138\uC694."
+      practiceFollowupText: 
+      blockedInputText: "\uBA3C\uC800 {MainCharacter} \uCE74\uB4DC\uC758 \uC815\uBCF4
+        \uBC84\uD2BC\uC744 \uB204\uB974\uC138\uC694."
+      practiceDeploymentTargets: 0e000000
+      practiceCombatTargets: 
+    - stepKey: 28
+      kind: 1
+      explanationText: "\uC6E8\uC774\uB4DC\uC758 [\uB04C\uC5B4\uC624\uAE30]\uB098
+        \uB808\uBCA0\uCE74\uC758 [\uC8FD\uC74C\uC758 \uC190]\\n\uACFC \uAC19\uC774
+        \uC720\uB2DB\uC744 \uAC15\uC81C \uC774\uB3D9\uC2DC\uD0A4\uB294\\n\uAC15\uB825\uD55C
+        \uD2B9\uC131\uB3C4 \uC874\uC7AC\uD569\uB2C8\uB2E4.\\n \uD2B9\uC131\uC744
+        \uC801\uADF9\uC801\uC73C\uB85C \uC774\uC6A9\uD558\uC138\uC694."
+      focusTargets: 0f000000
+      explanationAnchor: 15
+      explanationPlacement: 1
+      firstExampleSprite: {fileID: 21300000, guid: 8e4e18e6afd558e4a8687fc6584d462a, type: 3}
+      secondExampleSprite: {fileID: 21300000, guid: 9e95b6849a9adb542aeb6df20e7d532a, type: 3}
+      skillSwitchNoticeText: 
+      practiceGoal: 0
+      inputRestriction: 0
+      practiceGuideText: 
+      practiceFollowupText: 
+      blockedInputText: 
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 
+    - stepKey: 8
+      kind: 1
+      explanationText: "\uCE74\uB4DC\uB97C \uD544\uB4DC\uC758 \uBC30\uCE58 \uAC00\uB2A5\uD55C
+        \uCE78\uC73C\uB85C \uB4DC\uB798\uADF8\uD574\\n\uC720\uB2DB\uC744 \uBC30\uCE58\uD558\uC138\uC694."
+      focusTargets: 01000000
+      explanationAnchor: 1
+      explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 0
+      inputRestriction: 0
+      practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
@@ -38,22 +99,30 @@ MonoBehaviour:
       focusTargets: 02000000
       explanationAnchor: 2
       explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
     - stepKey: 10
       kind: 1
       explanationText: "\uBC30\uCE58\uB97C \uB9C8\uCCE4\uB2E4\uBA74 \uC804\uD22C
-        \uC9C4\uC785 \uBC84\uD2BC\uC73C\uB85C \uC804\uD22C\uB97C \uC2DC\uC791\uD558\uC138\uC694."
+        \uAC1C\uC2DC \uBC84\uD2BC\uC73C\uB85C\\n\uC804\uD22C\uB97C \uC2DC\uC791\uD558\uC138\uC694."
       focusTargets: 03000000
       explanationAnchor: 3
       explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
@@ -63,26 +132,17 @@ MonoBehaviour:
       focusTargets: 
       explanationAnchor: 0
       explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 1
       inputRestriction: 0
       practiceGuideText: "\uBA54\uC778 \uCE90\uB9AD\uD130\uB97C \uD3EC\uD568\uD574
-        \uC720\uB2DB\uC744 \uBC30\uCE58\uD55C \uB4A4 \uC804\uD22C \uC9C4\uC785 \uBC84\uD2BC\uC744
-        \uB204\uB974\uC138\uC694."
+        \uC720\uB2DB\uC744 \uBC30\uCE58\uD55C \uB4A4\\n\uC804\uD22C \uAC1C\uC2DC
+        \uBC84\uD2BC\uC744 \uB204\uB974\uC138\uC694."
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 0100000003000000
-      practiceCombatTargets: 
-    - stepKey: 13
-      kind: 1
-      explanationText: "\uC801 \uB125\uC11C\uC2A4\uB97C \uD30C\uAD34\uD558\uBA74
-        \uC2B9\uB9AC\uD569\uB2C8\uB2E4."
-      focusTargets: 04000000
-      explanationAnchor: 4
-      explanationPlacement: 2
-      practiceGoal: 0
-      inputRestriction: 0
-      practiceGuideText: 
-      blockedInputText: 
-      practiceDeploymentTargets: 
       practiceCombatTargets: 
     - stepKey: 14
       kind: 1
@@ -91,49 +151,48 @@ MonoBehaviour:
       focusTargets: 0500000006000000
       explanationAnchor: 5
       explanationPlacement: 4
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
-    - stepKey: 15
+    - stepKey: 13
       kind: 1
-      explanationText: "\uD50C\uB808\uC774\uC5B4 \uD134\uC5D0\uB294 \uD589\uB3D9\uD560
-        \uC544\uAD70\uC744 \uACE8\uB77C \uC870\uC791\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-      focusTargets: 0c000000
-      explanationAnchor: 12
-      explanationPlacement: 4
+      explanationText: "\uC801 \uB125\uC11C\uC2A4\uB97C \uD30C\uAD34\uD558\uBA74
+        \uC2B9\uB9AC\uD569\uB2C8\uB2E4."
+      focusTargets: 04000000
+      explanationAnchor: 4
+      explanationPlacement: 2
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
     - stepKey: 16
       kind: 1
-      explanationText: "\uC6C0\uC9C1\uC77C \uC544\uAD70\uC744 \uC120\uD0DD\uD558\uACE0,
-        \uC720\uB2DB\uC744 \uC774\uB3D9 \uAC00\uB2A5\uD55C \uCE78\uAE4C\uC9C0 \uB4DC\uB798\uADF8\uD558\uC138\uC694."
+      explanationText: "\uC6C0\uC9C1\uC77C \uC544\uAD70\uC744 \uC120\uD0DD\uD558\uACE0,\\n\uC720\uB2DB\uC744
+        \uC774\uB3D9 \uAC00\uB2A5\uD55C \uCE78\uAE4C\uC9C0 \uB4DC\uB798\uADF8\uD55C
+        \uB4A4 \uB193\uC73C\uC138\uC694."
       focusTargets: 0c000000
       explanationAnchor: 12
-      explanationPlacement: 4
+      explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
-      blockedInputText: 
-      practiceDeploymentTargets: 
-      practiceCombatTargets: 
-    - stepKey: 17
-      kind: 1
-      explanationText: "\uAC01 \uC720\uB2DB\uC758 \uD134\uC5D0 \uC774\uB3D9 \uBC0F
-        \uACF5\uACA9\uC744 \uC218\uD589\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC720\uB2DB\uC740
-        \uACF5\uACA9\uD558\uAE30 \uC804 \uAE4C\uC9C0 \uC774\uB3D9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-      focusTargets: 0c000000
-      explanationAnchor: 12
-      explanationPlacement: 4
-      practiceGoal: 0
-      inputRestriction: 0
-      practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
@@ -143,87 +202,141 @@ MonoBehaviour:
       focusTargets: 
       explanationAnchor: 0
       explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 2
-      inputRestriction: 1
-      practiceGuideText: "\uC544\uAD70\uC744 \uD55C \uCE78 \uC774\uC0C1 \uC774\uB3D9\uD558\uC138\uC694.
-        \uC6C0\uC9C1\uC77C \uC218 \uC5C6\uB2E4\uBA74 \uB2E4\uB978 \uC544\uAD70\uC744
-        \uC120\uD0DD\uD558\uAC70\uB098 \uD134\uC744 \uC885\uB8CC\uD574 \uB2E4\uC2DC
-        \uC2DC\uB3C4\uD558\uC138\uC694."
-      blockedInputText: "\uBA3C\uC800 \uC544\uAD70\uC744 \uD55C \uCE78 \uC774\uC0C1
-        \uC774\uB3D9\uD558\uC138\uC694."
-      practiceDeploymentTargets: 0100000003000000
+      inputRestriction: 5
+      practiceGuideText: "\uC544\uAD70\uC744 \uC120\uD0DD\uD574 \uAC00\uAE4C\uC6B4
+        \uBE48\uCE78\uC73C\uB85C\\n\uB4DC\uB798\uADF8\uD558\uC138\uC694."
+      practiceFollowupText: 
+      blockedInputText: "\uBA3C\uC800 \uC544\uAD70\uC744 \uAC00\uAE4C\uC6B4 \uBE48\uCE78\uC73C\uB85C
+        \uB4DC\uB798\uADF8\uD558\uC138\uC694."
+      practiceDeploymentTargets: 
       practiceCombatTargets: 
-    - stepKey: 19
+    - stepKey: 29
       kind: 1
-      explanationText: "\uACF5\uACA9\uD560 \uC544\uAD70\uC744 \uC120\uD0DD\uD55C
-        \uB4A4 \uACF5\uACA9 \uBC84\uD2BC\uC73C\uB85C \uACF5\uACA9 \uBAA8\uB4DC\uB97C
-        \uCF1C\uC138\uC694."
-      focusTargets: 09000000
-      explanationAnchor: 9
+      explanationText: "\uC774\uB3D9 \uB418\uB3CC\uB9AC\uAE30 \uBC84\uD2BC\uC744
+        \uB204\uB974\uBA74 \uBC29\uAE08 \uC774\uB3D9\uD55C \uC544\uAD70\uC744\\n\uCD9C\uBC1C
+        \uCE78\uC73C\uB85C \uB418\uB3CC\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      focusTargets: 1300000010000000
+      explanationAnchor: 16
       explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
-    - stepKey: 20
-      kind: 1
-      explanationText: "\uACF5\uACA9 \uBC94\uC704\uC640 \uBBF8\uB9AC\uBCF4\uAE30\uB97C
-        \uD655\uC778\uD558\uACE0 \uC801 \uB610\uB294 \uB125\uC11C\uC2A4\uB97C \uD5A5\uD574
-        \uACF5\uACA9\uD558\uC138\uC694. \uC720\uB2DB\uC5D0 \uB530\uB77C \uCE78\uC774\uB098
-        \uBC29\uD5A5\uC744 \uC9C0\uC815\uD569\uB2C8\uB2E4."
-      focusTargets: 0a00000004000000
-      explanationAnchor: 10
-      explanationPlacement: 4
-      practiceGoal: 0
-      inputRestriction: 0
-      practiceGuideText: 
-      blockedInputText: 
-      practiceDeploymentTargets: 
-      practiceCombatTargets: 
-    - stepKey: 21
-      kind: 1
-      explanationText: "\uACF5\uACA9\uD560 \uB300\uC0C1\uC774 \uB2FF\uC9C0 \uC54A\uC73C\uBA74
-        \uC774\uB3D9\uD558\uAC70\uB098 \uB2E4\uB978 \uC544\uAD70\uC744 \uC120\uD0DD\uD558\uC138\uC694.
-        \uD589\uB3D9\uC744 \uB9C8\uCE5C \uC544\uAD70\uC740 \uB2E4\uC74C \uD50C\uB808\uC774\uC5B4
-        \uD134\uC5D0 \uB2E4\uC2DC \uD589\uB3D9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-      focusTargets: 0c00000009000000
-      explanationAnchor: 12
-      explanationPlacement: 4
-      practiceGoal: 0
-      inputRestriction: 0
-      practiceGuideText: 
-      blockedInputText: 
-      practiceDeploymentTargets: 
-      practiceCombatTargets: 
-    - stepKey: 22
+    - stepKey: 30
       kind: 2
       explanationText: 
       focusTargets: 
       explanationAnchor: 0
       explanationPlacement: 0
-      practiceGoal: 3
-      inputRestriction: 2
-      practiceGuideText: "\uC801 \uB610\uB294 \uB125\uC11C\uC2A4\uC5D0 \uACF5\uACA9\uC744
-        \uD55C \uBC88 \uB9DE\uD788\uC138\uC694. \uD544\uC694\uD558\uBA74 \uC774\uB3D9\uD558\uAC70\uB098
-        \uD134\uC744 \uC885\uB8CC\uD574 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
-      blockedInputText: "\uC801 \uB610\uB294 \uB125\uC11C\uC2A4\uB97C \uACF5\uACA9\uD558\uC138\uC694.
-        \uC774\uB3D9\uACFC \uD134 \uC885\uB8CC\uB85C \uB2E4\uC2DC \uC2DC\uB3C4\uD560
-        \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-      practiceDeploymentTargets: 0100000003000000
-      practiceCombatTargets: 090000000d000000
-    - stepKey: 23
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 6
+      inputRestriction: 6
+      practiceGuideText: "\uBC29\uAE08 \uC6C0\uC9C1\uC778 \uC544\uAD70\uC744 \uC120\uD0DD\uD558\uACE0
+        \uC774\uB3D9 \uB418\uB3CC\uB9AC\uAE30 \uBC84\uD2BC\uC744 \uB204\uB974\uC138\uC694.\\n\uBC84\uD2BC\uC774
+        \uAEBC\uC838 \uC788\uB2E4\uBA74 \uAC00\uAE4C\uC6B4 \uBE48\uCE78\uC73C\uB85C
+        \uB4DC\uB798\uADF8\uD574\\n\uC774\uB3D9\uD55C \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
+      practiceFollowupText: 
+      blockedInputText: "\uBA3C\uC800 \uBC29\uAE08 \uD55C \uC774\uB3D9\uC744 \uB418\uB3CC\uB9AC\uC138\uC694."
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 10000000
+    - stepKey: 31
+      kind: 2
+      explanationText: 
+      focusTargets: 
+      explanationAnchor: 0
+      explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 7
+      inputRestriction: 7
+      practiceGuideText: "\uBC29\uAE08 \uB418\uB3CC\uB9B0 \uC544\uAD70\uC744 \uC120\uD0DD\uD558\uACE0\\n\uC774\uB3D9
+        \uAC00\uB2A5\uD55C \uCE78\uC744 \uD55C \uBC88 \uD074\uB9AD\uD558\uC138\uC694."
+      practiceFollowupText: "\uC774\uB3D9 \uC608\uC815 \uC704\uCE58\uC785\uB2C8\uB2E4.
+        \uC0AC\uAC70\uB9AC \uB0B4 \uC801\uC744\\n\uD074\uB9AD\uD558\uBA74 \uC774\uB3D9
+        \uD6C4 \uBC14\uB85C \uACF5\uACA9\uD560 \uC218 \uC788\uC9C0\uB9CC\\n\uACF5\uACA9
+        \uBAA8\uB4DC\uC5D0\uC11C\uB294 \uBC94\uC704\uC640 \uBC29\uD5A5\uC744\\n\uB354
+        \uC138\uBC00\uD558\uAC8C \uC870\uC791\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.\n\uC9C0\uAE08\uC740
+        \uC774\uB3D9\uD560 \uC704\uCE58\uB97C \uB2E4\uC2DC \uD074\uB9AD\uD574 \uC774\uB3D9\uC744
+        \uD655\uC815\uD558\uC138\uC694."
+      blockedInputText: "\uACE0\uC2A4\uD2B8 \uC704\uCE58\uB97C \uB2E4\uC2DC \uD074\uB9AD\uD574
+        \uC774\uB3D9\uC744 \uD655\uC815\uD558\uC138\uC694."
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 
+    - stepKey: 32
+      kind: 2
+      explanationText: 
+      focusTargets: 
+      explanationAnchor: 0
+      explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 8
+      inputRestriction: 8
+      practiceGuideText: "\uACF5\uACA9 \uBC84\uD2BC\uC744 \uB20C\uB7EC \uACF5\uACA9
+        \uBAA8\uB4DC\uC5D0 \uB4E4\uC5B4\uAC00\uC138\uC694."
+      practiceFollowupText: "\uC720\uB2DB\uC5D0 \uB530\uB77C \uACF5\uACA9\uD560 \uC801\uC774\uB098\\n\uBC29\uD5A5\uC744
+        \uC9C0\uC815\uD569\uB2C8\uB2E4. \uC77C\uBD80 \uC720\uB2DB\uC758 \uACF5\uACA9\uC740
+        \uC544\uAD70\uC5D0\uAC8C\uB3C4 \uD53C\uD574\uB97C \uC8FC\uBBC0\uB85C \uACF5\uACA9\uD558\uAE30
+        \uC804 \uBC94\uC704 \uC548\uC5D0 \uC544\uAD70\uC774 \uC788\uB294\uC9C0 \uD655\uC778\uD558\uC138\uC694.\n\uC774\uB3D9
+        \uBBF8\uB9AC\uBCF4\uAE30\uB098 \uACF5\uACA9 \uBAA8\uB4DC\uB97C \uCDE8\uC18C\uD558\uB824\uBA74\\n\uC6B0\uD074\uB9AD\uD558\uC138\uC694.
+        \uC6B0\uD074\uB9AD\uD574\uC11C \uACF5\uACA9 \uBAA8\uB4DC\uB97C \uB2EB\uC544
+        \uBCF4\uC138\uC694."
+      blockedInputText: "\uC6B0\uD074\uB9AD\uD574\uC11C \uACF5\uACA9 \uBAA8\uB4DC\uB97C
+        \uB2EB\uC544 \uBCF4\uC138\uC694."
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 09000000
+    - stepKey: 33
       kind: 1
-      explanationText: "\uD589\uB3D9\uC744 \uB9C8\uCCE4\uB2E4\uBA74 \uD134 \uC885\uB8CC\uB97C
-        \uB204\uB974\uC138\uC694. \uC801\uC774 \uD589\uB3D9\uD55C \uB4A4 \uB2E4\uC74C
-        \uD50C\uB808\uC774\uC5B4 \uD134\uC774 \uC2DC\uC791\uB429\uB2C8\uB2E4."
-      focusTargets: 0d000000
-      explanationAnchor: 13
+      explanationText: "\uBA54\uC778 \uCE90\uB9AD\uD130\uC758 \uC2A4\uD0AC\uC740
+        \uC2A4\uD14C\uC774\uC9C0\uB2F9 \uD55C \uBC88,\\n\uC77C\uBC18 \uACF5\uACA9\uACFC
+        \uBCC4\uB3C4\uB85C \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.\\n\uB2E4\uB978
+        \uC544\uAD70\uC744 \uC870\uC791\uD558\uACE0 \uC788\uC744 \uB54C \uC2A4\uD0AC
+        \uBC84\uD2BC\uC744 \uB204\uB974\uBA74\\n\uBA54\uC778 \uCE90\uB9AD\uD130\uB85C
+        \uC870\uC791\uC774 \uC804\uD658\uB429\uB2C8\uB2E4."
+      focusTargets: 1100000005000000
+      explanationAnchor: 17
       explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: "\uBA54\uC778 \uCE90\uB9AD\uD130\uB85C \uC870\uC791\uC774
+        \uC804\uD658\uB410\uC2B5\uB2C8\uB2E4."
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
+      blockedInputText: 
+      practiceDeploymentTargets: 
+      practiceCombatTargets: 
+    - stepKey: 23
+      kind: 1
+      explanationText: "\uBAA8\uB4E0 \uC720\uB2DB\uC758 \uD589\uB3D9\uC744 \uB9C8\uCCE4\uB2E4\uBA74\\n\uD134
+        \uC885\uB8CC \uBC84\uD2BC\uC744 \uB20C\uB7EC \uC801 \uD134\uC73C\uB85C \uB118\uC5B4\uAC00\uC138\uC694.
+        \uC801\uC774 \uD589\uB3D9\uD55C \uB4A4\\n\uB2E4\uC74C \uD50C\uB808\uC774\uC5B4
+        \uD134\uC774 \uC2DC\uC791\uB429\uB2C8\uB2E4."
+      focusTargets: 0d000000
+      explanationAnchor: 13
+      explanationPlacement: 1
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
+      practiceGoal: 0
+      inputRestriction: 0
+      practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 
@@ -233,25 +346,35 @@ MonoBehaviour:
       focusTargets: 
       explanationAnchor: 0
       explanationPlacement: 0
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 4
       inputRestriction: 0
-      practiceGuideText: "\uB2E4\uB978 \uC544\uAD70 \uC720\uB2DB\uC744 \uD589\uB3D9\uC2DC\uD0A8
-        \uD6C4 \uD134 \uC885\uB8CC \uBC84\uD2BC\uC744 \uB20C\uB7EC\uBD05\uC2DC\uB2E4."
+      practiceGuideText: "\uBAA8\uB4E0 \uC720\uB2DB\uC758 \uD589\uB3D9\uC744 \uB9C8\uCCE4\uB2E4\uBA74\\n\uD134
+        \uC885\uB8CC \uBC84\uD2BC\uC744 \uB20C\uB7EC \uC801 \uD134\uC73C\uB85C \uB118\uC5B4\uAC00\uC138\uC694.
+        \uC801\uC774 \uD589\uB3D9\uD55C \uB4A4\\n\uB2E4\uC74C \uD50C\uB808\uC774\uC5B4
+        \uD134\uC774 \uC2DC\uC791\uB429\uB2C8\uB2E4."
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 0d000000
-    - stepKey: 25
+    - stepKey: 34
       kind: 1
-      explanationText: "\uAE30\uBCF8 \uC870\uC791 \uC2E4\uC2B5\uC744 \uB9C8\uCCE4\uC2B5\uB2C8\uB2E4.
-        \uAC01 \uD50C\uB808\uC774\uC5B4 \uD134\uC774 \uC2DC\uC791\uB418\uBA74 \uC544\uAD70\uC740
-        \uB2E4\uC2DC \uD589\uB3D9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC774\uC81C
-        \uC804\uD22C\uB97C \uC774\uC5B4\uAC00\uC138\uC694."
-      focusTargets: 
-      explanationAnchor: 0
-      explanationPlacement: 0
+      explanationText: "\uC801\uC758 \uC22B\uC790\uAC00 \uC904\uC5B4\uB4E0 \uC0C1\uD0DC\uB85C
+        \uC804\uD22C\uAC00 \uAE38\uC5B4\uC9C0\uBA74\\n\uC801 \uB125\uC11C\uC2A4\uAC00
+        \uC8FC\uBCC0\uC5D0 \uC801 \uC720\uB2DB\uC744 \uC99D\uC6D0\uD569\uB2C8\uB2E4.\\n\uC99D\uC6D0\uC5D0
+        \uB300\uBE44\uD558\uBA74\uC11C \uB125\uC11C\uC2A4\uB97C \uACF5\uB7B5\uD558\uC138\uC694."
+      focusTargets: 0400000012000000
+      explanationAnchor: 4
+      explanationPlacement: 2
+      firstExampleSprite: {fileID: 0}
+      secondExampleSprite: {fileID: 0}
+      skillSwitchNoticeText: 
       practiceGoal: 0
       inputRestriction: 0
       practiceGuideText: 
+      practiceFollowupText: 
       blockedInputText: 
       practiceDeploymentTargets: 
       practiceCombatTargets: 

@@ -98,5 +98,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
             return offers.AsReadOnly();
         }
+
+        /// <summary>고용 후 보유 목록으로 고정 상품의 소유 한도를 다시 판정한다.</summary>
+        public static int UnavailableAfterHire(IReadOnlyList<ShopPurchaseSnapshot> offers, IReadOnlyList<OwnedCharacterRecord> owned,
+            CharacterDefinitionFacts hired, IReadOnlyDictionary<EntityKey, CharacterDefinitionFacts> definitions)
+        {
+            var roster = owned.Select(o => definitions[o.CharacterKey]).ToList();
+            roster.Add(hired);
+            int mask = 0;
+            foreach (var offer in offers)
+            {
+                if (offer.Kind == ShopProductKind.Unit &&
+                    !CharacterRosterRules.PlanAcquire(definitions[offer.CharacterKey], roster, offer.InitialLevel).Succeeded)
+                    mask |= 1 << (offer.OfferId.Value - 1);
+            }
+            return mask;
+        }
     }
 }

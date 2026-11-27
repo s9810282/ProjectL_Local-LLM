@@ -1,6 +1,7 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Movement
 {
@@ -29,6 +30,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
+        /// 결과 시작 해석을 받는 판정입니다(용암 분출 View 계획 TP-2). 용암 분출이 날린 착지 걸음이면 <see cref="CombatMovementKind.Launched"/>, 아니면 <see cref="Of(CombatCharacterEvent)"/>와 같습니다.
+        /// 걸음 모양을 고르는 이동 표시만 부릅니다. 한 인자 판을 부르는 곳(적 행동 간격·넉백 피격 앞당김·배치 묶음·밀림과 함께 가는 피격·도약 계획)은
+        /// 스스로 하는 이동인지만 묻고, 그 답은 <see cref="CombatMovementKind.Launched"/>와 <see cref="CombatMovementKind.Forced"/>가 같습니다(<see cref="IsSelfDriven"/>).
+        /// </summary>
+        internal static CombatMovementKind Of(CombatCharacterEvent step, CombatLaunchMoves launches)
+        {
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            return launches != null && launches.IsLaunch(step) ? CombatMovementKind.Launched : Of(step);
+        }
+
+        /// <summary>
         /// 유닛이 스스로 하는 이동인지입니다. 참이면 걸음 전에 걸음 방향으로 돌고, 걸음 접촉 Gate가 다른 유닛의 이동을 걸음 끝까지 막고(이동 접촉 설계 M4 규칙 1),
         /// 새 행동이라 앞 행동의 재생 강조를 지우고, 경로 끝에서 원래 방향으로 돌아갑니다. 거짓(밀림)이면 넷 다 하지 않습니다.
         /// 걸음 사건(<c>CombatCharacterEvent</c>)의 성질입니다. 끌어오기 경로는 걸음 사건이 아니라 레인이 따로 정합니다(끌려가는 방향으로 돌았다가 도착 뒤 되돌림).
@@ -38,6 +50,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             CombatMovementKind.Voluntary => true,
             CombatMovementKind.Forced => false,
             CombatMovementKind.Flung => false,
+            CombatMovementKind.Launched => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "[CombatMovementKinds] 성질을 정하지 않은 이동 종류입니다."),
+        };
+
+        /// <summary>
+        /// 밀린 걸음 동안 맞은 쪽으로 젖힌 자세를 하는지입니다(넉백 피격 연출, 임시). 스스로 하는 이동은 돌기만 하고, 용암 분출 착지는 맞아서 밀린 것이 아니라
+        /// 솟구쳐 날아가는 것이라 젖히지 않습니다(용암 분출 View 계획 TP-3).
+        /// </summary>
+        internal static bool LeansWhilePushed(CombatMovementKind kind) => kind switch
+        {
+            CombatMovementKind.Voluntary => false,
+            CombatMovementKind.Forced => true,
+            CombatMovementKind.Flung => true,
+            CombatMovementKind.Launched => false,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "[CombatMovementKinds] 성질을 정하지 않은 이동 종류입니다."),
         };
     }

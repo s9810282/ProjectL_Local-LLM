@@ -128,11 +128,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             IReadOnlyCollection<CellCoord> reservations = null)
         {
             var unit = input.Characters.Single(c => c.EntityId == mover);
-            var ignored = new[] { mover };
+            return OccupiableCellSteps(input, new[] { mover }, candidates, reservations, unit.Anchor);
+        }
+
+        /// <summary>
+        /// 토네이도 착지 후보 규칙의 핵심이다: 판의 칸을 차례로 보며 <paramref name="excluded"/> 유닛을 빼고 설 수 있는 칸을 모은다(한 단계에 한 칸).
+        /// 런타임 착지(<see cref="LandingSteps"/>)와 적 AI 착지 예보가 이 하나를 쓴다(토네이도 착지 예보 설계 TL1).
+        /// </summary>
+        internal static IEnumerable<string> OccupiableCellSteps(CombatCommandInput input, IReadOnlyList<EntityId> excluded,
+            List<CellCoord> candidates, IReadOnlyCollection<CellCoord> reservations = null, CellCoord? skip = null)
+        {
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            if (excluded == null) throw new ArgumentNullException(nameof(excluded));
+            if (candidates == null) throw new ArgumentNullException(nameof(candidates));
             foreach (var cell in Cells(input.State.BoardWidth, input.State.BoardHeight))
             {
-                if (cell != unit.Anchor && (reservations == null || !reservations.Contains(cell)) &&
-                    MovementRouteValidator.CanOccupy(input, cell, ignored)) candidates.Add(cell);
+                if (cell != skip && (reservations == null || !reservations.Contains(cell)) &&
+                    MovementRouteValidator.CanOccupy(input, cell, excluded)) candidates.Add(cell);
                 yield return "TornadoLandingCell";
             }
         }
@@ -161,12 +173,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var candidates = new List<CellCoord>();
             foreach (var phase in LandingSteps(current, target, candidates, projection.GimmickReservations)) yield return phase;
             if (candidates.Count == 0) yield break;
-            var destination = candidates[projection.ChooseRandom(candidates.Count)];
+            int choice = projection.ChooseRandom(candidates.Count, out var draw);
+            var destination = candidates[choice];
             // 실제 이동이 확정된 뒤 중첩 착지보다 먼저 표시한다.
             projection.TornadoResolution.Thrown.Add((spec.SourceId, target));
             int step = projection.TornadoResolution.CenterSteps.TryGetValue(spec.SourceId, out int index) ? index : -1;
             projection.RecordForcedMove(unit, CombatMovementCalculator.MoveTo(unit, destination), spec.SourceId,
-                new TornadoContactOrigin(id, spec.SourceId, storm.Center, step));
+                new TornadoContactOrigin(id, spec.SourceId, storm.Center, step, draw));
             // 과거 도착 의존은 새 이동의 도착 완료 근거가 아니다. 중첩 착지가 새로 기록한 값만 재사용한다.
             projection.ArrivalCells.Remove(target);
             yield return "TornadoRelocation";

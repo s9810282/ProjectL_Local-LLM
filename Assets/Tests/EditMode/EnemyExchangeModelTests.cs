@@ -273,6 +273,23 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
+        public void LethalTauntRouteLeavesOtherAttacks()
+        {
+            // 도발 원본(5,2)까지 가는 경로의 착지가 모두 열차 칸(x = 3, 치명)이면 경로가 없을 때처럼 옆의 다른 대상을 칠 수 있다.
+            // 전에는 도발 의무만 남고 경로가 걸러져, 이동·공격 후보 없이 대기했다.
+            var neighbor = new CellCoord(0, 1);
+            var input = EnemyEngagementFieldTests.WithUnit(Arena(rails: Column(3), target: neighbor),
+                CombatCommandTestData.Character(2, EntityKey.Unit_Cowboy, new CellCoord(5, 2), Owner.Player));
+            input = TraitCombatFixtures.Equip(input, EntityKey.Unit_Cowboy, new TauntTraitSpec(8));
+            var context = new EnemyDecisionContext(input, EnemyDecisionSettings.Default);
+            using var candidates = new EnemyActionCandidates(context, Actor(input), EnemyActionCandidateTests.MakeForecast(input));
+            while (!candidates.IsComplete) candidates.Step();
+            Assert.That(candidates.LethalLandingsDropped, Is.GreaterThan(0));
+            Assert.That(candidates.RequiredTauntSource.IsEmpty, Is.True);
+            Assert.That(candidates.Attacks.Any(a => a.Aim.Cell == neighbor), Is.True);
+        }
+
+        [Test]
         public void LethalFilterPriority()
         {
             // 도발 후보도 치명이면 뺀다: 도발하는 카우보이에게 가는 길의 끝 칸이 모두 열차 칸(x = 3)이다.
@@ -293,8 +310,13 @@ namespace ProjectL.Tests.Core
                 postActionActor: CombatMovementCalculator.MoveTo(actor, AttackCell));
             Assert.That(win.GuaranteedTerminal, Is.True);
             Assert.That(EnemyDecisionSession.CandidateLethality(win, actor, AttackCell, hazards, false).lethal, Is.False);
-            var notWin = new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment, precise: true, projectedOutcome: StageOutcome.Defeat,
+            // 숨은 환경 공백은 모든 평가에 늘 붙으므로 승리 확정을 막지 않는다(정밀 평가 입장과 같은 기준). 실제 평가가 내는 꼴이다.
+            var hiddenWin = new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment, precise: true, projectedOutcome: StageOutcome.Defeat,
                 postActionActor: CombatMovementCalculator.MoveTo(actor, AttackCell));
+            Assert.That(hiddenWin.GuaranteedTerminal, Is.True);
+            Assert.That(EnemyDecisionSession.CandidateLethality(hiddenWin, actor, AttackCell, hazards, false).lethal, Is.False);
+            var notWin = new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment | CombatAssessmentGap.RandomOutcome, precise: true,
+                projectedOutcome: StageOutcome.Defeat, postActionActor: CombatMovementCalculator.MoveTo(actor, AttackCell));
             Assert.That(EnemyDecisionSession.CandidateLethality(notWin, actor, AttackCell, hazards, false).lethal, Is.True);
         }
 

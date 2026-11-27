@@ -32,7 +32,7 @@ namespace ProjectL.Tool.Editor
         // 파일을 만들기 전에 새 작업본을 틀 복제본에 써서 검사하므로, 검사에 걸리면 아무 파일도 만들지 않습니다.
         // 만든 셋은 표에 등록하지 않습니다(설계 SM8). 실패하면 null을 내고 이유를 problems에 담습니다.
         internal static Object Create(Object templateRoot, Object templateCombat, Object templateView, string name, int stageKey,
-            bool copyPlacements, ICollection<int> usedKeys, List<string> problems)
+            bool copyPlacements, ICollection<int> usedKeys, List<string> problems, int? targetMapKey = null)
         {
             string nameError = NameError(name);
             if (nameError != null) problems.Add(nameError);
@@ -46,8 +46,19 @@ namespace ProjectL.Tool.Editor
                 if (Exists(path)) problems.Add($"같은 이름의 파일이 있습니다: {path}");
             if (problems.Count > 0) return null;
 
-            var document = CombatStageSoAssets.Read(templateRoot, templateView, new CombatStageSoNames());
+            var names = new CombatStageSoNames();
+            var document = CombatStageSoAssets.Read(templateRoot, templateView, names);
             document.stageKey = stageKey;
+            if (targetMapKey.HasValue)
+            {
+                document.mapKey = targetMapKey.Value;
+                string tileSetProblem = CombatStageSoAssets.TemplateTileSetProblem(document, names, document.mapKey);
+                if (tileSetProblem != null)
+                {
+                    problems.Add(tileSetProblem);
+                    return null;
+                }
+            }
             if (!copyPlacements) document.ClearPlacements();
             problems.AddRange(CombatStageSoValidation.CheckDocument(document, templateRoot, templateCombat, templateView, usedKeys, clearLegacyPlacements: !copyPlacements));
             if (problems.Count > 0) return null;

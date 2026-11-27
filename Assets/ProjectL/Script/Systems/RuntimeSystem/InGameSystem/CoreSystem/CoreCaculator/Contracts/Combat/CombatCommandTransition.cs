@@ -28,7 +28,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public StageOutcomeSnapshot Outcome { get; }
         public AttackResult? Attack { get; }
         public PlayerSkillResult PlayerSkill { get; }
-        public IReadOnlyList<long> ConsumedSoulIds { get; }
+        public SoulActionChanges SoulSettlement { get; }
+        public IReadOnlyList<long> ConsumedSoulIds => SoulSettlement.ConsumedSoulIds;
         public BattleCompletionChanges Completion { get; }
         public MovementDestination? Movement { get; }
         public MovementPathResult PathMovement { get; }
@@ -66,6 +67,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             MovementUndoResult undoMovement = null, IReadOnlyList<MovementEffectUse> movementEffectUses = null, PlayerSkillResult playerSkill = null)
         {
             Input = input ?? throw new ArgumentNullException(nameof(input));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (outcome.Reason == StageOutcomeReason.DevelopmentVictory &&
+                (!accepted || !DevelopmentVictoryCommand.Matches(input, outcome)))
+                throw new ArgumentException("개발 승리 사유는 수락된 현재 턴의 개발 승리 명령에만 사용할 수 있습니다.", nameof(outcome));
+#endif
             PlayerSkill = playerSkill;
             if (!accepted && inventoryChange != null)
                 throw new ArgumentException("거절 결과에는 아이템 재고 변경을 넣을 수 없습니다.", nameof(inventoryChange));
@@ -94,6 +100,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             ActionUseSettlement = actionUseSettlement;
             if (!accepted && actionUseSettlement != null) throw new ArgumentException("거절 결과에는 행동 정산이 없습니다.");
             Events = Array.AsReadOnly((events ?? Array.Empty<CombatEvent>()).ToArray());
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Events.OfType<CombatOutcomeEvent>().Any(e =>
+                e.Outcome.Reason == StageOutcomeReason.DevelopmentVictory && !e.Outcome.Equals(outcome)))
+                throw new ArgumentException("개발 승리 사건은 명령의 승패와 일치해야 합니다.", nameof(events));
+#endif
             if (playerSkill != null)
             {
                 if (!accepted || attack.HasValue || movement.HasValue || pathMovement != null || actionUseSettlement != null || undoMovement != null)
@@ -126,10 +137,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 throw new ArgumentException("거절 결과 또는 null 사건을 게시할 수 없습니다.");
             MovementUndoResult.Validate(accepted, input.Kind, input.ActorId, undoMovement, actionUseSettlement, Events, movement, pathMovement, attack);
             UndoMovement = undoMovement;
-            ConsumedSoulIds = Array.AsReadOnly((consumedSoulIds ?? Array.Empty<long>()).ToArray());
             if (!input.Souls.SameValues(field.Expected))
                 throw new ArgumentException("명령과 영혼 변경의 원본이 다릅니다.");
-            _ = new SoulActionChanges(characters, field, ConsumedSoulIds);
+            SoulSettlement = new SoulActionChanges(characters, field, consumedSoulIds ?? Array.Empty<long>(), Events, undoMovement);
             if (!accepted && (characters.Characters.Count != 0 || characters.Souls.Count != 0 ||
                 characters.Main != null || characters.Created.Count != 0 || characters.Owned.Count != 0 || movement.HasValue || pathMovement != null || !input.State.SameValues(finalState) ||
                 !input.Souls.SameValues(field.Final) || completion != null || attack.HasValue || ConsumedSoulIds.Count != 0))

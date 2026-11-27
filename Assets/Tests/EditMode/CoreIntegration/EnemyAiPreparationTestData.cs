@@ -22,6 +22,8 @@ namespace ProjectL.Tests.CoreIntegration
             "N6" => 6,
             "N8" => 8,
             "G16" => 16,
+            // 토네이도 착지 예보 측정용(토네이도 착지 예보 계획 T0): N8과 같은 적 배치 위로 경고된 토네이도가 지나간다.
+            "TN8" => 8,
             _ => throw new ArgumentOutOfRangeException(nameof(fixtureId))
         };
 
@@ -32,7 +34,8 @@ namespace ProjectL.Tests.CoreIntegration
             database.SetUnit(new UnitData(EntityKey.Unit_Demon, UnitRole.Regular, UnitOwnerEligibility.EnemyOnly,
                 1, 1, 100, 0, 4, CategoryKey.Main, 10, 100, Array.Empty<UnitTraitData>(), 1,
                 killReward: UnitKillRewardSpec.Excluded));
-            var battle = new ConfiguredMovementBattle(config, new OpenEncounter(EnemyCount(fixtureId), seed), database: database);
+            bool tornado = fixtureId == "TN8";
+            var battle = new ConfiguredMovementBattle(config, new OpenEncounter(EnemyCount(fixtureId), seed, tornado), database: database);
             try
             {
                 if (startEnemy)
@@ -40,6 +43,9 @@ namespace ProjectL.Tests.CoreIntegration
                     battle.Submit(battle.EndPlayerTurn());
                     if (!battle.Core.CombatAdvance.AdvanceCombat())
                         throw new InvalidOperationException("시험의 적 진영 시작이 게시되지 않았습니다.");
+                    if (tornado && !battle.Buffers.CombatStateReadSink.Current.CommandState.Gimmicks.Entries.OfType<TornadoGimmickState>()
+                        .SelectMany(g => g.Members).Any(m => m.Phase == TornadoGimmickPhase.Warning))
+                        throw new InvalidOperationException("토네이도 측정 상황의 적 진영 시작에 경고된 토네이도가 없습니다.");
                 }
                 return battle;
             }
@@ -54,11 +60,13 @@ namespace ProjectL.Tests.CoreIntegration
         {
             private readonly int _count;
             private readonly int _seed;
+            private readonly bool _tornado;
 
-            internal OpenEncounter(int count, int seed)
+            internal OpenEncounter(int count, int seed, bool tornado)
             {
                 _count = count;
                 _seed = seed;
+                _tornado = tornado;
             }
 
             public BattleInitialization Read(IDataBaseQueryContext database, int chapterKey, StageKey stageKey)
@@ -68,8 +76,12 @@ namespace ProjectL.Tests.CoreIntegration
                 var enemies = Enumerable.Range(0, _count).Select(index => new InitialEnemyPlacementSpec(
                     EntityKey.Unit_Demon, new CellCoord(5 + index % 4, 1 + index / 4), Rotation4.R0)).ToArray();
                 var zone = PlayerDeploymentZone.Of(new[] { CellCoord.Zero, new CellCoord(0, 1), new CellCoord(2, 0), new CellCoord(4, 0) });
+                var gimmicks = _tornado
+                    ? new StageGimmickSpec[] { new TornadoGimmickSpec(new[] { new TornadoMemberSpec(200,
+                        new[] { Owner.Player, Owner.Enemy }, new CellCoord(5, 1), 1) }) }
+                    : Array.Empty<StageGimmickSpec>();
                 var stage = new StageConfig(16, 16, 8, zone, _seed, enemies, Array.Empty<CellCoord>(),
-                    Array.Empty<StageGimmickSpec>(), new[] { new InitialEnemyStructurePlacementSpec(
+                    gimmicks, new[] { new InitialEnemyStructurePlacementSpec(
                         EntityKey.Structure_Headquarters, new CellCoord(15, 15), Rotation4.R180) });
                 return new BattleInitialization(stage, CellCoord.Zero, Rotation4.R0, units,
                     new[] { new StructureSpec(EntityKey.Structure_Headquarters, 1, 1, new[] { CellCoord.Zero }, 20, false, 0) },

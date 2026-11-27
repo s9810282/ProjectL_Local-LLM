@@ -20,7 +20,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Current
         CurrentRecoveryData Recovery { get; }
     }
 
-    /// <summary>원본 비교 없이 바로 쓰는 경로다. 초기화·테스트 준비와 설계상 남겨 둔 경계(ConfirmStageEntry 등)에서만 쓴다.
+    /// <summary>원본 비교 없이 바로 쓰는 경로다. 초기화와 테스트 준비에서만 쓴다.
     /// 새 게임 흐름은 기대값을 담은 준비→설치 제안(IBufferQuery의 Publish*·Prepare* 경로)을 쓴다.</summary>
     public interface ICurrentProgressBufferWriteSink : IServiceModule
     {
@@ -43,7 +43,6 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Current
         PreparedCurrentSelection PrepareRecoverySelection(RecoveryEntryPreparation preparation);
         PreparedCurrentSelection PrepareShopSelection(ShopEntryPreparation preparation);
         void InstallSelection(PreparedCurrentSelection prepared);
-        CurrentShopData PreparePurchase(StageNodeId nodeId, StageKey stageKey, ShopOfferId offerId);
         void InstallPurchase(CurrentShopData prepared);
         void InstallRecovery(CurrentRecoveryData prepared);
     }
@@ -266,15 +265,6 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Current
             Shop = prepared.Shop;
             Recovery = prepared.Recovery;
             HasSelection = true;
-        }
-
-        CurrentShopData ICurrentProgressBufferStore.PreparePurchase(
-            StageNodeId nodeId, StageKey stageKey, ShopOfferId offerId)
-        {
-            if (HasSelection == false || CurrentStage.NodeId != nodeId.Value ||
-                CurrentStage.StageKey != stageKey.Value || Shop == null)
-                throw new InvalidOperationException("구매 제안이 현재 선택한 상점과 다릅니다.");
-            return Shop.WithPurchase(offerId);
         }
 
         void ICurrentProgressBufferStore.InstallPurchase(CurrentShopData prepared) => Shop = prepared;

@@ -183,6 +183,26 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
+        public void EnemyRedeployment_SkipsLavaChainHeadOnOrigin()
+        {
+            // 밤 사이 사슬 머리가 적 원위치에 오면, 원위치 대신 가장 가까운 빈 칸으로 재배치한다(머리 칸은 게시 검사가 거절한다).
+            var input = Command(CombatCommandKind.EnterCombat);
+            var main = CombatCommandTestData.With(input.Characters[1], position: new CellCoord(3, 0));
+            var enemy = CombatCommandTestData.Character(2, EntityKey.Unit_Demon, new CellCoord(1, 7), Owner.Enemy);
+            var waiting = CombatPlacementCalculator.Location(enemy, CharacterRuntimeArea.EnemyWaiting, null, null, null);
+            var turn = new CombatTurnFacts(StagePhase.Deployment,
+                enemyOrigins: new[] { new CombatEnemyOrigin(enemy.EntityId, enemy.Anchor.Value, Rotation4.R0) });
+            var state = new CombatCommandState(4, 8, CombatFlowPhase.PlayerInput, new[] { Headquarters(new CellCoord(0, 7)) }, turn,
+                MovementEnvironmentFacts.Empty).With(gimmicks: GimmickOccupancyTests.State(new CellCoord(1, 7)));
+            input = Recommand(input, state: state, characters: new[] { main, waiting },
+                battle: new CombatBattleFacts(8, 37, 7, 1, Array.Empty<CharacterInstanceId>(), 0));
+            var result = CombatCommandCalculator.Calculate(input, System.Array.Empty<IMovementTileRule>());
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            var placed = result.Characters.Characters.Single(c => c.Final.EntityId == enemy.EntityId).Final;
+            Assert.That(placed.Anchor, Is.EqualTo(new CellCoord(2, 7)));
+        }
+
+        [Test]
         public void Outcome_MainDeathPrecedesHeadquartersDeath_AndRejectsInvalidMainBinding()
         {
             var input = Command(CombatCommandKind.EndPlayerTurn);

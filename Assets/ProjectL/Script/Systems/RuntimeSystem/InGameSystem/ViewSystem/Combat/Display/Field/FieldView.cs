@@ -56,6 +56,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private FieldHighlightPalette _palette;
         private FieldTrajectoryLines _trajectory;
         private FieldKnockbackMarkers _knockbackMarkers;
+        // 보스 패턴 경고의 큰 화살표입니다(큰 화살표 설계 BA4). 궤적·넉백 표지와 같은 수명이고, 어느 칸에 그릴지는 패턴 표시가 정합니다.
+        private FieldPatternArrows _patternArrows;
         // 프레임 끝에 그릴 바뀐 칸입니다(GH1). 상태가 돌려주는 목록은 다시 쓰는 목록이라 옮겨 담고, 표시 배열로 같은 칸을 한 번만 담습니다.
         // 둘 다 구성 때 칸 수만큼 한 번 만들어 그리기 대기에 할당이 없습니다. 칸과 무관한 변경은 "전체 다시"로 표시합니다.
         private bool[] _pendingMarks = Array.Empty<bool>();
@@ -112,10 +114,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 _renderer.Build(mapper, _state);
                 BuildTrajectory(config, colors, meshes);
                 BuildKnockbackMarkers(config, colors, meshes);
+                BuildPatternArrows(config, colors, meshes);
                 _mapper = mapper;
-#if UNITY_EDITOR
-                ListenToConfigEdits(config);
-#endif
             }
             catch
             {
@@ -377,46 +377,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>
         /// 구성한 표시를 거두고 상태·좌표 변환을 비웁니다. 여러 번 불려도 안전합니다.
         /// 표시기 해제가 실패해도 "구성 안 됨"으로 남도록 상태·좌표 변환을 먼저 비운 뒤 표시기 예외를 그대로 전파합니다.
-        /// 궤적 → 넉백 표지 → 표시기 순서로 거두고, 앞 부품 해제가 실패해도 뒤 부품 해제는 합니다(넉백 미리보기 계획 TP-11).
+        /// 궤적 → 넉백 표지 → 보스 패턴 화살표 → 표시기 순서로 거두고, 앞 부품 해제가 실패해도 뒤 부품 해제는 합니다(넉백 미리보기 계획 TP-11).
         /// </summary>
         internal void Release()
         {
-#if UNITY_EDITOR
-            ListenToConfigEdits(null);
-#endif
             DropPending();
             _state.Clear();
             _mapper = null;
             FieldTrajectoryLines trajectory = _trajectory;
             FieldKnockbackMarkers knockbackMarkers = _knockbackMarkers;
+            FieldPatternArrows patternArrows = _patternArrows;
             _trajectory = null;
             _knockbackMarkers = null;
-            try
-            {
-                trajectory?.Release();
-            }
-            finally
-            {
-                try
-                {
-                    knockbackMarkers?.Release();
-                }
-                finally
-                {
-                    _renderer?.Release();
-                }
-            }
-        }
-
-        private void OnDestroy()
-        {
-#if UNITY_EDITOR
-            ListenToConfigEdits(null);
-#endif
-            FieldTrajectoryLines trajectory = _trajectory;
-            FieldKnockbackMarkers knockbackMarkers = _knockbackMarkers;
-            _trajectory = null;
-            _knockbackMarkers = null;
+            _patternArrows = null;
             try
             {
                 trajectory?.Release();
@@ -431,21 +404,76 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 {
                     try
                     {
-                        _renderer?.Dispose();
+                        patternArrows?.Release();
                     }
                     finally
                     {
-                        _renderer = null;
-                        if (_visualRoot != null)
-                        {
-                            if (Application.isPlaying) Destroy(_visualRoot.gameObject);
-                            else DestroyImmediate(_visualRoot.gameObject);
-                        }
-                        _visualRoot = null;
+                        _renderer?.Release();
                     }
                 }
             }
         }
+
+        private void OnDestroy()
+        {
+            FieldTrajectoryLines trajectory = _trajectory;
+            FieldKnockbackMarkers knockbackMarkers = _knockbackMarkers;
+            FieldPatternArrows patternArrows = _patternArrows;
+            _trajectory = null;
+            _knockbackMarkers = null;
+            _patternArrows = null;
+            try
+            {
+                trajectory?.Release();
+            }
+            finally
+            {
+                try
+                {
+                    knockbackMarkers?.Release();
+                }
+                finally
+                {
+                    try
+                    {
+                        patternArrows?.Release();
+                    }
+                    finally
+                    {
+                        try
+                        {
+                            _renderer?.Dispose();
+                        }
+                        finally
+                        {
+                            _renderer = null;
+                            if (_visualRoot != null)
+                            {
+                                if (Application.isPlaying) Destroy(_visualRoot.gameObject);
+                                else DestroyImmediate(_visualRoot.gameObject);
+                            }
+                            _visualRoot = null;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 보스 패턴 경고 위에 밀리는 방향 큰 화살표를 그립니다(큰 화살표 설계 BA4). 칸을 <paramref name="split"/> 방식으로 밀림 방향 묶음으로 나눠 묶음마다 하나이고,
+        /// 그 패턴의 지난 화살표는 바꿔 그립니다. 너비는 <paramref name="size"/> 방식입니다(Lane = 최대 너비로 막음, Area = 범위만큼).
+        /// 구성 전·해제 뒤이거나 화살표 재질(이동 경로 재질)이 없는 설정이면 아무것도 하지 않습니다(층 API와 같은 규칙).
+        /// </summary>
+        internal void ShowPatternArrows(FieldPatternArrowChannel channel, IReadOnlyList<FieldPushCell> cells, FieldPushArrowSplit split,
+            FieldPatternArrowSize size, Color color)
+        {
+            if (_mapper == null || _patternArrows == null)
+                return;
+            _patternArrows.Show(channel, cells, split, size, color, _mapper);
+        }
+
+        /// <summary>그 패턴의 큰 화살표를 숨깁니다. 구성 전·해제 뒤에도 안전합니다.</summary>
+        internal void ClearPatternArrows(FieldPatternArrowChannel channel) => _patternArrows?.Clear(channel);
 
         #region 입력 표시 계약 (호버 칸·기믹 범위·본부 범위, 씬 표시 나누기 설계 DS2·P7)
 
@@ -525,6 +553,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _knockbackMarkers = knockbackMarkers;
         }
 
+        /// <summary>
+        /// 설정에 이동 경로 재질이 있으면 보스 패턴 큰 화살표 부품을 만들고 구성합니다(화살표는 그 재질을 같이 씀, 큰 화살표 설계 §4 TP-1). 재질이 없으면 화살표 없이 둡니다.
+        /// 운영 설정(GridOutline 모드)은 DB 검사가 재질을 강제합니다.
+        /// </summary>
+        private void BuildPatternArrows(StageFieldViewData config, IColorSystemService colors, IMeshSystemService meshes)
+        {
+            if (config.MovementPathMaterial == null)
+                return;
+
+            var patternArrows = new FieldPatternArrows(_visualRoot, config, meshes, colors);
+            patternArrows.Build();
+            _patternArrows = patternArrows;
+        }
+
         /// <summary>빠진 씬 참조 이름입니다. 없으면 null입니다.</summary>
         internal string FindMissingReference()
         {
@@ -581,46 +623,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         }
 
 #if UNITY_EDITOR
-        #region 에디터 색 실시간 반영 (필드 색 DB 설계 FC3)
+        #region 에디터 색 실시간 반영 (필드 색 DB 설계 FC3, DB SO 실시간 반영 계획 Tc.1)
 
-        // 핫 리로드는 정적 신호 구독을 지우므로 "구독 중" 표시와 구성한 설정도 저장하지 않습니다.
-        // 남겨 두면 다시 구성해도 구독하지 않습니다(묶음 끝 검토 L7).
-        [NonSerialized] private bool _listeningToConfigEdits;
-        // 이 필드를 구성한 설정입니다. 그 SO에서 온 신호만 받습니다(묶음 끝 검토 L2).
-        [NonSerialized] private StageFieldViewData _editedConfig;
-
-        // 구성이 끝나면 그 설정으로 구독하고(설정), 해제·파괴 때 풉니다(null). 같은 상태로 다시 불러도 구독은 한 번입니다.
-        private void ListenToConfigEdits(StageFieldViewData config)
+        /// <summary>
+        /// 재생 중 View 입력 SO가 바뀐 프레임에 새 설정의 색을 바로 다시 넣습니다. 부르는 곳은 DB SO 실시간 반영의 가벼운 다시 적용 한 곳입니다
+        /// (공통 판 번호 <c>ViewEditRevision</c>, Q-LR7 B). 넘기는 설정은 지금 필드 설정 표가 든 것이라, 쓰지 않는 필드 설정 SO를 고쳐도 색이 바뀌지 않습니다.
+        /// 팔레트가 그 묶음을 가리키게 하고 칸 전체·궤적·화살표 색을 다시 넣습니다. 모양 값(두께·길이·재질)은 표시 다시 세우기가 맞춥니다.
+        /// 구성 전이면 무시합니다.
+        /// </summary>
+        internal void ApplyEditedColors(StageFieldViewData current)
         {
-            _editedConfig = config;
-            bool listen = config != null;
-            if (_listeningToConfigEdits == listen)
-                return;
-            if (listen)
-                StageFieldViewData.EditorChanged += OnConfigEdited;
-            else
-                StageFieldViewData.EditorChanged -= OnConfigEdited;
-            _listeningToConfigEdits = listen;
-        }
-
-        // 인스펙터에서 필드 설정 SO가 바뀌었습니다. 팔레트가 지금 묶음을 가리키게 하고 칸 전체·궤적·화살표 색을 다시 넣습니다.
-        // 모양 값(두께·길이·재질)은 다음 구성 때 반영됩니다(Q-FC3 A). 구성 전이면 무시합니다(계획 TP-7).
-        private void OnConfigEdited(StageFieldViewData current)
-        {
-            // 편집 모드에서 Release 없이 파괴되면 OnDestroy가 불리지 않아 구독이 남습니다. 그 신호에서 풉니다(묶음 끝 검토 L7).
-            if (this == null)
-            {
-                ListenToConfigEdits(null);
-                return;
-            }
             if (_mapper == null || _palette == null || current?.Colors == null)
                 return;
-            // 다른 필드 설정 SO(등록되지 않은 에셋 등)를 고친 신호는 받지 않습니다. 같은 SO면 Unity가 안쪽 객체를 새로 만들어
-            // 끼웠어도 받고, 그 새 객체를 기억합니다(묶음 끝 검토 L2).
-            if (_editedConfig == null || !_editedConfig.IsSameEditorSource(current))
-                return;
 
-            _editedConfig = current;
             _palette.Use(current.Colors);
             QueueRepaintAll();
             _trajectory?.ReapplyColors();

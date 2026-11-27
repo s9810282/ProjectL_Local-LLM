@@ -15,6 +15,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         RunEnded = 6,
         OwnershipLimitReached = 7,
         /// <summary>시작 로드아웃의 초기 덱 선택이 덱 규칙을 어겼다. 구체 사유는 RosterAcquireResult.InitialDeckFailure다.</summary>
-        InvalidInitialDeck = 8
+        InvalidInitialDeck = 8,
+        DefeatDecisionPending = 9
     }
 }

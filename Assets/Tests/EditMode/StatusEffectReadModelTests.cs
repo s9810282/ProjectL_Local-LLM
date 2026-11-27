@@ -26,6 +26,55 @@ namespace ProjectL.Tests.Core
         private static readonly EffectOriginKey Second = new(EffectOwnerKind.Trait, 2, (int)TraitKey.CleanSweep, "grant");
 
         [Test]
+        public void Capture_EmptyIsSharedAndImmutable()
+        {
+            Assert.Throws<ArgumentNullException>(() => StatusEffectReadModel.Capture(null));
+            var empty = StatusEffectReadModel.Capture(Facts(StatusEffectSet.Empty));
+            Assert.That(empty, Is.Empty);
+            Assert.That(StatusEffectReadModel.Capture(Facts(StatusEffectSet.Empty, 10)), Is.SameAs(empty));
+            Assert.Throws<NotSupportedException>(() => ((IList<StatusEffectSnapshot>)empty).Clear());
+        }
+
+        [Test]
+        public void Capture_DerivedDefenseAndHeldAttackRemainVisibleWithoutStoredEntries()
+        {
+            var original = CombatCommandTestData.Input().Characters[0];
+            var defenseOnly = original.With(traitEffects: new CharacterTraitEffects(Array.Empty<TraitAttackGrant>(),
+                Array.Empty<TraitShieldGrant>(), 5));
+            var heldOnly = original.With(stats: original.Stats.With(
+                traitStatuses: new TraitStatusSnapshot[] { new AccelerationTraitStatusSnapshot(4) }));
+
+            Assert.That(defenseOnly.StatusEffects.Entries, Is.Empty);
+            Assert.That(heldOnly.StatusEffects.Entries, Is.Empty);
+            Assert.That(((DefenseIncreaseEffectSnapshot)StatusEffectReadModel.Capture(defenseOnly).Single()).Amount,
+                Is.EqualTo(5));
+            Assert.That(((AttackIncreaseEffectSnapshot)StatusEffectReadModel.Capture(heldOnly).Single()).HeldForAttackAmount,
+                Is.EqualTo(4));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(4, 0)]
+        [TestCase(0, 3)]
+        public void ZeroGrant_RetainsTimerAndNeedsPositiveAppliedOrHeldAttackForRow(int applied, int held)
+        {
+            var grants = new List<AppliedStatus> { new AttackIncreaseStatus(First, 0, 2) };
+            if (applied > 0) grants.Add(new AttackIncreaseStatus(Second, applied, 1));
+            var facts = CombatCommandTestData.Input().Characters[0].WithStatusEffects(new StatusEffectSet(grants));
+            facts = facts.With(stats: facts.Stats.With(traitStatuses: new TraitStatusSnapshot[] { new AccelerationTraitStatusSnapshot(held) }));
+            var row = StatusEffectReadModel.Capture(facts).OfType<AttackIncreaseEffectSnapshot>().SingleOrDefault();
+            var next = AppliedStatusRules.EndControllerTurn(facts.StatusEffects, Owner.Player, Owner.Enemy);
+            Assert.That(next.Entries.OfType<AttackIncreaseStatus>().Single().RemainingControllerTurnEnds, Is.EqualTo(1));
+            Assert.That(((AttackIncreaseStatus)facts.StatusEffects.Entries[0]).RemainingControllerTurnEnds, Is.EqualTo(2));
+            if (applied + held == 0)
+                Assert.That(row, Is.Null);
+            else
+            {
+                Assert.That((row.AppliedAmount, row.HeldForAttackAmount), Is.EqualTo((applied, held)));
+                Assert.That(row.Sources[0].RemainingControllerTurnEnds, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
         public void Capture_OrdersFamiliesButPreservesApplicationOrderAndIndependentSourceClocks()
         {
             var statuses = new StatusEffectSet(new AppliedStatus[]

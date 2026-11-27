@@ -156,6 +156,13 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial.Pla
                     return facts.HasEnteredCombat;
                 case TutorialPracticeGoal.MoveAtLeastOneCell:
                     return facts.HasPresentedMove;
+                case TutorialPracticeGoal.ConfirmGhostMove:
+                    return facts.HasPresentedMove;
+                case TutorialPracticeGoal.UndoPracticeMove:
+                    return facts.HasPresentedUndo;
+                case TutorialPracticeGoal.OpenMainCardInfo:
+                case TutorialPracticeGoal.CancelAttackWithRightClick:
+                    return facts.HasMetViewGoal;
                 case TutorialPracticeGoal.AttackEnemyOnce:
                     return facts.HasPresentedEnemyAttack;
                 case TutorialPracticeGoal.EndPlayerTurnOnce:

@@ -7,6 +7,7 @@ using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Data;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Assist;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Cameras;
@@ -53,8 +54,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         private readonly CombatHudActionAvailability _hudActionAvailability;
         // 포효 예고의 배경 조회입니다(포효 예고 계획 TP-11). 이 연결 입력이 소유하고 정리합니다.
         private readonly CombatRoarForecastTracker _roarForecast;
-        // 행동 패널 스킬 버튼의 배경 가용성 조회입니다(전투 스킬 View 설계 SK4).
-        private readonly CombatPlayerSkillAvailabilityTracker _skillAvailability;
+        // 이동 플랫폼 예보 조회입니다(기둥·플랫폼 View 설계 PP6).
+        private readonly CombatPlatformForecastTracker _platformForecast;
+        // 1장 보스 패턴 예보 조회입니다(음파 예고 끊기 설계 WB6·WR3). 그린 닿는 범위는 경고 표시가 맡습니다.
+        private readonly CombatStage1BossForecastTracker _stage1BossForecast;
         private readonly CombatMovementUndoInput _movementUndo;
         private readonly CombatInputRouter _router;
         private CombatDeckPlacementInput _deckPlacement;
@@ -70,9 +73,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             CombatActionNotice notices, CombatDeploymentEntry deployment, CombatEndTurnEntry endTurn,
             CombatActionAvailabilityTracker actionAvailability, CombatHudActionAvailability hudActionAvailability,
             CombatCameraInput camera, CombatMovementUndoInput movementUndo, CombatRoarForecastTracker roarForecast,
-            CombatPlayerSkillAvailabilityTracker skillAvailability)
+            CombatPlatformForecastTracker platformForecast, CombatStage1BossForecastTracker stage1BossForecast)
         {
-            _skillAvailability = skillAvailability ?? throw new ArgumentNullException(nameof(skillAvailability));
+            _platformForecast = platformForecast ?? throw new ArgumentNullException(nameof(platformForecast));
+            _stage1BossForecast = stage1BossForecast ?? throw new ArgumentNullException(nameof(stage1BossForecast));
             _roarForecast = roarForecast ?? throw new ArgumentNullException(nameof(roarForecast));
             _movementUndo = movementUndo ?? throw new ArgumentNullException(nameof(movementUndo));
             _camera = camera ?? throw new ArgumentNullException(nameof(camera));
@@ -97,12 +101,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
 
         /// <summary>공격 모드인지입니다(공격 입력 소유자의 관측값). 입력 사실 읽기가 씁니다.</summary>
         internal bool IsAttackActive => _interaction.IsAttackActive;
+        internal bool IsGhostAttackActive => _interaction.IsGhostAttackActive;
+        internal bool IsGhostReady => _interaction.IsGhostReady;
+        internal int RightClickAttackCancels { get; private set; }
+        internal int SkillActorSwitches { get; private set; }
+
+        internal void RecordSkillActorSwitch() => SkillActorSwitches++;
+
+        internal bool KeepsAllyClickForPull(IReadOnlyList<CharacterData> characters, CellCoord cell) =>
+            _interaction.KeepsAllyClickForPull(characters, cell);
 
         /// <summary>플레이어 액티브 스킬 모드인지입니다(전투 스킬 View 설계 SK1).</summary>
         internal bool IsSkillActive => _interaction.IsSkillActive;
 
+        internal EntityId ReadSkillButtonActor(in CombatInputFacts facts) => _interaction.ReadSkillButtonActor(facts);
+
+        internal void ShowSkillActorUnavailable() => _notices?.SkillRejected(PlayerSkillFailureReason.ActorUnavailable);
+
         /// <summary>아이템을 끄는 중인지입니다. 입력 사실 읽기가 씁니다.</summary>
         internal bool IsItemDragActive => _interaction.IsItemDragActive;
+
+        /// <summary>
+        /// 전경 입력(입력 소유자 활성·경로 클릭 후보)이 있는지입니다(입력 기능 묶음의 값). 배경 조회와 같은 판단이며,
+        /// 표시 다시 세우기(에디터 전용 DB SO 실시간 반영, 계획 TP-10)가 "쉴 때"를 볼 때도 씁니다.
+        /// </summary>
+        internal bool HasForegroundPreview => _interaction.HasForegroundPreview;
 
         /// <summary>배치할 유닛을 들고 있는지입니다.</summary>
         internal bool IsPlacementDragActive => _interaction.Drag == CombatInteraction.DragKind.Placement;
@@ -121,38 +144,75 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         internal bool CanInspectOnPress => !_interaction.IsInputOwnerActive;
 
         // 다른 모드로 전환해도 이미 소비한 누름의 떼기는 그 모드로 넘기지 않습니다.
-        private enum DestinationPress
+        private enum SelectPress
         {
             None,
-            Held,
-            Released
+            Destination,
+            Consumed
         }
 
-        private DestinationPress _destinationPress;
+        private SelectPress _selectPress;
 
-        internal void BeginSelectPress() => _destinationPress = DestinationPress.None;
+        internal void BeginSelectPress() => _selectPress = SelectPress.None;
+
+        internal void ConsumeSelectPress() => _selectPress = SelectPress.Consumed;
+
+        internal (long Revision, EntityId Selection)? PendingAllyRestore { get; private set; }
+
+        internal void DeferAllyRestore(long revision, EntityId selection) =>
+            PendingAllyRestore = (revision, selection);
+
+        internal void CancelPendingAllyRestore() => PendingAllyRestore = null;
+
+        internal bool HasEnemyClick => _interaction.HasEnemyClick;
+
+        internal bool TryBeginEnemyClick(in CombatInputFacts facts, EntityId target, CellCoord cell)
+        {
+            if (!_interaction.TryBeginEnemyClick(facts, target, cell))
+                return false;
+
+            ConsumeSelectPress();
+            _environmentHover?.CancelSelection();
+            return true;
+        }
+
+        internal EntityId CompleteEnemyClick(in CombatInputFacts facts, IReadOnlyList<CharacterData> characters)
+        {
+            var result = _interaction.CompleteEnemyClick(facts, characters);
+            if (result is not { } completed)
+                return EntityId.Empty;
+            if (completed.Range == null)
+                return completed.Target;
+
+            _router.EnterAttackMode((facts, completed.Range));
+            return EntityId.Empty;
+        }
+
+        internal void CancelEnemyClick() => _interaction.CancelEnemyClick();
 
         internal bool TryPressDestination(CellCoord? cell, bool occupied)
         {
             if (!_interaction.TryPressDestination(cell, occupied))
                 return false;
-            _destinationPress = DestinationPress.Held;
+            _selectPress = SelectPress.Destination;
             _environmentHover?.CancelSelection();
             return true;
         }
 
-        internal bool OwnsDestinationRelease => _destinationPress != DestinationPress.None;
+        internal bool OwnsSelectRelease => _selectPress != SelectPress.None;
+        internal bool IsDestinationPress => _selectPress == SelectPress.Destination;
 
         internal void ReleaseDestination(CellCoord? cell)
         {
-            if (_destinationPress != DestinationPress.Held) return;
-            _destinationPress = DestinationPress.Released;
+            if (!IsDestinationPress) return;
+            _selectPress = SelectPress.Consumed;
             _interaction.ReleaseDestination(cell);
         }
 
         /// <summary>새 유닛 선택 전에 기존 조준·이동 범위·경로 초안을 정리합니다.</summary>
-        internal void PrepareActorSwitch()
+        internal void PrepareActorSwitch(bool consumeSelectRelease)
         {
+            if (consumeSelectRelease) ConsumeSelectPress();
             _interaction.LeaveMoveMode();
             _interaction.CancelPresentation();
             _environmentHover?.CancelSelection();
@@ -196,8 +256,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         internal void SyncAvailability(in CombatInputFacts facts, IReadOnlyList<CharacterData> characters, int answeredPreview)
         {
             _actionAvailability.Sync(facts, characters, _interaction.HasForegroundPreview, answeredPreview);
-            // 스킬 가용성은 행동 가능 여부 다음입니다. 슬롯 규칙이 둘을 차례로 묻게 합니다(전투 스킬 View 설계 SK4).
-            _skillAvailability.Sync(facts, _interaction.HasForegroundPreview, answeredPreview);
         }
 
         /// <summary>
@@ -208,26 +266,38 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             int answeredPreview, CombatPreviewResult latest) =>
             _roarForecast.Sync(facts, characters, _interaction.HasForegroundPreview, answeredPreview, latest);
 
+        /// <summary>플랫폼 예보 조회를 맞춥니다(기둥·플랫폼 View 계획 d.4). 입력 분배가 Tick 끝에서 포효 예고 바로 뒤에 부릅니다.</summary>
+        internal void SyncPlatformForecast(in CombatInputFacts facts, bool hasPlatforms, int answeredPreview, CombatPreviewResult latest) =>
+            _platformForecast.Sync(facts, hasPlatforms, _interaction.HasForegroundPreview, answeredPreview, latest);
+
+        /// <summary>1장 보스 패턴 예보 조회를 맞춥니다(음파 예고 끊기 계획 Tc.4·Wc.5). 입력 분배가 Tick 끝에서 플랫폼 예보 바로 뒤, HUD 조회 앞에 부릅니다(TP-9).</summary>
+        /// <param name="wave">지금 Buffer의 음파 예약입니다(없으면 <see cref="SoundWaveReservation.Empty"/>, 계획 TP-10).</param>
+        /// <param name="roar">지금 Buffer의 포효 예약입니다(없으면 <see cref="Stage1RoarReservation.Empty"/>, 계획 TP-W13).</param>
+        internal void SyncStage1BossForecast(in CombatInputFacts facts, SoundWaveReservation wave, Stage1RoarReservation roar, int answeredPreview,
+            CombatPreviewResult latest) =>
+            _stage1BossForecast.Sync(facts, wave, roar, _interaction.HasForegroundPreview, answeredPreview, latest);
+
         /// <summary>입력용 미리보기 단계 뒤 빈 슬롯에서만 HUD 조회를 진행합니다. 누구를 물을지는 Core가 정해 캐릭터 목록을 넘기지 않습니다(새 SSOT 설계 SN2).</summary>
         internal void SyncHudActionAvailability(in CombatInputFacts facts, int answeredPreview, CombatPreviewResult latest) =>
             _hudActionAvailability.Sync(facts, _interaction.HasForegroundPreview, answeredPreview,
                 latest, _actionAvailability.Read(facts));
+
+        internal IReadOnlyDictionary<EntityId, CombatActionAvailability> ReadCurrentAllyActions(in CombatInputFacts facts) =>
+            _hudActionAvailability.ReadCurrentAnswers(facts);
+
+        internal void ShowNoUnitCanAct() => _notices?.NoUnitCanAct();
 
         /// <summary>
         /// 행동 버튼을 맞출 입력 쪽 사실 넷을 읽습니다(조정자 나누기 설계 CS2). 읽는 순서는 지금과 같습니다(계획 TP-5):
         /// 공격 진입 가능 → 공격 중 → 이동 되돌리기 가능 → 가용성.
         /// </summary>
         internal CombatActionButtonState ReadActionButtons(in CombatInputFacts facts) =>
-            new CombatActionButtonState(_interaction.CanEnterAttack(facts), _interaction.IsAttackActive,
-                _movementUndo.CanRequest, _actionAvailability.Read(facts),
-                _skillAvailability.ReadButton(facts, _interaction.IsSkillActive, _interaction.CanEnterSkill(facts)));
+            new CombatActionButtonState(_interaction.CanEnterAttack(facts), _interaction.IsAttackActive && !_interaction.IsGhostAttackActive,
+                _interaction.IsGhostAttackActive || _movementUndo.CanRequest, _actionAvailability.Read(facts),
+                _interaction.ReadSkillButton(facts));
 
         /// <summary>새 결과/닫힘에서 가용성 조회를 지웁니다. 명령 Buffer는 건드리지 않습니다.</summary>
-        internal void ClearActionAvailability()
-        {
-            _actionAvailability.Clear();
-            _skillAvailability.Clear();
-        }
+        internal void ClearActionAvailability() => _actionAvailability.Clear();
 
         /// <summary>손패 카드 입구입니다. 정지 뒤에는 null입니다.</summary>
         internal ICombatDeckPlacementInput DeckPlacement => _deckPlacement;
@@ -264,7 +334,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 return;
             }
             bool canSelectEnvironment = !_interaction.IsInputOwnerActive;
+            bool cancelAttack = request == CombatInputRouter.Request.Cancel
+                && IsAttackActive && !IsGhostAttackActive && !IsSkillActive && !IsItemDragActive;
             _router.Route(request, screenX, screenY, characters, _camera != null && _camera.IsRotateDragging);
+            if (cancelAttack && !IsAttackActive)
+                RightClickAttackCancels++;
             if (request == CombatInputRouter.Request.FocusLost || request == CombatInputRouter.Request.SelectCanceled)
             {
                 _environmentHover?.Clear();
@@ -338,9 +412,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// <summary>가용성 조회·환경 설명을 지우고 입력 기능 묶음의 입력(경로 포함)을 정리합니다. 대기·명령 Buffer는 보존합니다.</summary>
         internal void CancelPresentation()
         {
+            CancelPendingAllyRestore();
             ClearActionAvailability();
             _hudActionAvailability.Clear();
             _roarForecast.Clear();
+            _platformForecast.Clear();
+            _stage1BossForecast.Clear();
             _environmentHover?.Clear();
             _interaction.CancelInputs();
         }
@@ -351,10 +428,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// </summary>
         internal void Stop(ref List<Exception> errors)
         {
+            CancelPendingAllyRestore();
             CleanupErrors.Try(_actionAvailability.Stop, ref errors);
-            CleanupErrors.Try(_skillAvailability.Stop, ref errors);
             CleanupErrors.Try(_hudActionAvailability.Clear, ref errors);
             CleanupErrors.Try(_roarForecast.Clear, ref errors);
+            CleanupErrors.Try(_platformForecast.Clear, ref errors);
+            CleanupErrors.Try(_stage1BossForecast.Clear, ref errors);
             _notices = null;
             if (_environmentHover != null) CleanupErrors.Try(_environmentHover.Clear, ref errors);
             _environmentHover = null;

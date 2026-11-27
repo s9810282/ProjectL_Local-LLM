@@ -12,7 +12,6 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RunSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageCommandSystem;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.Development;
@@ -26,7 +25,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
     public interface IInGameCoreSystemGroupService : IServiceModule
     {
         IRecoveryCommandProcessingService RecoveryCommands { get; }
-        IRecoveryStateReadSink RecoveryState { get; }
+        IRecoveryStateQuery RecoveryState { get; }
         IStageCommandProcessingService StageCommands { get; }
         IStageGeneratorSystem StageGeneratorSystem { get; }
         IStageServiceManager StageServiceManager { get; }
@@ -41,6 +40,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
         IRecoveryStageService Recovery { get; }
         /// <summary>전투 스테이지 진입 판단과 준비 게시다.</summary>
         IBattleEntryService BattleEntry { get; }
+        IBattleAttemptService BattleAttempt { get; }
         /// <summary>View가 제출한 다음 전투 명령 처리다.</summary>
         ICombatCommandService CombatCommands { get; }
         /// <summary>자동 진행 국면 처리다.</summary>
@@ -87,8 +87,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
         public IShopService Shop { get; }
         public IRecoveryStageService Recovery { get; }
         public IRecoveryCommandProcessingService RecoveryCommands { get; }
-        public IRecoveryStateReadSink RecoveryState { get; }
+        public IRecoveryStateQuery RecoveryState { get; }
         public IBattleEntryService BattleEntry { get; }
+        public IBattleAttemptService BattleAttempt { get; }
         public ICombatCommandService CombatCommands { get; }
         public ICombatAdvanceService CombatAdvance { get; }
         public ICombatPreviewService CombatPreview { get; }
@@ -130,6 +131,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem
             RecoveryState = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.RecoveryState);
             RecoveryCommands = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.RecoveryCommands);
             BattleEntry = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.BattleEntry);
+            BattleAttempt = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.BattleAttempt);
             CombatCommands = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.CombatCommands);
             CombatAdvance = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.CombatAdvance);
             CombatPreview = systemReader.ServiceStoreReader.GetService(InGameCoreSystemServiceKey.CombatPreview);

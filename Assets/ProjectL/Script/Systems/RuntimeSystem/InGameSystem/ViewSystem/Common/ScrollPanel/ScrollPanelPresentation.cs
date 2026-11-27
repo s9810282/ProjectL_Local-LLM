@@ -55,17 +55,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common.ScrollPa
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         }
 
+        internal void ValidateForOpen()
+        {
+            ValidateComposition();
+            ValidateOpenContent();
+        }
+
         /// <summary>현재 위치에서 엽니다. 화면 등록과 입력 Layer는 변경하지 않습니다.</summary>
         public void PlayOpen()
         {
             EnsureInitialized();
             EnsureCanAnimate();
-            if (GetComponentInParent<Canvas>(true) == null)
-                throw new InvalidOperationException("[ScrollPanelPresentation] 기존 화면 Canvas 아래에 배치해야 합니다.");
-            ValidateContent();
+            ValidateOpenContent();
             if (!_requestedOpen) PlaySound(UiEvent.ScrollOpen);
             _requestedOpen = true;
             Apply();
+        }
+
+        private void ValidateOpenContent()
+        {
+            if (GetComponentInParent<Canvas>(true) == null)
+                throw new InvalidOperationException("[ScrollPanelPresentation] 기존 화면 Canvas 아래에 배치해야 합니다.");
+            ValidateContent();
         }
 
         /// <summary>현재 위치에서 닫습니다. 이미 숨겨졌다면 false를 반환하며 완료 알림은 발생하지 않습니다.</summary>

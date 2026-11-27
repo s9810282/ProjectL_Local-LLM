@@ -31,7 +31,7 @@ MonoBehaviour:
     - kind: 19
       format: "보유 {0}"
     - kind: 2
-      format: "수량 1 · {0}"
+      format: "{0}"
     defaultErrorText: "상점 상태가 바뀌어 화면을 다시 불러옵니다."
     errors:
     - kind: 1

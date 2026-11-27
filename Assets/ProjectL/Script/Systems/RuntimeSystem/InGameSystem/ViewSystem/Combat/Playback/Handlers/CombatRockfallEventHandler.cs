@@ -75,11 +75,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             var sinks = new CombatCueSinks(_effects, _camera, null, null);
             SplitCells(rockfall, out List<CellCoord> empty, out List<CellCoord> hit);
             for (int i = 0; i < empty.Count; i++)
-                AddDrop(composition, sinks, settings, mapper, empty[i], i * settings.DropIntervalSeconds);
+                AddDrop(composition, sinks, mapper, empty[i], i * settings.DropIntervalSeconds);
             // 유닛이 맞는 칸은 빈 칸 다음에 함께 떨어져, 착지와 곧이어 시작하는 피격 반응이 같은 순간입니다(계획 RP-6).
             float hitDelay = empty.Count * settings.DropIntervalSeconds;
             for (int i = 0; i < hit.Count; i++)
-                AddDrop(composition, sinks, settings, mapper, hit[i], hitDelay);
+                AddDrop(composition, sinks, mapper, hit[i], hitDelay);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             composition.ProfilingEvent = e;
@@ -87,22 +87,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             return _pieces.TryBegin(composition, completed, version);
         }
 
-        private void AddDrop(CombatComposition composition, CombatCueSinks sinks, RockfallVisualData settings, FieldGridMapper mapper, CellCoord cell, float delay)
-        {
-            Pose landing = CombatCuePoints.CellPose(mapper, cell);
-            Vector3 up = landing.rotation * Vector3.up;
-            // 돌의 출발 자리·크기·회전은 규칙 한 곳에서 정합니다(설계 RG5). 터널은 폭발 자리일 뿐 돌은 읽지 않습니다(RG6).
-            CombatRockfallDrop dropLook = _rockfall.TryGetRidge(out Vector3 ridgeStart, out Vector3 ridgeEnd)
-                ? CombatRockfallDrops.FromRidge(landing.position, up, ridgeStart, ridgeEnd, settings)
-                : CombatRockfallDrops.Straight(landing.position, up, settings);
-            int dropIndex = composition.Add(new CombatRockfallDropPiece(_rockfall, dropLook, settings.DropSeconds),
-                CombatPieceStart.AtStart(delay), waits: true);
-            CombatCueComposer.Add(composition, new CombatCueAnchors().Set(CombatCueAnchor.End, dropIndex, CombatPieceSignal.End),
-                settings.ImpactCues, CombatCuePoints.ForCell(landing), sinks);
-            // 돌마다 기존 착지 종료 신호에 소리를 연결합니다. 전체 낙석 완료 시에는 중복 재생하지 않습니다.
-            composition.Add(new CombatEventSoundPiece(_sound, CombatEventSounds.RockfallImpact),
-                CombatPieceStart.After(dropIndex, CombatPieceSignal.End));
-        }
+        // 돌 하나의 낙하·충돌 큐·소리는 1장 보스 발구르기와 같이 쓰는 조립 한 곳입니다(CombatRockfallDropComposer).
+        private void AddDrop(CombatComposition composition, CombatCueSinks sinks, FieldGridMapper mapper, CellCoord cell, float delay) =>
+            CombatRockfallDropComposer.Add(composition, _rockfall, sinks, _sound, CombatCuePoints.CellPose(mapper, cell), CombatPieceStart.AtStart(delay));
 
         // 경고 칸을 유닛이 맞는 칸과 빈 칸으로 나눕니다. 줄을 따라 쓸려 보이지 않게 빈 칸 순서를 섞습니다(화면 연출이라 규칙에 닿지 않는 View 난수입니다).
         private void SplitCells(CombatRockfallEvent rockfall, out List<CellCoord> empty, out List<CellCoord> hit)

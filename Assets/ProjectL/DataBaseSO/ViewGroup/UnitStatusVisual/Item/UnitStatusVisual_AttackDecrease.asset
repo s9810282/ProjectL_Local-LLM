@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 2
-    displayName: "공격력 감소"
-    icon: {fileID: 0}
-    descriptionTemplate: "공격력 {0}% 감소. 다음 공격 완료까지."
+    displayName: "\uACF5\uACA9\uB825 \uAC10\uC18C"
+    icon: {fileID: 407956508, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uACF5\uACA9\uB825 {0}% \uAC10\uC18C. \uB2E4\uC74C \uACF5\uACA9
+      \uC644\uB8CC\uAE4C\uC9C0."
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

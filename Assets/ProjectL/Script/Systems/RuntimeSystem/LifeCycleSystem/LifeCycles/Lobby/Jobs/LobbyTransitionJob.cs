@@ -46,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Lobby.Jobs
                     // 출발 효과음은 선택 연출이라 재생에 실패해도 씬 전환을 계속합니다.
                     try
                     {
-                        _audio.Play(AmbgmEvent.RunStart);
+                        _audio.Play(UiEvent.RunStart);
                     }
                     catch (Exception exception)
                     {

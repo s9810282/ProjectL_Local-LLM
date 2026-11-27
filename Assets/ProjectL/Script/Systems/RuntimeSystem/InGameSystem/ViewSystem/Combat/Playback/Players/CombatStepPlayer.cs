@@ -96,6 +96,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         public void HoldShown(CombatEvent e, Action completed, float seconds) => _wait.HoldShown(e, completed, seconds);
 
+        public float RemainingGap => _wait.Remaining;
+
         // 걸음 전 간격, 간격 뒤 대기 사건(행동 사건만 생김) 표시, 걸음 보간·방향 복귀를 진행합니다.
         private void TickMotion(float deltaTime)
         {

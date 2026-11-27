@@ -39,7 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// <summary>턴 종료 버튼을 누를 수 있는지입니다. Router가 제출 때 쓰는 판단과 같습니다.</summary>
         internal bool CanEndTurn { get; }
 
-        /// <summary>현재 선택 유닛의 이동을 되돌릴 수 있는지입니다.</summary>
+        /// <summary>현재 선택 유닛의 고스트 조준을 취소하거나 확정한 이동을 되돌릴 수 있는지입니다.</summary>
         internal bool CanUseReturn { get; }
 
         /// <summary>공격 모드 중인지입니다. 버튼 강조에 씁니다.</summary>
@@ -52,7 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// 현재 사실로 버튼 값을 만듭니다. <paramref name="facts"/>는 선행 미처리 명령까지 읽은 사실이어야 합니다(턴 종료 판단).
         /// </summary>
         /// <param name="canEnterAttack">키와 같은 공격 진입 판단입니다. 운영 씬은 현재 Ready.CanAttack을 포함합니다.</param>
-        /// <param name="skill">스킬 버튼 값입니다(배경 가용성 답·외형). 튜토리얼 제한은 여기서 더합니다.</param>
+        /// <param name="skill">스킬 버튼의 횟수와 외형입니다. 튜토리얼 제한은 여기서 더합니다.</param>
         internal static CombatActionButtons Read(in CombatInputFacts facts, bool canEnterAttack, bool isAttackActive, bool canUseReturn,
             CombatSkillButton skill)
         {
@@ -77,7 +77,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
                 canUseReturn: canUseReturn,
                 // 이미 켜진 스킬 모드의 끄기는 늘 됩니다. 새 진입은 튜토리얼 허용표도 봅니다(전투 스킬 View 설계 P9).
                 skill: skill.WithCanUse(skill.IsActive
-                    || (skill.CanUse && CombatInputPolicy.AllowsTutorialPreview(facts, CombatViewPreviewKind.SkillAvailability))));
+                    || (skill.CanUse && CombatInputPolicy.AllowsTutorialPreview(facts, CombatViewPreviewKind.SkillSelection))));
         }
 
         public bool Equals(CombatActionButtons other)

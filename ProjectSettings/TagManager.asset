@@ -24,7 +24,7 @@ TagManager:
   - 
   - 
   - Blending
-  - 
+  - CutOut
   - BothRendering
   - AfterRendering
   - BefalRendering
@@ -57,3 +57,6 @@ TagManager:
   - Light Layer 6
   - Light Layer 7
   - FieldGround
+  - LavaChainOutline
+  - EnemyPillarOutline
+  - PillarOccluder

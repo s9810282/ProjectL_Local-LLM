@@ -1,5 +1,4 @@
 using System;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
@@ -20,7 +19,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static bool HasHunters(IEnumerable<CharacterCombatFacts> characters) => characters.Any(c => c.OwnedId.HasValue && Status(c) != null);
 
         internal static void Reconcile(CombatCommandInput input, IDictionary<EntityId, CharacterCombatFacts> characters,
-            Func<int, int> chooseRandom, List<CombatEvent> events)
+            MovementProjection projection, List<CombatEvent> events)
         {
             foreach (var owner in characters.Values.Where(c => c.OwnedId.HasValue && c.Owner == Owner.Player &&
                 c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead && Status(c) != null).OrderBy(c => c.EntityId).ToArray())
@@ -29,16 +28,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var binding = Binding(input, owner);
                 var rule = (HunterEffectRule)binding.Rule;
                 EntityId? target = status.TargetId;
+                CombatEnvironmentRandomEvent draw = null;
                 if (status.SuccessfulRewards >= rule.MaxRewards) target = null;
                 else if (!target.HasValue || !characters.TryGetValue(target.Value, out var existing) || existing.Health.IsDead || existing.Area != CharacterRuntimeArea.Field)
                 {
                     var candidates = rule.Candidates(new EffectRuleInput(binding.Origin, binding.ExpectedState), owner, characters.Values);
-                    target = candidates.Count == 0 ? null : candidates[candidates.Count == 1 ? 0 : chooseRandom(candidates.Count)];
+                    target = candidates.Count == 0 ? null : candidates[candidates.Count == 1 ? 0 : projection.ChooseRandom(candidates.Count, out draw)];
                 }
                 if (target == status.TargetId) continue;
                 characters[owner.EntityId] = WithStatus(owner, new HunterTraitStatusSnapshot(target, status.SuccessfulRewards));
                 events.Add(new CombatEffectsEvent(new[] { new TraitActivationSnapshot(owner.EntityId, target, TraitKey.Hunter,
-                    target.HasValue ? TraitActivationKind.HunterTargetSelected : TraitActivationKind.StatusRemoved, 0) }, Array.Empty<CategoryActivationSnapshot>()));
+                    target.HasValue ? TraitActivationKind.HunterTargetSelected : TraitActivationKind.StatusRemoved, 0) }, Array.Empty<CategoryActivationSnapshot>(), draw));
                 CombatCommandEvents.TraitState(events, owner, characters[owner.EntityId]);
             }
         }
@@ -67,24 +67,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
                 CombatCommandEvents.TraitState(damage.Events, owner, damage.Characters[owner.EntityId], death.DamageOrigins.FirstOrDefault());
             }
-        }
-
-        internal static void FinishAction(AttackTraitScope scope, CombatCommandInput input, IDictionary<EntityId, CharacterCombatFacts> characters,
-            Func<int, int> chooseRandom, List<CombatEvent> events, bool canSelect)
-        {
-            if (scope.IsFinished) return;
-            var before = characters[scope.ActorId];
-            scope.Finish(characters);
-            var after = characters[scope.ActorId];
-            int spent = AccelerationTraitRule.Held(before.Stats) - AccelerationTraitRule.Held(after.Stats);
-            if (spent > 0)
-            {
-                var origin = CombatCommandEvents.FindOrigin(events, scope.ActorId);
-                CombatCommandEvents.Trait(events, scope.ActorId, TraitKey.Acceleration, TraitActivationKind.StatusConsumed,
-                    spent, new[] { scope.ActorId }, after.OccupiedCells, origin);
-                CombatCommandEvents.TraitState(events, before, after, origin);
-            }
-            if (canSelect && !scope.HasActiveAncestor) Reconcile(input, characters, chooseRandom, events);
         }
 
         internal static UnitStatsSnapshot ClearStage(UnitStatsSnapshot stats) => stats.With(traitStatuses: stats.TraitStatuses.ToArray()

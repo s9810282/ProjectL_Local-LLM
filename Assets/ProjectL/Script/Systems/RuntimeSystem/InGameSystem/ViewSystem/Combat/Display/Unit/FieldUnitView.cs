@@ -35,6 +35,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private int _actualHealth;
         private int _actualMaxHealth;
         private int? _previewHealth;
+        // 체력 자리에 장애물 타수를 보이는지입니다(기둥·플랫폼 View 설계 PP2). 공격 미리보기 예상 값을 타수로 바꿀 때 씁니다(CombatObstacleHits.PreviewOf).
+        private bool _countsHits;
+        // 연출이 사실보다 먼저 보인 체력입니다(2026-11-18 HUD 먼저 보인 체력). 사실 체력이 이 값 이하가 되면(Apply) 놓습니다.
+        private int? _heldHealth;
+        private int? _heldShield;
         private UnitHUD _unitHud;
         private UnitHUDLayer _hudLayer;
         private Vector3 _hudOffset;
@@ -46,6 +51,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         //  3. HUD를 숨길 때: SyncHudActive(유닛 꺼짐 OnDisable·HUD 끔·등장 연출 숨김 SetEntryHudHidden·풀 반환이 이 길을 지남). 숨겨진 HUD는 체력 표시 상태를 지워 다시 보일 때 모두 다시 써야 함.
         //  4. HUD 층이 숨겨질 때: IUnitHUDAnchor.OnHudLayerHidden(층과 함께 HUD가 꺼져 3과 같은 까닭, 계획 §3.7 L1).
         //  5. HUD 내용을 정하는 표가 바뀔 수 있을 때: 표시 집합 FieldUnitPresenter의 Configure가 ForgetHudFacts로.
+        //  6. 붙잡은 체력 표시를 놓을 때: ReleaseHeldHealth(HUD 체력이 사실과 다른 채 남아 있어 다시 써야 함).
         private CharacterCombatFacts _hudFacts;
         private bool _entryHudHidden;
         // 채널마다 대여 칸 하나입니다. 대여 수명 규칙은 칸이 갖고, 시작 조건·복원 내용은 아래 대여 클래스가 갖습니다(클립 계획 T10a).
@@ -53,7 +59,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         // 특성 발동 유닛 행동이 옮긴 서는 자리입니다(유닛 행동 설계 AA2). 자세 칸의 아래 층이라 자세 칸과 따로입니다.
         private readonly UnitPresentationLeaseSlot<PresentationUnitStand> _standSlot = new();
         private readonly UnitPresentationLeaseSlot<PresentationUnitScale> _scaleSlot = new();
-        // 모델 외형 층(이동 반투명·피격 플래시·디졸브·아웃라인)의 합성 소유자입니다.
+        // 모델 외형 층(이동 숨김·피격 플래시·디졸브·아웃라인)의 합성 소유자입니다.
         private UnitModelAppearance _appearance;
         // 적 표시와 아군 랙돌 디졸브에 쓰는 셰이더 복제본입니다. 원본 프리팹 재질은 바꾸지 않습니다.
         private CartoonModelMaterialFallback _cartoonFallback;
@@ -69,6 +75,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private CombatAnimationEvents _clipEvents;
         private bool _clipEventsSearched;
         private readonly UnitPresentationLeaseSlot<PresentationUnitClip> _clipSlot = new();
+        // 지금 상태 동작과 그 줄의 섞기 시간입니다(꼬리 보스 View 설계 TB23, 계획 TP-52). 바닥 Idle·피격 동작 고르기가 이 값 하나를 봅니다.
+        // 다른 유닛으로 다시 묶거나 풀로 돌아가거나 채널을 해제하면 None으로 둡니다.
+        private CombatUnitStanceKey _stance;
+        private float _stanceBlend;
+        // 그 상태의 Idle 클립입니다. 채널이 상태보다 늦게 생기면 이것을 걸어 줍니다(묶음 끝 검토 L5).
+        private AnimationClip _stanceIdle;
         internal UnitHUD Hud => _unitHud;
 
         /// <summary>지금 자세 대여입니다. 없으면 null입니다(진단용 읽기, 지금 부르는 곳은 없음).</summary>
@@ -96,12 +108,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal TMP_Text HealthLabel => _healthLabel;
 
         /// <summary>공용 화면 Layer에 생성된 HUD를 이 표시의 수명에 연결합니다.</summary>
-        internal void AttachUnitHud(UnitHUD hud, Vector3 offset, UnitHUDLayer layer)
+        internal void AttachUnitHud(UnitHUD hud, Vector3 offset, UnitHUDLayer layer, float canvasYOffset = 0f)
         {
             if (hud == null) throw new ArgumentNullException(nameof(hud));
             if (layer == null) throw new ArgumentNullException(nameof(layer));
             if (_unitHud != null) throw new InvalidOperationException("[FieldUnitView] 기존 HUD를 먼저 해제해야 합니다.");
-            layer.Register(hud, this);
+            layer.Register(hud, this, canvasYOffset);
             _hudLayer = layer;
             _hudOffset = offset;
             _unitHud = hud;
@@ -136,11 +148,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _clipChannel?.Resume();
         }
 
-        // 채널에 넘긴 꼬리(뒤 단계·Out 섞기·남은 섞기)만 프레임마다 진행합니다(클립 칸 다시 짜기 계획 TP-10, 설계 P10·CS7). 꼬리가 없으면 확인 하나뿐입니다.
+        // 채널에 넘긴 꼬리(뒤 단계·Out 섞기·남은 섞기)와 바닥 섞기(상태 Idle 켬·끔)만 프레임마다 진행합니다(클립 칸 다시 짜기 계획 TP-10, 설계 P10·CS7,
+        // 꼬리 보스 View 계획 TP-50). 둘 다 없으면 확인 둘뿐입니다.
         private void Update()
         {
-            if (_clipChannel != null && _clipChannel.HasTail)
+            if (_clipChannel == null) return;
+            if (_clipChannel.HasTail)
                 _clipChannel.TickTail(Time.deltaTime);
+            if (_clipChannel.IsBaseBlending)
+                _clipChannel.TickBase(Time.deltaTime);
         }
 
         private void SyncHudActive()
@@ -188,13 +204,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             ReleasePresentation();
             ResetStatusAppearance();
+            ResetStance();
             _hasShownHealth = false;
             _hudFacts = null;
             BodyTrackingVersion++;
+            _countsHits = false;
             EntityId = entityId;
             EntityKey = entityKey;
             gameObject.name = $"FieldUnit_{entityKey}_{entityId.Value}";
         }
+
+        /// <summary>체력 자리에 장애물 타수를 보이는지 정합니다. 구조물 그리기가 사실마다 부릅니다(<see cref="CombatObstacleHits"/>).</summary>
+        internal void SetCountsHits(bool countsHits) => _countsHits = countsHits;
 
         /// <summary>현재 값을 적용합니다. 실제로 바뀐 속성이 있으면 true입니다.</summary>
         internal bool Apply(Vector3 worldPosition, Quaternion worldRotation, int currentHealth, int maxHealth, bool visible)
@@ -202,6 +223,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             bool changed = _previewHealth.HasValue;
             _actualHealth = currentHealth;
             _actualMaxHealth = maxHealth;
+            // 사실이 붙잡은 체력까지 내려오면(그 피해 사건 반영) 놓습니다. 사실이 바뀌었으니 HUD는 그리기가 새 사실로 다시 씁니다.
+            if (_heldHealth.HasValue && currentHealth <= _heldHealth.Value)
+            {
+                _heldHealth = null;
+                _heldShield = null;
+            }
             changed |= SetAttackHealthPreview(null);
             // 연출·풀 재사용이 바꾼 값도 되돌리도록 저장값이 아니라 실제 표시값과 비교한다.
             // 자세·서는 자리 대여가 있으면 위치·회전은 그 대여가 쓴다(서는 자리는 유닛 행동 설계 AA2).
@@ -231,6 +258,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>표시용 예상 체력만 적용합니다. 실제 체력과 AP는 변경하지 않습니다.</summary>
         internal bool SetAttackHealthPreview(int? projectedHealth)
         {
+            // 장애물의 Core 예상 값은 생존(0/1)이라 타수로 바꿉니다.
+            if (_countsHits && projectedHealth.HasValue)
+                projectedHealth = CombatObstacleHits.PreviewOf(projectedHealth.Value, _actualHealth);
             _previewHealth = projectedHealth;
             if (_unitHud != null)
                 _unitHud.SetHealthPreview(_unitHud.gameObject.activeSelf ? projectedHealth : null);
@@ -239,7 +269,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private bool RefreshHealthLabel()
         {
-            int health = _previewHealth ?? _actualHealth;
+            int health = _previewHealth ?? ShownHealth;
             if (_healthLabel != null && (!_hasShownHealth || _shownHealth != health || _shownMaxHealth != _actualMaxHealth))
             {
                 _healthLabel.SetText("{0}/{1}", health, _actualMaxHealth);
@@ -249,6 +279,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return true;
             }
             return false;
+        }
+
+        // 체력 숫자에 보일 실제 쪽 체력입니다. 붙잡은 체력이 있으면 그 값입니다.
+        private int ShownHealth => _heldHealth.HasValue ? Math.Min(_actualHealth, _heldHealth.Value) : _actualHealth;
+
+        void ICombatUnitHudTarget.HoldHealth(int health, int? shield)
+        {
+            // 사실이 이미 그 값 이하이거나, 이미 더 낮게 붙잡았으면 바꾸지 않습니다(같은 피해를 두 번 빼지 않음).
+            if (health >= _actualHealth || _heldHealth.HasValue && _heldHealth.Value <= health)
+                return;
+            _heldHealth = Math.Max(0, health);
+            _heldShield = shield;
+            ApplyHeldHealthToHud(_hudFacts != null ? _hudFacts.TraitEffects.ActiveShieldTotal : 0);
+            RefreshHealthLabel();
+        }
+
+        void ICombatUnitHudTarget.ReleaseHeldHealth()
+        {
+            if (!_heldHealth.HasValue) return;
+            _heldHealth = null;
+            _heldShield = null;
+            _hudFacts = null;
+            RefreshHealthLabel();
+        }
+
+        /// <summary>
+        /// 붙잡은 체력이 있으면 HUD 체력을 그 값으로 씁니다. HUD 내용을 사실로 다시 쓴 뒤(<c>FieldUnitPresenter.RenderUnitHud</c>) 부릅니다 -
+        /// 그사이 오는 사실(밀림 걸음 등)은 피해 전 체력이라 그대로 쓰면 바가 다시 올라가기 때문입니다.
+        /// </summary>
+        /// <param name="factShield">지금 사실의 보호막입니다. 붙잡을 때 보호막을 주지 않았으면 이 값을 씁니다.</param>
+        internal void ApplyHeldHealthToHud(int factShield)
+        {
+            if (!_heldHealth.HasValue || _unitHud == null) return;
+            _unitHud.SetHealth(_heldHealth.Value, _actualMaxHealth, _heldShield ?? factShield);
         }
 
         /// <summary>위치·체력·활성 상태를 건드리지 않고 모델과 체력 숫자 방향만 갱신합니다.</summary>
@@ -273,6 +337,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             // 대여의 복원은 같은 EntityId일 때만 돌므로, EntityId를 비우기 전에 정리한다.
             ReleasePresentation();
             ResetStatusAppearance();
+            ResetStance();
             if (_unitHud != null) _unitHud.Clear();
             // 진입 연출의 HUD 숨김은 진입 소유자만 풀지만, 풀로 돌아가는 표시에는 남기지 않습니다(평가 G2-01).
             _entryHudHidden = false;
@@ -280,19 +345,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             EntityId = EntityId.Empty;
             _hasShownHealth = false;
             _actualHealth = _actualMaxHealth = 0;
+            _countsHits = false;
+            _heldHealth = null;
+            _heldShield = null;
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
         }
-
-        /// <summary>이미 빌린 표시의 공격·반응 자세를 배타적으로 소유합니다. 다음 대여를 이전 공격이 복원할 수 없습니다.</summary>
-        internal ICombatAttackUnitPose BeginAttackPose(Action cancelled = null)
-            => BeginPose(cancelled);
 
         internal ICombatUnitPose BeginReactionPose(Action cancelled = null)
             => BeginPose(cancelled);
 
         /// <summary>
-        /// 크기 배율을 배타적으로 소유합니다(포효 커지기, 설계 D6b). 자세 대여와 따로라 커진 채로 공격 자세를 재생할 수 있습니다.
+        /// 크기 배율을 배타적으로 소유합니다(소환 등장 등, 설계 D6b — 포효 커지기는 걷음, 포효 설계 RA1). 자세 대여와 따로라 크기를 바꾼 채로 자세를 재생할 수 있습니다.
         /// 다음 대여를 이전 RestoreScale이 수정할 수 없습니다.
         /// </summary>
         internal ICombatUnitScale BeginPresentationScale(Action cancelled = null)
@@ -343,14 +407,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private void DropStand() => _standSlot.Current?.RestoreStand();
 
         /// <summary>
-        /// 재생 표시 대여 다섯과 아웃라인 대여·이동 투명도·사망 디졸브·예상 체력을 모두 정리합니다. 다시 묶기·끄기·풀 반환이 이 목록 하나를 씁니다.
+        /// 재생 표시 대여 다섯과 아웃라인 대여·이동 숨김·사망 디졸브·예상 체력을 모두 정리합니다. 다시 묶기·끄기·풀 반환이 이 목록 하나를 씁니다.
         /// </summary>
         /// <remarks>
-        /// 복원 대상은 칸마다 다릅니다(자세·서는 자리는 위치·회전, 크기는 localScale, 플래시·투명도는 외형의 두 층, 클립은 Animator 아래, 예상 체력은 HUD).
+        /// 복원 대상은 칸마다 다릅니다(자세·서는 자리는 위치·회전, 크기는 localScale, 플래시·이동 숨김은 외형의 두 층, 클립은 Animator 아래, 예상 체력은 HUD).
         /// 자세와 서는 자리는 같은 위치·회전을 쓰므로 위 층(자세)을 먼저 되돌리고 아래 층(서는 자리)을 뒤에 되돌려, 끝 자리가 서는 자리를 빌리기 전 자리가 되게 합니다.
         /// 대여 칸의 Reset은 취소 콜백을 바로 부르고, 그 콜백이 같은 실행이 빌린 다른 칸을 되돌립니다.
         /// 그래서 대여 다섯의 순서(자세 → 서는 자리 → 크기 → 플래시 → 클립)는 지킵니다. 특히 자세 취소가 크기 취소보다 먼저여야 합니다. 이 순서를 잡아 주는 시험은 없으니 바꿀 때 직접 확인합니다.
-        /// 서는 자리만은 취소 콜백 없이 내려놓습니다(<see cref="DropStand"/>, 묶음 끝 검토 H1). 콜백이 없는 아웃라인·이동 투명도·사망 디졸브는 맨 앞에서 지웁니다.
+        /// 서는 자리만은 취소 콜백 없이 내려놓습니다(<see cref="DropStand"/>, 묶음 끝 검토 H1). 콜백이 없는 아웃라인·이동 숨김·사망 디졸브는 맨 앞에서 지웁니다.
         /// </remarks>
         private void ReleasePresentation() =>
             // 한 칸(취소 콜백)이 던져도 나머지 칸을 끝까지 정리한 뒤 모아 던집니다(OnDestroy와 같은 보장, 평가 C9-07).
@@ -358,11 +422,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             CleanupErrors.RunAll("[FieldUnitView] 표시 대여 정리에 실패했습니다.",
                 _releaseSteps ??= new Action[]
                 {
-                    ResetOutline, ClearMovementOpacity, ClearDeathDissolve, ResetPresentationPose, DropStand,
+                    ResetOutline, ClearAttackPreviewOutline, ClearPillarOutline, ClearMovementHidden, ClearDeathDissolve, ResetPresentationPose, DropStand,
                     ResetPresentationScale, ResetHitFlash, ResetClip, ClearHealthPreview
                 });
 
         private Action[] _releaseSteps;
+        private bool _pillarOutline;
 
         private void ClearHealthPreview() => SetAttackHealthPreview(null);
 
@@ -379,7 +444,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
-        /// <summary>모델 외형 층(이동 반투명·피격 플래시)을 준비합니다. 색 서비스가 없으면 준비하지 않습니다.</summary>
+        /// <summary>모델 외형 층(이동 숨김·피격 플래시)을 준비합니다. 색 서비스가 없으면 준비하지 않습니다.</summary>
         internal void PrepareMovementAppearance(IColorSystemService colors)
         {
             _movementColors = colors;
@@ -389,7 +454,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 if (UnitModelParts.Is(renderer))
                     models.Add(renderer);
             _appearance = new UnitModelAppearance(models.ToArray(), colors);
+            if (_pillarOutline)
+                _appearance.SetPillarOutline(true);
         }
+
+        internal void SetPillarOutline(bool enabled)
+        {
+            if (_pillarOutline == enabled) return;
+            _pillarOutline = enabled;
+            _appearance?.SetPillarOutline(enabled);
+        }
+
+        private void ClearPillarOutline() => SetPillarOutline(false);
 
         /// <summary>이전 모델 재질만 전투용 Cartoon으로 바꿉니다. 임시 사망 재질은 반환까지 유지합니다.</summary>
         internal bool SetCartoonMaterialFallback(bool enabled)
@@ -415,15 +491,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return true;
         }
 
-        internal void SetMovementOpacity(float opacity)
+        internal void SetMovementHidden()
         {
             if (_appearance == null)
                 throw new InvalidOperationException("[FieldUnitView] 이동 모델 표시 준비가 필요합니다.");
-            _appearance.SetOpacity(opacity);
+            _appearance.SetHidden();
         }
 
-        /// <summary>이동 반투명 층만 끝냅니다. 피격 플래시 층이 남으면 그대로 둡니다.</summary>
-        internal void ClearMovementOpacity() => _appearance?.ClearOpacity();
+        /// <summary>이동 숨김 층만 끝냅니다. 피격 플래시 층이 남으면 그대로 둡니다.</summary>
+        internal void ClearMovementHidden() => _appearance?.ClearHidden();
+
+        /// <summary>
+        /// 이동 숨김 층이 켜져 있는지입니다(경로를 고르는 동안). 몸 위치 조회가 이 동안 "같은 표시가 숨었을 뿐"으로 답해
+        /// 몸에 붙은 유지 이펙트·부착물도 함께 그리지 않게 합니다(2026-11-23 사용자).
+        /// </summary>
+        internal bool IsMovementHidden => _appearance != null && _appearance.IsHidden;
 
         /// <summary>랙돌 사망은 이전 모델 재질에도 디졸브가 적용되도록 필요할 때만 재질을 교체합니다.</summary>
         private void SetDeathDissolve(float amount, bool usesRagdoll)
@@ -493,6 +575,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private void ResetOutline() => _outlineSlot.Reset(lease => lease.Dispose());
 
+        internal void SetAttackPreviewOutline(bool visible) => _appearance?.SetAttackPreviewOutline(visible);
+
+        private void ClearAttackPreviewOutline() => SetAttackPreviewOutline(false);
+
         /// <summary>현재 보이는 실제 모델의 월드 경계입니다. HUD·문자·파티클·경계 제외 표시는 포함하지 않습니다.</summary>
         bool ICombatUnitHighlightTarget.TryGetModelBounds(out Bounds bounds)
         {
@@ -540,6 +626,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             using var sample = ClipMarker.Auto();
             _clipChannel = new UnitClipChannel(_clipEvents);
             if (!isActiveAndEnabled) _clipChannel.Pause();
+            // 채널보다 먼저 기억한 상태가 있으면 바닥에 바로 겁니다(섞기 없음, 묶음 끝 검토 L5).
+            if (_stance != CombatUnitStanceKey.None && _stanceIdle != null) _clipChannel.SetStance(_stanceIdle, 0f);
         }
 
         /// <summary>사건 클립 채널을 쓸 수 있는지입니다. 사건 클립 대여의 조건입니다.</summary>
@@ -578,8 +666,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 UnitClipChannel channel = _clipChannel;
                 _clipChannel = null;
+                // 그래프와 함께 상태 Idle도 사라집니다(꼬리 보스 View 계획 TP-52).
+                _stance = CombatUnitStanceKey.None;
+                _stanceIdle = null;
                 channel?.Dispose();
             }
+        }
+
+        // 상태 동작을 섞지 않고 바로 거둡니다(다시 묶기·풀 반환, 계획 TP-52).
+        private void ResetStance()
+        {
+            _stance = CombatUnitStanceKey.None;
+            _stanceIdle = null;
+            _clipChannel?.ClearStance(0f);
+        }
+
+        CombatUnitStanceKey ICombatUnitPresentationTarget.Stance => _stance;
+
+        void ICombatUnitPresentationTarget.SetStance(CombatUnitStanceKey key, CombatUnitStanceData row)
+        {
+            if (key == _stance) return;
+            if (key == CombatUnitStanceKey.None)
+            {
+                _stance = CombatUnitStanceKey.None;
+                _stanceIdle = null;
+                _clipChannel?.ClearStance(_stanceBlend);
+                return;
+            }
+            if (row == null || row.Key != key)
+                throw new ArgumentException($"[FieldUnitView] 상태 {key}의 줄이 없거나 다른 상태의 줄입니다: {row?.Key}", nameof(row));
+            _stance = key;
+            _stanceBlend = row.BlendSeconds;
+            _stanceIdle = row.Idle;
+            _clipChannel?.SetStance(row.Idle, row.BlendSeconds);
         }
 
         private void OnDestroy()
@@ -598,7 +717,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         /// <summary>
         /// 이 사실에서 걸린 상태가 정하는 모습을 맞춥니다(재구성 연출 설계 RE2·계획 TP-4·TP-5). 같은 사실 객체면 아무것도 하지 않습니다.
-        /// 바뀌면 외형 층(투명도·플래시·윤곽)을 놓고 모델을 바꾼 뒤 다시 잡습니다(<see cref="SetCartoonMaterialFallback"/>과 같은 순서) — 층이 잡은 렌더러의
+        /// 바뀌면 외형 층(숨김·플래시·윤곽)을 놓고 모델을 바꾼 뒤 다시 잡습니다(<see cref="SetCartoonMaterialFallback"/>과 같은 순서) — 층이 잡은 렌더러의
         /// 원래 재질로 되돌리므로 바꾸기 전에 놓아야 하고, 다시 잡아야 잔해도 피격 플래시를 받습니다.
         /// </summary>
         /// <param name="resolve">사실 → 보일 프리팹(원래 모습이면 null)입니다. 표시 집합이 한 번 만든 대리자를 넘깁니다.</param>
@@ -652,9 +771,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         void ICombatUnitPresentationTarget.ApplyFacing(Quaternion rotation) => ApplyRotation(rotation);
 
-        void ICombatUnitPresentationTarget.SetMovementOpacity(float opacity) => SetMovementOpacity(opacity);
+        void ICombatUnitPresentationTarget.SetMovementHidden() => SetMovementHidden();
 
-        void ICombatUnitPresentationTarget.ClearMovementOpacity() => ClearMovementOpacity();
+        void ICombatUnitPresentationTarget.ClearMovementHidden() => ClearMovementHidden();
 
         bool ICombatUnitPresentationTarget.SupportsHitFlash => SupportsHitFlash;
 
@@ -680,13 +799,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return stand != null;
         }
 
-        CatusCannonWeaponView ICombatUnitPresentationTarget.MortarWeapon => GetComponent<CatusCannonWeaponView>();
-
         bool ICombatUnitHudTarget.IsActive => isActiveAndEnabled;
 
         void ICombatUnitHudTarget.ShowDamage(int damage)
         {
             if (_unitHud != null) _unitHud.ShowDamage(damage);
+        }
+
+        bool ICombatUnitHudTarget.ShowItemActivation(string text, Color color) =>
+            _unitHud != null && _unitHud.ShowItemActivation(text, color);
+
+        bool ICombatUnitHudTarget.IsHoldingItemActivation => _unitHud != null && _unitHud.IsHoldingItemActivation;
+
+        void ICombatUnitHudTarget.ClearItemActivation()
+        {
+            if (_unitHud != null) _unitHud.ClearItemActivation();
         }
 
         void ICombatUnitHudTarget.SetHealthPreview(int? health) => SetAttackHealthPreview(health);
@@ -973,6 +1100,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 RequireAvailable();
                 return _view._clipChannel.TryGetEventPoint(point, out position, out rotation);
+            }
+
+            public bool TryGetEventPointTransform(int point, out Transform transform)
+            {
+                RequireAvailable();
+                return _view._clipChannel.TryGetEventPointTransform(point, out transform);
             }
 
             private void RequireAvailable()

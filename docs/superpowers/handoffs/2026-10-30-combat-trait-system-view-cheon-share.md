@@ -133,3 +133,11 @@
   - `HideCompletion, _turnDisplay.Clear`는 `_completion.Hide, _hud.ClearTurn`(290)이 되었습니다. 차례는 같습니다.
 - 그대로인 줄: `CombatAttackFeedback`의 칸 필드 셋(`_blockedWallCells`·`_extensionCells`·`_basicCells`), `CombatPointerMapper._uiHits`, `AttackTargetingInteraction`의 `_input`·`_requests`·`_requestBattleId`·`_requestTurnSequence`·`_rangeBlockers`.
 - `57af3244` 줄은 이번에 바뀌지 않았습니다(§8·§9의 작성자 질문은 그대로).
+
+## 11. 2026-11-23 여러 칸 대상 조준 — 막힌 칸 증거 조건 한 줄 (미전달)
+
+사용자 요청("2x2·3x3 대상이 일부라도 사거리에 들어오면 어느 칸을 골라도 공격되게")으로 `Input/Interaction/AttackTargetingInteraction.cs`를 고쳤습니다. 컴파일 미확인, 새 시험 없음, Core 무변경·요청 없음.
+
+- 바뀐 천명님 줄(`66f6bb41`): `RequestHoverForCell`의 `if (_rangeBlockers.TryGetValue(cell, out var contacts))` → `if (!IsBodyAim(aim, cell) && _rangeBlockers.TryGetValue(cell, out var contacts))`. 조준 고르기(`AimFor`)를 이 줄 앞으로 옮겼습니다.
+- 뜻: 칸 조준에서 누른 칸이 목록에 없으면, 그 칸을 차지한 여러 칸 대상(필드 캐릭터, 없으면 부서지지 않은 구조물)의 다른 점유 칸 중 목록에 있는 칸으로 조준합니다(`BodyAimFor`, 누른 칸에 가장 가까운 칸). 그렇게 옮겼으면 누른 칸의 막힘 증거는 보이지 않고, 옮긴 조준의 미리보기 답이 그림을 정합니다. 옮기지 않은 경우는 예전과 같습니다.
+- 고를 수 있는지는 여전히 Core 범위 응답의 조준 목록만 정합니다. 꼬리 보스의 드러난 꼬리 칸은 몸과 다른 부위라 잇지 않았습니다.

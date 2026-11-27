@@ -32,6 +32,13 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Tutorial.Item
         /// <summary>살아 있는 플레이어 필드 유닛 전체입니다.</summary>
         PlayerUnits = 12,
         /// <summary>플레이어 턴 종료 버튼입니다.</summary>
-        EndTurnButton = 13
+        EndTurnButton = 13,
+        MainCardInfoButton = 14,
+        MainCardInfoPanel = 15,
+        UndoMoveButton = 16,
+        SkillButton = 17,
+        NexusReinforcement = 18,
+        /// <summary>직전 이동 실습에서 실제로 이동한 아군 유닛입니다.</summary>
+        LastPracticeMover = 19
     }
 }

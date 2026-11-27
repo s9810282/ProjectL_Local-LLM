@@ -9,6 +9,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.StageView;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ShopSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -89,7 +90,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageCommandSys
             foreach (var node in _buffers.StageProgressReadSink.GetStages(command.ChapterKey))
             {
                 if (node.NodeId == command.NodeId.Value)
-                    return node.StageKey != 0 && node.StageType == StageType.Event && node.MapRole != StageMapRole.Boss;
+                    return StageNodeRoutes.IsRecovery(node);
             }
             return false;
         }
@@ -160,7 +161,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageCommandSys
             foreach (var node in _buffers.StageProgressReadSink.GetStages(chapterKey))
             {
                 if (node.NodeId != nodeId.Value) continue;
-                return node.StageType == StageType.Shop && node.MapRole == StageMapRole.Regular
+                return StageNodeRoutes.IsShop(node)
                     ? result : ChapterProgressionResult.Reject(ChapterProgressionFailureReason.UnsupportedStageType);
             }
             return ChapterProgressionResult.Reject(ChapterProgressionFailureReason.StageNotFound);

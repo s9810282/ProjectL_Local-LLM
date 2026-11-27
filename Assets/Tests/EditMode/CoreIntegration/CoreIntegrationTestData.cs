@@ -28,6 +28,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Enhancements;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.StageMap;
 
@@ -38,8 +39,9 @@ namespace ProjectL.Tests.CoreIntegration
         IUnitTableQuery, IPlayerLoadoutTableQuery, ITargetingMethodTableQuery,
         IStageTableQuery, IStageMapTableQuery, IFieldTableQuery, IUnitRosterTableQuery,
         IStructureTableQuery, IStageEconomyTableQuery, ICategoryConfigTableQuery, IArtifactDefinitionTableQuery,
-        IHasEnhancementTable, IEnhancementTableQuery, IHasTraitGrowthTables, IHasPlayerActiveSkillTable
+        IHasEnhancementTable, IEnhancementTableQuery, IHasTraitGrowthTables, IHasPlayerActiveSkillTable, IHasConsumableItemTable
     {
+        public IConsumableItemTableQuery ConsumableItems { get; internal set; }
         public IPlayerActiveSkillTableQuery PlayerActiveSkills { get; internal set; }
         public ICategoryTraitProgressionTableQuery CategoryTraitProgressions
         {
@@ -62,29 +64,31 @@ namespace ProjectL.Tests.CoreIntegration
             [1] = new TargetingMethodData(1, TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.None, 0)
         };
         // 보스 스테이지가 없어 그래프를 만들지 않는 맵이라 출현 규칙은 비워 둔다.
-        private readonly StageMapData _map = new(1, 2, 1, 1, false, 0, 0, 0, StageConnectionAlgorithm.Nearest, 1, 1, 42, false, 0,
-            Array.Empty<ChapterStageDistributionRule>());
+        private readonly StageMapData _map;
         private readonly FieldData _field = new("field", 8, 6, 8, 2, 2);
         private readonly UnitRosterData _roster = new(1, new[] { EntityKey.Unit_Akimbo, EntityKey.Unit_Demon });
         private readonly StructureData _headquarters;
         private readonly StageEconomyData _economy = new(1, 27, 6, new StageClearRewardSpec(7, 8, 9));
         private StageRootData _stage;
+        internal StageRootData Stage => _stage;
         internal void SetStage(StageRootData stage) => _stage = stage ?? throw new ArgumentNullException(nameof(stage));
         internal IRecoveryOptionTableQuery RecoveryOptions { get; set; }
         internal IEnemyLoadoutTableQuery EnemyLoadouts { get; set; }
 
         /// <param name="playerDeploymentCells">스테이지의 아군 배치 칸이다. 비우면 필드의 아군 줄 수(2)를 쓴다.</param>
         internal CoreIntegrationTestData(CategoryConfigData config, int headquartersHealth = 20,
-            CellCoord[] playerDeploymentCells = null, IReadOnlyList<EnhancementData> enhancements = null)
+            CellCoord[] playerDeploymentCells = null, IReadOnlyList<EnhancementData> enhancements = null, StageRootData stage = null)
         {
             Config = config ?? throw new ArgumentNullException(nameof(config));
             _enhancements = enhancements?.ToDictionary(row => row.Key);
-            _stage = new StageRootData(1101, 1, StageMapRole.Regular,
+            _stage = stage ?? new StageRootData(1101, 1, StageMapRole.Regular,
                 new CombatStageDetail(42, "field", 1, 0, 1,
                     new[] { new EntityPlacement(EntityKey.Unit_Demon, new CellCoord(2, 5), Rotation4.R180) },
                     Array.Empty<EntityKey>(), Array.Empty<EntityPlacement>(), EntityKey.Structure_Headquarters,
                     new CellCoord(1, 0), Rotation4.R0, new CellCoord(3, 5), Rotation4.R180, null,
                     playerDeploymentCells: playerDeploymentCells));
+            _map = new StageMapData(_stage.MapKey, 2, 1, 1, false, 0, 0, 0, StageConnectionAlgorithm.Nearest, 1, 1, 42,
+                false, 0, Array.Empty<ChapterStageDistributionRule>());
             _headquarters = new StructureData(EntityKey.Structure_Headquarters, 1, 1, headquartersHealth, false, 0);
             _headquarters.Validate();
             AddUnit(EntityKey.Unit_Akimbo, UnitRole.MainCharacter, UnitOwnerEligibility.PlayerOnly, CategoryKey.Main, 1);
@@ -117,6 +121,37 @@ namespace ProjectL.Tests.CoreIntegration
                 throw new ArgumentNullException(nameof(data));
             data.Validate();
             _targeting[data.MethodKey] = data;
+        }
+
+        /// <summary>
+        /// 액티브 스킬 강화 기회를 직접 넣는다. 보스 클리어 부여를 거치지 않고 강화 적용만 확인하는 시험의 준비용이다.
+        /// 새 Run 시작은 기회를 지우므로 그 뒤에 부른다.
+        /// </summary>
+        internal static void GrantPlayerSkillUpgradeChance(IBufferQuery buffers, int chapterKey = 1)
+            => SetPlayerSkillUpgradeChance(buffers, PlayerSkillUpgradeChance.For(chapterKey));
+
+        /// <summary>강화 기회를 지운다. 기회가 남으면 노드 진입이 막히므로, 기회 없이 진입해야 하는 시험 단계 앞에서 부른다.</summary>
+        internal static void ClearPlayerSkillUpgradeChance(IBufferQuery buffers)
+            => SetPlayerSkillUpgradeChance(buffers, PlayerSkillUpgradeChance.None);
+
+        /// <summary>
+        /// 시험 준비용 노드 선택이다. 진입 규칙(PrepareStageEntry)을 통과한 뒤 현재 위치만 직접 기록한다.
+        /// 실제 진입은 전투·상점·회복 서비스가 각자의 준비→설치 거래로 기록한다.
+        /// </summary>
+        internal static void SelectStageForTest(
+            ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.IChapterProgressionCoordinator progression, IBufferQuery buffers,
+            int chapterKey, StageNodeId nodeId)
+        {
+            var decision = progression.PrepareStageEntry(chapterKey, nodeId);
+            if (!decision.Accepted)
+                throw new InvalidOperationException($"시험 준비 노드 진입이 거절되었습니다: {decision.FailureReason}");
+            buffers.CurrentProgressWriteSink.SelectStage(decision.NodeId, decision.StageKey, $"Stage {decision.StageKey.Value}");
+        }
+
+        private static void SetPlayerSkillUpgradeChance(IBufferQuery buffers, PlayerSkillUpgradeChance chance)
+        {
+            var store = (IRunProgressBufferStore)buffers.RunProgressReadSink;
+            store.InstallPlayerSkillUpgradeChance(store.PreparePlayerSkillUpgradeChance(store.PlayerSkillUpgradeChance, chance));
         }
 
         internal static void InstallDeck(IBufferQuery buffers)
@@ -207,8 +242,8 @@ namespace ProjectL.Tests.CoreIntegration
             BeforeStageRead?.Invoke(key);
             return key == _stage.StageKey ? _stage : throw new KeyNotFoundException();
         }
-        public IReadOnlyList<StageRootData> GetStages(int mapKey) => mapKey == 1 ? new[] { _stage } : Array.Empty<StageRootData>();
-        public StageMapData GetStageMap(int key) => key == 1 ? _map : throw new KeyNotFoundException();
+        public IReadOnlyList<StageRootData> GetStages(int mapKey) => mapKey == _stage.MapKey ? new[] { _stage } : Array.Empty<StageRootData>();
+        public StageMapData GetStageMap(int key) => key == _map.MapKey ? _map : throw new KeyNotFoundException();
         public IReadOnlyCollection<StageMapData> GetAllStageMaps() => new[] { _map };
         public FieldData GetField(string key) => key == "field" ? _field : throw new KeyNotFoundException();
         public bool TryGetField(string key, out FieldData value)

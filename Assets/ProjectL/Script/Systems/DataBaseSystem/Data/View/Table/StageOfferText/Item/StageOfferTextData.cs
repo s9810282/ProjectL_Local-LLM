@@ -59,6 +59,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
         }
 
         internal StageOfferTextTarget Target { get; }
+        internal bool IsStageScreen => Target == StageOfferTextTarget.Stage || Target == StageOfferTextTarget.Training;
         internal IReadOnlyList<int> StageKeys => _stageKeys;
         /// <summary>키 목록이 빈 <see cref="StageOfferTextTarget.Info"/> 줄이면 종류·역할 공통 줄입니다.</summary>
         internal bool IsCommonInfo => Target == StageOfferTextTarget.Info && _stageKeys.Length == 0;
@@ -129,6 +130,15 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
                 case StageOfferLineKind.TrainingUnitNoTrait:
                 case StageOfferLineKind.TrainingEffectEnabled:
                 case StageOfferLineKind.TrainingEffectDisabled:
+                case StageOfferLineKind.TrainingRosterHeader:
+                case StageOfferLineKind.TrainingSelectTraitHeader:
+                case StageOfferLineKind.TrainingCurrentHeader:
+                case StageOfferLineKind.TrainingNextHeader:
+                case StageOfferLineKind.TrainingUpgradeLabel:
+                case StageOfferLineKind.TrainingEmptySlot:
+                case StageOfferLineKind.TrainingChooseTrait:
+                case StageOfferLineKind.TrainingMaxRank:
+                case StageOfferLineKind.TrainingPrompt:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "[StageOfferTextData] 글 종류가 맞지 않습니다.");
@@ -145,7 +155,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
                 RequireText(SelectButtonText, "selectButtonText");
                 RequireText(_defaultErrorText, "defaultErrorText");
             }
-            if (Target == StageOfferTextTarget.Stage)
+            if (IsStageScreen)
             {
                 // 상점·회복·훈련 화면이 모두 쓰는 칸만 DB 생성 때 막습니다(평가 N-58).
                 // 불가·뒤로 버튼 글과 글 종류(lines)는 화면 종류마다 달라 여기서 고를 수 없어 쓰는 순간 검사를 남깁니다.
@@ -162,11 +172,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
 
         private void ValidateTarget()
         {
-            if (Target == StageOfferTextTarget.Stage && _stageKeys.Length == 0)
+            if (IsStageScreen && _stageKeys.Length == 0)
                 throw Invalid("스테이지 글에 stageKeys가 없습니다");
             if (Target == StageOfferTextTarget.TraitGrowth && _stageKeys.Length > 0)
                 throw Invalid("증강 글은 stageKeys를 비워야 합니다");
-            if (Target != StageOfferTextTarget.Stage && Target != StageOfferTextTarget.TraitGrowth &&
+            if (!IsStageScreen && Target != StageOfferTextTarget.TraitGrowth &&
                 Target != StageOfferTextTarget.Info)
                 throw Invalid($"target 값이 맞지 않습니다: {Target}");
             if (IsCommonInfo && (!System.Enum.IsDefined(typeof(StageType), StageType) ||

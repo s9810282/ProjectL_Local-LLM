@@ -6,7 +6,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>
     /// 타격 순간의 순서입니다(클립 설계 §11 K16, 계획 T29d). 대상을 해제한 뒤 타격 신호를 냅니다.
     /// 순서 규칙의 원본은 <see cref="CombatPieceSignal.Hit"/> 문서와 해제 규칙 <see cref="CombatContactRelease"/>이고, 근접 클립 해제 조각이 이 함수로 그 규칙을 씁니다
-    /// (코드 모션·포효·원거리 접촉 집계는 <see cref="CombatContactRelease"/>를 직접 씀, 관통·죽음의 손 View 설계 D6).
+    /// (원거리 접촉 집계는 <see cref="CombatContactRelease"/>를 직접 씀, 관통·죽음의 손 View 설계 D6).
     /// </summary>
     internal static class CombatHitMoment
     {

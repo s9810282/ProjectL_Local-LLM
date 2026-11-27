@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0f03eb9b3b43cd438b25ff35bdad9ef, type: 3}
+  m_Name: TailBossVisual_Default
+  m_EditorClassIdentifier: 
+  tailPrefab: {fileID: 3816331424685163135, guid: 7cc4d86f31ded6f4ca9fb1322741d4a8, type: 3}
+  tailScale: {x: 1, y: 1, z: 1}
+  tailPositionOffset: {x: 0, y: 0, z: 0}
+  tailRotationOffset: {x: 0, y: 0, z: 0}
+  tailEmergeClip: {fileID: 7400000, guid: 7e814e3f5782bb84da97f7ac27f5d7ea, type: 2}
+  tailIdleClip: {fileID: 7400000, guid: 119a1721d5dbcdc4fb75a13406c727d4, type: 2}
+  tailHitClip: {fileID: 7400000, guid: 183521c0e02651c4db3723c4a5e5a382, type: 2}
+  tailEmergeDelaySeconds: 0.2
+  tailPierceHitSeconds: 0.767
+  tailRetractDepth: 0.5
+  tailHitCues:
+    effects: []
+    shakes: []
+  warningMarkPrefab: {fileID: 0}
+  warningMarkScale: 1
+  warningMarkLift: 0.02
+  warningCues:
+    effects: []
+    shakes: []
+  shatterCues:
+    effects:
+    - effect: 53
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 0
+      endSeconds: 0
+    - effect: 15
+      anchor: 1
+      contactFilter: 1
+      delay: 1
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 0
+      endSeconds: 0
+    shakes: []
+  fireCues:
+    effects: []
+    shakes: []
+  shatterTileVanishSeconds: 0
+  sweepCues:
+    effects: []
+    shakes: []
+  sweepImpactSeconds: 0.4
+  sweepTipPoint: 0
+  sweepArrowPrefab: {fileID: 998281707338859533, guid: df2ce639ef48d634bb433a84601745ed, type: 3}
+  sweepArrowScale: 0.5
+  sweepArrowLift: 0.03
+  warningDisplayName: "\uC9C0\uD615 \uBD84\uC1C4 \uC608\uACE0"
+  warningDescription: "\uC801 \uD134\uC5D0 \uBCF4\uC2A4\uAC00 \uC774 \uCE78\uB4E4\uC744 \uAF2C\uB9AC\uB85C \uAFF0\uB6AB\uC2B5\uB2C8\uB2E4.\n\uAC00\uC6B4\uB370 \uCE78 {\uBD84\uC1C4\uD53C\uD574} \uD53C\uD574, \uB458\uB808 \uCE78 {\uBD88\uAE38\uD53C\uD574} \uD53C\uD574. \uAC00\uC6B4\uB370 \uCE78\uC740 \uBB34\uB108\uC838 \uB0AD\uB5A0\uB7EC\uC9C0\uAC00 \uB418\uACE0, \uADF8 \uCE78\uC758 \uC720\uB2DB\uC740 \uD295\uACA8 \uB098\uAC11\uB2C8\uB2E4."
+  tailDisplayName: "\uBCF4\uC2A4\uC758 \uAF2C\uB9AC"
+  tailDescription: "\uB545\uC744 \uB6AB\uACE0 \uB098\uC628 \uBCF4\uC2A4\uC758 \uAF2C\uB9AC\uC785\uB2C8\uB2E4. \uAF2C\uB9AC\uB97C \uACF5\uACA9\uD574\uB3C4 \uBCF4\uC2A4\uAC00 \uD53C\uD574\uB97C \uC785\uC2B5\uB2C8\uB2E4."
+  patternDescription: 

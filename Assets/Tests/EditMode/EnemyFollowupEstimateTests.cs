@@ -31,11 +31,71 @@ namespace ProjectL.Tests.Core
         private static readonly IMovementTileRule[] Rules = EnemyAiBenchmarkFixtures.Rules;
         private delegate EnemyScoreFacts Position(CharacterCombatFacts actor, EnemyScoreFacts facts, MovementPath path,
             StageHazardForecast hazards, EnemyThreatField threat, long progress, long followup, long entryLoss, CombatAssessmentGap entryGaps,
-            long nextTurnStrike);
+            long nextTurnStrike, CombatCommandInput projectedWorld = null, bool worldUnresolved = false,
+            EnemySelfDestructPosition blast = null, bool collapseLanding = false, HazardLandingMemo landings = null);
         private static readonly Position PositionFacts = (Position)typeof(EnemyDecisionSession)
             .GetMethod("PositionFacts", BindingFlags.Static | BindingFlags.NonPublic).CreateDelegate(typeof(Position));
         private static readonly MethodInfo FollowupMethod = typeof(EnemyDecisionSession)
             .GetMethod("FollowupSteps", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        [TestCase(true, 0)]
+        [TestCase(false, 321)]
+        public void TurnEndTerrainOnlyChangesTheLaterStrikeEstimate(bool visible, int expectedNextStrike)
+        {
+            var initial = EnemyCombinedHazardAssessmentTests.Input();
+            var actor = Actor(initial);
+            var observers = visible ? new[] { Owner.Player, Owner.Enemy } : new[] { Owner.Player };
+            var input = HighGroundMovementTests.TerrainInput(initial,
+                new StaticTerrainFact(101, actor.Anchor.Value, StaticTerrainKind.Quicksand, true, observers),
+                new StaticTerrainFact(102, new CellCoord(1, 1), StaticTerrainKind.Quicksand, true, observers));
+            var context = new EnemyDecisionContext(input, EnemyDecisionSettings.Default);
+            EnemyThreatField threat = null;
+            foreach (var _ in context.ThreatSteps(value => threat = value)) { }
+            var facts = PositionFacts(actor, new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment), null,
+                EnemyActionCandidateTests.MakeForecast(input), threat, 0, 77, 0, CombatAssessmentGap.None, 321);
+
+            Assert.That(facts.SubsequentAttackBenefit, Is.EqualTo(77));
+            Assert.That(facts.NextTurnStrike, Is.EqualTo(expectedNextStrike));
+        }
+
+        [Test]
+        public void ConditionalMoveForecastUsesTheHealthAtItsProjectedLanding()
+        {
+            var landing = new CellCoord(2, 2);
+            var vent = new StaticTerrainFact(91, landing, StaticTerrainKind.Fumarole, true, new[] { Owner.Enemy },
+                endOccupancy: TurnEndTerrainDefinition.ForFumarole(Enumerable.Repeat(new FumaroleRoll(50, 30), 3).ToArray()));
+            var input = HighGroundMovementTests.TerrainInput(EnemyExchangeModelTests.Arena(actor: new CellCoord(1, 2),
+                target: new CellCoord(8, 2)), vent);
+            var actor = Actor(input);
+            var landed = CombatCommandTestData.With(actor, position: landing).WithHealth(new HealthStateSnapshot(3, 8));
+            var projected = input.WithWorld(input.State, input.Characters.Select(c => c.EntityId == actor.EntityId ? landed : c).ToArray(),
+                input.Main, input.SoulCounts, input.Souls, input.EnvironmentBindings);
+            var facts = new EnemyScoreFacts(CombatAssessmentGap.HiddenEnvironment);
+            var hazards = EnemyActionCandidateTests.MakeForecast(input);
+            var context = new EnemyDecisionContext(input, EnemyDecisionSettings.Default);
+            EnemyThreatField threat = null;
+            foreach (var _ in context.ThreatSteps(value => threat = value)) { }
+            var score = PositionFacts(actor, facts, null, hazards, threat, 0, 0, 0, CombatAssessmentGap.None, 0, projected);
+            Assert.That(score.ActorHazardLossPermille, Is.EqualTo(375));
+            Assert.That(EnemyDecisionSession.CandidateLethality(facts, actor, landing, hazards, false, projected).lethal, Is.True);
+        }
+
+        [Test]
+        public void SafeUnrefinedMovesDoNotPayForAVentElsewhere()
+        {
+            var ventCell = new CellCoord(8, 4);
+            var vent = new StaticTerrainFact(91, ventCell, StaticTerrainKind.Fumarole, true, new[] { Owner.Enemy },
+                endOccupancy: TurnEndTerrainDefinition.ForFumarole(new FumaroleRoll[] { new(10, 15), new(20, 30), new(30, 45) }));
+            var input = HighGroundMovementTests.TerrainInput(EnemyExchangeModelTests.Arena(actor: new CellCoord(1, 2),
+                target: new CellCoord(8, 2)), vent);
+            var diagnostics = new EnemyDecisionDiagnostics(captureAlternatives: true);
+            using var session = new EnemyDecisionSession(input, Rules, new EnemyDecisionSettings(refinedMoveLimit: 1), diagnostics);
+            EnemyUtilityDecisionTests.Drain(session);
+            var ordinary = diagnostics.GetActorRecord(0).Candidates.Where(c => c.Action.Kind == EnemyDecisionKind.Move &&
+                !c.Precise && c.Action.Path.Endpoint != ventCell).ToArray();
+            Assert.That(ordinary, Is.Not.Empty);
+            Assert.That(ordinary.Select(c => c.Terms.Hazard), Is.All.EqualTo(0L));
+        }
 
         [TestCase(false, 1)]
         [TestCase(true, 1)]

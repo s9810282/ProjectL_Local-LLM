@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -12,6 +14,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     internal readonly struct DeliveredAttackHit
     {
         internal EntityId TargetId { get; }
+        internal AttackContactPart Part { get; }
+        internal IReadOnlyList<CellCoord> Cells { get; }
+        /// <summary>조준이나 투사체 경로가 직접 정한 접촉 칸이다. 여러 칸을 동시에 덮는 범위에는 없을 수 있다.</summary>
+        internal CellCoord? ContactCell { get; }
         internal CombatDamageCause Cause { get; }
         internal AttackTargetRole Role { get; }
         /// <summary>거리 배율 적용 전 피해다. 일반 공격은 공통 피해, 관통은 조우 순번 감쇠를 적용한 피해다.</summary>
@@ -26,7 +32,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal bool Landed { get; }
 
         internal DeliveredAttackHit(EntityId targetId, AttackTargetRole role, int baseDamage, int appliedPercent,
-            CellCoord? impactOrigin, CombatDamageCause cause = CombatDamageCause.NumericDamage, bool landed = true)
+            CellCoord? impactOrigin, CombatDamageCause cause = CombatDamageCause.NumericDamage, bool landed = true,
+            AttackContactPart part = AttackContactPart.Body, IReadOnlyList<CellCoord> cells = null, CellCoord? contactCell = null)
         {
             if (targetId.IsEmpty) throw new ArgumentException("피격 대상 ID가 필요합니다.", nameof(targetId));
             if (role == AttackTargetRole.None || !System.Enum.IsDefined(typeof(AttackTargetRole), role))
@@ -34,6 +41,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (baseDamage < 0) throw new ArgumentOutOfRangeException(nameof(baseDamage));
             if (appliedPercent < 0) throw new ArgumentOutOfRangeException(nameof(appliedPercent));
             if (!System.Enum.IsDefined(typeof(CombatDamageCause), cause)) throw new ArgumentOutOfRangeException(nameof(cause));
+            Cells = AttackHitContactSnapshot.CopyCells(part, cells);
+            ContactCell = contactCell;
+            Part = part;
             Cause = cause;
             TargetId = targetId;
             Role = role;

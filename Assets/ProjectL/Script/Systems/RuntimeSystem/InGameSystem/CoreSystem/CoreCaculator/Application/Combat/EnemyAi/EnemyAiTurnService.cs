@@ -49,7 +49,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var actorInput = CombatCommandComposition.Intent(input.WithActor(decision.ActorId), kind, decision.Aim, path: decision.Path);
             CombatCommandTransition transition;
             using (CoreProfiling.Sample(CoreProfileSection.EnemyActionExecution))
-                transition = CombatCommandCalculator.Calculate(actorInput, rules);
+                transition = CombatCommandCalculator.CalculateEnemyAction(actorInput, rules);
             if (!transition.Accepted) return transition;
             var actor = input.Characters.Single(c => c.EntityId == decision.ActorId);
             return CombatCommandComposition.Merge(input, new[] { RecordTaunt(transition, actor, decision.TauntSourceId) });

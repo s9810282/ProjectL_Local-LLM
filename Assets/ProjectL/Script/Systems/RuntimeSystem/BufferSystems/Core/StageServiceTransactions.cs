@@ -122,12 +122,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 throw new System.InvalidOperationException("현재 회복 선택지가 아닙니다.");
             if (recovery.MainId.IsEmpty || decision.SoulSourceId != recovery.MainId || decision.Characters.Main.Id != recovery.MainId)
                 throw new System.InvalidOperationException("회복 변경과 영혼 출처는 진입 시 캡처한 메인 ID와 같아야 합니다.");
-            if (recovery.AppliedOptionId.HasValue)
-            {
-                if (recovery.AppliedOptionId != option.Id)
-                    throw new System.InvalidOperationException("이미 다른 회복 선택지를 소비했습니다.");
-                return null;
-            }
+            // 선택지마다 한 방문에 한 번 적용한다. 이미 적용한 선택지는 바꿀 것이 없고, 다른 선택지는 이어서 적용한다.
+            if (recovery.IsApplied(option.Id)) return null;
             if (option.Cost != decision.Option.Cost || option.EffectKind != decision.Option.EffectKind ||
                 option.MaxHealthIncrease != decision.Option.MaxHealthIncrease ||
                 option.Heal != null && (option.Heal.Mode != decision.Option.Heal.Mode || option.Heal.Value != decision.Option.Heal.Value))

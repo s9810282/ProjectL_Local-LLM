@@ -13,6 +13,8 @@ namespace ProjectL.Tests.CoreIntegration
     {
         private readonly TraitSpec[] _traits;
         internal int? ActorAttackPower { get; set; }
+        internal TraitSpec[] SniperTraits { get; set; }
+        internal StaticTerrainFact Terrain { get; set; }
 
         internal HuntersMarkBattleSource(params TraitSpec[] traits) => _traits = traits;
 
@@ -26,12 +28,16 @@ namespace ProjectL.Tests.CoreIntegration
                     s.Key == EntityKey.Unit_DynamiteHammer ? 4 : s.AttackRange, s.CategoryKey,
                     s.Key == EntityKey.Unit_Cowboy ? ActorAttackPower ?? s.AttackPower :
                     s.Key == EntityKey.Unit_DynamiteHammer ? 20 : s.AttackPower, s.PhysicalDefense, s.Priority,
-                    s.Key == EntityKey.Unit_Cowboy ? _traits : s.Traits.ToArray(),
+                    s.Key == EntityKey.Unit_Cowboy ? _traits :
+                    s.Key == EntityKey.Unit_Sniper && SniperTraits != null ? SniperTraits : s.Traits.ToArray(),
                     s.OwnerEligibility, s.Occlusion, s.Behavior, killReward: s.KillReward)).ToArray();
             var profiles = source.AttackProfiles.Select(p =>
                 new CombatAttackProfile(units.Single(u => u.Key == p.Definition.Key), p.Method, p.OwnedId)).ToArray();
             return new BattleInitialization(source.Stage, source.MainAnchor, source.MainRotation,
-                units, source.Structures, source.Categories, profiles);
+                units, source.Structures, source.Categories, profiles,
+                Terrain == null ? source.Environment : new MovementEnvironmentFacts(new[] { Terrain }),
+                Terrain == null ? source.EnvironmentBindings : new EnvironmentSemanticBindings(new[] { Terrain.Id },
+                    System.Array.Empty<long>(), System.Array.Empty<EntityId>()));
         }
     }
 }

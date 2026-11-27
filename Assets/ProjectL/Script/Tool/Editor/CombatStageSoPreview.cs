@@ -84,6 +84,14 @@ namespace ProjectL.Tool.Editor
             return along < 0f ? (Vector3?)null : ray.origin + ray.direction * along;
         }
 
+        // Draw 직후 프리뷰 클립 안에서 칸의 2D 표기를 놓을 좌표입니다.
+        public Vector2? ProjectInClip(Rect rect, Vector3 world)
+        {
+            Vector3 viewport = preview.camera.WorldToViewportPoint(world);
+            if (viewport.z <= 0f) return null;
+            return new Vector2(viewport.x * rect.width, (1f - viewport.y) * rect.height);
+        }
+
         // 맵과 배치 인스턴스를 작업본에 맞춥니다. 맵은 배경 방식·맵·보정이 바뀔 때만, 배치는 작업본이 바뀔 때만 다시 만듭니다(추가 계획 P-A12).
         // backgroundMode는 배경 방식 이름입니다(CombatStageSoBackground). 이름을 모르면 맵 SO가 있을 때 맵 SO를 씁니다.
         // 바닥 타일은 space.Tiles(맞춤이 성립한 타일 방식)일 때만 놓습니다(설계 P-UT13). 맵 키에 타일 값·필드 크기·칸 간격이 들어갑니다(계획 P-UTT7).
@@ -255,7 +263,8 @@ namespace ProjectL.Tool.Editor
                 if (isShown != null && !isShown(placed.Item)) continue;
                 // 레일은 칸 덧그리기로 보입니다.
                 if (placed.Layer == CombatStageSoLayer.Rail) continue;
-                var visual = visuals.Of(placed.Layer, document.DefinitionOf(placed.Item));
+                // 지형은 스테이지 챕터의 모습입니다(타일 맞춤 설계 TA7). 맵 키는 작업본에 들어 있어 바꾸면 배치를 다시 놓습니다.
+                var visual = visuals.Of(placed.Layer, document.DefinitionOf(placed.Item), document.mapKey);
                 if (placed.Layer == CombatStageSoLayer.Terrain && visual != null && visual.ReplacesTile)
                 {
                     PlaceReplacement(document, placed, visual, space, wantedHidden);

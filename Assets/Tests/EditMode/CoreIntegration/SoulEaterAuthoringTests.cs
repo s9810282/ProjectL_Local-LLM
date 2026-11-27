@@ -99,10 +99,9 @@ namespace ProjectL.Tests.CoreIntegration
             var gravekeeper = query.UnitTableQuery.GetUnit(EntityKey.Unit_Gravekeeper);
             Assert.That(gravekeeper.OwnerEligibility, Is.EqualTo(UnitOwnerEligibility.EnemyOnly));
             Assert.That(gravekeeper.Traits.Select(t => t.TraitKey), Is.EqualTo(new[] { TraitKey.Knockback }));
-            // develop 918817c87(2026-11-17)이 획득 로스터에 넣어 소울이터는 로스터로만 얻는다. 시작 로드아웃·성장 풀에는 없다.
+            // develop 918817c87(2026-11-17)이 획득 로스터에 넣었다. 성장 풀에는 없다.
+            // 시작 덱 포함 여부는 메인별 시작 덱(2026-11-23, 스나이퍼 덱)에 따라 바뀌므로 여기서 단언하지 않는다.
             Assert.That(query.UnitRosterTableQuery.GetAllUnitRosters().SelectMany(r => r.UnitKeys), Has.Member(SoulEater));
-            Assert.That(query.PlayerLoadoutTableQuery.GetAllPlayerLoadouts().SelectMany(l =>
-                l.Entries.Select(e => e.UnitKey).Append(l.MainCharacterKey)), Has.No.Member(SoulEater));
             Assert.That(DataBaseAssetTests.ActiveGrowthCatalog().Categories.SelectMany(c => c.Pool), Has.No.Member(TraitKey.DeadHand));
         }
 

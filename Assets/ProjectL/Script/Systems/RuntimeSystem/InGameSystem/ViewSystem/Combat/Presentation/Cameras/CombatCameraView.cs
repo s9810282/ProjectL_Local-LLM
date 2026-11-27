@@ -125,7 +125,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         internal void ApplyEditorSettings(CombatCameraSettingsData settings)
         {
             bool wasPose = _settings.UseZoomPose;
-            bool wasFullyZoomedOut = _size == _settings.ZoomMax;
+            bool wasFullyZoomedOut = IsFullyZoomedOut;
             ConfigureSettings(settings);
             for (int i = 0; i < _cameras.Length; i++)
             {
@@ -140,15 +140,51 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                         ?? camera.Transform.gameObject.AddComponent<CombatCameraZoomPose>();
                 _poseAdapters[i].Bind(_posePaths[i], _groundY);
             }
-            _offset = CombatCameraLimits.ClampOffset(_offset, settings);
-            float size = wasFullyZoomedOut ? settings.ZoomMax : CombatCameraLimits.ClampSize(_size, settings);
-            if (size != _size && _window.TrySetViewSize(size, 0f))
-                _size = size;
-            Place();
+            FitView(_offset, _size, wasFullyZoomedOut);
         }
 #endif
 
+        /// <summary>
+        /// 다시 세우기가 이어 받을 시점(이동·줌·방위각)을 읽습니다(DB SO 실시간 반영 계획 TP-9). 연결 전·해제 뒤나 카메라가 없으면 거짓입니다.
+        /// 진행 중이던 회전 보간은 담지 않습니다(버림).
+        /// </summary>
+        internal bool TryReadState(out CombatCameraViewState state)
+        {
+            state = default;
+            if (!HasCameras || !_begun)
+                return false;
+            state = new CombatCameraViewState(_offset, _size, _yaw, IsFullyZoomedOut);
+            return true;
+        }
+
+        /// <summary>
+        /// <see cref="Begin"/> 뒤에 이어 받은 시점을 지금 설정 범위로 맞춰 둡니다(계획 TP-9). 범위 밖이면 범위 안으로, 줌아웃 끝이었으면 새 줌아웃 끝으로 갑니다.
+        /// </summary>
+        internal void RestoreState(CombatCameraViewState state)
+        {
+            if (!HasCameras || !_begun)
+                return;
+            _yaw = Mathf.DeltaAngle(0f, state.Yaw);
+            FitView(state.Offset, state.Size, state.FullyZoomedOut);
+        }
+
+        /// <summary>
+        /// 시점을 지금 설정 범위로 맞춰 바로 놓습니다. 이동은 제한 안으로, 보기 크기는 줌아웃 끝이었으면 새 줌아웃 끝으로, 아니면 제한 안으로 갑니다.
+        /// 설정을 다시 적용할 때와 다시 세운 뒤 시점을 되돌릴 때가 함께 쓰는 맞춤 식입니다(DB SO 실시간 반영 계획 Tb.6).
+        /// </summary>
+        private void FitView(Vector2 offset, float size, bool fullyZoomedOut)
+        {
+            _offset = CombatCameraLimits.ClampOffset(offset, _settings);
+            float fitted = fullyZoomedOut ? _settings.ZoomMax : CombatCameraLimits.ClampSize(size, _settings);
+            if (fitted != _size && _window.TrySetViewSize(fitted, 0f))
+                _size = fitted;
+            Place();
+        }
+
         private bool HasCameras => _cameras.Length > 0;
+
+        // 지금 보기 크기가 지금 설정의 줌아웃 끝인지입니다. 새 설정으로 맞출 때 줌아웃 끝을 따라갈지 정합니다(설정 다시 적용·다시 세우기 공통, 묶음 끝 검토 L1).
+        private bool IsFullyZoomedOut => _size == _settings.ZoomMax;
 
         /// <inheritdoc />
         public float EdgeThickness => HasCameras ? _settings.EdgeThickness : 0f;
@@ -252,7 +288,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
-        /// Z·C 키 회전입니다(회전 설계 CR4). −1 = 카메라가 왼쪽으로(Z), +1 = 오른쪽으로(C)입니다.
+        /// Q·E 키 회전입니다(회전 설계 CR4, 2026-11-23 기본 키 Z·C → Q·E). −1 = 카메라가 왼쪽으로(Q), +1 = 오른쪽으로(E)입니다.
         /// 키 입력 한 번마다 90도 회전합니다.
         /// 위 축 양의 각이 카메라를 왼쪽으로 보내므로 방향의 반대 부호로 더합니다(회전 계획 TP-1). 실제 회전은 <see cref="TurnBy"/> 하나가 합니다.
         /// </summary>
@@ -285,7 +321,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
         /// <summary>
         /// 가운데 버튼 끌기 회전입니다(회전 설계 CR8). <paramref name="screenWidths"/>는 이번 프레임에 끈 가로 거리(화면 너비 비율, 오른쪽 = 양수)이고,
-        /// 각 = 비율 × 설정 <see cref="CombatCameraSettingsData.RotateDragDegrees"/>입니다. 양의 각은 Z와 같은 방향(화면 아래쪽 바닥이 커서를 따라감)이고,
+        /// 각 = 비율 × 설정 <see cref="CombatCameraSettingsData.RotateDragDegrees"/>입니다. 양의 각은 Q와 같은 방향(화면 아래쪽 바닥이 커서를 따라감)이고,
         /// 설정이 0이면 돌지 않습니다. 실제 회전은 <see cref="TurnBy"/> 하나가 합니다.
         /// </summary>
         /// <returns>실제로 돌았으면 true입니다(입력이 포인터를 다시 집는 기준).</returns>
@@ -301,7 +337,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>
-        /// 화면 가운데가 보는 바닥 점 둘레로 위 축 회전을 <paramref name="degrees"/>도 더합니다(회전 설계 CR1). Z·C와 가운데 버튼 끌기가 함께 쓰는 회전 규칙 원본입니다.
+        /// 화면 가운데가 보는 바닥 점 둘레로 위 축 회전을 <paramref name="degrees"/>도 더합니다(회전 설계 CR1). Q·E와 가운데 버튼 끌기가 함께 쓰는 회전 규칙 원본입니다.
         /// 내려다보는 각은 바꾸지 않습니다. 방위각은 −180~180에 감아 둡니다(TP-8).
         /// 회전 중심은 지금 줌의 화면 가운데입니다(검토 L1, 2026-11-14 사용자 결정 "돌릴 때 이동 보정"). 자세는 늘 줌아웃 끝 자세의 바닥 점 둘레로 돌리므로,
         /// 줌인 자세 때문에 생기는 화면 가운데 어긋남만큼 이동 오프셋을 반대로 옮겨 상쇄합니다(<see cref="HoldCenterShift"/>). 이동 제한 끝에서는 제한이 먼저입니다.

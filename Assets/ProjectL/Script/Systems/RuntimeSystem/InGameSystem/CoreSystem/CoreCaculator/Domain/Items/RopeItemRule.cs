@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Items
@@ -16,28 +20,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             if (!(definition.Effect is RopeItemSpec spec))
                 throw new InvalidOperationException("밧줄 규칙과 효과 명세가 일치해야 합니다.");
             var holder = context.Holder;
-            if (holder.Health.IsDead || holder.Items.EquippedItemKey != definition.Key)
+            if (holder.Items.EquippedItemKey != definition.Key)
                 return ItemRuleDecision.NoActivation(context.RandomState);
 
-            var livingEnemies = context.FinalCharacters.Where(c => !c.Health.IsDead &&
-                Hostility.AreHostile(holder.Owner, c.Owner)).Select(c => c.EntityId).ToHashSet();
-            var candidates = context.DirectHits.Where(c => livingEnemies.Contains(c.TargetId))
-                .GroupBy(c => c.TargetId).Select(g => g.First())
-                .Select(c => (Candidate: c, Distance: DistanceSquared(context.AttackerAnchorAtDelivery, c.AnchorAtDelivery)))
-                .OrderBy(c => c.Distance).ThenBy(c => c.Candidate.TargetId).ToArray();
-            if (candidates.Length == 0) return ItemRuleDecision.NoActivation(context.RandomState);
-            int tied = candidates.TakeWhile(c => c.Distance == candidates[0].Distance).Count();
-            int selected = ItemTargetRandom.NextIndex(context.RandomState, tied, out uint finalState);
-            return ItemRuleDecision.ApplyEffect(candidates[selected].Candidate.TargetId,
-                new ItemTemporaryEffect(definition.Key, ItemStatKind.Priority, spec.PriorityPenalty), finalState);
+            var targets = ClosestTargets(holder, context.AttackerAnchorAtDelivery, context.DirectHits, context.FinalCharacters);
+            if (targets.Length == 0) return ItemRuleDecision.NoActivation(context.RandomState);
+            int selected = ItemTargetRandom.NextIndex(context.RandomState, targets.Length, out uint finalState);
+            return BindTarget(definition, holder, spec, targets[selected], finalState);
         }
 
-        private static decimal DistanceSquared(CellCoord from, CellCoord to)
+        internal static EntityId[] ClosestTargets(CharacterCombatFacts holder, CellCoord attackerAnchor,
+            IReadOnlyList<ItemAttackCandidate> directHits, IReadOnlyList<CharacterCombatFacts> finalCharacters)
         {
-            // 전체 int 좌표 범위의 차이·제곱·합도 오버플로와 반올림 없이 비교한다.
-            decimal dx = (decimal)to.X - from.X;
-            decimal dy = (decimal)to.Y - from.Y;
-            return dx * dx + dy * dy;
+            if (holder.Health.IsDead) return Array.Empty<EntityId>();
+            var livingEnemies = finalCharacters.Where(c => !c.Health.IsDead &&
+                Hostility.AreHostile(holder.Owner, c.Owner)).Select(c => c.EntityId).ToHashSet();
+            var candidates = directHits.Where(c => livingEnemies.Contains(c.TargetId))
+                .GroupBy(c => c.TargetId)
+                .Select(g => (TargetId: g.Key, Distance: g.Min(hit => attackerAnchor.SquaredDistanceTo(hit.AnchorAtDelivery))))
+                .ToArray();
+            if (candidates.Length == 0) return Array.Empty<EntityId>();
+            var nearest = candidates.Min(c => c.Distance);
+            return candidates.Where(c => c.Distance == nearest).Select(c => c.TargetId).OrderBy(id => id).ToArray();
+        }
+
+        internal static ItemRuleDecision BindTarget(ItemDefinition definition, CharacterCombatFacts holder, RopeItemSpec spec,
+            EntityId targetId, uint randomState) =>
+            new ItemRuleDecision(true, true, targetId, finalRandomState: randomState, restriction: CreateBind(definition, holder, spec));
+
+        internal static ActionRestrictionStatus CreateBind(ItemDefinition definition, CharacterCombatFacts holder, RopeItemSpec spec)
+        {
+            var origin = new EffectOriginKey(EffectOwnerKind.Item, holder.EntityId.Value, definition.Key,
+                nameof(ItemEventStage.AttackCompleted));
+            return new ActionRestrictionStatus(StatusEffectKey.Bind, origin, spec.BindTurns);
         }
     }
 }

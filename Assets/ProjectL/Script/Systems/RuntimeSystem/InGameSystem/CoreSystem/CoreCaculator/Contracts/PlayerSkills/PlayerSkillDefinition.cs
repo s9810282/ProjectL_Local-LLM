@@ -23,11 +23,32 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
     public sealed class PlayerSkillDefinition
     {
+        private readonly int _baseDamagePercent;
+        private readonly (PlayerSkillUpgradeKey Key, int Percent) _firstUpgrade;
+        private readonly (PlayerSkillUpgradeKey Key, int Percent) _secondUpgrade;
+
         public PlayerSkillKey Key { get; }
         public EntityKey MainCharacterKey { get; }
         public int StageUseLimit { get; }
 
         public PlayerSkillDefinition(PlayerSkillKey key, EntityKey mainCharacterKey, int stageUseLimit)
+            : this(key, mainCharacterKey, stageUseLimit, null, null)
+        {
+        }
+
+        public PlayerSkillDefinition(PlayerSkillKey key, EntityKey mainCharacterKey, int stageUseLimit,
+            int? damagePercent, int? judgmentDamagePercent)
+            : this(key, mainCharacterKey, stageUseLimit, damagePercent ?? (key == PlayerSkillKey.PowderBlossom ? 50 : 100),
+                key == PlayerSkillKey.PowderBlossom ? (PlayerSkillUpgradeKey.Bloom, damagePercent ?? 50)
+                    : (PlayerSkillUpgradeKey.Distortion, damagePercent ?? 100),
+                key == PlayerSkillKey.PowderBlossom ? (PlayerSkillUpgradeKey.Condemnation, damagePercent ?? 50)
+                    : (PlayerSkillUpgradeKey.Judgment, judgmentDamagePercent ?? 150))
+        {
+            if (judgmentDamagePercent is < 0) throw new ArgumentOutOfRangeException(nameof(judgmentDamagePercent));
+        }
+
+        public PlayerSkillDefinition(PlayerSkillKey key, EntityKey mainCharacterKey, int stageUseLimit, int baseDamagePercent,
+            (PlayerSkillUpgradeKey Key, int Percent) firstUpgrade, (PlayerSkillUpgradeKey Key, int Percent) secondUpgrade)
         {
             if (key is not (PlayerSkillKey.PowderBlossom or PlayerSkillKey.MagicBullet))
                 throw new ArgumentOutOfRangeException(nameof(key));
@@ -39,6 +60,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             Key = key;
             MainCharacterKey = mainCharacterKey;
             StageUseLimit = stageUseLimit;
+            if (baseDamagePercent < 0) throw new ArgumentOutOfRangeException(nameof(baseDamagePercent));
+            if (firstUpgrade.Percent < 0) throw new ArgumentOutOfRangeException(nameof(firstUpgrade));
+            if (secondUpgrade.Percent < 0) throw new ArgumentOutOfRangeException(nameof(secondUpgrade));
+            if (firstUpgrade.Key == secondUpgrade.Key || !SupportsUpgrade(firstUpgrade.Key) || !SupportsUpgrade(secondUpgrade.Key))
+                throw new ArgumentException("스킬에 속하는 서로 다른 강화 갈래 두 개가 필요합니다.");
+
+            _baseDamagePercent = baseDamagePercent;
+            _firstUpgrade = firstUpgrade;
+            _secondUpgrade = secondUpgrade;
+        }
+
+        public int GetDamagePercent(PlayerSkillUpgradeKey upgrade)
+        {
+            if (upgrade == PlayerSkillUpgradeKey.None) return _baseDamagePercent;
+            if (upgrade == _firstUpgrade.Key) return _firstUpgrade.Percent;
+            if (upgrade == _secondUpgrade.Key) return _secondUpgrade.Percent;
+            throw new ArgumentOutOfRangeException(nameof(upgrade));
         }
 
         public bool SupportsUpgrade(PlayerSkillUpgradeKey upgrade) => Key switch
@@ -59,7 +97,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     throw new InvalidOperationException($"스킬과 함께 사용할 수 없는 특성입니다: Skill={Key}, Main={MainCharacterKey}, Trait={trait}.");
         }
 
-        internal bool SameValues(PlayerSkillDefinition other) => other != null && Key == other.Key &&
-            MainCharacterKey == other.MainCharacterKey && StageUseLimit == other.StageUseLimit;
+        public bool SameValues(PlayerSkillDefinition other) => other != null && Key == other.Key &&
+            MainCharacterKey == other.MainCharacterKey && StageUseLimit == other.StageUseLimit &&
+            _baseDamagePercent == other._baseDamagePercent &&
+            _firstUpgrade.Percent == other.GetDamagePercent(_firstUpgrade.Key) &&
+            _secondUpgrade.Percent == other.GetDamagePercent(_secondUpgrade.Key);
     }
 }

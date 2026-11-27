@@ -11,7 +11,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitGrowt
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 {
     /// <summary>
-    /// 연결 한 번의 팝업 부품입니다. 상점·회복·덱 편집·증강 컨트롤러를 같은 입력 세션으로 만들고, 만든 순서대로 목록에 넣어
+    /// 연결 한 번의 팝업 부품입니다. 상점·훈련소·회복·덱 편집·증강·스킬 강화를 같은 입력 세션으로 만들고, 만든 순서대로 목록에 넣어
     /// 시작·Tick·정리·열림/대기 판정을 목록으로 돕니다(스테이지 선택 리팩토링 설계 §2.6 C-01).
     /// 만들기는 Factory 서명이 달라 하나씩 둡니다. 구체 타입 속성은 복원·증강 열기·출전이 씁니다.
     /// </summary>
@@ -21,24 +21,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         private readonly RecoveryPopupViewFactory _recoveryFactory;
         private readonly DeckEditPopupViewFactory _deckFactory;
         private readonly TraitGrowthPopupViewFactory _growthFactory;
+        private readonly Func<IStageOfferDisplay, PopupInputSession, IPopupViewHost, PlayerSkillUpgradePopupController> _createSkillUpgrade;
         private readonly StageMapCanvasView _ui;
-        private readonly List<IStageMapViewPopup> _items = new(4);
+        private readonly List<IStageMapViewPopup> _items = new(6);
         private Func<bool> _canWork;
 
         internal StageMapViewPopups(ShopPopupViewFactory shop, RecoveryPopupViewFactory recovery,
-            DeckEditPopupViewFactory deck, TraitGrowthPopupViewFactory growth, StageMapCanvasView ui)
+            DeckEditPopupViewFactory deck, TraitGrowthPopupViewFactory growth,
+            Func<IStageOfferDisplay, PopupInputSession, IPopupViewHost, PlayerSkillUpgradePopupController> createSkillUpgrade,
+            StageMapCanvasView ui)
         {
             _shopFactory = shop ?? throw new ArgumentNullException(nameof(shop));
             _recoveryFactory = recovery ?? throw new ArgumentNullException(nameof(recovery));
             _deckFactory = deck ?? throw new ArgumentNullException(nameof(deck));
             _growthFactory = growth ?? throw new ArgumentNullException(nameof(growth));
+            _createSkillUpgrade = createSkillUpgrade ?? throw new ArgumentNullException(nameof(createSkillUpgrade));
             _ui = ui != null ? ui : throw new ArgumentNullException(nameof(ui));
         }
 
         internal ShopPopupController Shop { get; private set; }
+        internal ShopPopupController Training { get; private set; }
         internal RecoveryPopupController Recovery { get; private set; }
         internal DeckEditPopupController DeckEdit { get; private set; }
         internal TraitGrowthPopupController TraitGrowth { get; private set; }
+        internal PlayerSkillUpgradePopupController PlayerSkillUpgrade { get; private set; }
 
         /// <summary>팝업 하나라도 열려 있습니다.</summary>
         internal bool IsAnyOpen
@@ -48,6 +54,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
                 for (int i = 0; i < _items.Count; i++)
                     if (_items[i].IsOpen) return true;
                 return false;
+            }
+        }
+
+        /// <summary>열린 팝업이 있고 모두 접혀 있습니다(맵 둘러보기 판정, 비전투 팝업 접기 설계 MN3).</summary>
+        internal bool IsOnlyMinimizedOpen
+        {
+            get
+            {
+                bool any = false;
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    IStageMapViewPopup popup = _items[i];
+                    if (!popup.IsOpen) continue;
+                    if (!popup.IsMinimized) return false;
+                    any = true;
+                }
+                return any;
             }
         }
 
@@ -63,7 +86,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         }
 
         /// <summary>
-        /// 상점 → 회복 → 덱 편집 → 증강 순으로 만들고 시작합니다. 만든 것은 시작 전에 게시해 이미 열린 화면 인수보다 먼저 부모가 알게 합니다.
+        /// 만든 팝업을 시작 전에 게시해 이미 열린 화면을 인수하기 전에 부모가 알게 합니다.
         /// 도중에 연결이 끝나면 false입니다(만든 것은 <see cref="Dispose"/>가 정리합니다).
         /// </summary>
         /// <param name="canOpenDeckEdit">덱 편집을 겹쳐 열지 않는 맵 쪽 조건입니다(덱 편집 쪽 몫, 설계 Q-R3).</param>
@@ -71,10 +94,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             StageMapSelectionPresentation selection, Func<bool> canOpenDeckEdit, Func<bool> canWork)
         {
             _canWork = canWork ?? throw new ArgumentNullException(nameof(canWork));
+            var unitInfo = _ui.RequireUnitInfo();
+            _ui.Screens.ShopScreen.BindUnitOfferInfo(unitInfo);
             ShopPopupController shop = _shopFactory.Create(_ui.Screens.ShopScreen, input, host, mapChanged, selection);
             if (!Adopt(shop)) return false;
             Shop = shop;
             if (!StartLast()) return false;
+            _ui.TraitGrowth.BindUnitInfo(unitInfo);
+            if (!_canWork()) return false;
+            var trainingScreen = _ui.Screens.FindAvailableTrainingScreen();
+            if (!_canWork()) return false;
+            if (trainingScreen != null)
+            {
+                trainingScreen.BindUnitInfo(unitInfo);
+                if (!_canWork()) return false;
+                ShopPopupController training = _shopFactory.Create(trainingScreen, input, host, mapChanged,
+                    selection, trainingVisit: true);
+                if (!Adopt(training)) return false;
+                Training = training;
+                if (!StartLast()) return false;
+            }
             RecoveryPopupController recovery = _recoveryFactory.Create(_ui.Screens.RecoveryScreen, input, host,
                 mapChanged, selection);
             if (!Adopt(recovery)) return false;
@@ -90,10 +129,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             TraitGrowthPopupController growth = _growthFactory.Create(_ui.TraitGrowth, input, host);
             if (!Adopt(growth)) return false;
             TraitGrowth = growth;
+            if (!StartLast()) return false;
+            var upgrade = _createSkillUpgrade(_ui.PlayerSkillUpgrade, input, host);
+            if (!Adopt(upgrade)) return false;
+            PlayerSkillUpgrade = upgrade;
             return StartLast();
         }
 
-        /// <summary>상점 → 회복 → 덱 편집 → 증강 순으로 진행합니다. 사이에 연결이 끝나면 멈춥니다(시작 때 받은 연결 확인).</summary>
+        /// <summary>시작한 순서대로 진행합니다. 사이에 연결이 끝나면 멈춥니다.</summary>
         internal void Tick()
         {
             for (int i = 0; i < _items.Count; i++)
@@ -103,7 +146,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             }
         }
 
-        /// <summary>상점 → 회복 → 덱 편집 → 증강 순으로 정리합니다(옛 Scope 정리 순서).</summary>
+        /// <summary>생성 순서대로 각 화면의 입력·표시 수명을 정리합니다.</summary>
         internal void Dispose()
         {
             List<Exception> errors = null;

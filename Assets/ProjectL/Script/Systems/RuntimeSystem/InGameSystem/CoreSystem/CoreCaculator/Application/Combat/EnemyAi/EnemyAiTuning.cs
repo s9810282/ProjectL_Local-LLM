@@ -12,6 +12,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// </summary>
         internal const int AllySoftCost = 2;
 
+        internal const int OrdinaryBlastPercent = 25;
+        internal const int LethalBlastPercent = 75;
+        internal const int OrdinaryBlastCap = 60;
+        internal const int LethalBlastCap = 250;
+
         /// <summary>같은 적 진영 단계의 후속 공격(이동 뒤 공격) 이득 가중치다(설계 6.5). 지금 공격과 같은 무게다.</summary>
         internal const long FollowupWeight = 1;
     }

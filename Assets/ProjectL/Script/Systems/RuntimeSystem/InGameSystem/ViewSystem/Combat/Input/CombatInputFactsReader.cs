@@ -57,7 +57,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 hasBattle,
                 _state.Phase,
                 hasBattle ? command.Turn.StagePhase : StagePhase.Deployment,
-                _state.Completion != null,
+                _state.Completion != null || _state.PendingDefeat != null,
                 layer,
                 _state.LatestResultSequence,
                 _inputRead.PresentedResultSequence,
@@ -82,7 +82,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 // 대상 판정은 입력 기능 묶음 한 곳입니다(평가 C4-13). 연결 입력이 없으면 공격 모드·아이템 드래그·스킬 모드가 없는 것으로 봅니다.
                 pointerTarget: input != null
                     ? input.ResolvePointerTarget(layer)
-                    : CombatInputRouter.ResolvePointerTarget(layer, false, false, false));
+                    : CombatInputRouter.ResolvePointerTarget(layer, false, false, false)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , hasUnansweredPreview: _inputRead.HasPreview && _inputRead.Preview.Number > _state.AnsweredPreviewNumber
+                , participantsCaptured: command?.Rewards.ParticipantsCaptured == true
+#endif
+                );
         }
 
         /// <summary>현재 입력 요청 번호와 일치하는 응답만 돌려줍니다.</summary>

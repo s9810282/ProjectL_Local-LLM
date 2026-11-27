@@ -50,6 +50,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             RuntimeFaultBoundary faultBoundary = null
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             , bool includeDevelopmentTools = false
+            , IDevBattleStageSelection devBattleStage = null
 #endif
             , bool autoStartTutorial = true
             )
@@ -57,18 +58,16 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             RuntimeFaultBoundary faults = faultBoundary ?? new RuntimeFaultBoundary(Debug.LogException);
             SystemBuilderHelper builder = new();
 
-            StageInputComposition stage = StageInputFactory.Create();
-            StageSelectionInputComposition selection = StageSelectionInputFactory.Create();
             ArtifactInputComposition artifact = ArtifactInputFactory.Create();
             LobbyInputComposition lobby = LobbyInputFactory.Create();
             TutorialInputComposition tutorialInput = TutorialInputFactory.Create();
-            var input = new InGameViewInputContext(stage.Slot, selection.Slot, artifact.Slot, lobby.Slot);
-            InputRegistrationSet registration = InputRegistrationSet.Combine(
-                stage.Registration, selection.Registration, artifact.Registration, lobby.Registration,
-                tutorialInput.Registration);
 
             var combatView = new CombatViewSystem(faults, new OrderedCombatPresentation(),
-                CombatSceneFactory.Instance, CombatSceneFactory.Instance);
+                CombatSceneFactory.Instance, CombatSceneFactory.Instance
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , devBattleStage
+#endif
+                );
             var stageMapView = new StageMapViewSystem(faults, StageMapSceneFactory.Instance);
             var lobbyView = new LobbyViewSystem(faults, LobbySceneFactory.Instance);
             combatView.ExportServices(builder);
@@ -86,11 +85,26 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             DevelopmentTools developmentTools = includeDevelopmentTools
-                ? new DevelopmentTools(() => stageMapView.CanUseDevelopmentTools, stageMapView.RequestMapRedraw, faults)
+                ? new DevelopmentTools(() => stageMapView.CanUseDevelopmentTools, () => stageMapView.CanGrantDevelopmentGold,
+                    stageMapView.RequestMapRedraw, faults)
                 : null;
             developmentTools?.ExportServices(builder);
 #endif
 
+            StageInputComposition stage = StageInputFactory.Create(
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                developmentTools != null
+#endif
+                );
+            StageSelectionInputComposition selection = StageSelectionInputFactory.Create(
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                developmentTools != null
+#endif
+                );
+            var input = new InGameViewInputContext(stage.Slot, selection.Slot, artifact.Slot, lobby.Slot);
+            InputRegistrationSet registration = InputRegistrationSet.Combine(
+                stage.Registration, selection.Registration, artifact.Registration, lobby.Registration,
+                tutorialInput.Registration);
             var reader = builder.BuildSystemReader();
             var cleanup = new InGameViewFaultCleanup(faults, combatView.StopInput,
                 stageMapView.StopInput, lobbyView.StopInput,

@@ -51,8 +51,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (visual == null) throw new ArgumentNullException(nameof(visual));
             if (source == null) throw new ArgumentNullException(nameof(source));
 
+            // 열쇠의 챕터는 넘겨받은 외형(그 챕터로 고른 모습)의 것입니다(타일 맞춤 설계 TA7).
             if (!visual.UsesEdgeShapes)
-                return new TerrainLook(new TerrainLookKey(kind, TerrainEdgeShape.Center),
+                return new TerrainLook(new TerrainLookKey(kind, TerrainEdgeShape.Center, visual.ChapterKey),
                     rotations?.GetTerrainRotation(source.Id) ?? Rotation4.R0);
 
             if (rotations != null && rotations.TryGetTerrainRotation(source.Id, out _))
@@ -69,8 +70,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             (TerrainEdgeShape shape, Rotation4 rotation) = ShapeOf(exposed);
             if (shape != TerrainEdgeShape.Center && visual.ShapePrefab(shape) == null)
-                return new TerrainLook(new TerrainLookKey(kind, TerrainEdgeShape.Center), Rotation4.R0);
-            return new TerrainLook(new TerrainLookKey(kind, shape), rotation);
+                return new TerrainLook(new TerrainLookKey(kind, TerrainEdgeShape.Center, visual.ChapterKey), Rotation4.R0);
+            return new TerrainLook(new TerrainLookKey(kind, shape, visual.ChapterKey), rotation);
         }
 
         private static TerrainEdgeShape ShapeByCount(int exposed)

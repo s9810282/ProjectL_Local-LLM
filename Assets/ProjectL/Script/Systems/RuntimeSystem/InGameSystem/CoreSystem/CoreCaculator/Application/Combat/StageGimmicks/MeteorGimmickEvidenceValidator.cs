@@ -82,7 +82,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (Fire(change.Final)?.Origin is EffectOriginKey origin &&
                     origin.Kind == EffectOwnerKind.StageGimmick && origin.DefinitionKey == (int)_state.Key &&
                     !SameFire(Fire(change.Expected), Fire(change.Final)))
+                {
+                    Require(UnitBehaviorRules.AllowsStatus(_transition.Input, change.Final, StatusEffectKey.Fire), "화상 수신 자격");
                     _fireRecipients.Add(change.Final.EntityId);
+                }
             }
 
             private void ValidateImpact(CombatMeteorImpactEvent hit, int index)
@@ -184,7 +187,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 var hit = _impacts.LastOrDefault();
                 if (hit == null || hit.Cancelled) return;
-                var origin = hit.Footprint.FireOrigin(_state.Id);
+                var incoming = new FireStatus(hit.Footprint.FireOrigin(_state.Id), _spec.FireAffectedSideStarts);
                 var effects = _transition.Events.Skip(_impactStart + 1).Take(endIndex - _impactStart - 1).ToArray();
                 foreach (var before in _captured)
                 {
@@ -198,9 +201,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     var character = _world.Characters[id];
                     if (character.Health.IsDead) continue;
                     var fire = Fire(character);
-                    Require(fire != null && (fire.RemainingAffectedSideStarts > _spec.FireAffectedSideStarts ||
-                        fire.RemainingAffectedSideStarts == _spec.FireAffectedSideStarts && fire.Origin == origin),
-                        "운석 충돌 생존자의 화상");
+                    if (!UnitBehaviorRules.AllowsStatus(_transition.Input, character, StatusEffectKey.Fire))
+                    {
+                        Require(SameFire(fire, Fire(before)), "화상 면역 수신자의 기존 상태 유지");
+                        continue;
+                    }
+                    Require(fire != null && (!incoming.CanReplace(fire) || incoming.SameValues(fire)), "운석 충돌 생존자의 화상");
                 }
             }
 
@@ -251,6 +257,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 CombatItemEvent item => item.HolderId == id && item.Stage == ItemEventStage.BeforeDamage &&
                     item.DamageKind == CombatDamageKind.EnvironmentDamage && item.AppliedMagnitude > 0,
                 CombatHeldEnvironmentEvent held => held.CharacterId == id && held.Origin != null,
+                CombatBarrierChargeConsumedEvent charge => charge.RecipientId == id,
                 CombatTraitStateEvent shield => shield.Final.EntityId == id && shield.Origin != null &&
                     shield.Expected.StatusEffects.Entries.OfType<ShieldStatus>().Sum(s => (long)s.RemainingBudget) >
                     shield.Final.StatusEffects.Entries.OfType<ShieldStatus>().Sum(s => (long)s.RemainingBudget),

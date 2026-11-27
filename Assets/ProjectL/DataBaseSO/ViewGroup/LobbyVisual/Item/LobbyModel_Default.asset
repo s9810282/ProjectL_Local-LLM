@@ -14,4 +14,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   characterPrefab: {fileID: 3128168286096294635, guid: 836049dcf6ea66245ae56c7a5419936f, type: 3}
   roomPrefab: {fileID: 8556715372973127188, guid: 70cbd2cc01d789e4e98518a1e3241ef3, type: 3}
-  floorPrefab: {fileID: 1127996867078915015, guid: c37fcd494e5e3af4da6bc6ec7747b7b5, type: 3}

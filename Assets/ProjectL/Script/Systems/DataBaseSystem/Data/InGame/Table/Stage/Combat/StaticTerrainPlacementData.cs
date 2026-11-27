@@ -14,12 +14,14 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
         public StaticTerrainKind Kind { get; }
         public int EntryThreshold { get; }
         public IReadOnlyList<Owner> KnownTo { get; }
+        public TurnEndTerrainDefinition EndOccupancy { get; }
 
         public StaticTerrainPlacementData(long sourceId, CellCoord cell, StaticTerrainKind kind,
-            IReadOnlyList<Owner> knownTo, int entryThreshold = 0)
+            IReadOnlyList<Owner> knownTo, int entryThreshold = 0, TurnEndTerrainDefinition endOccupancy = null)
         {
             if (sourceId < 1) throw new ArgumentOutOfRangeException(nameof(sourceId));
             if (!System.Enum.IsDefined(typeof(StaticTerrainKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+            TurnEndTerrainDefinition.ValidateFor(kind, endOccupancy);
             if (kind == StaticTerrainKind.WeakGround)
             {
                 if (entryThreshold < 1) throw new ArgumentOutOfRangeException(nameof(entryThreshold));
@@ -35,6 +37,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
                 throw new ArgumentException("가시성 소유자는 Player 또는 Enemy이며 중복될 수 없습니다.", nameof(knownTo));
             SourceId = sourceId; Cell = cell; Kind = kind; KnownTo = Array.AsReadOnly(visibility);
             EntryThreshold = entryThreshold;
+            EndOccupancy = endOccupancy;
         }
     }
 }

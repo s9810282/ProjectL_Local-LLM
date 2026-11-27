@@ -10,10 +10,14 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Map;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Deck;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
+#endif
 
 namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
 {
@@ -41,6 +45,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         private readonly ICharacterBufferStore _characterStore;
         private readonly ICombatStateBufferStore _combatStore;
         private readonly ICurrentProgressBufferStore _currentStore;
+        private readonly IItemInventoryReadSink _inventory;
+        private readonly IMapProgressBufferReadSink _map;
+        private (BattleOpening Opening, long BattleInstanceId) _checkpoint;
 
         internal BattleTransactions(BufferGuards guards, BattleCompletionTransaction completion,
             ICharacterBufferReadSink characterRead,
@@ -49,8 +56,10 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             ICharacterBufferStore characterStore, ICombatStateBufferStore combatStore, ICurrentProgressBufferStore currentStore, IItemInventoryStore items,
             ICurrencyBufferReadSink currencyRead, ICurrencyBufferStore currencyStore,
             IFameBufferReadSink fameRead, IFameBufferStore fameStore, IRunProgressBufferReadSink run,
-            IRunProgressBufferStore runStore, IRunDeckReadSink deck)
+            IRunProgressBufferStore runStore, IRunDeckReadSink deck, IItemInventoryReadSink inventory, IMapProgressBufferReadSink map)
         {
+            _inventory = inventory ?? throw new System.ArgumentNullException(nameof(inventory));
+            _map = map ?? throw new System.ArgumentNullException(nameof(map));
             _run = run ?? throw new System.ArgumentNullException(nameof(run));
             _runStore = runStore ?? throw new System.ArgumentNullException(nameof(runStore));
             _deck = deck ?? throw new System.ArgumentNullException(nameof(deck));
@@ -76,6 +85,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             var prepared = PrepareBattleStores(preparation);
             _characterStore.InstallBattle(prepared.Characters);
             _combatStore.InstallBattle(prepared.Combat);
+            _checkpoint = default;
         }
 
         public void PrepareBattle(BattlePreparation preparation, BattleEntrySelection selection)
@@ -90,10 +100,89 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 throw new System.InvalidOperationException("전투 진입 대상의 노드와 스테이지 연결이 현재 기록과 다릅니다.");
 
             var prepared = PrepareBattleStores(preparation);
+            var opening = new BattleOpening(selection, prepared.Combat.State, _combatRead.SoulField,
+                _characterStore.CaptureOpening(prepared.Characters), _inventory.Current,
+                (_currencyRead.Amount, _currencyRead.RunSpent), (_fameRead.Amount, _fameRead.RunEarned),
+                _run.EnemiesDefeated);
             // 모든 저장소의 검증과 준비를 마친 뒤 선택과 전투를 함께 설치한다.
             _characterStore.InstallBattle(prepared.Characters);
             _currentStore.InstallSelection(current);
             _combatStore.InstallBattle(prepared.Combat);
+            _checkpoint = (opening, prepared.Combat.BattleInstanceId);
+        }
+
+        public bool TryRestartBattle(long expectedBattleInstanceId, bool fromPendingDefeat)
+        {
+            var opening = _checkpoint.Opening;
+            if (opening == null || expectedBattleInstanceId != _checkpoint.BattleInstanceId ||
+                !_combatRead.HasBattle || _combatRead.BattleInstanceId != expectedBattleInstanceId ||
+                _combatRead.Completion != null || _run.Outcome != RunOutcome.InProgress ||
+                _run.RunId != opening.Combat.Membership.RunId ||
+                !_deck.TryGetCurrent(out var deck) || !ReferenceEquals(deck, opening.Combat.Membership))
+                return false;
+
+            var visit = opening.Visit;
+            var pending = _combatRead.PendingDefeat;
+            if (fromPendingDefeat != (pending != null) ||
+                (!fromPendingDefeat && _combatRead.Phase == CombatFlowPhase.Finished) ||
+                _combatViewRead.PresentedResultSequence != _combatRead.LatestResultSequence ||
+                (pending != null && (pending.BattleInstanceId != expectedBattleInstanceId ||
+                    pending.RunId != _run.RunId || pending.FinalResultSequence != _combatRead.LatestResultSequence ||
+                    pending.ChapterKey != visit.ExpectedChapterKey || pending.NodeId != visit.TargetNodeId ||
+                    pending.StageKey != visit.TargetStageKey)))
+                return false;
+
+            if (!_guards.MatchesSelection(visit.ExpectedChapterKey, visit.TargetNodeId, visit.TargetStageKey) ||
+                !_map.Maps.Any(map => map.MapKey == visit.ExpectedChapterKey && !map.IsClear) ||
+                !_stageRead.GetStages(visit.ExpectedChapterKey).Any(stage => !stage.IsClear &&
+                    stage.NodeId == visit.TargetNodeId.Value && stage.StageKey == visit.TargetStageKey.Value) ||
+                expectedBattleInstanceId == long.MaxValue || _characterRead.RosterRevision == long.MaxValue)
+                return false;
+
+            var combat = _combatStore.PrepareRestart(opening.Combat);
+            var characters = _characterStore.PrepareRestart(opening.Characters);
+            var inventory = _items.Prepare(new ItemInventoryChange(_inventory.Current, opening.Inventory));
+            var commands = _combatViewRead.Commands;
+            int handled = commands.Count == 0 ? _combatRead.HandledCommandNumber :
+                System.Math.Max(_combatRead.HandledCommandNumber, commands[commands.Count - 1].Number);
+            int answered = _combatViewRead.HasPreview ?
+                System.Math.Max(_combatRead.AnsweredPreviewNumber, _combatViewRead.Preview.Number) : _combatRead.AnsweredPreviewNumber;
+
+            // 검증·복사·번호 발급 준비가 모두 끝났다. 이후에는 저장소에 이미 유효한 진입 값을 설치한다.
+            _characterStore.InstallRestart(opening.Characters, characters);
+            _items.Install(inventory);
+            _currencyStore.RestoreOpening(opening.Gold);
+            _fameStore.RestoreOpening(opening.Fame);
+            _runStore.InstallEnemiesDefeated(opening.EnemiesDefeated);
+            _combatStore.InstallRestart(combat, opening.Field, handled, answered);
+            _checkpoint.BattleInstanceId = combat.BattleInstanceId;
+            return true;
+        }
+
+        private sealed class BattleOpening
+        {
+            internal BattleEntrySelection Visit { get; }
+            internal CombatStateData Combat { get; }
+            internal SoulFieldSnapshot Field { get; }
+            internal CharacterBattleOpening Characters { get; }
+            internal ItemInventorySnapshot Inventory { get; }
+            internal (int Amount, int RunSpent) Gold { get; }
+            internal (int Amount, int RunEarned) Fame { get; }
+            internal int EnemiesDefeated { get; }
+
+            internal BattleOpening(BattleEntrySelection visit, CombatStateData combat, SoulFieldSnapshot field,
+                CharacterBattleOpening characters, ItemInventorySnapshot inventory, (int Amount, int RunSpent) gold,
+                (int Amount, int RunEarned) fame, int enemiesDefeated)
+            {
+                Visit = visit;
+                Combat = combat;
+                Field = field;
+                Characters = characters;
+                Inventory = inventory;
+                Gold = gold;
+                Fame = fame;
+                EnemiesDefeated = enemiesDefeated;
+            }
         }
 
         private (PreparedCharacterBattle Characters, PreparedCombatState Combat) PrepareBattleStores(BattlePreparation preparation)
@@ -173,6 +262,10 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 return false;
             }
             _guards.EnsureActiveBattle();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (changes.Outcome.Reason == StageOutcomeReason.DevelopmentVictory)
+                throw new System.InvalidOperationException("개발 승리 완료는 번호가 있는 명령 거래로만 게시할 수 있습니다.");
+#endif
             if (changes.Rewards != null)
                 throw new System.InvalidOperationException("보상 완료는 명령 거래로만 게시할 수 있습니다.");
             BattleCompletionTransaction.Prepared prepared = _completion.Prepare(changes);
@@ -180,7 +273,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             var undo = PrepareUndoInvalidation(characters, changes.Characters, _combatRead.SoulField, completion: true);
             _combatStore.ValidateQueryRevision(undo.ExpectedRevision);
             _characterStore.InstallChanges(characters);
-            _completion.Install(prepared);
+            InstallCompletion(prepared);
             _combatStore.InstallMovementUndoState(undo);
             return true;
         }
@@ -188,6 +281,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         public void PublishPreview(CombatPreviewResult preview)
         {
             if (preview == null) throw new System.ArgumentNullException(nameof(preview));
+            _guards.EnsureNoPendingDefeat();
             if (!_combatRead.HasBattle) throw new System.InvalidOperationException("미리볼 전투가 없습니다.");
             if (!_combatViewRead.HasPreview || _combatViewRead.Preview.Number != preview.RequestNumber)
                 throw new System.InvalidOperationException("현재 미리보기 요청과 응답 번호가 다릅니다.");
@@ -199,6 +293,13 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 !platformForecast.Source.Matches(_combatRead.BattleInstanceId, _combatRead.QueryRevision,
                     _combatRead.Current.CommandState))
                 throw new System.InvalidOperationException("플랫폼 예측의 종류·전투·턴·원본 버전이 현재 요청과 다릅니다.");
+            // 1장 보스 패턴 예보도 요청 종류와 답이 짝이고, 지금 전투·조회 판·진영 턴에서 계산한 답만 받습니다(음파 예고 끊기 계획 TP-4).
+            var stage1BossForecast = preview.Stage1BossForecast;
+            bool stage1BossRequest = request.Kind == CombatViewPreviewKind.Stage1BossForecast;
+            if (stage1BossRequest != (stage1BossForecast != null) || stage1BossForecast != null &&
+                !stage1BossForecast.Matches(_combatRead.BattleInstanceId, _combatRead.QueryRevision,
+                    _combatRead.Current.CommandState.Turn.ControllerTurnSequence))
+                throw new System.InvalidOperationException("1장 보스 패턴 예보의 종류·전투·턴·원본 버전이 현재 요청과 다릅니다.");
             var skillSource = preview.SkillAvailability?.Source ?? preview.SkillSelection?.Source ?? preview.SkillForecast?.Source;
             bool skillRequest = request.Kind is CombatViewPreviewKind.SkillAvailability or CombatViewPreviewKind.SkillSelection or CombatViewPreviewKind.SkillForecast;
             if (skillRequest || skillSource.HasValue)
@@ -235,6 +336,22 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 if (!valid)
                     throw new System.InvalidOperationException("행동 조회 묶음의 전투·턴·원본 버전이 현재 요청과 다릅니다.");
             }
+            // 이동 뒤 공격 응답(이동 견적 + 범위/공격)은 그 두 종류의 요청에만 있습니다. 그 요청에는 늘 이동 견적이 있고,
+            // 이동이 성공했으면 승인 문맥도 있습니다(실패면 일반 이동 견적처럼 문맥이 없을 수 있음, 고스트 공격 설계 GA1).
+            bool afterMoveRequest = request.Kind is CombatViewPreviewKind.MoveAttackRange or CombatViewPreviewKind.MoveAttack;
+            if (afterMoveRequest || preview.IsAfterMoveAttack)
+            {
+                bool rangeRequest = request.Kind == CombatViewPreviewKind.MoveAttackRange;
+                var context = preview.MovementContext;
+                bool valid = afterMoveRequest && preview.Move.HasValue &&
+                    (context == null ? !preview.Move.Value.CanMove :
+                        context.ActorId == request.EntityId && context.BattleInstanceId == _combatRead.BattleInstanceId) &&
+                    (preview.Range?.AttackerId ?? preview.Attack?.AttackerId ?? request.EntityId) == request.EntityId &&
+                    (rangeRequest ? !preview.Attack.HasValue : !preview.Range.HasValue) &&
+                    preview.Move.Value.CanMove == (rangeRequest ? preview.Range.HasValue : preview.Attack.HasValue);
+                if (!valid)
+                    throw new System.InvalidOperationException("이동 뒤 공격 미리보기의 종류·이동 견적·승인 문맥·개체·전투가 현재 요청과 다릅니다.");
+            }
             _combatStore.InstallPreview(preview);
         }
 
@@ -244,9 +361,14 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             availability.BattleInstanceId == _combatRead.BattleInstanceId &&
             availability.ControllerTurnSequence == _combatRead.Current.CommandState.Turn.ControllerTurnSequence;
 
-        public void Apply(CombatCommandTransition transition)
+        public void Apply(CombatCommandTransition transition) => Apply(transition, holdDefeat: false);
+
+        public void PublishPendingDefeat(CombatCommandTransition transition) => Apply(transition, holdDefeat: true);
+
+        private void Apply(CombatCommandTransition transition, bool holdDefeat)
         {
             if (transition == null) throw new System.ArgumentNullException(nameof(transition));
+            _guards.EnsureNoPendingDefeat();
             transition.Input.RequireAuthoritativeCalculation();
             if (transition.Input.ProcessingKind == CombatProcessingKind.Command &&
                 transition.Input.Number <= _combatRead.HandledCommandNumber) return;
@@ -272,7 +394,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 _items.Prepare(new ItemInventoryChange(transition.Input.ItemInventory, transition.Input.ItemInventory));
             PreparedCharacterChanges characters = _characterStore.PrepareCommandChanges(transition.Characters, ActiveMembership(), transition.UndoMovement,
                 transition.Events.OfType<CombatReinforcementEvent>().ToArray());
-            SoulFieldSnapshot field = _combatStore.PrepareSoulField(transition.Field);
+            SoulFieldSnapshot field = _combatStore.PrepareSoulField(transition.Field, transition.UndoMovement);
             PreparedCombatCommand command = _combatStore.PrepareCommand(transition,
                 characters.Views.Select(c => c.ToFacts()).ToArray());
             var rewards = PrepareRewards(transition);
@@ -283,6 +405,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             // 종료된 명령은 완료 기록과 같은 거래로 설치해야 한다(저장소 간 원자성). 제안 내부의 일관성은 계약 생성자가 확인한다.
             if (transition.Accepted && transition.Outcome.IsStageEnded && completion == null)
                 throw new System.InvalidOperationException("종료된 명령에는 일치하는 완료 제안이 필요합니다.");
+            var pending = holdDefeat
+                ? new PendingBattleDefeat(transition.Completion, _run.RunId, _combatRead.BattleInstanceId, command.Result.Sequence)
+                : null;
             _combatStore.ValidateQueryRevision(command.ExpectedRevision);
             _characterStore.InstallChanges(characters);
             _combatStore.InstallSoulField(field);
@@ -291,9 +416,26 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             if (kills.HasValue) _runStore.InstallEnemiesDefeated(kills.Value);
             if (rewards.Gold.HasValue) _currencyStore.InstallAmount(rewards.Gold.Value);
             if (rewards.Fame.HasValue) _fameStore.InstallAmount(rewards.Fame.Value);
-            if (completion != null) _completion.Install(completion);
+            if (pending != null) _combatStore.InstallPendingDefeat(pending);
+            else if (completion != null) InstallCompletion(completion);
             if (items != null) _items.Install(items);
             _combatStore.InstallCommand(command);
+        }
+
+        public bool TryFinalizeOrdinaryDefeat(long expectedBattleInstanceId)
+        {
+            var pending = _combatRead.PendingDefeat;
+            if (pending == null || pending.BattleInstanceId != expectedBattleInstanceId ||
+                _combatRead.BattleInstanceId != expectedBattleInstanceId || pending.RunId != _run.RunId ||
+                _run.Outcome != RunOutcome.InProgress || !_combatRead.HasBattle ||
+                _combatViewRead.PresentedResultSequence != pending.FinalResultSequence ||
+                !_guards.MatchesSelection(pending.ChapterKey, pending.NodeId, pending.StageKey))
+                return false;
+
+            // 마지막 행동의 캐릭터·영혼·재화는 이미 게시했다. 현재 위치와 진행을 다시 검증하고 종료만 확정한다.
+            var completion = _completion.Prepare(pending.Proposal, prepareSoulField: false);
+            InstallCompletion(completion);
+            return true;
         }
 
         private (int? Gold, int? Fame) PrepareRewards(CombatCommandTransition transition)
@@ -310,10 +452,18 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
                 _fameStore.PrepareAmount(change.ExpectedFame, change.FinalFame));
         }
 
+        private void InstallCompletion(BattleCompletionTransaction.Prepared prepared)
+        {
+            _completion.Install(prepared);
+            _checkpoint = default;
+        }
+
         public void EndBattle()
         {
+            _guards.EnsureNoPendingDefeat();
             _characterStore.EndBattle();
             _combatStore.EndBattle();
+            _checkpoint = default;
         }
     }
 }

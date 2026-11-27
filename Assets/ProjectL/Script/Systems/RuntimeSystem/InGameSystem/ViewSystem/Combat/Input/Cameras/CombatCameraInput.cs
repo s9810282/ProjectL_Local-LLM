@@ -89,7 +89,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ca
             _keyDirection = new Vector2(x, y);
         }
 
-        /// <summary>회전 키 값이 바뀌었습니다(−1 = Z, +1 = C). 떼거나 둘 다 누르면 0입니다. −1~1로 자릅니다(카메라 회전 설계 CR5).</summary>
+        /// <summary>회전 키 값이 바뀌었습니다(−1 = Q, +1 = E). 떼거나 둘 다 누르면 0입니다. −1~1로 자릅니다(카메라 회전 설계 CR5).</summary>
         internal void RotateChanged(float value)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -183,7 +183,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ca
 
         /// <summary>
         /// 이번 프레임을 한 번 진행합니다. 쌓인 휠 칸·끌기 양은 늘 비웁니다(막힌 동안의 휠·끌기를 나중에 쓰지 않음).
-        /// <paramref name="canMove"/>가 참일 때만 줌 → 이동 → 회전(Z·C → 가운데 버튼 끌기) 순서로 시점에 넘깁니다.
+        /// <paramref name="canMove"/>가 참일 때만 줌 → 이동 → 회전(Q·E → 가운데 버튼 끌기) 순서로 시점에 넘깁니다.
         /// </summary>
         /// <param name="canMove">지금 카메라를 움직여도 되는지입니다(<c>CombatInputPolicy.CanMoveCamera</c>).</param>
         /// <returns>

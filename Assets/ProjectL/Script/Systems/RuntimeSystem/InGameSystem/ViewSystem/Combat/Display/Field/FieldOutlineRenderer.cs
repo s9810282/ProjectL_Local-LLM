@@ -667,6 +667,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private void Apply(Slot slot, int slotIndex, float surfaceHeight, List<Vector2Int> cells, Color color, GridOutlineOpening opening)
         {
             float yOffset = _yOffset + SurfaceWorldHeight(surfaceHeight) + (slotIndex * LayerHeightStep);
+            bool attackRange = slot.Layer is FieldHighlightLayer.AttackRange or FieldHighlightLayer.AllyHoverRange
+                or FieldHighlightLayer.EnemyAttackRange;
+            if (attackRange)
+            {
+                // 범위의 기존 색을 기준으로 테두리만 더 밝고 선명하게 그립니다.
+                Color outline = Color.LerpUnclamped(new Color(color.grayscale, color.grayscale, color.grayscale, color.a), color, 1.25f);
+                const float brightness = 1.5f;
+                color = new Color(Mathf.Max(0f, outline.r) * brightness, Mathf.Max(0f, outline.g) * brightness,
+                    Mathf.Max(0f, outline.b) * brightness, color.a);
+            }
             if (slot.Handle == null || (slot.Drawn.SameAs(cells, color) && slot.DrawnOpening.Equals(opening)))
                 return;
 
@@ -681,7 +691,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 _gridOrigin,
                 new Vector2(_spacing.Width, _spacing.Length),
                 yOffset,
-                _thickness,
+                attackRange ? _thickness * 1.25f : _thickness,
                 color,
                 isDashed: true,
                 dashFill: _dashFill,
@@ -689,7 +699,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 sortingOrder: FieldSortingOrders.Outline(slotIndex),
                 cornerRadius: CornerRadiusOf(slot),
                 loopInset: LoopInsetOf(slot),
-                eachCell: _shape.EachCellAt(slot.InsetDepth),
+                // 겹쳐도 덩어리로 그리는 층은 채우기 판과 같이 덩어리 둘레에 테두리를 둡니다.
+                eachCell: _shape.EachCellAt(slot.InsetDepth) && !FieldHighlightLayers.JoinsWhenOverlapped(slot.Layer),
                 opening: opening));
             slot.Drawn.Remember(cells, color);
             slot.DrawnOpening = opening;

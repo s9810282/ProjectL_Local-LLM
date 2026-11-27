@@ -52,13 +52,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 yield return "SacrificeHitScan";
                 var delivered = plan.Delivery.Hits[i];
+                if (!delivered.Landed) continue;
                 int currentOrdinal = ordinal;
                 if (delivered.AppliesDamage) ordinal++;
                 if (!delivered.AppliesDamage || delivered.Cause != CombatDamageCause.NumericDamage ||
                     !world.Characters.TryGetValue(delivered.TargetId, out var victim) || victim.Health.IsDead || victim.Area != CharacterRuntimeArea.Field) continue;
-                int raw = CombatDamageCalculator.ScaleByTargetDistance(plan, plan.DamageActor, victim.EntityId,
-                    victim, world.Structures.Values.ToArray(), delivered.BaseDamage);
-                hits.Add(new Hit(i, victim.EntityId, raw, delivered.Role, delivered.AppliedPercent, delivered.ImpactOrigin, currentOrdinal));
+                var cells = delivered.Cells.Count > 0 ? delivered.Cells : victim.OccupiedCells;
+                int raw = CombatDamageCalculator.ScaleByTargetDistanceDetailed(plan, plan.DamageActor, victim.EntityId,
+                    cells, delivered.BaseDamage).Damage;
+                hits.Add(new Hit(i, victim.EntityId, raw, delivered.Role, delivered.AppliedPercent, delivered.ImpactOrigin, currentOrdinal, cells));
             }
             foreach (var phase in ChooseSteps(plan.Input, world.Characters, plan.DamageActor, hits, plan.DamageKind, plan.AttackGroup,
                 plan.Environment, plan.Engine, plan.Pipeline, world.AttackGroups, completed, reflection,
@@ -76,7 +78,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             CombatProfileReadSet profileReads = null)
         {
             if (!characters.ContainsKey(original)) return null;
-            var plan = Choose(input, characters, actor, new[] { new Hit(0, original, raw, role, percent, origin.PhysicalCell, 0) },
+            var plan = Choose(input, characters, actor, new[] { new Hit(0, original, raw, role, percent, origin.PhysicalCell, 0, characters[original].OccupiedCells) },
                 kind, origin.AttackGroup, environment, engine, pipeline, groups, traitScope: traitScope);
             if (!plan.TryGetValue(0, out var source) || !TryConsume(input, characters, actor, original, source, events, origin))
                 return null;
@@ -84,14 +86,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static bool TryConsume(CombatCommandInput input, IDictionary<EntityId, CharacterCombatFacts> characters,
-            CharacterCombatFacts actor, EntityId original, EntityId sourceId, List<CombatEvent> events = null, CombatDamageOrigin origin = null)
+            CharacterCombatFacts actor, EntityId original, EntityId sourceId, List<CombatEvent> events = null, CombatDamageOrigin origin = null,
+            IReadOnlyList<CellCoord> cells = null)
         {
             if (!characters.TryGetValue(sourceId, out var source) || !characters.TryGetValue(original, out var recipient)) return false;
             if (source.Health.IsDead || source.Area != CharacterRuntimeArea.Field || !global::ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.TraitStatusScan.Has(source.Stats.TraitStatuses, TraitKey.Sacrifice)) return false;
             var binding = Binding(input, source);
             var bound = new EffectRuleInput(binding.Origin, binding.ExpectedState);
             var rule = (SacrificeEffectRule)binding.Rule;
-            if (!rule.CanProtect(bound, actor, source, recipient, input.State.Turn.ControllerPhase, input.State.Turn.ControllerTurnSequence)) return false;
+            if (!rule.CanProtect(bound, actor, source, recipient, input.State.Turn.ControllerPhase, input.State.Turn.ControllerTurnSequence, cells: cells)) return false;
             var status = rule.Consume(bound, input.State.Turn.ControllerTurnSequence);
             characters[sourceId] = source.With(stats: source.Stats.With(traitStatuses: source.Stats.TraitStatuses.ToArray()
                 .Select(t => t.Key == TraitKey.Sacrifice ? status : t).ToArray()));
@@ -197,7 +200,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                             yield return "SacrificeReservedCount";
                         }
                         if (!((SacrificeEffectRule)binding.Rule).CanProtect(bound, actor, source, recipient,
-                            input.State.Turn.ControllerPhase, input.State.Turn.ControllerTurnSequence, reserved)) continue;
+                            input.State.Turn.ControllerPhase, input.State.Turn.ControllerTurnSequence, reserved, hit.Cells)) continue;
                         var proposal = new Dictionary<int, EntityId>();
                         foreach (var entry in selected)
                         {
@@ -209,7 +212,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         foreach (var phase in Evaluate(proposal, value => result = value)) yield return phase;
                         yield return "SacrificeCandidateComplete";
                         if (!result.Valid || !proposal.ContainsKey(hit.Index)) continue;
-                        var candidate = new Candidate(hit, source.EntityId, SacrificeTraitRule.Distance(source, recipient),
+                        var candidate = new Candidate(hit, source.EntityId, SacrificeTraitRule.Distance(source, hit.Cells),
                             recipient.OwnershipRole == CharacterOwnershipRole.Main ? 0 : 1,
                             result.Final[source.EntityId].Health.CurrentHealth, proposal, result);
                         if (chosen == null || candidate.CompareTo(chosen) < 0) chosen = candidate;
@@ -324,13 +327,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             CommandAttackPlan directPlan, Action<CombatDamageOutcome> completed, SacrificeHitUpgrade? sacrificeUpgrade = null)
         {
             var facts = damage.Characters;
-            int raw = directPlan == null ? hit.Raw : CombatDamageCalculator.ScaleByTargetDistance(directPlan,
-                actor, hit.Target, facts[hit.Target], directPlan.Selection.EligibleStructures.ToArray(),
-                CombatAttackDelivery.CurrentBaseDamage(directPlan, actor, hit.Index));
+            int raw = directPlan == null ? hit.Raw : CombatDamageCalculator.ScaleByTargetDistanceDetailed(directPlan,
+                actor, hit.Target, hit.Cells, CombatAttackDelivery.CurrentBaseDamage(directPlan, actor, hit.Index)).Damage;
             yield return "SacrificeRawDamage";
             var calculated = CombatDamageCalculator.Attack(input, engine, pipeline, actor, facts[recipientId], raw,
                 hit.Role, hit.Percent, hit.Origin, null, environment, actualRecipientIndex: hit.Ordinal,
-                currentCharacters: facts.Values.ToArray(), damageKind: kind, traitScope: traitScope);
+                currentCharacters: facts.Values.ToArray(), damageKind: kind, traitScope: traitScope,
+                receiverCells: recipientId == hit.Target ? hit.Cells : facts[recipientId].OccupiedCells);
             // 피해와 함께 붙는 효과(방어구 부수기·표식)도 실제 수신자가 받습니다(2026-11-02 결정).
             int amount = calculated.FinalDamage;
             var origin = new CombatDamageOrigin(hit.Origin, actor.EntityId, group);
@@ -340,7 +343,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 heldDefenseGroups: defenses, sacrificeUpgrade: sacrificeUpgrade))
                 yield return phase;
             ArmorBreakerApplication.AfterHit(input, actor, recipientId, facts, damage.Events, origin);
-            WeaknessExposureApplication.CompleteHit(actor, CombatCommandCalculator.RequiredProfile(input, actor), kind, facts, damage.Events, recipientId, origin);
+            WeaknessExposureApplication.CompleteHit(input, actor, CombatCommandCalculator.RequiredProfile(input, actor), kind, facts, damage.Events, recipientId, origin);
             completed(applied);
         }
 
@@ -356,8 +359,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             internal int Percent { get; }
             internal CellCoord? Origin { get; }
             internal int Ordinal { get; }
+            internal IReadOnlyList<CellCoord> Cells { get; }
 
-            internal Hit(int index, EntityId target, int raw, AttackTargetRole role, int percent, CellCoord? origin, int ordinal)
+            internal Hit(int index, EntityId target, int raw, AttackTargetRole role, int percent, CellCoord? origin, int ordinal, IReadOnlyList<CellCoord> cells)
             {
                 Index = index;
                 Target = target;
@@ -366,6 +370,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 Percent = percent;
                 Origin = origin;
                 Ordinal = ordinal;
+                Cells = cells;
             }
         }
 

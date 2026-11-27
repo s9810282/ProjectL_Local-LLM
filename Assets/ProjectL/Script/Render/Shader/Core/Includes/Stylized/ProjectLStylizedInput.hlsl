@@ -18,6 +18,9 @@ TEXTURE2D(_DissolveTex); SAMPLER(sampler_DissolveTex);
 #endif
 
 CBUFFER_START(UnityPerMaterial)
+#if defined(PROJECTL_EXTRA_MATERIAL_FIELDS)
+    PROJECTL_EXTRA_MATERIAL_FIELDS
+#endif
     float4 _BaseMap_ST;
     half4 _BaseColor;
     half4 _ShadeColor;

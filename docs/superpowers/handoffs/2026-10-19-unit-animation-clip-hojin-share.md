@@ -147,3 +147,17 @@
 - 외형 에셋 26개에 지금 소리 그대로 줄을 옮겨 넣었습니다(대조표 유닛 소리 계획 §6.2).
 
 **공유 묶음 SO에서 소리 칸을 걷었습니다.** 공격 표시 SO의 `cues.sound`·`additionalSounds`, 반응 SO의 `hitCues.presetSounds`·`deathCues.sound`가 없어졌습니다(이펙트·흔들림·플래시는 그대로).
+
+## 13. 추가(2026-11-18): 특수 공격 동작 — 클립 묶음 칸 `specialAttacks`와 Event4·5 (미전달)
+
+근거는 [특수 공격 동작 설계](../specs/2026-11-18-combat-special-attack-motion-design.md)(SA1~SA7)·[계획](../plans/2026-11-18-combat-special-attack-motion-plan.md) §4입니다. 컴파일 미확인, Unity 확인 대기, 커밋은 사용자.
+
+**클립 묶음 SO(`CombatUnitAnimationSO`)에 칸 하나를 더했습니다.**
+- 머리말 "특수 공격" 아래 목록 `specialAttacks`. 줄 = 조건(`trigger` Skill/Trait) + 키(`skill` 또는 `trait`, 다른 쪽은 None) + 동작(`motion`, 공격 칸과 같은 모양) + 공격 표시(`attackPresentation`, 특성 줄만 — 비우면 유닛 자신의 공격 표시, 스킬 줄은 비움).
+- 조건이 맞는 공격(그 스킬의 사건 51, 그 특성의 추가 공격)은 공격 칸 대신 그 줄의 동작을 씁니다. 줄이 없으면 지금처럼 공격 칸입니다. 공격 칸이 있어야 하고 조건마다 한 줄입니다.
+- 검사: 줄 모양은 묶음 생성 때(Play 시작), 특성 줄의 유닛 조건(이벤트 줄 지점·큐 시점 표식)은 외형 표 검사 `CombatUnitAnimationRules.ValidateUnit` → `ValidateSpecialAttack`(Play 시작), 스킬 줄은 그 스킬 외형(`PlayerSkillVisual`)의 공격 표시마다 전투 진입 때(`CombatDisplayTables`).
+- 지금 에셋: `CombatUnitAnimation_Akimbo`에 스킬 줄 하나(화약꽃 = `Akimbo_SkillAttack`). 난사 줄은 클립·공격 표시가 준비되면 더합니다.
+
+**큐 시점에 Event4·Event5를 더했습니다**(값 8·9, 클립 이름표 `ClipEvent4`·`ClipEvent5`). 외형 표·공격 표시·반응 묶음의 시점 툴팁도 "Event1~5"로 고쳤습니다. 외형 표(`UnitVisualDataSO`)는 툴팁 두 줄과 입력만 보는 속성 하나(`HasSkillSpecialAttacks` — 전투 조립 검사가 볼 외형을 고름)가 바뀌었습니다.
+
+**스킬 외형 표 조회에 입구 하나:** `IPlayerSkillVisualTableQuery.LooksOf(PlayerSkillKey)`(강화 없음 + 강화 줄의 외형 모두, 조립 때 검사용). 우리 SK 표입니다.

@@ -96,7 +96,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         }
 
         /// <summary>
-        /// 동작(등장·커지기·공격 연출)을 시작하지 못해 사실만 보인 포효·소환을 보인 뒤 완료 전까지 머무는 시간입니다(보스 활성화 설계 D6·D7·D6b).
+        /// 동작(소환 등장·포효 공격 클립)을 시작하지 못해 사실만 보인 포효·소환을 보인 뒤 완료 전까지 머무는 시간입니다(보스 활성화 설계 D6·D7·D6b).
         /// 결과 끝에 나와도 재생 강조가 한 프레임에 사라지지 않게 합니다. 동작을 시작한 사건은 호출자가 묻지 않습니다.
         /// </summary>
         internal float HoldAfter(CombatEvent combatEvent)

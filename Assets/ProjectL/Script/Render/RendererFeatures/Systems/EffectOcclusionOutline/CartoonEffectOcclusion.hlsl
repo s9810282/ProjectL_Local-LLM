@@ -7,6 +7,9 @@ half4 ProjectLCartoonEffectOcclusionFrag(ProjectLStylizedVaryings input) : SV_Ta
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(PROJECTL_COMBAT_BOARD_CUTOUT)
+    ClipCombatBoardOccluder(input.positionCS);
+#endif
     ProjectLStylizedClip(input.uv);
     float2 uv = GetNormalizedScreenSpaceUV(input.positionCS);
     float hull = SAMPLE_TEXTURE2D_X(_ProjectLEOOHullDepth, sampler_PointClamp, uv).r;

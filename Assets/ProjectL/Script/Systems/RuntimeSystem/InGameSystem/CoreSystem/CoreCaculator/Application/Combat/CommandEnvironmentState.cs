@@ -15,6 +15,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private readonly Dictionary<long, MovementTileFact> _sources;
         internal EnvironmentSemanticBindings Bindings { get; private set; }
         internal EnvironmentProgressFacts Progress { get; private set; }
+        internal IReadOnlyCollection<MovementTileFact> Sources => _sources.Values;
         internal MovementEnvironmentFacts Facts => new(_sources.Values.ToArray());
 
         internal CommandEnvironmentState(MovementEnvironmentFacts environment, EnvironmentSemanticBindings bindings,
@@ -26,6 +27,34 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal MovementTileFact Source(long id) => _sources[id];
+
+        internal static StaticTerrainFact ShatterableGround(IEnumerable<MovementTileFact> sources,
+            EnvironmentSemanticBindings bindings, CellCoord cell) =>
+            sources.OfType<StaticTerrainFact>().FirstOrDefault(source => source.Cell == cell &&
+                source.Active && source.Kind is StaticTerrainKind.WeakGround or StaticTerrainKind.FilledCliff &&
+                bindings.TerrainSourceIds.Contains(source.Id));
+
+        internal long ShatterGroundId(CellCoord cell) =>
+            ShatterableGround(_sources.Values, Bindings, cell)?.Id ?? Progress.NextSourceId;
+
+        internal CombatTerrainShatterCliffEvent ShatterGround(CombatTerrainShatterEvent shatter)
+        {
+            var before = ShatterableGround(_sources.Values, Bindings, shatter.Center);
+            long id = before?.Id ?? Progress.NextSourceId;
+            var cliff = new StaticTerrainFact(id, shatter.Center, StaticTerrainKind.Cliff, true,
+                new[] { Owner.Player, Owner.Enemy });
+            var evidence = new CombatTerrainShatterCliffEvent(shatter, before, cliff);
+            if (before == null)
+            {
+                _sources.Add(id, cliff);
+                Bindings = new EnvironmentSemanticBindings(Bindings.TerrainSourceIds.Append(id).ToArray(),
+                    Bindings.ObjectSourceIds, Bindings.ObstacleEntityIds);
+                Progress = new EnvironmentProgressFacts(Progress.NextObjectEntryOrdinal, checked(id + 1), Progress.RandomState);
+            }
+            else
+                _sources[id] = cliff;
+            return evidence;
+        }
 
         /// <summary>플랫폼의 정의·식별자를 유지하며 현재 위치와 진행 부호만 바꾼다.</summary>
         internal void ChangePlatform(MovingPlatformFact expected, MovingPlatformFact final)
@@ -87,8 +116,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 else if (!_sources.TryGetValue(change.Expected.Id, out var current) || !current.SameValues(change.Expected) ||
                     !Bindings.TerrainSourceIds.Contains(change.Expected.Id))
                     throw new InvalidOperationException("기둥 지형 변경의 기대 원본이 현재 지형과 다릅니다.");
+                for (int i = 0; i < change.CoveredFumaroles.Count; i++)
+                {
+                    var vent = change.CoveredFumaroles[i];
+                    if (!ids.Add(vent.Id) || !_sources.TryGetValue(vent.Id, out var source) ||
+                        source is not StaticTerrainFact active || !active.IsCoveredFumaroleSuccessor(vent) ||
+                        !Bindings.TerrainSourceIds.Contains(vent.Id))
+                        throw new InvalidOperationException("잔해에 덮이는 분기공이 현재 지형과 다릅니다.");
+                }
             }
-            foreach (var change in changes) _sources[change.Final.Id] = change.Final;
+            foreach (var change in changes)
+            {
+                _sources[change.Final.Id] = change.Final;
+                for (int i = 0; i < change.CoveredFumaroles.Count; i++)
+                {
+                    var vent = change.CoveredFumaroles[i];
+                    _sources[vent.Id] = vent;
+                }
+            }
             if (added.Count != 0)
                 Bindings = new EnvironmentSemanticBindings(Bindings.TerrainSourceIds.Concat(added).ToArray(),
                     Bindings.ObjectSourceIds, Bindings.ObstacleEntityIds);

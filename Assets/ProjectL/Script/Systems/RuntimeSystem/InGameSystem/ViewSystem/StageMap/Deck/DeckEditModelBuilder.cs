@@ -17,7 +17,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
             DeckEditorSnapshot basis = draft.Basis;
             if (basis == null)
                 return new DeckEditDisplayModel(Array.Empty<DeckEditCardModel>(), new DeckEditCardModel[DeckEditSlotLayout.Count],
-                    false, false, draft.CanReevaluate, true);
+                    false, false, draft.CanReevaluate, true, RunId.Empty, 0);
 
             IReadOnlyList<CharacterInstanceId> candidates = draft.Candidates;
             var inDeck = new HashSet<CharacterInstanceId>(candidates);
@@ -46,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
             }
 
             return new DeckEditDisplayModel(owned, deck, draft.CanEdit && fitsLayout, draft.CanConfirm,
-                draft.CanReevaluate, fitsLayout);
+                draft.CanReevaluate, fitsLayout, basis.RunId, basis.RosterRevision);
         }
 
         private static DeckEditCardModel Card(DeckEditorSnapshot basis, OwnedCharacterRecord record, bool inDeck)

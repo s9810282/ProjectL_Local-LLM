@@ -26,6 +26,12 @@ namespace ProjectL.Systems.DataBaseSystem.Editor
             EffectChoice.Of<RoketItemAuthoring>("Roket"),
             EffectChoice.Of<RopeItemAuthoring>("Rope"),
             EffectChoice.Of<LanternItemAuthoring>("Lantern"),
+            EffectChoice.Of<MoneyBagItemAuthoring>("Money Bag"),
+            EffectChoice.Of<LuckyHorseshoeItemAuthoring>("Lucky Horseshoe"),
+            EffectChoice.Of<WaterBucketItemAuthoring>("Water Bucket"),
+            EffectChoice.Of<SoupItemAuthoring>("Soup"),
+            EffectChoice.Of<LuckyCoinItemAuthoring>("Lucky Coin"),
+            EffectChoice.Of<TreasureChestItemAuthoring>("Mysterious Treasure Chest"),
         };
 
         public override VisualElement CreateInspectorGUI()

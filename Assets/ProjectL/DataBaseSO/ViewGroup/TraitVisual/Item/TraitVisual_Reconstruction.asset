@@ -11,12 +11,25 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 50230345bbe23cedfc1b87e155427a19, type: 3}
   m_Name: TraitVisual_Reconstruction
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   traitVisualData:
     key: 490
-    displayName: "재구성"
-    icon: {fileID: 0}
-    description: "치명적인 피해를 한 번 버티고 쓰러진 뒤, 자기 턴이 지나면 다시 일어납니다."
+    displayName: "\uC7AC\uAD6C\uC131"
+    icon: {fileID: 21300000, guid: 2a1a04cc9bcac1e48a1d030cf1152239, type: 3}
+    description: "\uCE58\uBA85\uC801\uC778 \uD53C\uD574\uB97C \uD55C \uBC88 \uBC84\uD2F0\uACE0
+      \uC4F0\uB7EC\uC9C4 \uB4A4, \uC790\uAE30 \uD134\uC774 \uC9C0\uB098\uBA74 \uB2E4\uC2DC
+      \uC77C\uC5B4\uB0A9\uB2C8\uB2E4."
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: 
+    rankDescriptionFormat: 
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations: []
+    alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

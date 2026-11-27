@@ -61,6 +61,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// </summary>
         internal bool SubmitPending(in CombatInputFacts facts, CombatViewCommandData command)
         {
+            PendingInputCommand.RequireSupportedKind(command.Kind);
             int number = TrySubmit(facts, command);
             if (number == 0)
                 return false;

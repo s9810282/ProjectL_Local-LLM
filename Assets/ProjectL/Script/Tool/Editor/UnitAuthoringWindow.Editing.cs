@@ -13,7 +13,7 @@ namespace ProjectL.Tool.Editor
         private static readonly string[] BasicFields = { "prefab", "displayName", "description", "timelineIcon", "infoIcon" };
         private static readonly string[] PresentationFields = { "attackPresentation", "reactionPresentation", "animationPresentation" };
         private static readonly string[] SoundFields = { "unitSoundPreset", "attackSoundPreset" };
-        private static readonly string[] CueFields = { "structureHitCues" };
+        private static readonly string[] CueFields = { "structureHitCues", "structureDestroyedCues" };
         /// <summary>장애물 외형에서만 쓰는 칸입니다. 유닛 행에는 장애물이 없어 값이 있을 때만 보입니다.</summary>
         private static readonly string[] ObstacleCueFields = { "obstacleHitCues", "obstacleDestroyedCues" };
 

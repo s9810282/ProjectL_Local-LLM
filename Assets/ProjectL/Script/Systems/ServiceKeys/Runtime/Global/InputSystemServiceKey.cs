@@ -11,6 +11,8 @@ namespace ProjectL.Systems.ServiceKeys.Runtime.Global
             new(nameof(Input));
         public static readonly SystemGroupKey<IInputLayerOverrideService> LayerOverride =
             new(nameof(LayerOverride));
+        public static readonly SystemGroupKey<IUnitInfoCloseRequests> UnitInfoClose =
+            new(nameof(UnitInfoClose));
         public static readonly SystemGroupKey<IOptionCloseRequestService> OptionClose =
             new(nameof(OptionClose));
     }

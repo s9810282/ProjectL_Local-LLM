@@ -13,6 +13,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
     public sealed class UnitCardView : UIWidgetBase
     {
         [SerializeField] private Image portrait;
+        [SerializeField] private Image categoryImage;
         [SerializeField] private TMP_Text nameText;
         [SerializeField] private TMP_Text attackText;
         [SerializeField] private TMP_Text defenseText;
@@ -28,6 +29,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private EntityKey _shownKey;
 
         public bool HasContent => _hasContent;
+        internal RectTransform InfoButtonRect
+        {
+            get
+            {
+                ValidateInfoInput();
+                return (RectTransform)infoButton.transform;
+            }
+        }
         public UnitCardVisualsSO Visuals => visuals;
 
         private void Awake()
@@ -49,7 +58,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 throw new InvalidOperationException($"[UnitCardView] UIId.{OwnerUI?.ID ?? UIId.None}, '{name}': 카드 자식 infoButton이 필요합니다.");
         }
 
-        /// <summary>상세 입력을 제공하지 않는 손패·로비 위젯에서는 정보 버튼을 숨깁니다.</summary>
+        /// <summary>카드를 사용하는 화면에서 유닛 정보를 열 수 있을 때만 버튼을 표시합니다.</summary>
         public void SetInfoInputEnabled(bool enabled)
         {
             if (!enabled) _infoBinding?.OnHoverExit();
@@ -63,8 +72,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             return string.IsNullOrWhiteSpace(displayName) ? key.ToString() : displayName;
         }
 
-        public void ShowCharacter(EntityKey key, string fallbackName, Sprite portraitSprite, int? level)
+        public void ShowCharacter(EntityKey key, string fallbackName, Sprite portraitSprite, int? level,
+            Sprite categoryIcon = null)
         {
+            if (categoryImage == null || categoryImage.transform == transform || !categoryImage.transform.IsChildOf(transform))
+                throw new InvalidOperationException($"[UnitCardView] UIId.{OwnerUI?.ID ?? UIId.None}, '{name}': 카드 자식 categoryImage가 필요합니다.");
             if (!_hasContent || _shownKey != key)
             {
                 SetDead(false);
@@ -74,6 +86,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             _hasContent = true;
             SetText(nameText, ResolveDisplayName(key, fallbackName));
             SetImage(portrait, portraitSprite);
+            SetImage(categoryImage, categoryIcon);
         }
 
         public void ShowDetails(CharacterData character)
@@ -110,6 +123,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             SetText(nameText, string.Empty);
             ClearDetails();
             SetImage(portrait, null);
+            SetImage(categoryImage, null);
         }
 
         public void SetDead(bool dead) => SetStatePanel(deadPanel, dead, nameof(deadPanel));

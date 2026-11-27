@@ -24,10 +24,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly CombatAbilityMotionSettings _abilityMotion;
         private readonly Func<FieldGridMapper> _mapper;
         private readonly CombatPlaybackHighlight _highlight;
+        private readonly CombatChapterSpawnEffects _spawnEffects;
 
         internal CombatSummonEventHandler(CombatShownFacts facts, CombatPieceRunPlayer pieces, CombatAbilityMotionSettings abilityMotion,
-            Func<FieldGridMapper> mapper, CombatPlaybackHighlight highlight)
+            Func<FieldGridMapper> mapper, CombatPlaybackHighlight highlight, CombatChapterSpawnEffects spawnEffects)
         {
+            _spawnEffects = spawnEffects ?? throw new ArgumentNullException(nameof(spawnEffects));
             _facts = facts ?? throw new ArgumentNullException(nameof(facts));
             _pieces = pieces ?? throw new ArgumentNullException(nameof(pieces));
             _abilityMotion = abilityMotion ?? throw new ArgumentNullException(nameof(abilityMotion));
@@ -44,8 +46,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>소환 조립을 실행합니다. 끝나면 재생 강조를 끄고 완료합니다. 유닛 표시가 없으면 false입니다.</summary>
         internal override bool TryBeginAfterFacts(CombatEvent e, Action completed, int version)
         {
-            var summoned = (CombatSummonEvent)e;
-            CombatComposition composition = Compose(summoned.Created.EntityId, _abilityMotion, _mapper().WorldUp, _highlight);
+            var created = ((CombatSummonEvent)e).Created;
+            CombatComposition composition = Compose(created.EntityId, _abilityMotion, _mapper().WorldUp, _highlight, _spawnEffects, created.Owner == Owner.Enemy);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             composition.ProfilingEvent = e;
 #endif
@@ -55,9 +57,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>
         /// 소환 조립입니다(조각·조립 설계 BP7). 행동 실행, 일반 완료, 자원은 새 유닛 자세입니다.
         /// 0 등장(기다림) → 1 강조 끄기(기다림). 둘 다 끝나면 완료하고, 전체 종료 때 자세를 되돌립니다.
+        /// 이번 챕터에 소환 이펙트 줄이 있으면 올라오기 시작하는 순간 칸 바닥에 이펙트를 냅니다(기다리지 않음, 챕터별 소환 이펙트).
         /// </summary>
         internal static CombatComposition Compose(EntityId created, CombatAbilityMotionSettings settings, Vector3 worldUp,
-            CombatPlaybackHighlight highlight)
+            CombatPlaybackHighlight highlight, CombatChapterSpawnEffects spawnEffects, bool isEnemy = true)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var composition = CombatComposition.ForAction(CombatPieceCompletion.General).Lease(created, CombatPieceChannel.Pose);
@@ -65,6 +68,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 settings.SummonRiseTurns, worldUp);
             int riseItem = composition.Add(rise, CombatPieceStart.AtStart(), waits: true);
             composition.Add(new CombatHighlightClearPiece(highlight), CombatPieceStart.After(riseItem), waits: true);
+            spawnEffects?.AddTo(composition, created, settings.SummonRiseDelaySeconds, isEnemy);
             return composition;
         }
     }

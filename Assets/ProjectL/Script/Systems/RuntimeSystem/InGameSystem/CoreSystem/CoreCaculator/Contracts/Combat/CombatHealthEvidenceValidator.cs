@@ -22,6 +22,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         {
             private readonly CombatCommandTransition _transition;
             private readonly Dictionary<CombatEvent, int> _eventOrder = new();
+            private readonly Dictionary<EntityId, CombatCharacterEvent> _arrivals = new();
+            private readonly HashSet<MovementRecoveryReceipt> _reversed = new();
             private readonly HashSet<CombatHealthStep> _steps = new();
             private readonly HashSet<CombatHealthClaim> _checkedClaims = new();
             private readonly HashSet<CombatHealthStep> _attackClaimedSteps = new();
@@ -99,6 +101,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 {
                     switch (occurrence)
                     {
+                        case CombatStage1StompEvent stomp:
+                            foreach (var piece in stomp.Created)
+                                Require(_health.TryAdd(piece.EntityId, piece.Health), "중복 잔해 개체", piece.EntityId);
+                            break;
                         case CombatSummonEvent summon:
                             Require(_health.TryAdd(summon.Created.EntityId, summon.Created.Health), "중복 생성 개체", summon.Created.EntityId);
                             break;
@@ -106,6 +112,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                             Require(_health.TryAdd(reinforcement.Created.EntityId, reinforcement.Created.Health), "중복 증원 개체", reinforcement.Created.EntityId);
                             break;
                         case CombatCharacterEvent character:
+                            if (character.IsArrival) _arrivals[character.Final.EntityId] = character;
                             Apply(occurrence, character.Final.EntityId, character.Expected.Health, character.Final.Health,
                                 character.Kind == CombatEventKind.Reconstructed, consumed);
                             break;
@@ -122,6 +129,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                             break;
                     }
                 }
+                if (_transition.UndoMovement != null)
+                    Require(_transition.UndoMovement.Moves.SelectMany(m => m.RemovedEffects).OfType<MovementRecoveryReceipt>()
+                        .All(_reversed.Contains), "복원 사건이 없는 회복 영수증");
                 Require(consumed.Count == _steps.Count, "실제 체력 변경에 대응하지 않는 실행 단계");
                 var finalCharacters = _transition.Input.Characters.ToDictionary(c => c.EntityId, c => c.Health);
                 foreach (var change in _transition.Characters.Characters) finalCharacters[change.Final.EntityId] = change.Final.Health;
@@ -140,12 +150,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 _anchored.TryGetValue((occurrence, recipient), out var steps);
                 if (steps == null)
                 {
+                    if (_transition.UndoMovement != null && occurrence.Kind == CombatEventKind.HealthChanged && !before.Equals(after))
+                    {
+                        var receipt = _transition.UndoMovement.Moves.SelectMany(m => m.RemovedEffects).OfType<MovementRecoveryReceipt>()
+                            .FirstOrDefault(r => !_reversed.Contains(r) && r.RecipientId == recipient &&
+                                r.AfterHealth.Equals(before) && r.BeforeHealth.Equals(after) && r.IsStructure == (occurrence is CombatStructureEvent));
+                        Require(receipt != null && _health.TryGetValue(recipient, out var previous) && previous.Equals(before),
+                            "취소한 이동의 회복 원본과 체력 복원이 다름", recipient);
+                        _reversed.Add(receipt);
+                        _health[recipient] = after;
+                        return;
+                    }
                     Require(!composite && before.Equals(after), "체력 변경의 실행 근거 누락", recipient);
                     return;
                 }
                 Require(_health.TryGetValue(recipient, out var current) && current.Equals(before), "체력 실행 시작 상태 불일치", recipient);
                 foreach (var step in steps)
                 {
+                    ValidateMovementRecovery(step);
                     Require(current.Equals(step.Before), "체력 단계 순서 또는 원본 불일치", recipient);
                     long remaining = (long)current.CurrentHealth - step.ActualLoss - step.NormalizationLoss;
                     Require(remaining >= 0 && remaining + step.ActualRecovery == step.After.CurrentHealth, "체력 보존식 불일치", recipient);
@@ -158,15 +180,52 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 _health[recipient] = current;
             }
 
+            // 회복 대상은 밟은 유닛과 다를 수 있다. 수집은 수집자 자신, 지형 회복은 실제 진입자와 원본 칸을 확인한다.
+            private void ValidateMovementRecovery(CombatHealthStep step)
+            {
+                if (_transition.Input.Kind != CombatCommandKind.Move || _transition.PathMovement == null) return;
+                var soul = step.EvidenceEvent as CombatSoulEvent;
+                if (soul == null && (step.Source.Kind != CombatHealthOperationKind.Environment || step.ActualRecovery == 0)) return;
+                var source = step.Source;
+                var entry = source.ContextEvent as CombatCharacterEvent;
+                if (source.ContextEvent is CombatObjectActivationEvent activation)
+                {
+                    Require(source.EnvironmentSource != null && source.EnvironmentSource.SameValues(activation.Source) &&
+                        _eventOrder[activation] < _eventOrder[step.EvidenceEvent], "회복을 일으킨 오브젝트 발동 불일치", step.RecipientId);
+                    _arrivals.TryGetValue(activation.ActivatorId, out entry);
+                    Require(entry != null && _eventOrder[entry] < _eventOrder[activation], "오브젝트 발동 직전 진입 누락", step.RecipientId);
+                }
+                Require(entry != null && _arrivals.TryGetValue(entry.Final.EntityId, out var arrived) &&
+                    ReferenceEquals(entry, arrived) && _eventOrder[entry] < _eventOrder[step.EvidenceEvent],
+                    "이동 회복을 일으킨 현재 명령의 진입 사건 누락", step.RecipientId);
+                var cell = entry.Final.Anchor;
+                if (soul != null)
+                    Require(source.Kind == CombatHealthOperationKind.Growth && step.RecipientId == soul.CollectorId &&
+                        entry.Final.EntityId == soul.CollectorId && soul.Characters.Characters.Count == 1 &&
+                        soul.Characters.Characters[0].Expected.Anchor == cell &&
+                        soul.ConsumedIds.All(id => soul.Field.Expected.Entries.Any(s => s.Id == id && s.Cell == cell)),
+                        "수집자의 실제 진입과 영혼 원본 칸 불일치", step.RecipientId);
+                else Require(source.EnvironmentSource != null && source.EnvironmentSource.Active &&
+                    source.EnvironmentSource.Cell == cell, "회복 원본 칸과 실제 진입 불일치", step.RecipientId);
+            }
+
             private void ValidateDamageExecutions()
             {
                 var evidence = _transition.HealthExecutions.SelectMany(execution => execution.Evidence).ToHashSet();
-                foreach (var fact in _transition.Events)
+                for (int index = 0; index < _transition.Events.Count; index++)
                 {
+                    var fact = _transition.Events[index];
+                    if (fact is CombatBarrierChargeConsumedEvent charge)
+                    {
+                        Require(index > 0 && ReferenceEquals(_transition.Events[index - 1], charge.Change) &&
+                            _transition.HealthExecutions.Count(execution =>
+                                execution.Evidence.Contains(charge) && execution.Evidence.Contains(charge.Change)) == 1,
+                            "보호 충전 소모 사건의 상태 변경 또는 피해 실행 근거 누락", charge.RecipientId);
+                    }
                     bool absorbed = fact switch
                     {
                         CombatHeldEnvironmentEvent held => held.Origin != null && held.Expected.BadgeAvailable && !held.Final.BadgeAvailable,
-                        CombatItemEvent item => item.Stage == ItemEventStage.BeforeDamage && item.DamageKind.HasValue,
+                        CombatItemEvent item => item.Stage is ItemEventStage.BeforeDamage or ItemEventStage.FinalHealthLoss,
                         CombatTraitStateEvent state => state.Origin != null && state.Expected.StatusEffects.Entries.OfType<ShieldStatus>().Any(old =>
                             state.Final.StatusEffects.Entries.OfType<ShieldStatus>().Any(next => next.Origin == old.Origin && next.RemainingBudget < old.RemainingBudget)),
                         _ => false
@@ -180,22 +239,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 switch (occurrence)
                 {
                     case CombatAttackEvent attack:
-                        ValidateAttack(occurrence, attack.Attack.Hits.ToArray(), -1);
+                        ValidateAttack(occurrence, attack.Attack.Hits.ToArray(), -1, attack.Attack.TraitActivations.ToArray());
                         ValidateSummaryTraits(attack.Attack.TraitActivations.ToArray());
                         break;
                     case CombatPlayerSkillAttackEvent skill:
-                        ValidateAttack(occurrence, skill.Attack.Hits, -1);
+                        ValidateAttack(occurrence, skill.Attack.Hits, -1, skill.Attack.TraitActivations);
                         ValidateSummaryTraits(skill.Attack.TraitActivations);
                         break;
                     case CombatRoarEvent roar when roar.Attack.HasValue:
-                        ValidateAttack(occurrence, roar.Attack.Value.Hits.ToArray(), -1);
+                        ValidateAttack(occurrence, roar.Attack.Value.Hits.ToArray(), -1, roar.Attack.Value.TraitActivations.ToArray());
                         ValidateSummaryTraits(roar.Attack.Value.TraitActivations.ToArray());
                         break;
                     case CombatEffectsEvent effects:
                         for (int i = 0; i < effects.Traits.Count; i++)
                         {
                             var trait = effects.Traits[i];
-                            if (trait.ChildAttack != null) ValidateAttack(occurrence, trait.ChildAttack.Hits, i);
+                            if (trait.ChildAttack != null) ValidateAttack(occurrence, trait.ChildAttack.Hits, i, trait.ChildAttack.Reactions);
                             if (trait.TraitActivationKind != TraitActivationKind.HealthRecovered) continue;
                             foreach (var recipient in trait.TargetIds)
                             {
@@ -205,6 +264,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                                 Require(claim.Steps.Sum(step => (long)step.ActualRecovery) > 0, "특성 회복의 실제 회복 누락", recipient);
                             }
                         }
+                        break;
+                    case CombatTailSweepHitEvent hit:
+                        var sweepClaim = Claim(CombatHealthClaimKind.TailSweepHit, occurrence, -1, -1, hit.RecipientId);
+                        Require(ReferenceEquals(sweepClaim.DamageOrigin, hit.Origin) &&
+                            sweepClaim.Steps.Sum(step => (long)step.ActualLoss) == hit.ActualHealthLoss &&
+                            sweepClaim.Steps.All(step => step.Source.Kind == CombatHealthOperationKind.Damage &&
+                                step.Source.DamageKind == CombatDamageKind.ReactionAttack &&
+                                ReferenceEquals(step.Source.ContextEvent, hit.Sweep) && step.Source.DamageOrigins.Count == 1 &&
+                                ReferenceEquals(step.Source.DamageOrigins[0], hit.Origin) &&
+                                _eventOrder[step.EvidenceEvent] < _eventOrder[occurrence]),
+                            "휩쓸기 피격과 체력 정산 연결", hit.RecipientId);
                         break;
                     case CombatArtifactEvent artifact when artifact.Purpose is CombatArtifactPurpose.Reflection or CombatArtifactPurpose.Healing:
                         for (int i = 0; i < artifact.Activations.Count; i++)
@@ -229,16 +299,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         Require(recovery.Steps.Sum(step => (long)step.ActualRecovery) == item.AppliedMagnitude,
                             "아이템 선언과 실제 회복량 불일치", item.HolderId);
                         break;
+                    case CombatItemEvent item when item.ActivationKind == ItemActivationKind.SelfDamage:
+                        var damage = Claim(CombatHealthClaimKind.ItemDamage, occurrence, -1, -1, item.HolderId);
+                        Require(damage.Steps.Sum(step => (long)step.ActualLoss) == item.AppliedMagnitude &&
+                            damage.Steps.All(step => step.Source.DamageKind == CombatDamageKind.ItemDamage &&
+                                step.Source.DamageOrigins.Count == 1 && ReferenceEquals(step.Source.DamageOrigins[0], item.DamageOrigin) &&
+                                step.Source.EffectOrigin is { Kind: EffectOwnerKind.Item } origin &&
+                                origin.OwnerInstanceId == item.HolderId.Value && origin.DefinitionKey == item.ItemKey),
+                            "아이템 자해 선언과 실제 피해 불일치", item.HolderId);
+                        break;
                 }
             }
 
-            private void ValidateAttack(CombatEvent occurrence, IReadOnlyList<AttackHitResult> hits, int entry)
+            private void ValidateAttack(CombatEvent occurrence, IReadOnlyList<AttackHitResult> hits, int entry,
+                IReadOnlyList<Snapshots.Traits.TraitActivationSnapshot> reactions)
             {
                 var kind = entry < 0 ? CombatHealthClaimKind.AttackHit : CombatHealthClaimKind.ChildAttackHit;
                 CombatHealthScope scope = null;
                 for (int i = 0; i < hits.Count; i++)
                 {
                     var hit = hits[i];
+                    if (hit.Contacts != null)
+                        foreach (var contact in hit.Contacts)
+                            ValidateContact(occurrence, hit.TargetId, contact, reactions);
                     var claim = Claim(kind, occurrence, entry, i, hit.TargetId);
                     Require(claim.Scope != null && (scope == null || ReferenceEquals(scope, claim.Scope)), "같은 공격의 확정 범위 불일치", hit.TargetId);
                     scope = claim.Scope;
@@ -254,6 +337,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     foreach (var step in steps)
                     {
                         Require(_attackClaimedSteps.Add(step), "서로 다른 공격 선언이 같은 체력 단계를 중복 사용함", hit.TargetId);
+                        if (step.Source.DamageCause == CombatDamageCause.InstantDefeat ||
+                            step.Source.DamageKind is { } damageKind && CombatDamageKinds.IsAttack(damageKind))
+                            foreach (var origin in step.Source.DamageOrigins)
+                                if (!origin.ContactOwner.IsEmpty)
+                                    Require(hit.Contacts != null && hit.Contacts.Any(c => ReferenceEquals(c.Origin, origin)),
+                                        "직접 타격의 실행에 연결된 접촉 누락", hit.TargetId);
                         if (occurrence is CombatPlayerSkillAttackEvent skill)
                         {
                             Require(_eventOrder[step.EvidenceEvent] > _eventOrder[skill], "스킬 발생보다 앞선 체력 단계의 차용", hit.TargetId);
@@ -275,6 +364,44 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         steps.Sum(step => (long)step.NormalizationLoss) == hit.HealthNormalizationLoss,
                         "공격 선언과 확정 범위의 피해·회복·보정 불일치", hit.TargetId);
                 }
+            }
+
+            private void ValidateContact(CombatEvent occurrence, EntityId recipient, AttackHitContactSnapshot contact,
+                IReadOnlyList<Snapshots.Traits.TraitActivationSnapshot> reactions)
+            {
+                var origin = contact.Origin;
+                var owner = contact.OriginalTargetId;
+                if (!origin.ContactOwner.IsEmpty || contact.Part != AttackContactPart.Body)
+                    Require(origin.ContactOwner == owner && origin.ContactPart == contact.Part &&
+                        origin.DeliveryIndex == contact.DeliveryIndex, "접촉과 실행의 소유자·부위·순번 불일치", recipient);
+                if (recipient != owner)
+                    Require(reactions.Any(t => ReferenceEquals(t.ResultOrigin, origin) &&
+                        t.Interception?.ProtectedId == owner && t.Interception.ActualRecipientId == recipient),
+                        "원래 대상과 실제 수신자를 연결하는 가로채기 누락", recipient);
+
+                var pattern = _transition.Input.State.TailBossPattern;
+                if (contact.Part == AttackContactPart.Body && pattern?.BossId != owner) return;
+                var boss = _transition.Input.Characters.FirstOrDefault(c => c.EntityId == owner);
+                // 한 전이에 여러 공격이 조합될 수 있으므로 해당 공격 시작 직전의 사실을 사용한다.
+                for (int i = 0; i < _eventOrder[occurrence]; i++)
+                {
+                    switch (_transition.Events[i])
+                    {
+                        case CombatTailBossPatternStateEvent change: pattern = change.Final; break;
+                        case CombatCharacterEvent character when character.Final.EntityId == owner: boss = character.Final; break;
+                        case CombatTraitStateEvent trait when trait.Final.EntityId == owner: boss = trait.Final; break;
+                    }
+                }
+                if (contact.Part == AttackContactPart.Tail)
+                    Require(TailBossGeometry.TryGetExposedTail(pattern, boss, out var tail) &&
+                        contact.Cells.Count == 1 && contact.Cells[0] == tail, "노출된 꼬리와 접촉 칸 불일치", owner);
+                else if (boss?.OccupiedCells.Count > 1)
+                    Require(contact.Cells.Count == boss.OccupiedCells.Count && contact.Cells.All(boss.OccupiedCells.Contains),
+                        "본체와 접촉 칸 불일치", owner);
+                if (occurrence is CombatAttackEvent attack && attack.Attack.PrimaryTargetId == owner &&
+                    attack.Attack.PrimaryCell is { } primary && contact.Cells.Count > 0)
+                    Require((contact.Role == AttackTargetRole.Primary) == contact.Cells.Contains(primary),
+                        "지정 칸과 부위별 주 대상 역할 불일치", owner);
             }
 
             private void ValidateSummaryTraits(IEnumerable<Snapshots.Traits.TraitActivationSnapshot> traits)

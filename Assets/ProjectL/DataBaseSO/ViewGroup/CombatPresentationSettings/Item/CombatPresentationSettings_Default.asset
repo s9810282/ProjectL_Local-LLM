@@ -51,20 +51,82 @@ MonoBehaviour:
     summonRiseSeconds: 1
     summonRiseDepth: 1.5
     summonRiseTurns: 1
-    roarDelaySeconds: 0.2
-    roarPulseSeconds: 1
-    roarPeakScale: 1.25
+    chapterSpawnEffects:
+    - mapKey: 1
+      effect: 44
+      positionOffset: {x: 0, y: 0, z: 0}
+      rotationOffset: {x: 0, y: 0, z: 0}
+      delaySeconds: 0
+      endSeconds: 0
+    - mapKey: 2
+      effect: 45
+      positionOffset: {x: 0, y: 0, z: 0}
+      rotationOffset: {x: 0, y: 0, z: 0}
+      delaySeconds: 0
+      endSeconds: 0
     fallSeconds: 0.6
     fallDepth: 3
     fallEndScale: 0.05
     fallShrinkStart: 0.5
+    fallCues:
+      effects: []
+      shakes: []
+    pillarCollapseClip: {fileID: 1152521159890714324, guid: f4f4c6395ee66164fbf6d22bdde63172, type: 3}
+    pillarCollapseImpactSeconds: 1
+    pillarDebrisSwapSeconds: 1.2
+    pillarBreakEffect: 0
+    pillarBreakMaxSeconds: 3
+    pillarDebris:
+      bottom:
+        prefab: {fileID: 4101034335875733693, guid: 5f233b05b38bfc54eb2232792813f507, type: 3}
+        offset: {x: 0, y: 0.9, z: 0}
+        filledCliffOffset: {x: 0, y: 0, z: 0}
+      middle:
+        prefab: {fileID: 5836212378769346663, guid: 0c49a994d8c72384483e286fd8533970, type: 3}
+        offset: {x: 0, y: 0.7125, z: 0}
+        filledCliffOffset: {x: 0, y: 0, z: 0}
+      top:
+        prefab: {fileID: 4029814474424623151, guid: 69740707b22bee844aab9f5be04c6c07, type: 3}
+        offset: {x: 0, y: 0.9, z: 0}
+        filledCliffOffset: {x: 0, y: 0, z: 0}
+      yawMin: 90
+      yawMax: 90
+    pillarCrushCues:
+      effects: []
+      shakes:
+      - strength: 1
+        seconds: 1
+        shape: 4
+        anchor: 1
+        contactFilter: 1
+        delay: 0
+    pillarImpactCues:
+      effects:
+      - effect: 50
+        anchor: 1
+        contactFilter: 1
+        delay: 0
+        point: 6
+        eventPoint: 0
+        eventPointRotation: 0
+        stayInPlace: 0
+        positionOffset: {x: 0, y: 0, z: 0}
+        riderYOffset: 0
+        rotationOffset: {x: 0, y: 0, z: 0}
+        end: 0
+        endSeconds: 0
+      shakes: []
     tileCollapseShakeSeconds: 0.35
     tileCollapseShakeStrength: 0.1
     tileCollapseShakeFrequency: 25
     tileCollapseSinkSeconds: 0.5
     tileCollapseSinkDepth: 1.5
     weakGroundEntryScale: 0.5
+    weakGroundCollapseCues:
+      effects: []
+      shakes: []
     roarZoomRatio: 0.85
+    roarZoomSeconds: 0.5
     roarShakeStrength: 1
     roarShakeSeconds: 1
     roarShakeShape: 2
@@ -74,22 +136,10 @@ MonoBehaviour:
     trainZoomRatio: 0.95
     trainZoomInSeconds: 0.5
     trainZoomOutSeconds: 0.4
-    morningTransitionLayer: AfterRendering
-    morningTransitionColor: {r: 0, g: 1, b: 1, a: 1}
-    transitionChangeSpeed: 30
-    transitionChangeAmount: 40
     enemyUnitSoundPreset: 5
     nightBgmPreset: 3
     dayBgmPreset: 2
     afterCompletionBgmPreset: 1
-    weakGroundEntrySoundPresets:
-    - 1
-    - 2
+    weakGroundEntrySoundPresets: 0100000002000000
     weakGroundCollapseSoundPreset: 0
     fallSoundPreset: -1
-    fallCues:
-      effects: []
-      shakes: []
-    weakGroundCollapseCues:
-      effects: []
-      shakes: []

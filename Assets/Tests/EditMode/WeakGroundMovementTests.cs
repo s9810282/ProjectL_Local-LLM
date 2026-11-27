@@ -22,6 +22,120 @@ namespace ProjectL.Tests.Core
         private static readonly CellCoord C = new CellCoord(2, 0);
         private static readonly CellCoord D = new CellCoord(3, 0);
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UndoEitherCrossingRemovesOnlyItsOwnEntryFromAnEmptyCliff(bool firstMoverFirst)
+        {
+            var ground = Ground(71, new CellCoord(2, 2), 3, 1);
+            var input = Terrain(Route(new CellCoord(1, 2), ground.Cell, new CellCoord(3, 2)), ground);
+            var second = CombatCommandTestData.Character(20, EntityKey.Unit_Akimbo, new CellCoord(2, 1), Owner.Player);
+            input = TraitCombatFixtures.Characters(input, input.Characters.Append(second).ToArray());
+            var a = Calculate(input);
+            Assert.That(Fact(a, 71).EntryCount, Is.EqualTo(2));
+            var b = Calculate(MovementUndoTestData.Command(MovementUndoTestData.After(a), CombatCommandKind.Move,
+                actor: second.EntityId, path: new MovementPath(new[] { second.Anchor.Value, ground.Cell, new CellCoord(2, 3) })));
+            Assert.That(Fact(b, 71).Kind, Is.EqualTo(StaticTerrainKind.Cliff));
+            var first = firstMoverFirst ? a : b;
+            var other = firstMoverFirst ? b : a;
+            var undone = Calculate(MovementUndoTestData.Command(MovementUndoTestData.After(b), CombatCommandKind.UndoMove,
+                first.Input.Number, first.Input.ActorId));
+            Assert.That(Fact(undone, 71).Kind, Is.EqualTo(StaticTerrainKind.WeakGround));
+            Assert.That(Fact(undone, 71).EntryCount, Is.EqualTo(2));
+            var remaining = MovementUndoTestData.After(undone);
+            Assert.That(remaining.Characters.Single(c => c.EntityId == other.Input.ActorId).Anchor, Is.EqualTo(other.PathMovement.FinalStop));
+            var restored = Calculate(MovementUndoTestData.Command(remaining, CombatCommandKind.UndoMove, other.Input.Number, other.Input.ActorId));
+            Assert.That(Fact(restored, 71).SameValues(ground), Is.True);
+        }
+
+        // 다른 이동이 마지막 진입으로 무너뜨린 칸에 실제로 떨어지면, 그 붕괴에 진입을 보탠 이동도 확정한다.
+        // 취소로 지반이 되살아나도 추락 사망은 남으므로(2026-11-27 리뷰 발견 1). 다른 지반만 밟은 이동은 그대로 취소할 수 있다.
+        [Test]
+        public void FallIntoCollapsedGroundCommitsEveryContributingMoveOnly()
+        {
+            var ground = Ground(71, new CellCoord(2, 2), 3, 1);
+            var elsewhere = Ground(72, new CellCoord(5, 4), 3, 0);
+            var input = Terrain(Route(new CellCoord(1, 2), ground.Cell, new CellCoord(3, 2)), ground, elsewhere);
+            var faller = CombatCommandTestData.Character(20, EntityKey.Unit_Akimbo, new CellCoord(2, 1), Owner.Player);
+            var bystander = CombatCommandTestData.Character(21, EntityKey.Unit_Akimbo, new CellCoord(5, 5), Owner.Player);
+            input = TraitCombatFixtures.Characters(input, input.Characters.Append(faller).Append(bystander).ToArray());
+            var contributor = Calculate(input);
+            var independent = Calculate(MovementUndoTestData.Command(MovementUndoTestData.After(contributor), CombatCommandKind.Move,
+                actor: bystander.EntityId, path: new MovementPath(new[] { bystander.Anchor.Value, elsewhere.Cell, new CellCoord(5, 3) })));
+            Assert.That(Fact(independent, 72).EntryCount, Is.EqualTo(1));
+
+            var fall = Calculate(MovementUndoTestData.Command(MovementUndoTestData.After(independent), CombatCommandKind.Move,
+                actor: faller.EntityId, path: new MovementPath(new[] { faller.Anchor.Value, ground.Cell })));
+            Assert.That(fall.Events.OfType<CombatFallEvent>().Single().EntityId, Is.EqualTo(faller.EntityId));
+            Assert.That(Fact(fall, 71).Kind, Is.EqualTo(StaticTerrainKind.Cliff));
+            Assert.That(fall.FinalState.MovementUndo.TryGet(contributor.Input.ActorId, out _), Is.False);
+            Assert.That(fall.FinalState.MovementUndo.TryGet(bystander.EntityId, out _), Is.True);
+
+            var after = MovementUndoTestData.After(fall);
+            var rejected = CombatCommandCalculator.Calculate(MovementUndoTestData.Command(after, CombatCommandKind.UndoMove,
+                contributor.Input.Number, contributor.Input.ActorId), NoRules);
+            Assert.That(rejected.Accepted, Is.False);
+            Assert.That(Fact(rejected, 71).Kind, Is.EqualTo(StaticTerrainKind.Cliff));
+            var undone = Calculate(MovementUndoTestData.Command(after, CombatCommandKind.UndoMove,
+                independent.Input.Number, bystander.EntityId));
+            Assert.That(Fact(undone, 72).SameValues(elsewhere), Is.True);
+        }
+
+        [Test]
+        public void PairedReturnReversesEntriesAtBothSwapOrigins()
+        {
+            var route = PositionSwapMovementTests.Route();
+            var input = Terrain(route, Ground(71, route.Path.Origin, 4, 1), Ground(72, route.Path.Endpoint, 4, 2));
+            var moved = Calculate(input);
+            Assert.That(Fact(moved, 71).EntryCount, Is.EqualTo(2));
+            Assert.That(Fact(moved, 72).EntryCount, Is.EqualTo(3));
+            var undo = Calculate(MovementUndoTestData.Undo(moved));
+            Assert.That(undo.FinalState.Environment.SameValues(input.State.Environment), Is.True);
+            Assert.That(undo.UndoMovement.Participants, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void CollapseUnderTheMoverCommitsItsFall()
+        {
+            var input = Terrain(Route(A, B), Ground(71, B, 1));
+            var moved = Calculate(input);
+            Assert.That(moved.Events.OfType<CombatFallEvent>().Single().EntityId, Is.EqualTo(input.ActorId));
+            Assert.That(moved.FinalState.MovementUndo.Checkpoints, Is.Empty);
+            Assert.That(CombatCommandCalculator.Calculate(MovementUndoTestData.Undo(moved), NoRules).Accepted, Is.False);
+        }
+
+        [TestCase("cliff")]
+        [TestCase("filled")]
+        [TestCase("threshold")]
+        [TestCase("count")]
+        public void UnprovenReplacementBlocksWeakGroundReturn(string replacement)
+        {
+            var input = Terrain(Route(A, B, C), Ground(71, B, replacement is "cliff" or "filled" ? 1 : 3));
+            var moved = Calculate(input);
+            var request = MovementUndoTestData.Undo(moved);
+            var stale = replacement switch
+            {
+                "cliff" => Cliff(71, B),
+                "filled" => Cliff(71, B).FillCliff(),
+                "threshold" => Ground(71, B, 4, 1),
+                _ => Ground(71, B, 3, 2)
+            };
+            request = CombatCommandTestData.With(request, state: request.State.With(environment: new MovementEnvironmentFacts(new[] { stale })));
+            var rejected = CombatCommandCalculator.Calculate(request, NoRules);
+            Assert.That(rejected.Accepted, Is.False);
+            Assert.That(rejected.Events, Is.Empty);
+            Assert.That(Fact(rejected, 71).SameValues(stale), Is.True);
+        }
+
+        [Test]
+        public void OccupiedCollapsedCellWaitsUntilItIsEmptyAgain()
+        {
+            var moved = Calculate(Terrain(Route(A, B, C), Ground(71, B, 1)));
+            var request = MovementUndoTestData.Undo(moved);
+            var blocker = CombatCommandTestData.Character(20, EntityKey.Unit_Akimbo, B, Owner.Player);
+            var occupied = TraitCombatFixtures.Characters(request, request.Characters.Append(blocker).ToArray());
+            Assert.That(CombatCommandCalculator.Calculate(occupied, NoRules).Accepted, Is.False);
+            Assert.That(Calculate(request).FinalState.Environment.Tiles.Single().SameValues(Ground(71, B, 1)), Is.True);
+        }
 
         // 지나가기만 해도 센다. 한도에 닿은 칸(B)은 명령 끝에 무너지고, D에 멈춘 이동자는 떨어지지 않는다(약한 지반 설계 WG1, 2026-10-27 View 작업에서 사용자 허락으로 기대값 변경).
         [TestCase(0L)]

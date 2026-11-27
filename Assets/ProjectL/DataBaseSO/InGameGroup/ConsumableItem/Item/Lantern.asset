@@ -15,8 +15,6 @@ MonoBehaviour:
   key: 4
   costGold: 200
   displayName: "\uB79C\uD134"
-  description: "\uC801\uC5D0\uAC8C \uACF5\uACA9\uBC1B\uC558\uC744 \uC2DC, \uACF5\uACA9\uD55C
-    \uB300\uC0C1\uC758 \uBC29\uC5B4\uB825\uC744 5 \uAC10\uC18C\uC2DC\uD0B5\uB2C8\uB2E4."
   effect:
     rid: 7000000000000000001
   references:

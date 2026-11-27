@@ -11,6 +11,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.LobbyInput;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby.Deck
 {
     /// <summary>덱 내용을 표시하고 팝업 수명에 입력 연결을 맡깁니다. 로비 팝업 목록의 덱 항목입니다(로비 리팩토링 2차 설계 M-14).</summary>
+    /// <remarks>교체된 연결의 쓰기를 버리는 정책은 <see cref="IPopupViewHost"/>에 있고, 여기서는 코드 안 확인으로 지킵니다.</remarks>
     internal sealed class LobbyDeckPopupController : IPopupViewController, ILobbyPopup
     {
         private readonly ILobbyDeckDisplay _view;

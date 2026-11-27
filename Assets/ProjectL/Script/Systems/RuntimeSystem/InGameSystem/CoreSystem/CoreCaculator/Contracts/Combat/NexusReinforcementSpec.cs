@@ -34,7 +34,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int SpawnCountPerTurn { get; }
         public int RangePadding { get; }
         public int EnemyLevel { get; }
-        /// <summary>적 턴 시작 때 필드의 살아 있는 적이 이 수 이상이면 증원하지 않는다. 초기 배치 수는 제한하지 않는다.</summary>
+        /// <summary>적 턴 시작 때 필드의 살아 있는 일반 적이 이 수 이상이면 증원하지 않는다. 초기 배치 수는 제한하지 않는다.</summary>
         public int FieldEnemyLimit { get; }
         public int SpawnIntervalTurns { get; }
 

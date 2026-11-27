@@ -23,6 +23,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <summary>간격을 시작합니다. 남은 시간을 덮어씁니다.</summary>
         internal void StartGap(float seconds) => _remaining = seconds;
 
+        /// <summary>남은 간격(초)입니다. 간격이 없거나 끝났으면 0입니다.</summary>
+        internal float Remaining => _remaining > 0f ? _remaining : 0f;
+
         /// <summary>
         /// 간격이 끝나면 처리할 사건을 겁니다. <paramref name="shownBeforeGap"/>이면 사건은 이미 보였고 간격 뒤 완료만 알립니다.
         /// 아니면 간격 뒤 사건을 표시합니다.

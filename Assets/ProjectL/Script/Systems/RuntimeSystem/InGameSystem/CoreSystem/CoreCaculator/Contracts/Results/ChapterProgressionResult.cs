@@ -22,7 +22,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         UnsupportedStageType,
         EnhancementShopUnavailable,
         /// <summary>필수 성장 선택 또는 마지막 결과의 소비 확인을 기다리고 있다.</summary>
-        PendingTraitGrowth
+        PendingTraitGrowth,
+        /// <summary>쓸 수 있는 액티브 스킬 강화 기회가 남아 있다. 강화를 고를 때까지 다음 노드에 들어갈 수 없다.</summary>
+        PendingPlayerSkillUpgrade
     }
 
     /// <summary>승인된 명령에 필요한 Buffer 기록만 기술하며 진행 상태를 소유하지 않는다.</summary>

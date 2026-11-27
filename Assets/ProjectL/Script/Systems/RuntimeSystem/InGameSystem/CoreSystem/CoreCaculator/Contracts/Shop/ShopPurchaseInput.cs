@@ -11,6 +11,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     {
         public IReadOnlyDictionary<EntityKey, CharacterDefinitionFacts> Definitions { get; }
         public ShopPurchaseSnapshot Offer { get; }
+        /// <summary>방문의 구매 이력이다. 현재 상품의 구매 가능 여부는 보유 상태와 잔액으로 판정한다.</summary>
         public bool HasPurchase { get; }
         public int Balance { get; }
         public IReadOnlyList<OwnedCharacterRecord> Owned { get; }

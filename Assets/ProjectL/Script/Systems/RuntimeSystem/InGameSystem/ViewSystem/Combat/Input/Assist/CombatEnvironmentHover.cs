@@ -45,6 +45,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
         private CombatStateData _cachedState;
         private CellCoord _cell;
         private int _sequence;
+        // 설명을 만들 때의 표시 값 판 번호입니다(검토 M1). 같은 게시 안에서 경고 칸이 바뀌면 캐시를 버립니다.
+        private int _displayVersion;
         private uint _observedHideVersion;
         private uint _pointerHideVersion;
 
@@ -132,6 +134,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
             uint hideVersion = _text.HoverHideVersion;
             if (_observedHideVersion != hideVersion)
             {
+                // 다른 UI가 공용 설명창을 닫아도 표시 중이던 필드 칸의 포인터는 유효합니다.
+                // 아래에서 UI 가림과 현재 칸을 다시 확인한 뒤 설명을 갱신합니다.
+                if (_shown) _pointerHideVersion = hideVersion;
                 _observedHideVersion = hideVersion;
                 _cached = false;
                 _cachedState = null;
@@ -139,7 +144,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
                 _selectionShown = false;
                 ShowSelectionOrHideRange();
             }
-            // 외부 UnHover 뒤에는 그 이후에 도착한 포인터 입력만 사용합니다.
+            // 필드 설명이 없을 때 외부에서 닫힌 경우에는 새 포인터 입력을 기다립니다.
             if (_hasPointer && _pointerHideVersion != hideVersion) _hasPointer = false;
             if (!_hasPointer || _occlusion.IsPointerOverUi(_screenX, _screenY)
                 || !_picker.TryPickCell(_screenX, _screenY, out CellCoord cell))
@@ -147,7 +152,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
                 Hide();
                 return;
             }
-            if (_cached && ReferenceEquals(_cachedState, state) && _cell == cell && _sequence == resultSequence)
+            int displayVersion = _formatter.ReachVersion;
+            if (_cached && ReferenceEquals(_cachedState, state) && _cell == cell && _sequence == resultSequence &&
+                _displayVersion == displayVersion)
             {
                 // 포인터가 멈춰 있으면 옮기지 않는다. 창은 넘겨받은 위치를 스스로 기억해 보정한다.
                 if (_shown && (_movedX != _screenX || _movedY != _screenY)) MoveHover();
@@ -155,10 +162,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
             }
 
             var content = _formatter.Build(state, cell);
-            if (content.Description.Length == 0) HideText();
+            if (!content.Primary.HasDescription) HideText();
             else
             {
-                _text.ShowHover(content.Name, content.Description);
+                _text.ShowHover(content.Primary, content.Secondary);
                 _shown = true;
                 MoveHover();
             }
@@ -179,11 +186,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.As
             _nexusRange.Refresh(state, cell);
             _cell = cell;
             _sequence = resultSequence;
+            _displayVersion = displayVersion;
             _cachedState = state;
             _cached = true;
         }
 
-        /// <summary>UnHover·포커스 손실·씬 해제입니다. 이후 새 포인터 입력 전에는 다시 열지 않습니다.</summary>
+        /// <summary>입력 취소·포커스 손실·씬 해제 시 새 포인터 입력 전까지 표시를 정리합니다.</summary>
         internal void Clear()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

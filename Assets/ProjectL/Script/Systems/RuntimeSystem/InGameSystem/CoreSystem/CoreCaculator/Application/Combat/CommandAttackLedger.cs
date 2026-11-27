@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
@@ -19,6 +20,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     internal sealed class CommandAttackLedger
     {
         private readonly Dictionary<EntityId, List<AttackHitContactSnapshot>> _contacts = new();
+        private List<ItemAttackCandidate> _itemDirectHits;
+        internal IReadOnlyList<ItemAttackCandidate> ItemDirectHits => _itemDirectHits is null
+            ? Array.Empty<ItemAttackCandidate>() : _itemDirectHits;
+
+        /// <summary>같은 적에게 여러 번 명중해도 각 타격에서 실제로 줄인 체력만 한 번씩 남긴다.</summary>
+        internal void RecordItemContact(EntityId recipient, CellCoord? contact, int actualHealthLoss)
+        {
+            if (contact.HasValue)
+                (_itemDirectHits ??= new List<ItemAttackCandidate>()).Add(
+                    new ItemAttackCandidate(recipient, contact.Value, actualHealthLoss));
+        }
+
         private Dictionary<EntityId, int> _before;
         private HashSet<EntityId> _obstacles;
         private IReadOnlyDictionary<EntityId, int> _recoveryBefore;
@@ -60,16 +73,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             _healthStart = world.Damage.HealthExecutions.Count;
             _scopeCharacters = plan.Input.Characters;
         }
-        internal void RecordContact(EntityId recipient, EntityId original, int index, AttackTargetRole role, int percent, CombatDamageOrigin origin)
+        internal void RecordContact(EntityId recipient, DeliveredAttackHit hit, int index, CombatDamageOrigin origin, IReadOnlyList<CellCoord> cells)
         {
-            _roles[original] = role;
+            // 한 소유자의 부위별 역할이 다르면 집계 역할은 없음으로 기록한다.
+            _roles[hit.TargetId] = _roles.TryGetValue(hit.TargetId, out var prior) && prior != hit.Role
+                ? AttackTargetRole.None : hit.Role;
             if (!_contacts.TryGetValue(recipient, out var contacts)) _contacts.Add(recipient, contacts = new List<AttackHitContactSnapshot>());
-            contacts.Add(new AttackHitContactSnapshot(index, original, role, percent, origin));
+            contacts.Add(new AttackHitContactSnapshot(index, hit.TargetId, hit.Role, hit.AppliedPercent, origin, hit.Part, cells));
         }
 
         private readonly Dictionary<EntityId, AttackTargetRole> _roles = new();
         private readonly Dictionary<EntityId, int> _expected = new();
-        private readonly Dictionary<EntityId, TargetDamageBreakdown> _breakdowns = new();
+        private readonly Dictionary<int, Contracts.PlayerSkills.PlayerSkillDamageBreakdown> _breakdowns = new();
         private readonly Dictionary<EntityId, int> _normalizationLoss = new();
         private readonly Dictionary<EntityId, int> _pendingDirect = new();
         private Dictionary<EntityId, int> _direct;
@@ -92,12 +107,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>대상별 예상 피해 합계다. 직접 피해에 장애물 폭발과 작렬 부딪힘 피해가 더해진다.</summary>
         internal IReadOnlyDictionary<EntityId, int> ExpectedDamage => _expected;
 
-        internal void RecordDirectHit(EntityId id, AttackTargetRole role, TargetDamageBreakdown breakdown, int finalDamage)
+        internal void RecordDirectHit(EntityId id, int contactIndex, TargetDamageBreakdown breakdown, int finalDamage)
         {
             if (_direct != null) throw new InvalidOperationException("직접 피해 단계가 이미 끝났습니다.");
             _expected[id] = checked(_expected.GetValueOrDefault(id) + finalDamage);
             _pendingDirect[id] = checked(_pendingDirect.GetValueOrDefault(id) + finalDamage);
-            _breakdowns[id] = breakdown;
+            _breakdowns.Add(contactIndex, new Contracts.PlayerSkills.PlayerSkillDamageBreakdown(breakdown.DamageBeforeMatchup,
+                breakdown.MatchupNumerator, breakdown.MatchupDenominator, breakdown.DamageAfterMatchup,
+                breakdown.DamageAfterPhysicalDefense, breakdown.IncomingReduction, breakdown.FinalDamage));
 
         }
 
@@ -124,14 +141,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (_expected.ContainsKey(id)) _expected[id] = checked(_expected[id] + amount);
         }
 
-        internal void AdjustDirectDamage(EntityId id, int delta, int damageBeforeItems)
+        internal void AdjustDirectDamage(EntityId id, int contactIndex, int delta, int damageBeforeItems)
         {
             _expected[id] = checked(_expected[id] + delta);
             _pendingDirect[id] = checked(_pendingDirect[id] + delta);
-            var before = _breakdowns[id];
-            _breakdowns[id] = new TargetDamageBreakdown(before.DamageBeforeMatchup, before.MatchupNumerator, before.MatchupDenominator,
-                before.DamageAfterMatchup, before.DamageAfterPhysicalDefense, before.IncomingReduction, damageBeforeItems,
-                before.DamageAfterReceivedPercentages, before.TraitContributions);
+            var before = _breakdowns[contactIndex];
+            _breakdowns[contactIndex] = new Contracts.PlayerSkills.PlayerSkillDamageBreakdown(before.DamageBeforeMatchup, before.MatchupNumerator, before.MatchupDenominator,
+                before.DamageAfterMatchup, before.DamageAfterPhysicalDefense, before.IncomingReduction, damageBeforeItems);
         }
 
         internal int Recovery(EntityId id) => _recovery.GetValueOrDefault(id) - (_recoveryBefore?.GetValueOrDefault(id) ?? 0);
@@ -224,7 +240,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         internal int Expected(EntityId id) => _expected.GetValueOrDefault(id);
         internal int Direct(EntityId id) => (_direct ?? throw new InvalidOperationException("직접 피해 단계가 끝나지 않았습니다.")).GetValueOrDefault(id);
-        internal TargetDamageBreakdown Breakdown(EntityId id) => _breakdowns.GetValueOrDefault(id, TargetDamageBreakdown.CreatePassthrough(0));
+        internal AttackHitContactSnapshot[] DamageContacts(EntityId id) => Contacts(id)
+            .Select(c => _breakdowns.TryGetValue(c.DeliveryIndex, out var damage) ? c.WithDamage(damage) : c).ToArray();
+
+        internal Contracts.PlayerSkills.PlayerSkillDamageBreakdown Breakdown(EntityId id)
+        {
+            var contacts = Contacts(id);
+            // 일반 다단·희생의 기존 상세는 마지막 타격이다. 같은 원래 소유자의 서로 다른 부위만 합산한다.
+            if (contacts.Any(t => t.Part == AttackContactPart.Tail && contacts.Any(b =>
+                b.Part == AttackContactPart.Body && b.OriginalTargetId == t.OriginalTargetId)))
+                return AttackHitContactSnapshot.DamageTotal(DamageContacts(id)).Value;
+            for (int i = contacts.Count - 1; i >= 0; i--)
+                if (_breakdowns.TryGetValue(contacts[i].DeliveryIndex, out var damage)) return damage;
+            return new Contracts.PlayerSkills.PlayerSkillDamageBreakdown(0, 1, 1, 0, 0, 0, 0);
+        }
         internal int NormalizationLoss(EntityId id) => _normalizationLoss.GetValueOrDefault(id);
         internal HealthStateSnapshot HitHealth(EntityId id) =>
             (_hitHealth ?? throw new InvalidOperationException("피격 체력을 아직 고정하지 않았습니다."))[id];

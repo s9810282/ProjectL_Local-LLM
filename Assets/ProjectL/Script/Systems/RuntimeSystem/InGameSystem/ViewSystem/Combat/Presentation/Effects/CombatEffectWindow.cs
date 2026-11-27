@@ -23,6 +23,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <para>
     /// 이펙트를 유닛 아래에 붙이지 않는 이유: 유닛 표시가 꺼지거나 파괴되면 파티클 멈춤 알림이 오지 않거나 풀의 이펙트가 함께 파괴됩니다(설계 E-R1).
     /// 그래서 따라가는 이펙트도 필드 루트 아래의 받침(<see cref="CombatEffectFollower"/>)에 놓고, 받침이 유닛의 표면 위치를 읽어 옮깁니다.
+    /// 이벤트 지점에 붙는 이펙트(무기 끝 트레일 등)도 부모는 그대로이고, 받침이 제약으로 그 지점의 위치·회전을 따라갑니다(무기 부착 이펙트 설계 WA2).
     /// 받침은 이 창구가 만들고 빌려 주며, 이펙트가 끝나 비면 다시 씁니다.
     /// </para>
     /// <para>
@@ -126,6 +127,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         /// <paramref name="type"/> 이펙트를 월드 자리 <paramref name="at"/>에 냅니다(입구 하나, 설계 EL5). 놓기 값이 따라갈 유닛이면 받침은 그 유닛의 표면 위치를 따라가고
         /// (위치만, 낸 자리와 받침 위치의 차이는 유지), 그 유닛 표시가 지금 없으면 그 자리에 머뭅니다. 따라가던 표시가 사라지면 바로 멈추고(결정 Q-FE3),
         /// 숨었을 뿐이면 같이 숨었다가 다시 보이면 같이 보입니다(FE11). 끝은 놓기 값이 정합니다(자연·시간·부르는 쪽이 손잡이로 거둠).
+        /// 놓기 값이 이벤트 지점에 붙으면(<see cref="CombatEffectPlacement.IsAttached"/>) 받침은 그 지점의 위치·회전을 따라가고 표면 투영은 쓰지 않습니다(무기 부착 이펙트 계획 TP-7).
+        /// 그 유닛 표시가 지금 없으면 따라가기처럼 그 자리에 머뭅니다. 숨음·사라짐 규칙은 따라가기와 같습니다(설계 WA3).
         /// </summary>
         /// <returns>이 이펙트의 손잡이입니다. 거두지 않을 호출은 버려도 됩니다.</returns>
         /// <exception cref="ArgumentOutOfRangeException">비었거나 정의되지 않은 종류일 때입니다(낼 것이 없는 호출은 부르는 쪽 실수).</exception>
@@ -136,7 +139,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             Func<(bool Bound, Vector3? Position)> presence = placement.Follow.IsEmpty ? null : _track(placement.Follow);
             (bool Bound, Vector3? Position) now = presence?.Invoke() ?? default;
             CombatEffectFollower follower = RentFollower(parent);
-            follower.Begin(now.Bound ? presence : null, now.Position ?? _surfaceOf(at.position), placement.Seconds);
+            if (placement.IsAttached && now.Bound)
+                follower.BeginAttached(presence, placement.AttachPoint, placement.Seconds);
+            else
+                follower.Begin(now.Bound ? presence : null, now.Position ?? _surfaceOf(at.position), placement.Seconds);
             PlayOn(follower, type, at, warnUnending: placement.IsNatural);
             CombatEffectHandle handle = follower.Handle;
             if (placement.ActionBound)
@@ -164,7 +170,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _actionBound.Clear();
             foreach (CombatEffectFollower follower in _followers)
                 if (follower != null)
+                {
                     follower.ShowRenderers();
+                    // 색 덮어쓰기도 풀로 돌리기 전에 지웁니다(덧칠된 채 다시 쓰이지 않게, 이동 고스트 설계 D7).
+                    follower.ClearOverride();
+                }
             _scope?.StopAll();
         }
 

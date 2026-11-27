@@ -18,7 +18,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// <para>
     /// 바꿀 때 원래 렌더러는 켜짐만 끄고(뼈대·Animator·클립 채널은 그대로), 잔해 인스턴스를 켭니다. 렌더러 켜짐은 이 부품만 바꿉니다
     /// (보이기는 GameObject, 래그돌은 Animator·Collider를 다룸). 잔해는 프리팹마다 하나를 유닛 뿌리의 자식으로 만들어 두고 끄고 켜기만 하며,
-    /// 유닛 표시가 지워질 때 함께 지워집니다. 외형 층(투명도·플래시·윤곽)을 놓고 다시 잡는 순서는 그 층의 주인인 <see cref="FieldUnitView"/>가 맡습니다.
+    /// 유닛 표시가 지워질 때 함께 지워집니다. 외형 층(숨김·플래시·윤곽)을 놓고 다시 잡는 순서는 그 층의 주인인 <see cref="FieldUnitView"/>가 맡습니다.
     /// </para>
     /// </remarks>
     internal sealed class UnitStatusAppearance

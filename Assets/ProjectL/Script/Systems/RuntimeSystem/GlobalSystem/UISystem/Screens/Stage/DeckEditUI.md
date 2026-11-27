@@ -1,5 +1,13 @@
 # DeckEdit 병과 슬롯과 미편성 목록
 
+## 편성 슬롯에서 후보로 드래그 해제 (2026-11-20)
+
+- 덱 편집·전투 출전의 편성 슬롯 본문 또는 초상화에서 왼쪽 드래그를 시작한다. 네 편성 슬롯 밖(후보 목록·다른 빈 공간 포함)에 놓으면 기존 `IDeckEditInput.RemoveSlot`으로 해제한다. 어느 편성 슬롯 위에 놓든 현재 편성은 유지하며 슬롯끼리 맞교환하지 않는다.
+- 메인 고정·편집 권한·출전 확인창 제한은 버튼과 같은 `CanInteract`/`CanChangeSlot`을 따른다. 빈 슬롯과 Info/Change/Delete 버튼에서 시작한 드래그는 해제로 취급하지 않는다.
+- 슬롯이 `IBeginDragHandler`/`IDragHandler`/`IEndDragHandler`로 기존 `IDeckEditDragReceiver`에 전달하고, 화면이 기존 초상 미리보기를 재사용한다. 기존 버튼의 `UIInputBinding`/Submit 경로와 후보 → 슬롯 등록 드래그는 유지한다.
+- 정상 종료에서 포인터·카드 ID·현재 권한을 확인하고 드래그 상태부터 정리한 뒤 해제 명령을 한 번 전달한다. 숨김·재바인딩·모델 갱신·포커스 상실에서는 해제 없이 취소한다. 해제된 병종을 후보 필터가 숨기고 있었다면 All로 돌아간다.
+- 새 프리팹 연결·UIId·서비스·Core 수정은 없다. 정적 코드·프리팹 입력 영역 검수 완료, **컴파일·Unity 재생 미확인**. 실행 확인 항목은 `docs/superpowers/plans/2026-11-20-deck-slot-drag-remove-plan-Hojin.md`에 있다.
+
 ## 공용 상세 EXP 표기와 Core 조회 (2026-11-11)
 
 Deck의 SlotInfoPannel과 Combat의 ScrollContentFrame은 공용 DeckSlotInfoExperience에서 `현재 레벨 내 진행 EXP / 다음 레벨 요구 EXP`를 표시하고 같은 비율로 Fill을 채운다. 조회 대기 또는 EXP 비활성 상태는 `-`와 빈 Fill로 표시한다.

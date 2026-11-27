@@ -17,10 +17,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         internal static void Add(CombatComposition composition, EntityId attacker, CombatClipAttackData clip, CombatPieceStart start,
             Func<Vector3, Action<EntityId, bool>, Action, ICombatShot> fire, Action<EntityId> releaseTarget, Action release,
             Vector3? launchAimPoint, out int played, out int hit, out IReadOnlyList<CombatProjectileCueTiming> projectileTimings,
-            Func<bool> canRelease = null, Action<int> contactFeedback = null)
+            Func<bool> canRelease = null, Action<int> contactFeedback = null, Action<EntityId, bool> targetFeedback = null)
         {
             IReadOnlyList<CombatClipEventEntry> shots = clip.Events;
-            var contacts = new CombatVolleyReleasePiece(shots.Count, releaseTarget, release, canRelease, contactFeedback);
+            var contacts = new CombatVolleyReleasePiece(shots.Count, releaseTarget, release, canRelease, contactFeedback, targetFeedback);
             // 같은 시작 조건의 항목은 목록 순서대로 시작합니다. 0초 클립 이벤트도 집계 준비 뒤에 냅니다.
             hit = composition.Add(contacts, start);
             played = composition.Add(new CombatClipPiece(attacker, clip.Motion, WeaponAim(clip, launchAimPoint)), start);

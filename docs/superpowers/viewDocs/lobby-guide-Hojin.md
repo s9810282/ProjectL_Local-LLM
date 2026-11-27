@@ -1,7 +1,7 @@
 # 로비 안내
 
 - 작성자: 호진(이호진)
-- 상태: 2026-11-02 코드·에셋 기준. 마지막 변경은 시설 호버 글자 빛남(2026-11-02, Unity 확인 전)이다.
+- 상태: 2026-11-23 코드·에셋 기준. 마지막 변경은 따로 깔던 바닥 프리팹 걷기(§3.2)와 시설 피벗 기준 서는 자리(§4, 로비 설계 §18)다(2026-11-23).
 - 대상: 로비 화면을 꾸미고 연결하는 기획자·아티스트. 왜 이렇게 되어 있는지는 [로비 설계](../specs/2026-10-11-lobby-design-Hojin.md), 진행·확인 상태는 [로비 계획](../plans/2026-10-11-lobby-plan-Hojin.md)을 본다.
 - 정리: 2026-10-27 옛 1부(기본 출발)·2부(설정 연결 이력)·3부(바닥·시설 모델 교체)를 "만들기 → 연결하기 → 확인하기" 순서로 다시 썼다. 옛 판은 git `10914570`.
 
@@ -12,10 +12,9 @@
 | 바꾸고 싶은 것 | 고치는 곳 | 절 |
 |---|---|---|
 | 방 모델, 시설(금고·문·탁자) 클릭 영역 | `Prefabs/Lobby/Visuals/Lobby.prefab` | §3.1 |
-| 바닥 모델 | `Prefabs/Lobby/Visuals/LobbyFloor.prefab` | §3.2 |
-| 다른 방·바닥·캐릭터 프리팹으로 교체 | 모델 SO `LobbyModel_Default` | §2·§3.3 |
-| 시작 칸, 시설 앞 도착 칸, 도착 방향, 칸 간격 | 배치판 SO `LobbyBoard_Default` | §4.1 |
-| 칸마다 뛰는 높이·시간, 회전 시간 | 이동 SO `LobbyMotion_Default` | §4.2 |
+| 다른 방·캐릭터 프리팹으로 교체 | 모델 SO `LobbyModel_Default` | §2·§3.3 |
+| 시작 방향, 시설 앞 서는 자리(방향·멈출 거리) | 배치판 SO `LobbyBoard_Default` | §4.1 |
+| 뛰는 높이·시간, 회전 시간 | 이동 SO `LobbyMotion_Default` | §4.2 |
 | 캐릭터 크기·바닥 접지·방향 보정 | 표시 보정 SO `LobbyCharacterPresentation_Default` | §5 |
 | 시설 호버 때 글자 빛남(글자 색·빛 번짐) | 시설 호버 SO `LobbyFacilityHover_Default` | §3.4 |
 | 로비 카메라 구도 | 씬 `LobbyCamera` | §6.1 |
@@ -26,10 +25,10 @@ SO 다섯은 `Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/`에 있다.
 
 ### 1.2 먼저 알아 둘 것
 
-- **편집 중 씬에는 방·바닥·캐릭터가 보이지 않는다.** Play 때 SO에서 읽어 `LobbyRoot` 아래에 만든다. 모델은 Prefab Mode에서 편집한다. 씬에 확인용 방이나 클릭 영역을 따로 두지 않는다.
+- **편집 중 씬에는 방·캐릭터가 보이지 않는다.** Play 때 SO에서 읽어 `LobbyRoot` 아래에 만든다. 모델은 Prefab Mode에서 편집한다. 씬에 확인용 방이나 클릭 영역을 따로 두지 않는다.
 - **Play 중에 SO를 고쳐도 반영되지 않는다.** 고친 뒤 Play를 멈추고 다시 시작한다(Boot부터 시작하는 Play From Boot 권장).
 - 잘못된 값은 Play를 시작할 때 DB 생성이나 로비 연결에서 **역할·필드 이름이 들어간 오류**로 멈춘다. 콘솔의 첫 오류를 보고 그 SO·프리팹을 고친다(§8.3).
-- 위치는 칸으로 정한다. 월드 좌표를 직접 넣는 곳은 없다.
+- 위치는 방·시설 피벗과 멈출 거리로 정한다. 월드 좌표를 직접 넣는 곳은 없다.
 
 ## 2 SO 다섯 개와 테이블 연결
 
@@ -37,9 +36,9 @@ SO 다섯은 `Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/`에 있다.
 
 | 테이블 칸 | 지금 연결된 SO | 그 SO에서 고치는 것 | 새로 만들 때 메뉴 |
 |---|---|---|---|
-| 모델 | [LobbyModel_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyModel_Default.asset) | `roomPrefab`(방), `floorPrefab`(바닥), `characterPrefab`(캐릭터) | Create → ProjectL → Database → View → `LobbyModelData` |
-| 배치판·정착 칸 | [LobbyBoard_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyBoard_Default.asset) | 열·행·칸 간격·중심, 시작 칸·방향, 시설별 도착 칸·방향 | … → `LobbyBoardData` |
-| 이동 연출 | [LobbyMotion_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyMotion_Default.asset) | 뛰기 높이, 한 칸 시간, 회전 시간 | … → `LobbyMotionData` |
+| 모델 | [LobbyModel_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyModel_Default.asset) | `roomPrefab`(방), `characterPrefab`(캐릭터) | Create → ProjectL → Database → View → `LobbyModelData` |
+| 배치판·서는 자리 | [LobbyBoard_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyBoard_Default.asset) | 시작 방향, 시설별 방향·멈출 거리 | … → `LobbyBoardData` |
+| 이동 연출 | [LobbyMotion_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyMotion_Default.asset) | 뛰기 높이, 한 번 시간, 회전 시간 | … → `LobbyMotionData` |
 | 캐릭터 표시 보정 | [LobbyCharacterPresentation_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyCharacterPresentation_Default.asset) | 로컬 위치·Y 회전·균일 크기 | … → `LobbyCharacterPresentationData` |
 | 시설 호버 빛남 | [LobbyFacilityHover_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyFacilityHover_Default.asset) | 글자 색·빛 색·빛 크기·부드러움 | … → `LobbyFacilityHoverData` |
 
@@ -60,7 +59,7 @@ DatabaseCatalogSO.asset
 - 역할 칸 변경은 Undo/Redo가 된다(사용자 확인). 테이블은 하나씩 선택해서 편집한다(다중 선택 편집 없음).
 - 여러 로비 프리셋을 골라 쓰는 기능은 없다. 다섯 SO는 각각 독립 `.asset`이다.
 
-## 3 방·시설·바닥 모델
+## 3 방·시설 모델
 
 ### 3.1 방과 시설 클릭 영역 — Lobby.prefab
 
@@ -80,23 +79,24 @@ Lobby          (루트: 지금 Y 270° · 크기 3. 저작한 위치·회전·�
 - BoxCollider는 시설마다 활성 하나, 크기는 양수여야 한다. 컴포넌트가 없어도 자동으로 만들어 주지 않는다.
 - 방 프리팹에는 정적 모델 부품(Transform·MeshFilter·MeshRenderer·LODGroup), 시설의 `LobbyFacilityView`·BoxCollider, 시설 안내 글자 구성(RectTransform·Canvas·CanvasRenderer·CanvasScaler·GraphicRaycaster·TextMeshProUGUI)만 넣는다. 다른 스크립트·Rigidbody·카메라·Light를 넣으면 거부된다. Layer는 자유다.
 - 안내 글자는 Raycast Target을 끄는 것이 좋다. 켜 두면 글자 위에서는 UI 가림으로 잡혀 시설 클릭·호버가 되지 않을 수 있다(§7과 같은 규칙).
-- **클릭 영역을 옮겨도 캐릭터가 서는 도착 칸은 바뀌지 않는다.** 도착 칸은 배치판 SO에서 따로 고친다(§4.1). 둘이 맞는지는 사람이 Play로 확인한다.
+- **클릭 영역(BoxCollider)을 키우거나 옮겨도 캐릭터가 서는 자리는 바뀌지 않는다.** 서는 자리는 시설 오브젝트의 피벗과 배치판 SO의 멈출 거리로 정해진다(§4.1). 시설 오브젝트를 옮기면 서는 자리도 따라간다.
 
-### 3.2 바닥 — LobbyFloor.prefab
+### 3.2 바닥 — 방 모델에 포함
 
-- [LobbyFloor.prefab](../../../Assets/ProjectL/Prefabs/Lobby/Visuals/LobbyFloor.prefab)은 루트가 활성·위치 0·회전 0·크기 1이어야 한다. 모델의 크기·방향·높이 보정은 **루트가 아니라 자식**에서 한다.
-- 허용 부품은 Transform·MeshFilter·MeshRenderer·LODGroup이고 Collider는 넣지 않는다. Layer는 자유(검사 없음).
-- 지금 바닥은 판 1개 + 타일 16개(`FloorTile_<열>_<행>`, MeshRenderer 17개)다. 타일 중심이 배치판 칸 중심과 맞아야 캐릭터가 타일 위에 선다. **바닥과 배치판은 자동으로 맞춰지지 않는다** — 바닥을 바꾸면 §4.1의 칸 규격도 함께 고친다.
+- 2026-11-23부터 따로 깔던 바닥 프리팹(`LobbyFloor.prefab`, 흰 타일 16장)을 쓰지 않는다. 바닥은 방 모델(`Lobby.prefab`)의 것이고, 모델 SO에 바닥 칸이 없다.
+- 캐릭터는 방 피벗에서 시작해 시설 앞 서는 자리로 뛴다(§4). 칸은 없다.
+- 캐릭터가 방 바닥 위에서 뜨거나 묻히면 §5 표시 보정(`characterOffset.y`)에서 고친다. 서는 높이는 방 피벗 높이 하나다.
+- `LobbyFloor.prefab`은 참조가 없어졌지만 지우지 않았다.
 
 ### 3.3 새 모델로 바꾸는 순서
 
 1. 모델러가 만든 FBX를 임포트한다.
 2. 빈 루트를 가진 래퍼 프리팹을 만들고 모델을 자식으로 넣는다. 자식에서 크기·방향·바닥 높이를 맞추고 Material을 연결한다. 방이라면 시설 자식 셋(§3.1)도 만든다.
-3. [LobbyModel_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyModel_Default.asset)의 `roomPrefab`·`floorPrefab` 중 해당 칸에 새 프리팹을 연결한다. 코드는 고치지 않는다.
+3. [LobbyModel_Default](../../../Assets/ProjectL/DataBaseSO/ViewGroup/LobbyVisual/Item/LobbyModel_Default.asset)의 `roomPrefab`에 새 프리팹을 연결한다. 코드는 고치지 않는다.
 4. 새 Play로 확인한다(§8).
 
-- 지금 지원하는 모델은 **정적 Mesh**다. 애니메이션·파티클·스킨 메시가 있는 방·바닥은 별도 설계가 필요하다(캐릭터는 예외, §5).
-- 아무 크기의 모델이나 카메라·클릭 영역·이동 경로에 자동으로 맞춰 주지 않는다. 크기가 다르면 프리팹 자식과 배치판 SO를 함께 맞춘다.
+- 지금 지원하는 모델은 **정적 Mesh**다. 애니메이션·파티클·스킨 메시가 있는 방은 별도 설계가 필요하다(캐릭터는 예외, §5).
+- 아무 크기의 모델이나 카메라·클릭 영역·이동 경로에 자동으로 맞춰 주지 않는다. 크기가 다르면 프리팹 자식과 배치판 SO(멈출 거리)를 함께 맞춘다.
 - 옛 `LobbyRoom.prefab`은 지금 쓰지 않는 예전 래퍼다(지우지 않음).
 
 ### 3.4 시설 호버 빛남 — LobbyFacilityHover_Default
@@ -116,37 +116,38 @@ Lobby          (루트: 지금 Y 270° · 크기 3. 저작한 위치·회전·�
 - 값은 다음 Play부터 반영된다(§1.2). 실행 중에 바꿔도 지금 화면은 바뀌지 않는다.
 - 안내 글자의 글꼴을 다른 셰이더로 바꾸면 `glowMaterial`도 같은 셰이더의 Underlay 머티리얼로 바꿔야 한다(다르면 Play 시작 때 오류).
 
-## 4 배치판 칸과 이동 느낌
+## 4 서는 자리와 이동 느낌
 
-### 4.1 칸과 방향 — LobbyBoard_Default
+### 4.1 시작과 서는 자리 — LobbyBoard_Default
+
+2026-11-23부터 칸이 없다. 시작 위치는 방 프리팹의 피벗이고, 시설마다 서는 자리는 **시설 오브젝트의 피벗**에서 정한다([로비 설계 §18](../specs/2026-10-11-lobby-design-Hojin.md)).
 
 | 필드 | 지금 값 | 뜻 |
 |---|---|---|
-| `boardColumns`, `boardRows` | 4, 4 | 열·행 수 |
-| `cellSize` | (4.25, 3.85) | 칸 간격 X, Z |
-| `boardCenter` | (0, 0.1, -0.98) | 배치판 중심(`LobbyRoot` 기준). Y는 캐릭터가 서는 높이 |
-| `startCell`, `startFacing` | (1,2), R0 | 로비에 들어올 때 서는 칸·방향 |
-| `facilityArrivals` | Artifact (0,2) R270 · StageEntry (1,3) R0 · Deck (2,2) R90 | 시설 종류마다 한 줄. 누르면 가는 칸·방향(금고·문·탁자) |
+| `startFacing` | R0 | 로비에 들어올 때 바라보는 방향. 위치는 방(`Lobby.prefab`)의 피벗 |
+| `facilityArrivals` | Artifact R270·2.5 · StageEntry R0·2.6 · Deck R90·5.2 | 시설 종류마다 한 줄: 도착 뒤 바라보는 방향(`facing`)·시설 피벗에서 떨어져 서는 거리(`stopDistance`) |
 
-- 칸 번호는 (열, 행)이고 0부터 센다. 열이 늘면 +X, 행이 늘면 +Z 쪽이다. 바닥 타일 이름 `FloorTile_<열>_<행>`과 같은 번호다.
-- 방향: **R0 = +Z, R90 = +X, R180 = -Z, R270 = -X**(위에서 보아 시계 방향). 캐릭터가 도착한 뒤 바라보는 쪽이다.
-- 모든 칸은 배치판 안이어야 한다. `facilityArrivals`에는 시설 종류(`LobbyFacilityKind`)마다 정확히 한 줄이 있어야 하고, 도착 칸은 서로 달라야 한다. 시작 칸은 도착 칸과 같아도 된다.
-- 시설이 차지하는 칸이나 "도착 칸이 시설 옆인가"는 검사하지 않는다. 시설 클릭 영역과 도착 칸이 자연스러운지 Play로 본다.
-- 로비에 다시 들어오면 캐릭터는 항상 시작 칸·방향으로 돌아온다.
+- 서는 자리 = 시설 오브젝트(`LobbyFacilityView`가 붙은 오브젝트) 피벗에서 `facing` 방향의 반대로 `stopDistance`만큼 떨어진 곳이다. 높이는 방 피벗 높이다.
+- 방향: **R0 = +Z, R90 = +X, R180 = -Z, R270 = -X**(`LobbyRoot` 기준, 위에서 보아 시계 방향). 시설 쪽을 고른다.
+- 너무 멀거나 가까우면 그 시설의 `stopDistance`만 고친다. 시설 오브젝트를 Prefab Mode에서 옮기면 서는 자리도 같이 옮겨진다.
+- `facilityArrivals`에는 시설 종류(`LobbyFacilityKind`)마다 정확히 한 줄이 있어야 하고, `stopDistance`는 0 이상이어야 한다.
+- 서는 자리가 방 안·가구 밖인지는 검사하지 않는다. Play로 본다.
+- 로비에 다시 들어오면 캐릭터는 항상 방 피벗·시작 방향으로 돌아온다.
 
 ### 4.2 이동 느낌 — LobbyMotion_Default
 
 | 필드 | 지금 값 | 뜻 |
 |---|---|---|
-| `hopHeight` | 1 | 한 칸 뛸 때 가장 높이 뜨는 높이(0 이상) |
-| `hopSeconds` | 0.35 | 한 칸 뛰는 시간(양수) |
+| `hopHeight` | 1 | 한 번 뛸 때 가장 높이 뜨는 높이(0 이상) |
+| `hopSeconds` | 0.35 | 한 번 뛰는 시간(양수). 걸음 거리와 상관없이 같다 |
 | `turnSeconds` | 0.1 | 방향을 바꿀 때 도는 시간(0 이상, 0이면 바로 돈다) |
 
-캐릭터는 시설을 누르면 **도착 칸까지 한 칸씩 뛰어** 간 뒤 그 시설 기능을 연다.
-- 가로·세로로만 뛴다. 칸이 대각선에 있으면 시설을 바라보는 방향의 축을 마지막에 걷는다. 지금 배치에서는 시설 사이를 옮길 때 시작 칸을 거친다.
-- 방향이 바뀌는 칸에서 먼저 돌고 뛴다. 도착 방향과 다르면 마지막에 한 번 더 돈다.
-- 같은 도착 칸에 이미 서 있으면 이동 없이 바로 연다. 이동 중에는 다른 시설 클릭을 받지 않는다.
-- 칸 간격이 넓으면 뛰기가 낮아 보일 수 있다. `hopHeight`·`hopSeconds`를 화면을 보며 맞춘다.
+캐릭터는 시설을 누르면 서는 자리까지 뛰어 간 뒤 그 시설 기능을 연다.
+- 시작 자리(방 피벗)에서는 세 시설 모두 **한 번**에 뛴다.
+- 다른 시설 앞에 서 있으면 **시작 자리를 거쳐 두 번** 뛴다.
+- 뛰기 전에 갈 쪽으로 돌고, 도착하면 시설 쪽(`facing`)으로 돈다.
+- 같은 자리에 이미 서 있으면 이동 없이 바로 연다. 이동 중에는 다른 시설 클릭을 받지 않는다.
+- 걸음 거리가 길면 빠르고 낮게 보일 수 있다. `hopHeight`·`hopSeconds`를 화면을 보며 맞춘다.
 
 ## 5 캐릭터
 
@@ -178,7 +179,7 @@ Lobby          (루트: 지금 Y 270° · 크기 3. 저작한 위치·회전·�
 
 - 아티팩트 팝업의 3D 보드는 씬의 `ArtifactWorldRoot` Transform 하나로 위치·회전·크기를 정한다. 고정 `LobbyCamera` 화면에 맞춰 이 루트를 옮긴다. 입력 칸 계산도 같은 루트를 따르므로 보드 모델만 따로 옮기지 않는다.
 - 아티팩트 팝업도 기존 `LobbyBackgroundCanvas`를 배경으로 사용한다. 전용 `ArtifactWorldBackground`와 배경 거리·여백 설정은 제거했다(2026-10-30).
-- 팝업이 열리면 `LobbyRoot`(방·바닥·캐릭터)가 숨겨진다. 카메라·조명·UI는 숨기지 않는다.
+- 팝업이 열리면 `LobbyRoot`(방·캐릭터)가 숨겨진다. 카메라·조명·UI는 숨기지 않는다.
 - 보드는 UI 층이라 팝업이 열린 동안만 화면에 그려진다(코드가 처리한다).
 
 ## 7 Canvas와 UI
@@ -204,13 +205,13 @@ LobbyCanvas
 
 SO·프리팹을 고쳤으면 Play From Boot로 로비에 들어가 아래를 본다.
 
-1. 방·바닥·캐릭터가 한 번씩만 보이고, 캐릭터가 시작 칸에서 시작 방향을 보고 서 있다.
-2. 금고·문·탁자를 각각 누르면 도착 칸까지 한 칸씩 뛴 뒤 도착 방향을 보고 기능이 열린다(금고 = 아티팩트 팝업, 탁자 = 덱 팝업, 문 = 출발). 시설 사이를 옮길 때는 시작 칸을 거쳐 꺾는다.
+1. 방·캐릭터가 한 번씩만 보이고, 캐릭터가 방 피벗에서 시작 방향을 보고 서 있다.
+2. 금고·문·탁자를 각각 누르면 시작 자리에서 한 번 뛰어 시설을 보고 선 뒤 기능이 열린다(금고 = 아티팩트 팝업, 탁자 = 덱 팝업, 문 = 출발). 시설 사이를 옮길 때는 시작 자리를 거쳐 두 번 뛴다.
 3. UI 위에서 누르거나, 시설에서 누르고 다른 곳에서 놓으면 아무 일도 없다. 이동 중 다른 시설 클릭은 무시된다.
 4. 팝업을 닫으면 다시 시설을 누를 수 있다. 아티팩트 팝업 동안 로비가 숨겨지고 닫으면 돌아온다.
 5. 캐릭터가 이동 중 방 모델을 뚫고 지나가지 않고, 발이 바닥에 닿아 있다.
 6. 16:9·16:10·4:3에서 모델·UI가 잘리거나 서로 가리지 않는다. 시설 클릭 영역이 화면의 금고·문·탁자 모양과 맞는다.
-7. 출발 뒤 스테이지 선택 화면으로 가고, 로비로 돌아오면 캐릭터가 다시 시작 칸에 있다.
+7. 출발 뒤 스테이지 선택 화면으로 가고, 로비로 돌아오면 캐릭터가 다시 시작 자리(방 피벗)에 있다.
 8. 금고·문·탁자 위에 커서를 올리면 그 글자가 밝게 빛난 채로 있고, 벗어나면 돌아온다. 이동·팝업 중에는 빛나지 않는다(§3.4).
 
 자동 검사는 좌표·참조만 본다. 보기 좋은지·누르기 쉬운지는 사람이 확인한다. 성능(Profiler)은 모델을 바꾼 뒤 따로 잰다.
@@ -224,10 +225,10 @@ SO·프리팹을 고쳤으면 Play From Boot로 로비에 들어가 아래를 �
 | 콘솔에 나온 것 | 고칠 곳 |
 |---|---|
 | 테이블 역할 누락·중복·다른 타입 | 테이블 다섯 칸(§2) |
-| 방·바닥 프리팹 null, 씬 오브젝트, 금지 부품, 루트 변환(바닥) | 모델 SO 연결, 프리팹 구조(§3) |
+| 방 프리팹 null, 씬 오브젝트, 금지 부품 | 모델 SO 연결, 프리팹 구조(§3) |
 | 시설 Kind 누락·중복, BoxCollider 누락·복수·비활성·크기 0, 안내 글자(Label) 누락·방 밖·비활성·겹침 | `Lobby.prefab` 시설 자식(§3.1) |
 | `[LobbyFacilityHoverData]` 색·크기·부드러움 값, 빛 머티리얼 없음·Underlay 꺼짐·글자와 다른 셰이더 | 시설 호버 SO(§3.4) |
-| 칸이 배치판 밖, 도착 칸 중복, 정의되지 않은 방향 | 배치판 SO(§4.1) |
+| 시설 줄 누락·중복, 정의되지 않은 방향, 멈출 거리 음수 | 배치판 SO(§4.1) |
 | 높이·시간 값 | 이동 SO(§4.2) |
 | 캐릭터 프리팹 null·비활성·씬 오브젝트, 보정 크기 0 이하 | 모델 SO `characterPrefab`, 보정 SO(§5) |
 | 로비 가상 카메라 없음·직교 아님·타깃 있음 | 씬 `LobbyCamera`(§6.1) |

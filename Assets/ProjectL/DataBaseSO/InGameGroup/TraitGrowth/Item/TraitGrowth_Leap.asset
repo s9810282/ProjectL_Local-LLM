@@ -22,12 +22,7 @@ MonoBehaviour:
   rank3:
     rid: -2
   displayName: "\uB6F0\uC5B4\uB118\uAE30"
-  description: "\uC774\uB3D9 \uC911 \uC720\uB2DB\xB7\uBCBD\xB7\uC808\uBCBD\uC744
-    \uD1B5\uACFC\uD558\uACE0 \uC911\uAC04 \uCE78\uC758 \uC9C0\uB8B0\uB97C \uAC74\uB108\uB701\uB2C8\uB2E4.
-    \uB3C4\uCC29 \uCE78\uC5D0\uB294 \uC815\uC0C1 \uB3C4\uCC29 \uC870\uAC74\uC774
-    \uC801\uC6A9\uB429\uB2C8\uB2E4."
   enhancedName: 
-  enhancedDescription: 
   references:
     version: 2
     RefIds:

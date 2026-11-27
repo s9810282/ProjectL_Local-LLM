@@ -1,5 +1,3 @@
-using System;
-using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 
@@ -28,11 +26,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactInput
     /// Controller가 보는 수신 대상입니다. 연결된 View에 입력을 넘기고,
     /// SelectPressed를 받은 View만 그 선택의 완료·취소를 받도록 선택 소유자를 기억합니다.
     /// 연결된 View가 없으면 입력을 버립니다. 연결·소유자 규칙은 공용 <see cref="SelectOwnerSlot{T}"/>가 맡습니다(로비 리팩토링 2차 설계 M-10).
+    /// 루트에 등록하지 않습니다. 입력 Factory가 만들어 InGame View 입력 Context로만 건넵니다(로비 리팩토링 3차 설계 LR3-8).
     /// </summary>
     internal sealed class ArtifactInputSlot :
         IArtifactInputSlot,
-        IArtifactInputReceiver,
-        IExportSystemServices
+        IArtifactInputReceiver
     {
         private readonly SelectOwnerSlot<IArtifactInputReceiver> _slot = new(nameof(ArtifactInputSlot));
 
@@ -56,14 +54,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactInput
         public void RotateRight() => _slot.Receiver?.RotateRight();
 
         public void Cancel() => _slot.Receiver?.Cancel();
-
-        public void ExportServices(ISystemWriteSink sink)
-        {
-            if (sink == null)
-                throw new ArgumentNullException(nameof(sink));
-
-            sink.AddService<IArtifactInputSlot>(this);
-        }
     }
 
     #endregion

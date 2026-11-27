@@ -11,6 +11,9 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
     /// </summary>
     public sealed class ArtifactBufferSnapshot
     {
+        private static readonly IReadOnlyDictionary<int, ArtifactDefinition> NoDefinitions =
+            new Dictionary<int, ArtifactDefinition>();
+        private readonly IReadOnlyDictionary<int, ArtifactDefinition> _definitions;
         public static ArtifactBufferSnapshot Empty { get; } = new();
 
         public bool IsInitialized { get; }
@@ -23,6 +26,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
 
         private ArtifactBufferSnapshot()
         {
+            _definitions = NoDefinitions;
             IsInitialized = false;
             BoardWidth = 0;
             BoardHeight = 0;
@@ -31,8 +35,13 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
             PlacedItems = Array.AsReadOnly(Array.Empty<ArtifactData>());
         }
 
-        public ArtifactBufferSnapshot(ArtifactState source)
+        public ArtifactBufferSnapshot(ArtifactState source) : this(source, NoDefinitions)
         {
+        }
+
+        internal ArtifactBufferSnapshot(ArtifactState source, IReadOnlyDictionary<int, ArtifactDefinition> definitions)
+        {
+            _definitions = definitions ?? throw new ArgumentNullException(nameof(definitions));
             if (source == null)
             {
                 throw new ArgumentNullException(nameof(source));
@@ -53,6 +62,18 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact
             PlacedItems = CopyItems(source.PlacedItems, true, instanceIds);
 
             IsInitialized = true;
+        }
+
+        // 배치 편집은 보드 상태만 바꾼다. 초기화 때 받은 불변 효과 정의는 계속 공유한다.
+        internal ArtifactBufferSnapshot WithState(ArtifactState state) => new(state, _definitions);
+
+        internal float GetEffectAmount(int artifactId, string entryId)
+        {
+            if (_definitions.TryGetValue(artifactId, out var definition))
+                foreach (var effect in definition.Effects)
+                    if (effect.entryId == entryId) return effect.value.amount;
+
+            throw new InvalidOperationException($"아티팩트 {artifactId}의 효과 '{entryId}' 수치를 찾을 수 없습니다.");
         }
 
         private static IReadOnlyList<ArtifactData> CopyItems(

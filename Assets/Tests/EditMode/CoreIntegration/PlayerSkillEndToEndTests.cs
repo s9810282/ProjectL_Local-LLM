@@ -179,6 +179,7 @@ namespace ProjectL.Tests.CoreIntegration
             {
                 if (upgrade != PlayerSkillUpgradeKey.None)
                 {
+                    CoreIntegrationTestData.GrantPlayerSkillUpgradeChance(game.Buffers);
                     var available = game.Core.Characters.ReadPlayerSkillUpgradeAvailability();
                     Assert.That(game.Core.Characters.TryApplyPlayerSkillUpgrade(available.RunId, available.RosterRevision,
                         available.MainId, upgrade).Succeeded, Is.True);
@@ -190,7 +191,7 @@ namespace ProjectL.Tests.CoreIntegration
             catch { game.Dispose(); throw; }
         }
 
-        private sealed class SkillTable : IPlayerActiveSkillTableQuery
+        internal sealed class SkillTable : IPlayerActiveSkillTableQuery
         {
             private readonly PlayerActiveSkillData _data;
             internal SkillTable(PlayerSkillKey key) => _data = new PlayerActiveSkillData(new PlayerSkillDefinition(key, EntityKey.Unit_Akimbo, 2));

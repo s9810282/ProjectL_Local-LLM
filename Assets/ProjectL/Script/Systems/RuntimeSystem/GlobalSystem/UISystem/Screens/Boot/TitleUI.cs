@@ -2,6 +2,7 @@ using System;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.ServiceKeys.Runtime;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using UnityEngine;
@@ -16,16 +17,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Boot
         bool TryRequestGameStart();
     }
 
-    /// <summary>Boot에서 게임 시작 버튼을 표시하고 명시적인 수신자에게 입력을 전달합니다.</summary>
+    /// <summary>Boot의 타이틀 버튼을 표시하고 시작·설정·종료 입력을 전달합니다.</summary>
     [DisallowMultipleComponent]
     public sealed class TitleUI : UIBase, IUIInputReceiver
     {
+        private const int StartSlot = 0;
+        private const int QuitSlot = 1;
+        private const int OptionSlot = 2;
+
         [SerializeField] private Button startButton;
         [SerializeField] private Button quitButton;
+        [SerializeField] private Button optionButton;
         private IOptionGameExit _gameExit = new OptionGameExit();
         private bool _quitRequested;
         private IGameStartReceiver _receiver;
         private IAudioSystemService _audio;
+        private IOptionCloseRequestService _optionRequests;
         private bool _isOpen;
         private bool _canStart;
         private bool _inputBound;
@@ -41,8 +48,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Boot
             _receiver = receiver;
             if (!_inputBound)
             {
-                UIInputBinding.Attach(startButton, this, 0);
-                UIInputBinding.Attach(quitButton, this, 1);
+                UIInputBinding.Attach(startButton, this, StartSlot);
+                UIInputBinding.Attach(quitButton, this, QuitSlot);
+                UIInputBinding.Attach(optionButton, this, OptionSlot);
                 _inputBound = true;
             }
             SetCanStart(false);
@@ -58,14 +66,19 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Boot
         internal void SetCanStart(bool canStart)
         {
             _canStart = canStart;
-            if (startButton != null) startButton.interactable = _canStart && _isOpen && _receiver != null;
+            bool canInteract = _canStart && _isOpen && _receiver != null;
+            if (startButton != null) startButton.interactable = canInteract;
+            if (optionButton != null) optionButton.interactable = canInteract;
         }
 
         public override void BindUIService(ISystemServiceStoreReader resolver)
         {
             if (resolver == null) throw new ArgumentNullException(nameof(resolver));
             ValidateBindings();
-            _audio = resolver.GetService(SystemGroupsService.Global).AudioServiceCommand;
+            var global = resolver.GetService(SystemGroupsService.Global);
+            _audio = global.AudioServiceCommand;
+            _optionRequests = global.OptionCloseRequests
+                ?? throw new InvalidOperationException("[TitleUI] UIId.Title의 설정 요청 서비스가 필요합니다.");
         }
 
         public override void GetUIData(IServiceModule query) { }
@@ -95,17 +108,23 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Boot
 
         void IUIInputReceiver.Click(int slot)
         {
-            if (slot == 1)
+            if (!_isOpen || !isActiveAndEnabled || _quitRequested) return;
+            if (slot == QuitSlot)
             {
-                if (!_isOpen || !isActiveAndEnabled || _quitRequested) return;
                 _quitRequested = true;
                 quitButton.interactable = false;
                 SetCanStart(false);
                 _gameExit.Quit();
                 return;
             }
-            if (slot != 0 || !_isOpen || !_canStart || !isActiveAndEnabled || _receiver == null) return;
-            if (_receiver.TryRequestGameStart()) _audio?.Play(AmbgmEvent.GameStart);
+            if (!_canStart || _receiver == null) return;
+            if (slot == OptionSlot)
+            {
+                _optionRequests.RequestOpen();
+                return;
+            }
+            if (slot != StartSlot) return;
+            if (_receiver.TryRequestGameStart()) _audio?.Play(UiEvent.GameStart);
             SetCanStart(false);
         }
 
@@ -118,6 +137,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Boot
                 throw new InvalidOperationException("[TitleUI] UIId.Title 내부의 startButton 참조가 필요합니다.");
             if (quitButton == null || quitButton == startButton || !quitButton.transform.IsChildOf(transform))
                 throw new InvalidOperationException("[TitleUI] UIId.Title 내부의 별도 quitButton 참조가 필요합니다.");
+            if (optionButton == null || optionButton == startButton || optionButton == quitButton ||
+                !optionButton.transform.IsChildOf(transform))
+                throw new InvalidOperationException("[TitleUI] UIId.Title 내부의 별도 optionButton 참조가 필요합니다.");
         }
     }
 }

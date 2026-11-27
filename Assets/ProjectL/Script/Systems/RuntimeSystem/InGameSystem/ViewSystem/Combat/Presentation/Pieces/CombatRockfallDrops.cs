@@ -1,5 +1,6 @@
 using System;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Rockfall.Item;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Pieces
@@ -13,6 +14,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private const float SpinAxisWobble = .25f;
         // 이보다 짧은 옆 변위는 진행 방향을 구할 수 없어 곧게 떨어지는 것으로 봅니다.
         private const float MinSideSquared = .0001f;
+
+        /// <summary>
+        /// 칸에 떨어질 돌 하나의 모습입니다. 맵에 능선이 있으면 능선에서(<see cref="FromRidge"/>), 없으면 칸 위에서 곧게(<see cref="Straight"/>) 떨어집니다.
+        /// 값은 낙석 표현 설정 하나입니다. 낙석 충돌과 1장 보스 발구르기 잔해가 같이 부릅니다(2026-11-21 사용자 "잔해 떨어지는 연출은 낙석과 똑같이").
+        /// </summary>
+        internal static CombatRockfallDrop For(ICombatRockfallField field, Vector3 landing, Vector3 up)
+        {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            RockfallVisualData settings = field.Settings;
+            return field.TryGetRidge(out Vector3 ridgeStart, out Vector3 ridgeEnd)
+                ? FromRidge(landing, up, ridgeStart, ridgeEnd, settings)
+                : Straight(landing, up, settings);
+        }
 
         /// <summary>능선 구간에서 칸과 가장 가까운 점(가로 평면 기준) 근처에서 출발합니다. 궤적이 거의 나란해집니다.</summary>
         internal static CombatRockfallDrop FromRidge(Vector3 landing, Vector3 up, Vector3 ridgeStart, Vector3 ridgeEnd, RockfallVisualData settings)

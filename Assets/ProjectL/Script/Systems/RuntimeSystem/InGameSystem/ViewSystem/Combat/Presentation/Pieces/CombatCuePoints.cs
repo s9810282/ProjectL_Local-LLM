@@ -88,6 +88,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         internal static CombatCuePoints ForCell(Pose? cell) => new(EntityId.Empty, null, null, null, One(cell));
 
         /// <summary>
+        /// 주체 몸(<see cref="CombatCuePoint.SubjectBody"/>)과 그 주체가 선 사건 칸(<see cref="CombatCuePoint.EventCell"/>) 둘의 자리입니다(분기공 View 계획 TP-6).
+        /// 분기공 분출처럼 칸에서 나는 큐와 그 칸에 선 유닛의 큐를 한 칸에서 고를 때 씁니다. 몸·칸을 찾지 못했으면 각각 null입니다.
+        /// </summary>
+        internal static CombatCuePoints ForSubjectOnCell(EntityId subject, Pose? subjectBody, Pose? cell) =>
+            new(EntityId.Empty, null, One(subject, subjectBody), One(subject, subjectBody), One(cell));
+
+        /// <summary>
         /// 칸 자리의 위치·회전 규칙 한 곳입니다(이펙트 창구 확장 설계 EC2, 결정 Q-EC6 A). 칸 표면 가운데(고지대면 그 높이)와 필드 방향(R0)입니다.
         /// 순간 큐와 특성 발동 큐가 함께 부릅니다(특성 시스템 View 계획 Ta.5).
         /// </summary>

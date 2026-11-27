@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cinemachine;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
@@ -17,14 +18,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         private readonly LobbySceneServices _services;
         private readonly ILobbyMainSelectionReader _selection;
         private IDisposable _backgroundBinding;
-        private LobbyVisualSet _visuals;
+        private readonly LobbyVisualSet _visuals;
         private LobbyCharacterVisual _character;
 
-        internal LobbyViewScene(LobbySceneRoot root, Camera output, LobbySceneServices services,
+        internal LobbyViewScene(LobbySceneRoot root, Camera output, LobbyVisualSet visuals, LobbySceneServices services,
             ILobbyMainSelectionReader selection)
         {
             Root = root != null ? root : throw new ArgumentNullException(nameof(root));
             Output = output != null ? output : throw new ArgumentNullException(nameof(output));
+            _visuals = visuals ?? throw new ArgumentNullException(nameof(visuals));
             _services = services ?? throw new ArgumentNullException(nameof(services));
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
         }
@@ -42,23 +44,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         /// </summary>
         internal bool Start(Action requireRunning, Func<bool> canWork, Func<bool> isCurrent)
         {
-            LobbyVisualSet visuals = LobbyVisualSet.Create(Root.WorldRoot, _services.Models);
-            try
-            {
-                requireRunning();
-            }
-            catch
-            {
-                visuals.Dispose();
-                throw;
-            }
-            if (!canWork())
-            {
-                visuals.Dispose();
-                return false;
-            }
-            _visuals = visuals;
-
             IDisposable backgroundBinding = Root.UI.Background.ConnectOutput(Output,
                 Root.LobbyCamera.m_Lens.NearClipPlane, Root.LobbyCamera.m_Lens.FarClipPlane, isCurrent);
             if (!canWork())
@@ -68,7 +53,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             }
             _backgroundBinding = backgroundBinding;
 
-            var board = new LobbyBoard(_services.Board, Root.WorldRoot);
+            var board = new LobbyBoard(_services.Board, Root.WorldRoot, _visuals.Start, _visuals.Facilities);
             LobbyCharacterVisual character = LobbyCharacterVisual.Create(Root.WorldRoot, _services.CharacterPresentation);
             try
             {
@@ -91,8 +76,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             character.Show();
             requireRunning();
             if (!canWork()) return false;
-            InputTargets = new LobbyInputTargets(character.MovementRoot, board, visuals.Facilities, Output);
+            InputTargets = new LobbyInputTargets(character.MovementRoot, board, _visuals.Facilities, Output);
             return true;
+        }
+
+        /// <summary>로딩 화면을 걷기 전에 로비 구도와 렌즈를 출력에 적용하고 남은 카메라 전환을 마칩니다.</summary>
+        internal void PrepareCameraBeforeReveal()
+        {
+            CinemachineVirtualCamera camera = Root.LobbyCamera;
+            CinemachineBrain brain = Output.GetComponent<CinemachineBrain>();
+            if (camera == null || !camera.isActiveAndEnabled || brain == null || !brain.isActiveAndEnabled)
+                throw new InvalidOperationException("[Lobby] 로딩 종료 전에 활성 로비 카메라와 출력 Brain이 필요합니다.");
+
+            camera.PreviousStateIsValid = false;
+            // 첫 평가에서 로비 카메라를 선택하고, 남은 전환은 가려진 상태에서 끝냅니다.
+            brain.ManualUpdate();
+            if (brain.ActiveVirtualCamera != camera)
+                throw new InvalidOperationException("[Lobby] 로딩 종료 전에 LobbyCamera가 출력 카메라로 선택되어야 합니다.");
+            brain.ActiveBlend = null;
+            brain.ManualUpdate();
         }
 
         /// <summary>시작 전에는 Start가 선택을 읽고, 정리 후에는 표시할 캐릭터가 없으므로 알림을 무시합니다.</summary>
@@ -115,17 +117,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             CleanupErrors.ThrowIfAny(errors, "[Lobby] 배경 출력 복원 중 실패했습니다.");
         }
 
-        /// <summary>캐릭터 → 시설 방 순으로 정리합니다(옛 Scope 정리 순서).</summary>
+        /// <summary>이 연결이 만든 캐릭터 표시를 정리합니다.</summary>
         internal void Dispose()
         {
             List<Exception> errors = null;
             LobbyCharacterVisual character = _character;
-            LobbyVisualSet visuals = _visuals;
             _character = null;
-            _visuals = null;
             InputTargets = null;
             CleanupErrors.Try(() => character?.Dispose(), ref errors);
-            CleanupErrors.Try(() => visuals?.Dispose(), ref errors);
             CleanupErrors.ThrowIfAny(errors, "[Lobby] 씬 표시 정리 중 실패했습니다.");
         }
     }

@@ -86,5 +86,45 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 turn.ControllerPhase is CombatControllerPhase.StartingPlayer or CombatControllerPhase.StartingEnemy &&
                 turn.CompletedControllerTurnCount > state.LastPlatformBoundaryCount;
         }
+
+        /// <summary>
+        /// 한 경계의 사전 이동 순서다. 긴 플랫폼부터 움직이고, 길이가 같으면 (전투 시드, 경계 번호)에서 만든 전용 난수로 섞는다
+        /// (설계 2026-11-17 PF-6, 결정 Q-PF3 B). 공용 환경 난수를 쓰지 않으므로, 예보 뒤 다른 행동·종료 기믹이 그 난수를 소비해도
+        /// 예보 순서와 실제 순서가 같다. 실제 계산·근거 검사·공개 예측이 모두 이 함수를 부른다. 전투 정보가 없으면 시드 0이다.
+        /// </summary>
+        public static IReadOnlyList<MovingPlatformFact> Order(IEnumerable<MovingPlatformFact> platforms, CombatBattleFacts battle,
+            long boundaryCount)
+        {
+            if (platforms == null) throw new ArgumentNullException(nameof(platforms));
+            if (boundaryCount < 1) throw new ArgumentOutOfRangeException(nameof(boundaryCount));
+            uint random = OrderSeed(battle?.TimelineSeed ?? 0, boundaryCount);
+            var order = new List<MovingPlatformFact>();
+            foreach (var group in platforms.OrderBy(p => p.Id).GroupBy(p => p.Spec.Length).OrderByDescending(g => g.Key))
+            {
+                var tied = group.ToArray();
+                for (int i = tied.Length - 1; i > 0; i--)
+                {
+                    int selected = EnvironmentRandomSequence.NextIndex(ref random, i + 1);
+                    (tied[i], tied[selected]) = (tied[selected], tied[i]);
+                }
+                order.AddRange(tied);
+            }
+            return order.AsReadOnly();
+        }
+
+        private const ulong OrderSalt = 0x5A17F0A39C4E6B21UL;
+
+        // 공용 환경 난수열과 섞이지 않게 전용 소금으로 전투 시드와 경계 번호를 섞는다(splitmix64 끝맺음 해시).
+        private static uint OrderSeed(int battleSeed, long boundaryCount)
+        {
+            unchecked
+            {
+                ulong z = ((ulong)(uint)battleSeed << 32) ^ (ulong)boundaryCount ^ OrderSalt;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                z ^= z >> 31;
+                return (uint)z ^ (uint)(z >> 32);
+            }
+        }
     }
 }

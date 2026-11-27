@@ -33,7 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var from = path.Steps.Count == 0 ? start : path.Steps[path.Steps.Count - 1];
             var blocked = ForcedDisplacementGeometry.ResolveDestinationAnchor(from, step, 1);
             var blocker = AttackForcedMovement.FindBlocker(plan.Input, arrival.Environment, arrival.Bindings,
-                world.Characters.Values, world.Structures.Values, flyerId, from, blocked);
+                world.Characters.Values, world.Structures.Values, flyerId, from, blocked, arrival.GimmickReservations);
             if (blocker.IsNone)
                 throw new InvalidOperationException("막혀 멈춘 넉백인데 다음 칸을 막은 것이 없습니다.");
             return new AttackKnockbackCollision(blocker.Kind, blocked, blocker.EntityId);

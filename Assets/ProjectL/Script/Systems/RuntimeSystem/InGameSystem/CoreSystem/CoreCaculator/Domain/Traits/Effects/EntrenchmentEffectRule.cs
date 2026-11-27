@@ -30,7 +30,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             int id = input.Origin.OwnerInstanceId;
             var source = context.Characters.SingleOrDefault(c => c.EntityId.Value == id);
             return new EffectIncomingDamageContribution(input.Origin, 0,
-                _rule.Eligible(_definition, source, context.Recipient) ? 100 - _definition.DamageReductionPercent : 100);
+                _rule.Eligible(_definition, source, context.Recipient, context.ReceiverCells) ? 100 - _definition.DamageReductionPercent : 100);
         }
     }
 }

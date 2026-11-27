@@ -22,11 +22,11 @@ MonoBehaviour:
   - StageSelect
   - UI
   loadSampleData: 1
-  lastScanTime: 2026-11-16 23:58:22
-  lastScannedFolder: C:/Users/Hyeon2-400/Project_L/Assets/Audio/FMODplus/ProjectL/Build/Desktop
+  lastScanTime: 2026-11-25 23:19:56
+  lastScannedFolder: C:/Users/as010/Project_L/Assets/Audio/FMODplus/ProjectL/Build/Desktop
   lastBankFileCount: 8
-  lastEventCount: 67
-  lastBusCount: 11
+  lastEventCount: 99
+  lastBusCount: 12
   buses:
   - path: bus:/
     name: Master
@@ -70,6 +70,12 @@ MonoBehaviour:
     guidString: '{ef5de5af-8a57-446e-b088-cff52c6df72d}'
     sourceBankPaths:
     - bank:/Master
+  - path: bus:/PostFX/Speedable
+    name: Speedable
+    parentPath: bus:/PostFX
+    guidString: '{7211eab8-21c3-4762-bcdf-16e53f4b1834}'
+    sourceBankPaths:
+    - bank:/Master
   - path: bus:/PostFX/Unit
     name: Unit
     parentPath: bus:/PostFX
@@ -95,17 +101,17 @@ MonoBehaviour:
     sourceBankPaths:
     - bank:/Master
   events:
-  - path: event:/BGM/Stage
+  - path: event:/BGM/Stage1
     folderPath: BGM
-    eventName: Stage
-    displayName: Stage
+    eventName: Stage1
+    displayName: Stage1
     sourceBankPath: bank:/BGM
     guidString: '{318bbf6d-cc75-4308-8a7c-be29047a9ab1}'
     isOneShot: 0
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 248067
+    lengthMs: 210720
     minDistance: 1
     maxDistance: 20
     parameters:
@@ -117,10 +123,37 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 3
+      max: 2
       defaultValue: 0
       labels:
-      - Title
+      - StageSelect
+      - Day
+      - Night
+  - path: event:/BGM/Stage2
+    folderPath: BGM
+    eventName: Stage2
+    displayName: Stage2
+    sourceBankPath: bank:/BGM
+    guidString: '{2d544dd6-6fe4-4c0d-ab79-2e97f777076f}'
+    isOneShot: 0
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 238153
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: BGM
+      idString: 3971289681:440833136
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 2
+      defaultValue: 0
+      labels:
       - StageSelect
       - Day
       - Night
@@ -152,20 +185,6 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/AMB/Loading
-    folderPath: PostFX/AMB
-    eventName: Loading
-    displayName: Loading
-    sourceBankPath: bank:/PostFX
-    guidString: '{4b22cfce-d931-4964-93c7-cb4735e90beb}'
-    isOneShot: 0
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 12000
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
   - path: event:/PostFX/AMB/Lobby
     folderPath: PostFX/AMB
     eventName: Lobby
@@ -180,12 +199,75 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters: []
+  - path: event:/PostFX/AMB/MapTorch
+    folderPath: PostFX/AMB
+    eventName: MapTorch
+    displayName: MapTorch
+    sourceBankPath: bank:/PostFX
+    guidString: '{523d0160-c02a-401a-b2b3-98bcd2469857}'
+    isOneShot: 0
+    isSnapshot: 0
+    is3D: 1
+    hasSustainPoint: 0
+    lengthMs: 0
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: Distance
+      idString: 2507340922:3221649202
+      scanIndex: 0
+      kind: 0
+      scope: 0
+      isReadOnly: 1
+      isAutomatic: 1
+      min: 0
+      max: 20
+      defaultValue: 0
+      labels: []
+    - name: Direction
+      idString: 1175463481:215751133
+      scanIndex: 1
+      kind: 0
+      scope: 0
+      isReadOnly: 1
+      isAutomatic: 1
+      min: -180
+      max: 180
+      defaultValue: 0
+      labels: []
   - path: event:/PostFX/AMB/SelectScreen
     folderPath: PostFX/AMB
     eventName: SelectScreen
     displayName: SelectScreen
     sourceBankPath: bank:/PostFX
     guidString: '{f4efb598-b2ab-4063-8964-65e8640c54bb}'
+    isOneShot: 0
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 60807
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: Chapter
+      idString: 307006325:2143718224
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      labels:
+      - Stage1
+      - Stage2
+  - path: event:/PostFX/AMB/Stage1_AMB
+    folderPath: PostFX/AMB
+    eventName: Stage1_AMB
+    displayName: Stage1_AMB
+    sourceBankPath: bank:/PostFX
+    guidString: '{e8cc5a4c-275f-4e1d-afa8-03ad5ab83959}'
     isOneShot: 0
     isSnapshot: 0
     is3D: 0
@@ -216,10 +298,9 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 3
+      max: 2
       defaultValue: 0
       labels:
-      - Title
       - StageSelect
       - Day
       - Night
@@ -287,12 +368,23 @@ MonoBehaviour:
     guidString: '{3549fee8-d62a-4237-8141-241bc6b7c613}'
     isOneShot: 1
     isSnapshot: 0
-    is3D: 0
+    is3D: 1
     hasSustainPoint: 0
-    lengthMs: 10645
+    lengthMs: 9945
     minDistance: 1
     maxDistance: 20
-    parameters: []
+    parameters:
+    - name: Direction
+      idString: 1175463481:215751133
+      scanIndex: 0
+      kind: 0
+      scope: 0
+      isReadOnly: 1
+      isAutomatic: 1
+      min: -180
+      max: 180
+      defaultValue: 0
+      labels: []
   - path: event:/PostFX/SFX/Boss/TrainBell
     folderPath: PostFX/SFX/Boss
     eventName: TrainBell
@@ -307,6 +399,243 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters: []
+  - path: event:/PostFX/SFX/Event/FallStone
+    folderPath: PostFX/SFX/Event
+    eventName: FallStone
+    displayName: FallStone
+    sourceBankPath: bank:/PostFX
+    guidString: '{39c7cb60-b3a4-446c-9ddb-98b65c4e5b53}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2659
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Flame
+    folderPath: PostFX/SFX/Event
+    eventName: Flame
+    displayName: Flame
+    sourceBankPath: bank:/PostFX
+    guidString: '{2c56cb92-b6d0-4f14-bf9c-7ab5fc673417}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2466
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Fumarole
+    folderPath: PostFX/SFX/Event
+    eventName: Fumarole
+    displayName: Fumarole
+    sourceBankPath: bank:/PostFX
+    guidString: '{418374ad-c194-4b2a-b459-06590836e7e5}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3252
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Haboob
+    folderPath: PostFX/SFX/Event
+    eventName: Haboob
+    displayName: Haboob
+    sourceBankPath: bank:/PostFX
+    guidString: '{579d063a-4ad6-4fae-aa36-c6c84763c47c}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2875
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/LarvaErouption
+    folderPath: PostFX/SFX/Event
+    eventName: LarvaErouption
+    displayName: LarvaErouption
+    sourceBankPath: bank:/PostFX
+    guidString: '{b241e176-a2dc-4de2-9d88-f0eb10f36d8f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2092
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Meteo
+    folderPath: PostFX/SFX/Event
+    eventName: Meteo
+    displayName: Meteo
+    sourceBankPath: bank:/PostFX
+    guidString: '{d96560fb-bd4f-4b6e-b429-ada14855fb90}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3042
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/MineExplosion
+    folderPath: PostFX/SFX/Event
+    eventName: MineExplosion
+    displayName: MineExplosion
+    sourceBankPath: bank:/PostFX
+    guidString: '{6a9321da-5ccc-4e21-bb87-a094ea87d8e0}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 6757
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/PillarBroken
+    folderPath: PostFX/SFX/Event
+    eventName: PillarBroken
+    displayName: PillarBroken
+    sourceBankPath: bank:/PostFX
+    guidString: '{b9bf532d-26dd-49f9-8588-882ae95acec6}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 4137
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/SandHell
+    folderPath: PostFX/SFX/Event
+    eventName: SandHell
+    displayName: SandHell
+    sourceBankPath: bank:/PostFX
+    guidString: '{3813695f-3c47-4d17-91fe-65178f7a9719}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2377
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/StageDeploy
+    folderPath: PostFX/SFX/Event
+    eventName: StageDeploy
+    displayName: StageDeploy
+    sourceBankPath: bank:/PostFX
+    guidString: '{0fe60e5a-8fd2-47b0-a85c-eb8c41309300}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2678
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Tornado
+    folderPath: PostFX/SFX/Event
+    eventName: Tornado
+    displayName: Tornado
+    sourceBankPath: bank:/PostFX
+    guidString: '{d1ad7667-196d-44fa-8d6b-28f3b9db738f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 5351
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/Tornado_Ended
+    folderPath: PostFX/SFX/Event
+    eventName: Tornado_Ended
+    displayName: Tornado_Ended
+    sourceBankPath: bank:/PostFX
+    guidString: '{fe7f879f-7dc9-40dc-b70c-17069d2f0417}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3500
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/VolcanoChain
+    folderPath: PostFX/SFX/Event
+    eventName: VolcanoChain
+    displayName: VolcanoChain
+    sourceBankPath: bank:/PostFX
+    guidString: '{317698d9-fff7-4e01-9ce9-c2e078d6c5d9}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3420
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Event/WeakTerrian
+    folderPath: PostFX/SFX/Event
+    eventName: WeakTerrian
+    displayName: WeakTerrian
+    sourceBankPath: bank:/PostFX
+    guidString: '{b1e9cf3a-7379-4c4e-8218-e10d0cda52c3}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 0
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: CrackLv
+      idString: 2801227969:53620063
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 2
+      defaultValue: 0
+      labels:
+      - 0
+      - 1
+      - 2
+  - path: event:/PostFX/SFX/Loading
+    folderPath: PostFX/SFX
+    eventName: Loading
+    displayName: Loading
+    sourceBankPath: bank:/PostFX
+    guidString: '{4b22cfce-d931-4964-93c7-cb4735e90beb}'
+    isOneShot: 0
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 12000
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: Chapter
+      idString: 307006325:2143718224
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      labels:
+      - Stage1
+      - Stage2
   - path: event:/PostFX/SFX/Object/ObjectActive
     folderPath: PostFX/SFX/Object
     eventName: ObjectActive
@@ -363,118 +692,6 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Terrain/FallStone
-    folderPath: PostFX/SFX/Terrain
-    eventName: FallStone
-    displayName: FallStone
-    sourceBankPath: bank:/PostFX
-    guidString: '{39c7cb60-b3a4-446c-9ddb-98b65c4e5b53}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 2659
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/Haboob
-    folderPath: PostFX/SFX/Terrain
-    eventName: Haboob
-    displayName: Haboob
-    sourceBankPath: bank:/PostFX
-    guidString: '{579d063a-4ad6-4fae-aa36-c6c84763c47c}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 2875
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/MineExplosion
-    folderPath: PostFX/SFX/Terrain
-    eventName: MineExplosion
-    displayName: MineExplosion
-    sourceBankPath: bank:/PostFX
-    guidString: '{6a9321da-5ccc-4e21-bb87-a094ea87d8e0}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 6757
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/StageDeploy
-    folderPath: PostFX/SFX/Terrain
-    eventName: StageDeploy
-    displayName: StageDeploy
-    sourceBankPath: bank:/PostFX
-    guidString: '{0fe60e5a-8fd2-47b0-a85c-eb8c41309300}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 2678
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/Tornado
-    folderPath: PostFX/SFX/Terrain
-    eventName: Tornado
-    displayName: Tornado
-    sourceBankPath: bank:/PostFX
-    guidString: '{d1ad7667-196d-44fa-8d6b-28f3b9db738f}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 5351
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/Tornado_Ended
-    folderPath: PostFX/SFX/Terrain
-    eventName: Tornado_Ended
-    displayName: Tornado_Ended
-    sourceBankPath: bank:/PostFX
-    guidString: '{fe7f879f-7dc9-40dc-b70c-17069d2f0417}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 3500
-    minDistance: 1
-    maxDistance: 20
-    parameters: []
-  - path: event:/PostFX/SFX/Terrain/WeakTerrian
-    folderPath: PostFX/SFX/Terrain
-    eventName: WeakTerrian
-    displayName: WeakTerrian
-    sourceBankPath: bank:/PostFX
-    guidString: '{b1e9cf3a-7379-4c4e-8218-e10d0cda52c3}'
-    isOneShot: 1
-    isSnapshot: 0
-    is3D: 0
-    hasSustainPoint: 0
-    lengthMs: 0
-    minDistance: 1
-    maxDistance: 20
-    parameters:
-    - name: CrackLv
-      idString: 2801227969:53620063
-      scanIndex: 0
-      kind: 2
-      scope: 0
-      isReadOnly: 0
-      isAutomatic: 0
-      min: 0
-      max: 2
-      defaultValue: 0
-      labels:
-      - 0
-      - 1
-      - 2
   - path: event:/PostFX/SFX/Tile/MapDeploy
     folderPath: PostFX/SFX/Tile
     eventName: MapDeploy
@@ -485,7 +702,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1840
+    lengthMs: 1600
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -499,7 +716,35 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 735
+    lengthMs: 604
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/Ability/Akimbo
+    folderPath: PostFX/SFX/Unit/Ability
+    eventName: Akimbo
+    displayName: Akimbo
+    sourceBankPath: bank:/PostFX
+    guidString: '{d6bf91a8-f675-454f-8d3d-606c90d8ef8c}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1400
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/Ability/SelfDestruct
+    folderPath: PostFX/SFX/Unit/Ability
+    eventName: SelfDestruct
+    displayName: SelfDestruct
+    sourceBankPath: bank:/PostFX
+    guidString: '{52add7c8-f59d-4b31-a2a7-668de58e9cb5}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3891
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -517,7 +762,7 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters:
-    - name: Parameter 1
+    - name: Bullet
       idString: 4264485949:2808170142
       scanIndex: 0
       kind: 2
@@ -525,12 +770,13 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 2
+      max: 3
       defaultValue: 0
       labels:
       - Bullet
       - Arrow
       - Bomb
+      - Axe
   - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
     folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit
     eventName: Akimbo
@@ -555,7 +801,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1812
+    lengthMs: 1987
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -596,7 +842,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 3015
+    lengthMs: 2737
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -610,12 +856,26 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1677
+    lengthMs: 2052
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Boss_Stage1
-    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Crime
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
+    eventName: Boss_Crime
+    displayName: Boss_Crime
+    sourceBankPath: bank:/Stage1
+    guidString: '{09008936-d759-4bcc-958a-d499b9da8316}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2327
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Stage1
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
     eventName: Boss_Stage1
     displayName: Boss_Stage1
     sourceBankPath: bank:/PostFX
@@ -624,12 +884,12 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 937
+    lengthMs: 1650
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/E_Cannon
-    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/E_Cannon
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
     eventName: E_Cannon
     displayName: E_Cannon
     sourceBankPath: bank:/PostFX
@@ -638,12 +898,12 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 2596
+    lengthMs: 3246
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Pickel
-    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Pickel
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
     eventName: Pickel
     displayName: Pickel
     sourceBankPath: bank:/PostFX
@@ -652,12 +912,12 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 978
+    lengthMs: 1278
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Sheld
-    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Sheld
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
     eventName: Sheld
     displayName: Sheld
     sourceBankPath: bank:/PostFX
@@ -666,12 +926,12 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1500
+    lengthMs: 2080
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Shovel
-    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Shovel
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1
     eventName: Shovel
     displayName: Shovel
     sourceBankPath: bank:/PostFX
@@ -680,7 +940,105 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1375
+    lengthMs: 1890
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Axe
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Demon_Axe
+    displayName: Demon_Axe
+    sourceBankPath: bank:/PostFX
+    guidString: '{43c64002-96ab-4a47-b75e-f4b33f401e3f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1203
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Cannon
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Demon_Cannon
+    displayName: Demon_Cannon
+    sourceBankPath: bank:/PostFX
+    guidString: '{74aa3b03-f955-41cf-bed4-5ac836fd44b9}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3147
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Gauntlit
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Demon_Gauntlit
+    displayName: Demon_Gauntlit
+    sourceBankPath: bank:/PostFX
+    guidString: '{a98ca7c0-d86c-446d-897d-facf461aed5a}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1369
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Side
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Demon_Side
+    displayName: Demon_Side
+    sourceBankPath: bank:/PostFX
+    guidString: '{9c5e5557-fbc1-4bfb-8226-591805b5a0f5}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1211
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_ReturnTail
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Stage2_Boss_ReturnTail
+    displayName: Stage2_Boss_ReturnTail
+    sourceBankPath: bank:/PostFX
+    guidString: '{6c60bfa4-4579-4beb-a04e-a3ce4969c47b}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 766
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Swip
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Stage2_Boss_Swip
+    displayName: Stage2_Boss_Swip
+    sourceBankPath: bank:/PostFX
+    guidString: '{0df1e97d-ccdf-443f-88f2-6f31b40d4f09}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2862
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Tail
+    folderPath: PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2
+    eventName: Stage2_Boss_Tail
+    displayName: Stage2_Boss_Tail
+    sourceBankPath: bank:/PostFX
+    guidString: '{31922078-7598-45d4-b80b-c75db332569e}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3641
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -694,7 +1052,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1014
+    lengthMs: 3458
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -736,7 +1094,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1483
+    lengthMs: 2033
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -790,7 +1148,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       labels:
       - None
@@ -799,6 +1157,48 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
+  - path: event:/PostFX/SFX/Unit/Cinematic
+    folderPath: PostFX/SFX/Unit
+    eventName: Cinematic
+    displayName: Cinematic
+    sourceBankPath: bank:/PostFX
+    guidString: '{14081558-6910-4d91-8038-db9bb8e7915f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 0
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: Chapter
+      idString: 307006325:2143718224
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      labels:
+      - Stage1
+      - Stage2
+  - path: event:/PostFX/SFX/Unit/D_Buff/Fire
+    folderPath: PostFX/SFX/Unit/D_Buff
+    eventName: Fire
+    displayName: Fire
+    sourceBankPath: bank:/PostFX
+    guidString: '{6efc522f-bf66-4988-8721-ed6f5546ec1f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1000
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
   - path: event:/PostFX/SFX/Unit/D_Buff/Heal
     folderPath: PostFX/SFX/Unit/D_Buff
     eventName: Heal
@@ -809,7 +1209,21 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 2167
+    lengthMs: 1545
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/D_Buff/KillMark
+    folderPath: PostFX/SFX/Unit/D_Buff
+    eventName: KillMark
+    displayName: KillMark
+    sourceBankPath: bank:/PostFX
+    guidString: '{82c652cd-3f67-432f-8ba8-0029542d1753}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1375
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -824,6 +1238,48 @@ MonoBehaviour:
     is3D: 0
     hasSustainPoint: 0
     lengthMs: 1393
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/D_Buff/MovementUp
+    folderPath: PostFX/SFX/Unit/D_Buff
+    eventName: MovementUp
+    displayName: MovementUp
+    sourceBankPath: bank:/PostFX
+    guidString: '{78c31c70-5734-462c-a2d5-cac5224b6c4c}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1312
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/D_Buff/Shield
+    folderPath: PostFX/SFX/Unit/D_Buff
+    eventName: Shield
+    displayName: Shield
+    sourceBankPath: bank:/PostFX
+    guidString: '{f4b66564-791c-4d67-82ba-57c7cb4c4ebc}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 816
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/D_Buff/StatusDown
+    folderPath: PostFX/SFX/Unit/D_Buff
+    eventName: StatusDown
+    displayName: StatusDown
+    sourceBankPath: bank:/PostFX
+    guidString: '{73bcb9e8-1860-410c-a25d-226c1a819539}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 1127
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -863,7 +1319,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       labels:
       - None
@@ -872,6 +1328,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
   - path: event:/PostFX/SFX/Unit/Dead
     folderPath: PostFX/SFX/Unit
     eventName: Dead
@@ -894,7 +1351,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       labels:
       - None
@@ -903,6 +1360,34 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
+  - path: event:/PostFX/SFX/Unit/EnemyAppear
+    folderPath: PostFX/SFX/Unit
+    eventName: EnemyAppear
+    displayName: EnemyAppear
+    sourceBankPath: bank:/PostFX
+    guidString: '{2f8b10cb-e593-46ef-869a-df7665d58c93}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 0
+    minDistance: 1
+    maxDistance: 20
+    parameters:
+    - name: Chapter
+      idString: 307006325:2143718224
+      scanIndex: 0
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      labels:
+      - Stage1
+      - Stage2
   - path: event:/PostFX/SFX/Unit/Fall
     folderPath: PostFX/SFX/Unit
     eventName: Fall
@@ -927,7 +1412,21 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 736
+    lengthMs: 1339
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/MegaPhone
+    folderPath: PostFX/SFX/Unit
+    eventName: MegaPhone
+    displayName: MegaPhone
+    sourceBankPath: bank:/PostFX
+    guidString: '{8d736f2a-56d2-4d39-8244-a667717e7570}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2141
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -953,7 +1452,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       labels:
       - None
@@ -962,6 +1461,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     - name: MoveAmount
       idString: 811032282:2644107401
       scanIndex: 1
@@ -975,6 +1475,20 @@ MonoBehaviour:
       labels:
       - One
       - OverTow
+  - path: event:/PostFX/SFX/Unit/NexusDestory
+    folderPath: PostFX/SFX/Unit
+    eventName: NexusDestory
+    displayName: NexusDestory
+    sourceBankPath: bank:/PostFX
+    guidString: '{3546220a-13af-4c09-9008-41881ba19a8d}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2498
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
   - path: event:/PostFX/SFX/Unit/Pick
     folderPath: PostFX/SFX/Unit
     eventName: Pick
@@ -997,7 +1511,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       labels:
       - None
@@ -1006,6 +1520,49 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
+  - path: event:/PostFX/SFX/Unit/Sniper_BulletRoll
+    folderPath: PostFX/SFX/Unit
+    eventName: Sniper_BulletRoll
+    displayName: Sniper_BulletRoll
+    sourceBankPath: bank:/PostFX
+    guidString: '{02527165-3a3f-4a9b-9efb-252a0495d819}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 727
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/Special_Akimbo
+    folderPath: PostFX/SFX/Unit
+    eventName: Special_Akimbo
+    displayName: Special_Akimbo
+    sourceBankPath: bank:/PostFX
+    guidString: '{c51287bc-c6d0-4c05-8f48-cf1ff017d55f}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 2487
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
+  - path: event:/PostFX/SFX/Unit/Special_Sniper
+    folderPath: PostFX/SFX/Unit
+    eventName: Special_Sniper
+    displayName: Special_Sniper
+    sourceBankPath: bank:/PostFX
+    guidString: '{cfc38b5f-be35-447a-9e7e-bfa8a8bd8792}'
+    isOneShot: 1
+    isSnapshot: 0
+    is3D: 0
+    hasSustainPoint: 0
+    lengthMs: 3900
+    minDistance: 1
+    maxDistance: 20
+    parameters: []
   - path: event:/UI/Click
     folderPath: UI
     eventName: Click
@@ -1158,17 +1715,17 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 20
     parameters: []
-  - path: event:/UI/MapDeploy
+  - path: event:/UI/NodeDeploy
     folderPath: UI
-    eventName: MapDeploy
-    displayName: MapDeploy
+    eventName: NodeDeploy
+    displayName: NodeDeploy
     sourceBankPath: bank:/StageSelect
     guidString: '{147315bc-c315-491c-a4bf-a670ed871aea}'
     isOneShot: 1
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 2449
+    lengthMs: 1750
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -1196,7 +1753,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 3091
+    lengthMs: 2541
     minDistance: 1
     maxDistance: 20
     parameters: []
@@ -1210,7 +1767,7 @@ MonoBehaviour:
     isSnapshot: 0
     is3D: 0
     hasSustainPoint: 0
-    lengthMs: 1761
+    lengthMs: 1721
     minDistance: 1
     maxDistance: 20
     parameters: []

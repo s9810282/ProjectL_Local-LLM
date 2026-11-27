@@ -33,7 +33,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev.TraitPrevie
             CombatActivationRow Row(CoreSystem.CoreCaculator.Contracts.Snapshots.Traits.TraitActivationSnapshot trait, CombatActivationDirection direction) =>
                 visuals.TryGetValue(trait.TraitKey, out var visual) &&
                 (visual.TryGetActivation(trait.TraitActivationKind, direction, out var row) || visual.TryGetActivation(trait.TraitActivationKind, out row))
-                    ? new CombatActivationRow(row.Cues, row.AttackPresentation, row.UnitActions, row.CueTiming, row.BodyText, visual.DisplayName)
+                    ? new CombatActivationRow(row.Cues, row.UnitActions, row.CueTiming, row.BodyText, visual.DisplayName)
                     : default;
             var plan = CombatTraitFeedbackPlan.Build(result, Row, evidence);
             if (plan.Issues.Count > 0)

@@ -53,14 +53,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             CombatMomentKind.ObstacleDestroyed => TryGetObstacle(moment.ObstacleKind, out UnitVisualData destroyedObstacle) ? destroyedObstacle.ObstacleDestroyedCues : NoCues,
             CombatMomentKind.Fall => _settings.FallCues,
             CombatMomentKind.WeakGroundCollapse => _settings.WeakGroundCollapseCues,
-            CombatMomentKind.ItemActivated => _items.TryGet(moment.ItemKey, out ConsumableItemVisualData itemVisual) ? itemVisual.ActivationCues : NoCues,
+            CombatMomentKind.ItemActivated => TryGetItem(moment.ItemKey, out ConsumableItemVisualData itemVisual) ? itemVisual.ActivationCues : NoCues,
             _ => throw new ArgumentOutOfRangeException(nameof(moment), moment.Kind, "모르는 사건 순간 종류입니다."),
         };
+
+        internal bool TryGetItem(int key, out ConsumableItemVisualData visual) => _items.TryGet(key, out visual);
+
         internal CombatEventCues StructureHit(ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityKey key) =>
             _units.GetUnitVisual(key).StructureHitCues;
+
+        /// <summary>일반 적 Structure 파괴 순간의 큐입니다(본진 파괴 이펙트). 없으면 빈 묶음입니다.</summary>
+        internal CombatEventCues StructureDestroyed(ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityKey key) =>
+            _units.GetUnitVisual(key).StructureDestroyedCues;
         /// <summary>
-        /// 특성 발동 하나의 연출 줄입니다(큐와 추가 공격 줄의 공격 표시 덮어쓰기, 설계 TA2). 특성 외형이 없거나 그 발동 종류의 줄이 없으면 false입니다.
-        /// 줄의 값(큐·공격 표시)은 읽을 때마다 새로 만들므로 보관은 쓰는 쪽이 합니다(계획 P6과 같은 규칙).
+        /// 특성 발동 하나의 연출 줄입니다(큐·유닛 행동, 설계 TA2 — 공격 표시 덮어쓰기는 걷음, 포효 설계 RA7). 특성 외형이 없거나 그 발동 종류의 줄이 없으면 false입니다.
+        /// 줄의 값(큐·유닛 행동)은 읽을 때마다 새로 만들므로 보관은 쓰는 쪽이 합니다(계획 P6과 같은 규칙).
         /// </summary>
         internal bool TryGetActivation(TraitKey trait, TraitActivationKind kind, out TraitActivationVisual activation) =>
             TryGetActivation(trait, kind, CombatActivationDirection.Any, out activation);

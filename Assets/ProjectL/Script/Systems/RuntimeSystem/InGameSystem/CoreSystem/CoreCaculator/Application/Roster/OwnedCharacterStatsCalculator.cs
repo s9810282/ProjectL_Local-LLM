@@ -121,7 +121,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         reconSquadDescription = new ReconSquadTraitStatusSnapshot(recon.IncreasePercent, recon.Radius);
                 }
                 var stats = ToSnapshot(definition, baseline);
-                var pattern = ToPattern(profile.Method, stats.AttackRange);
+                var pattern = ToPattern(profile.Method, resolved.Occlusion, stats.AttackRange);
                 // 전투 중 특성 상태와 같은 원본(DeferredCombatFeatures)으로 카드에 사용 가능 여부를 싣는다.
                 var availability = stats.TraitKeys.ToArray().Select(DeferredCombatFeatures.GetTraitAvailability).ToArray();
                 items[i] = new OwnedCharacterStatsSnapshot(record.Id, record.CharacterKey, record.Role,
@@ -159,11 +159,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 전투 공격 범위의 첫 단계와 같은 <see cref="AppointRangeCalculator"/>로 공격자 칸 (0,0)·아군 정면 무늬를 만든다.
         /// 전장·특성 보정은 넣지 않는다. 칸 순서는 전투 범위와 같은 Y·X 순서다.
         /// </summary>
-        private static AttackPatternSnapshot ToPattern(TargetingMethodSpec method, int attackRange)
+        private static AttackPatternSnapshot ToPattern(TargetingMethodSpec method, AttackOcclusionSpec occlusion, int attackRange)
         {
             var range = new AppointRangeCalculator().CalculateRangeCells(method, attackRange, CellCoord.Zero, Owner.Player)
                 .OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
-            return new AttackPatternSnapshot(method, range, AppointShapeCalculator.CreateSplashOffsets(method.Splash));
+            return new AttackPatternSnapshot(method, range, AppointShapeCalculator.CreateSplashOffsets(method.Splash), occlusion);
         }
 
         private static CharacterBaselineStatsSnapshot ToSnapshot(UnitDefinition definition,

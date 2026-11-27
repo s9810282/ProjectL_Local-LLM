@@ -198,6 +198,8 @@ namespace ProjectL.Tests.Core
 
             public bool RunsAt(StageGimmickBoundaryPhase phase) => true;
 
+            public object CaptureForecastReads(CombatCommandInput input, StageGimmickSpec definition, StageGimmickId id) => null;
+
             public StageGimmickState Initialize(CombatCommandState initialState, StageGimmickSpec definition,
                 StageGimmickId id, ref uint randomState) => throw new NotSupportedException();
 

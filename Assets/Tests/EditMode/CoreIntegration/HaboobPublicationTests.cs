@@ -19,11 +19,12 @@ namespace ProjectL.Tests.CoreIntegration
         [Test]
         public void CrossingAndUndoChangeQueriesWithoutCopyingCloudMembership()
         {
-            using var battle = Create(new HaboobGimmickSpec(footprintOffsets: new[] { CellCoord.Zero }));
+            var destination = new CellCoord(4, 1);
+            using var battle = Create(new HaboobGimmickSpec(footprintOffsets: new[] { CellCoord.Zero }, initialAnchor: destination));
             var cloud = Cloud(battle);
             var state = battle.Buffers.CombatStateReadSink.Current.CommandState;
             var original = battle.Actor.Anchor.Value;
-            Assert.That(cloud.Cells.Single(), Is.EqualTo(new CellCoord(4, 1)));
+            Assert.That(cloud.Cells.Single(), Is.EqualTo(destination));
             var before = CombatCommandCalculator.GetUnitAttackRange(Query(battle)).RangeCells.ToArray();
             Assert.That(before.Length, Is.GreaterThan(0));
             battle.Submit(battle.PreviewMove(battle.Actor, Enumerable.Range(0, 5).Select(x => new CellCoord(x, 1)).ToArray()));

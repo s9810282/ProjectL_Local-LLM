@@ -80,6 +80,7 @@ CombatViewSystem                                                          버튼
 | A5 | 버튼에 단축키 표시 | **씬 문구로만**("공격 (E)"). 키 재지정 기능이 없으므로 코드로 읽지 않는다 |
 
 - **A2 보충(2026-10-28, 사용자 "공격 후에는 공격모드를 자동으로 풀어줘"):** 공격 모드가 낸 공격 명령이 **수락된 결과**를 그리면 결과 후처리에서 공격 모드를 끝낸다. 공격한 유닛은 더 행동할 수 없어서(Core 행동 규칙, 천명님 `8ece0bbc`), 모드를 남기면 다른 유닛 칸 누름이 공격 대상으로 처리돼 "이미 행동" 안내가 떴다. 거절된 공격은 모드를 남겨 다시 고를 수 있다. 구현: `AttackTargetingInteraction`이 제출 번호를 기억하고 `CommandResolved(result)`(입구 `CombatSceneInput.OnResult` → `CombatInteraction.CommandResolved`)에서 수락을 표시, `AfterResult`가 모드를 끝낸다. 옛 규칙("같은 행위자·턴이면 결과 뒤에도 모드 유지, 범위 다시 요청", 전투 View 설계 §5.5)은 공격이 수락되지 않은 결과에만 남는다.
+- **A2 보충 2(2026-11-23, 사용자 "이동↔공격 전환은 공격 모드에서도 입력 시 이동 모드"):** 위 표의 "E 키는 재진입 유지"를 바꿨다. 전환 키(`Combat/AttackMode`, 기본 G)도 공격 버튼과 같은 토글 갈래를 탄다 — Router가 `Request.AttackMode`·`Request.AttackToggle`을 한 갈래로 받아, 공격 모드면 `CancelDragOrAttack`으로 끝내 이동 모드로 돌아가고 아니면 진입한다. 키 입력 계약·열거 값 번호는 그대로.
 
 ## 4. 바뀌는 파일(추천안 기준)
 

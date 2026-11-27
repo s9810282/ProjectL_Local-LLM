@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.DataBaseSystem;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.LoadingSystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat;
@@ -56,7 +58,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
     /// 그릴 값도 표시 값 읽기가 Buffer에서만 읽고 Core를 호출하지 않습니다.
     /// </para>
     /// </remarks>
-    internal sealed class CombatViewSystem :
+    internal sealed partial class CombatViewSystem :
         ICombatViewService,
         ICombatProgressHost,
         ICombatConnectionGuard,
@@ -67,19 +69,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         ISystemShutdown,
         IExportSystemServices
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private readonly Dev.IDevBattleStageSelection _devBattleStage;
+#endif
         private readonly RuntimeFaultBoundary _faults;
         private readonly CombatResultPlayback _playback;
         private readonly ICombatPresentation _presentation;
         // 표시·배경과 연결 입력 묶음의 생성 계약입니다(View 2라운드 W6-6). 정적 Factory를 직접 부르지 않습니다.
         private readonly ICombatSceneFactory _sceneFactory;
         private readonly ICombatSceneInputFactory _inputFactory;
-        // 씬 로드(SceneNodeOrder.CombatBackdrop)에서 찾은 루트와 그때 세운 배경입니다(View 3라운드 W11-3). 씬 수명(씬 로드 ~ 씬 이탈 ReleaseScene)이며,
+        // BindScene에서 연결한 루트와 배경을 씬 이탈(ReleaseScene)까지 보관합니다.
         // 표시 연결 뒤에만 생기는 연결 상태의 씬 루트 구독과 다른 사실입니다(배경 설계 BD2·BD3).
         private readonly CombatLoadedScene _scene;
         // 씬 연결 한 번의 상태(표시·입력 표면·연결 입력 묶음·정보창·선택 읽기·덱 호버·루트 구독·첫 그리기·전투 번호·진입 연출·선택 유닛 준비, View 3라운드 W11-4).
         // 표시를 인수하는 순간(TakeDisplay의 마지막 문장) 만들고 Detach가 정리 순서대로 비운 뒤 버린다. 연결이 없으면 null이다.
         private CombatViewConnection _connection;
         private readonly CombatViewRefresh _refresh = new();
+        private long _retryRequestedBattleId;
+        private long _shownDefeatBattleId;
+        private long _confirmedDefeatBattleId;
+        private bool _changingAttempt;
 
         // 서비스를 받을 때 꺼낸 서비스 묶음입니다(조정자 나누기 설계 CS5). Bind의 검사가 모두 끝난 뒤 한 번에 넣고(계획 TP-6), 받기 전에는 null입니다.
         private CombatViewBindings _bindings;
@@ -122,8 +131,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             RuntimeFaultBoundary faultBoundary,
             ICombatPresentation presentation,
             ICombatSceneFactory sceneFactory,
-            ICombatSceneInputFactory inputFactory)
+            ICombatSceneInputFactory inputFactory
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            , Dev.IDevBattleStageSelection devBattleStage = null
+#endif
+            )
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _devBattleStage = devBattleStage;
+#endif
             _faults = faultBoundary ?? throw new ArgumentNullException(nameof(faultBoundary));
             _presentation = presentation;
             _playback = new CombatResultPlayback(presentation);
@@ -142,6 +158,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         /// <summary>Combat 씬의 SceneRoot에 연결돼 있는지입니다.</summary>
         public bool IsAttached => _connection != null && _playback.IsAttached;
 
+        // 에디터 전용 DB SO 실시간 반영(계획 LR-b)이 끼는 자리 셋입니다. 구현은 CombatViewSystem.DataReload.cs(파일 통째 #if UNITY_EDITOR)에 있고,
+        // 빌드에는 구현이 없어 부르는 줄도 컴파일러가 지웁니다(C# 부분 메서드, 계획 TP-13).
+        // View DB 조회를 받아 둡니다. 표를 바꿔 끼운 뒤 표 묶음을 새로 만들 때 씁니다.
+        partial void KeepViewQueryForDataReload(IHasViewQuery data);
+        // View 표가 바뀌었으면 표 묶음(_displayTables)을 새로 만듭니다. 씬 로드·연결이 표 묶음을 쓰기 전에 부릅니다.
+        partial void SyncDisplayTablesWithDataReload();
+        // Tick 맨 앞에서 부릅니다. View 입력 SO가 바뀐 프레임이면 필드 색·카메라 조작 설정을 바로 다시 넣고(가벼운 다시 적용),
+        // View 표가 바뀌었고 입력이 쉬면 같은 전투 위에서 표시를 내려놓고 새 표로 다시 세웁니다.
+        partial void TickDataReload();
+
         #region 시스템 모듈
 
         /// <summary>전투 표시에 필요한 View DB 조회를 묶어 보관합니다. 어떤 표가 필요한지는 <see cref="CombatDisplayTables"/>가 정합니다.</summary>
@@ -153,6 +179,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             _displayTables = CombatDisplayTables.From(data.ViewQuery);
             // 입력 생성 재료가 표를 갖고 있으므로 다음 입력 생성 때 다시 묶는다(View 3라운드 W12-1).
             _inputSources = null;
+            KeepViewQueryForDataReload(data);
         }
 
         public void PostBindService(ISystemServiceStoreReader resolver)
@@ -197,7 +224,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             if (bindings.Currency == null)
                 throw new ArgumentNullException("currency");
             _displayValues = new CombatDisplayValueReader(bindings.State, bindings.Characters, bindings.Currency,
-                bindings.Current, bindings.Items, bindings.Deck);
+                bindings.Current, bindings.Items, bindings.OwnedStats, bindings.OwnedStatsRequests
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                , _devBattleStage
+#endif
+                );
             if (bindings.InputRead == null)
                 throw new ArgumentNullException("inputRead");
             if (bindings.InputWrite == null)
@@ -235,17 +266,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
                 bindings.Characters, _inputFactsReader, _inputDriver);
         }
 
-        /// <summary>Combat 씬 번호에 배경 세우기·연결(Enter)과 정리(Exit) 처리를 등록합니다(W2, 배경 설계 BD1).</summary>
+        /// <summary>챕터별 Combat 씬에 배경 바인딩·표시 연결·정리 처리를 등록합니다(W2, 배경 설계 BD1).</summary>
         public void Initialize()
         {
             if (_bindings == null)
                 throw new InvalidOperationException("[CombatViewSystem] 서비스를 받기 전에 초기화할 수 없습니다.");
 
             // 순서 값과 그 관계(카메라 수집 전 배경, LifeCycle 뒤 연결·앞 해제)의 원본은 SceneNodeOrder다.
-            _bindings.LoadingRegister.RegisterSceneEnterLoaded(SceneIndices.Combat, new LodingNode(SceneNodeOrder.CombatBackdrop, OnCombatSceneLoaded));
-            _bindings.LoadingRegister.RegisterSceneEnterLoaded(SceneIndices.Combat, new LodingNode(SceneNodeOrder.CombatViewAttach, OnCombatSceneEntered));
-            _bindings.LoadingRegister.RegisterSceneExitLoaded(SceneIndices.Combat, new LodingNode(SceneNodeOrder.CombatViewRelease, ReleaseScene));
-            _bindings.LoadingRegister.RegisterScenePreparation(SceneIndices.Combat, new LodingPreparationNode(GetScenePreparation));
+            foreach (int sceneIndex in SceneIndices.CombatScenes)
+            {
+                _bindings.LoadingRegister.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.BindViewScene, BindScene));
+                _bindings.LoadingRegister.RegisterSceneEnterLoaded(sceneIndex, new LodingNode(SceneNodeOrder.CombatViewAttach, OnCombatSceneEntered));
+                _bindings.LoadingRegister.RegisterSceneExitLoaded(sceneIndex, new LodingNode(SceneNodeOrder.CombatViewRelease, ReleaseScene));
+                _bindings.LoadingRegister.RegisterScenePreparation(sceneIndex, new LodingPreparationNode(GetScenePreparation));
+            }
         }
 
         private ILodingPreparation GetScenePreparation()
@@ -265,7 +299,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         /// </summary>
         public void Tick(float deltaTime)
         {
+            TickDataReload();
             TickCore(deltaTime);
+            ApplyRequestedRetry();
+            PresentPendingDefeat();
             // 행동 버튼(공격·턴 종료)은 여러 입력 경로(키·UI 버튼·개발 Layer·결과 후처리)에서 바뀌는 View 상태라
             // 갱신 지점을 따로 두지 않고 Tick 끝에서 현재 사실로 한 번 파생한다. 패널은 같은 값이면 다시 쓰지 않는다(구조 개선 SV6, D12 적용 범위 보완).
             // 입력 닫힘(제출 정지·포기 요청)은 호스트(OnInputClosed)가 그 자리에서 숨기고, 여기서는 같은 사실로 숨김이 유지된다.
@@ -280,13 +317,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             if (!CanContinue())
                 return;
 
-            // 모든 결과는 정리 뒤 표시한다. 이 전투의 완료를 보이는 동안 마지막 화면만 유지한다.
-            // 전투 갱신·연출·입력은 진행하지 않으며, 확인 뒤 실제 씬 이탈이 연결과 표시를 정리한다.
+            // 확정된 결과를 보이는 동안 마지막 화면을 유지합니다. 확인 뒤 씬 이탈이 연결과 표시를 정리합니다.
             if (IsHoldingResult())
                 return;
 
-            // 그 밖에 전투가 사라지거나 다른 전투로 바뀌는 것은 정상 흐름에 없다. 정리와 완료 표시는 한 Job 안에서 이어지고
-            // (CombatNextJob이 CombatPlan.Settle이 만든 목록을 차례로 실행), 같은 씬에 다음 전투를 다시 붙이지 않는다(D9).
+            // 결과 정리와 표시는 한 Job 안에서 이어지며, 재시도가 수락되면 요청 처리에서 새 전투로 즉시 연결합니다.
+            // 이 밖에 연결한 전투가 사라지거나 바뀌면 정상 흐름이 아닙니다.
             // 조용히 끊으면 골격이 "연결 안 됨"으로 오류 없이 멈추므로, 원인을 먼저 F1로 보고한 뒤 표시를 비우고 씬 연결을 끊는다(C 단계 설계 C-5).
             if (!_bindings.State.HasBattle || _connection.BattleInstance != _bindings.State.BattleInstanceId)
             {
@@ -301,7 +337,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
 
             // 첫 그리기(Install)가 성공하기 전에는 연출·응답·결과를 진행하지 않는다.
             // 설치에 실패한 표시는 반쯤 설치된 상태라 재생·후처리를 시도하지 않고 Detach의 반환을 기다린다(구조 개선 SV1·E23).
-            if (!_connection.Shown)
+            if (!_connection.Shown || _shownDefeatBattleId == _connection.BattleInstance)
                 return;
 
             if (IsEntryPresentationPending)
@@ -317,6 +353,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
                 return;
             }
 
+            // 버튼 입력이 아니라 Core가 수락해 Buffer에 게시한 국면을 연출 재생 전에 적용합니다.
+            _bindings.GameTime.SetCombatPlaybackActive(_bindings.State.Current.CommandState.InCombat);
             _presentation.Tick(deltaTime);
             if (!CanContinue())
                 return;
@@ -383,20 +421,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         #region 씬 수명(씬 로드 CombatBackdrop ~ 씬 이탈 ReleaseScene)
 
         /// <summary>
-        /// Combat 씬 로드 직후(<see cref="SceneNodeOrder.CombatBackdrop"/>) 씬 루트를 찾고 배경 맵을 세웁니다.
-        /// 카메라 다시 연결(<see cref="SceneNodeOrder.BindCameras"/>)이 맵 카메라도 수집하게 하려는 순서입니다(배경 설계 BD1·BD2).
+        /// Combat 씬 로드 직후 씬 루트와 배경을 연결합니다. 맵의 옛 카메라를 카탈로그 재수집 전에 정리합니다.
         /// 진입 활성은 보지 않습니다. 이 시점의 진입은 활성화 중이고, 정당성은 LifeCycle 활성화(<see cref="SceneNodeOrder.LifeCycle"/>)와
         /// 연결(<see cref="SceneNodeOrder.CombatViewAttach"/>)이 검사합니다(Q-B1 A).
         /// 선택이 없거나 키에 맞는 배경이 없으면 배경을 두지 않습니다.
         /// </summary>
-        private void OnCombatSceneLoaded()
+        private void BindScene()
         {
             if (_faults.IsFaulted)
                 return;
             if (_displayTables == null || _displayValues == null)
                 throw new InvalidOperationException("[CombatViewSystem] View DB·서비스를 받기 전에 씬을 연결할 수 없습니다.");
-            // 앞 씬 수명의 배경 놓기 → 루트 찾기 → 배경 세우기는 불러온 씬이 합니다(View 3라운드 W11-3).
-            _scene.Load(_displayTables, _displayValues);
+            SyncDisplayTablesWithDataReload();
+            _scene.BindScene(_displayTables, _displayValues);
         }
 
         private void OnCombatSceneEntered()
@@ -405,9 +442,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
                 return;
             if (!_bindings.Entry.IsActive)
                 throw new InvalidOperationException("[CombatViewSystem] 진입 수락과 LifeCycle 활성화가 필요합니다.");
-            // 루트는 씬 로드(SceneNodeOrder.CombatBackdrop)에서 찾아 두었다(배경 설계 BD2).
             if (_scene.Root == null)
-                throw new InvalidOperationException("[CombatViewSystem] 씬 로드 Node(SceneNodeOrder.CombatBackdrop)가 Combat 씬 루트를 먼저 찾아야 합니다.");
+                throw new InvalidOperationException("[CombatViewSystem] BindScene에서 Combat 씬 루트를 먼저 연결해야 합니다.");
 
             Attach(_scene.Root);
         }
@@ -420,7 +456,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         {
             List<Exception> errors = null;
             CleanupErrors.Try(Detach, ref errors);
-            _displayValues?.ClearOwnedStats();
             CleanupErrors.Try(_scene.Release, ref errors);
             CleanupErrors.ThrowIfAny(errors, "[CombatViewSystem] Combat 씬 연결 수명 정리 중 실패했습니다.");
         }
@@ -432,7 +467,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         /// <summary>
         /// SceneRoot에 연결합니다. 사전 검사 뒤 Factory가 조립한 표시를 <see cref="AttachCreated"/>로 넘겨받습니다.
         /// </summary>
-        internal void Attach(CombatSceneRoot root)
+        internal void Attach(CombatSceneRoot root) => AttachCore(root, null);
+
+        /// <summary>
+        /// 씬 진입 때는 로딩이 진행시키는 선택 유닛 준비를 만듭니다. <paramref name="rebuild"/>가 있는 재시도나 DB 다시 반영은
+        /// 같은 씬에 즉시 연결하므로 로딩 준비 없이 진입 연출을 끝낸 상태로 시작합니다.
+        /// </summary>
+        private void AttachCore(CombatSceneRoot root, CombatDisplayRebuildSeed rebuild)
         {
             if (root == null)
                 throw new ArgumentNullException(nameof(root));
@@ -445,23 +486,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             // 표시 구현(Presenter 설정)을 만들기 전에 확인한다. 실패하면 씬 참조를 건드리지 않는다.
             RequireActiveBattle();
             ThrowIfDisplayAttached();
+            SyncDisplayTablesWithDataReload();
 
             // 씬 로드 때 같은 루트에 세운 배경만 넘긴다. 다른 루트면 남의 배경 카메라를 쓰지 않게 null이다(운영 연결은 늘 같은 루트).
             StageViewPropPresenter backdrop = _scene.BackdropFor(root);
-            CombatUnitPreparationInput preparationInput = _unitPreparationReader.Read(_bindings.State.BattleInstanceId);
+            CombatUnitPreparationInput preparationInput = rebuild == null ? _unitPreparationReader.Read(_bindings.State.BattleInstanceId) : null;
             // 정보창 선택 창구는 표시의 선택 표시가 맡는다. 표시 계약에 넣지 않고 구체 표시에서 따로 넘긴다(View 단계 설계 P6, 씬 표시 나누기 설계 DS3·P1, 형식 검사 없음).
-            CombatSceneDisplay created = _sceneFactory.CreateDisplay(root, _displayTables, _bindings.DisplayServices, backdrop);
-            CombatUnitPreparation preparation;
-            try
+            CombatSceneDisplay created = _sceneFactory.CreateDisplay(root, _displayTables, _bindings.DisplayServices, backdrop, rebuild);
+            CombatUnitPreparation preparation = null;
+            if (preparationInput != null)
             {
-                preparation = created.CreateUnitPreparation(preparationInput, () =>
-                    CanContinue() && ReferenceEquals(_connection.Display, created) && _bindings.State.HasBattle &&
-                    _bindings.State.BattleInstanceId == preparationInput.BattleInstance && _unitPreparationReader.IsCurrent(preparationInput));
-            }
-            catch (Exception error)
-            {
-                ReleaseUnowned(created, error);
-                throw;
+                try
+                {
+                    preparation = created.CreateUnitPreparation(preparationInput, () =>
+                        CanContinue() && ReferenceEquals(_connection.Display, created) && _bindings.State.HasBattle &&
+                        _bindings.State.BattleInstanceId == preparationInput.BattleInstance && _unitPreparationReader.IsCurrent(preparationInput));
+                }
+                catch (Exception error)
+                {
+                    ReleaseUnowned(created, error);
+                    throw;
+                }
             }
             AttachCreated(created, root, created.Inspection, created.EntryPresentation, preparation);
         }
@@ -583,6 +628,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         private void EndConnectionState()
         {
             _progress.EndConnection();
+            _retryRequestedBattleId = 0;
+            _shownDefeatBattleId = 0;
+            _confirmedDefeatBattleId = 0;
             _refresh.Reset();
             _bindings.InputWrite.Clear();
         }
@@ -607,7 +655,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         private void ShowBattle()
         {
             CombatViewConnection connection = _connection;
-            connection.Display.Install(_displayValues.Read());
+            _bindings.Results.TryGetLatest(out CombatResult latest);
+            bool pending = latest != null && latest.BattleInstanceId == _bindings.State.BattleInstanceId &&
+                latest.Sequence == _bindings.State.LatestResultSequence &&
+                CombatProgressFacts.IsUnpresented(_bindings.InputRead.PresentedResultSequence, latest.Sequence);
+            connection.Display.Install(_displayValues.Read(pending ? latest : null));
             if (!CanContinue())
                 return;
 
@@ -805,6 +857,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
         void ICombatProgressHost.ShowCompletion(BattleCompletionChanges completion, Func<bool> confirm)
         {
             CombatViewConnection connection = _connection;
+            _bindings.GameTime.SetCombatPlaybackActive(false);
+            if (_confirmedDefeatBattleId == connection.BattleInstance)
+            {
+                // 패배 창에서 이미 여정 종료를 선택했습니다. 정산 뒤 같은 결과를 바로 확인합니다.
+                if (!confirm())
+                    throw new InvalidOperationException("[CombatViewSystem] 선택한 패배 결과의 확인을 완료하지 못했습니다.");
+                return;
+            }
+
             // 오류 정지·지난 연결의 늦은 확인은 무시한다(연결 하나에 표시 하나). 같은 완료·표시 중인지는 진행 사실(confirm)이 본다.
             connection.Display.ShowCompletion(completion, () => IsLive(connection) && confirm());
         }
@@ -820,7 +881,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             // 바인딩 전·씬 해제 뒤는 정상적인 닫힌 입력 구간입니다.
             if (!IsSceneActive) return default;
             CombatInputFacts facts = ReadFacts(includeUnhandledCommand: true);
-            return new CombatInputWindow(facts.BattleInstanceId, facts.StagePhase, CombatInputPolicy.CanShowGuidance(facts));
+            CombatSceneInput input = _connection.Input;
+            return new CombatInputWindow(facts.BattleInstanceId, facts.StagePhase, CombatInputPolicy.CanShowGuidance(facts),
+                input.IsGhostReady, input.IsAttackActive && !input.IsGhostAttackActive,
+                input.RightClickAttackCancels, input.SkillActorSwitches);
         }
 
         /// <summary>입력 판단에 쓸 현재 사실을 한 번 읽습니다. 저장하지 않습니다.</summary>
@@ -914,6 +978,96 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
 
         /// <summary>Option UI에서 확인한 포기를 기존 요청 처리로 전달합니다.</summary>
         public bool TryRequestAbandon() => _abandon.TryRequestAbandon();
+
+        public bool TryRequestRetry()
+        {
+            if (!CanRequestRetry())
+                return false;
+
+            _retryRequestedBattleId = _connection.BattleInstance;
+            return true;
+        }
+
+        private bool CanRequestRetry() =>
+            HasLiveAttempt(_connection) && !_bindings.Loading.IsLoading
+            && !_progress.IsSubmissionSuspended && !_progress.IsAbandonRequested
+            && _bindings.State.Completion == null && _bindings.State.PendingDefeat == null
+            && _bindings.State.Phase != CombatFlowPhase.Finished;
+
+        private void ApplyRequestedRetry()
+        {
+            long battleId = _retryRequestedBattleId;
+            if (battleId == 0)
+                return;
+            if (!CanRequestRetry() || _connection.BattleInstance != battleId)
+            {
+                _retryRequestedBattleId = 0;
+                return;
+            }
+            // 설정창이 닫혀 일시정지가 풀린 뒤, 마지막 연출 확인까지 기다립니다.
+            if (!CanChangeAttempt(_connection))
+                return;
+
+            _retryRequestedBattleId = 0;
+            ApplyAttemptChoice(battleId, null);
+        }
+
+        private bool HasLiveAttempt(CombatViewConnection connection) =>
+            !_changingAttempt && IsLive(connection) && connection.Shown && _scene.Root != null
+            && _bindings.State.HasBattle && _bindings.State.BattleInstanceId == connection.BattleInstance;
+
+        private bool CanChangeAttempt(CombatViewConnection connection) =>
+            HasLiveAttempt(connection) && !_bindings.Loading.IsLoading && !IsEntryPresentationPending
+            && !HasPendingPresentation && !_playback.IsBusy;
+
+        private void PresentPendingDefeat()
+        {
+            CombatViewConnection connection = _connection;
+            if (!CanChangeAttempt(connection) || !_progress.IsSubmissionSuspended)
+                return;
+
+            PendingBattleDefeat defeat = _bindings.State.PendingDefeat;
+            if (defeat == null || defeat.BattleInstanceId != connection.BattleInstance
+                || _shownDefeatBattleId == defeat.BattleInstanceId
+                || _bindings.InputRead.PresentedResultSequence != defeat.FinalResultSequence)
+                return;
+
+            _shownDefeatBattleId = defeat.BattleInstanceId;
+            _bindings.GameTime.SetCombatPlaybackActive(false);
+            connection.Display.ShowPendingDefeat(defeat, choice =>
+                CanChangeAttempt(connection) && ReferenceEquals(defeat, _bindings.State.PendingDefeat)
+                && ApplyAttemptChoice(defeat.BattleInstanceId, choice));
+        }
+
+        private bool ApplyAttemptChoice(long battleId, DefeatChoice? choice)
+        {
+            _changingAttempt = true;
+            try
+            {
+                BattleAttemptResult result = choice.HasValue
+                    ? _bindings.Attempts.ResolveOrdinaryDefeat(battleId, choice.Value)
+                    : _bindings.Attempts.RestartCurrentBattle(battleId);
+                if (!result.Accepted)
+                    return false;
+                if (choice == DefeatChoice.EndRun)
+                {
+                    _confirmedDefeatBattleId = battleId;
+                    return true;
+                }
+
+                CombatSceneRoot root = _scene.Root;
+                Detach();
+                // 같은 씬에서 새 배치 상태를 그립니다. 씬 로딩에서만 쓰는 준비·등장 연출은 이어서 실행하지 않습니다.
+                AttachCore(root, new CombatDisplayRebuildSeed(null));
+                return !_faults.IsFaulted;
+            }
+            catch (Exception error)
+            {
+                _faults.Report(error);
+                return false;
+            }
+            finally { _changingAttempt = false; }
+        }
 
         /// <summary>시작/턴 종료/이동 되돌리기 결과를 기다리는 중인지입니다(읽기 전용, Gate 값).</summary>
         internal bool HasPendingCommand => _connection?.Input != null && _connection.Input.HasPendingCommand;

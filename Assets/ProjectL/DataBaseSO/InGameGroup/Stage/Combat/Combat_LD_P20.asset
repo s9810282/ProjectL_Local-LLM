@@ -18,10 +18,10 @@ MonoBehaviour:
   economy: {fileID: 11400000, guid: fcf75043588945418c434ee40d9ece82, type: 2}
   objectiveKind: 1
   initialEnemyPlacements:
-  - unitDefinition: {fileID: 11400000, guid: 979cda7d873f49fe8c96a6972ea60112, type: 2}
+  - unitDefinition: {fileID: 11400000, guid: e3fff6ce2cc044c7a30d09eb7b151c36, type: 2}
     anchor:
-      x: 5
-      y: 5
+      x: 6
+      y: 9
     rotation: 0
     isVictoryTarget: 0
     startingItem: {fileID: 0}
@@ -39,13 +39,6 @@ MonoBehaviour:
     rotation: 0
     isVictoryTarget: 0
     startingItem: {fileID: 0}
-  - unitDefinition: {fileID: 11400000, guid: e3fff6ce2cc044c7a30d09eb7b151c36, type: 2}
-    anchor:
-      x: 6
-      y: 9
-    rotation: 0
-    isVictoryTarget: 0
-    startingItem: {fileID: 0}
   enemyLoadout: {fileID: 0}
   enemyLevel: 1
   nexusReinforcements:
@@ -53,23 +46,22 @@ MonoBehaviour:
     spawnCountPerTurn: 1
     rangePadding: 2
     fieldEnemyLimit: 4
+    spawnIntervalTurns: 1
     pool:
-    - unitDefinition: {fileID: 11400000, guid: 3ffd5477df6549f4dab7837602762b3b, type: 2}
-      count: 1
-    - unitDefinition: {fileID: 11400000, guid: 04e21ec1d311c4b40a8366745a3f45ee, type: 2}
-      count: 1
-    - unitDefinition: {fileID: 11400000, guid: aec8ab9029280fa44a4419d032c871e7, type: 2}
-      count: 1
     - unitDefinition: {fileID: 11400000, guid: 979cda7d873f49fe8c96a6972ea60112, type: 2}
       count: 1
-    - unitDefinition: {fileID: 11400000, guid: acc0a2ae127be0949a209796ab5373d6, type: 2}
-      count: 1
-    - unitDefinition: {fileID: 11400000, guid: e9ad3c469ac878241b685603e8b625d2, type: 2}
-      count: 1
-    - unitDefinition: {fileID: 11400000, guid: 18c4d4a195e532c498fdaa5c553fba3e, type: 2}
-      count: 1
-    - unitDefinition: {fileID: 11400000, guid: 01f24bba909dcf645add3fd28fd205f6, type: 2}
-      count: 1
+  tailBossPattern:
+    configured: 0
+    centerDamage: 10
+    surroundingFireDamage: 5
+    sweepDamage: 8
+    sweepRadius: 6
+    sweepPushDistance: 2
+    healthThresholdPercents: 50000000320000001e0000000a000000
+    forbiddenCenterRows: 00000000010000000200000007000000
+    friendlyFire: 0
+    centerScore: 4
+    surroundingScore: 1
   structureCatalog: []
   initialEnemyStructurePlacements: []
   playerDeploymentCells:
@@ -137,8 +129,8 @@ MonoBehaviour:
   mainCharacterRotation: 0
   headquarters: {fileID: 11400000, guid: 6719927199564b8f8f0d29d1fb5e25f4, type: 2}
   enemyHeadquartersAnchor:
-    x: 6
-    y: 11
+    x: 5
+    y: 10
   enemyHeadquartersRotation: 0
   environment:
     terrainPlacements:
@@ -230,176 +222,40 @@ MonoBehaviour:
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
       sourceId: 12
       cell:
         x: 8
-        y: 4
+        y: 5
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
       sourceId: 13
       cell:
-        x: 9
-        y: 4
+        x: 8
+        y: 6
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
       sourceId: 14
       cell:
-        x: 2
-        y: 5
+        x: 4
+        y: 7
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
       sourceId: 15
-      cell:
-        x: 3
-        y: 5
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 16
-      cell:
-        x: 7
-        y: 5
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 17
-      cell:
-        x: 8
-        y: 5
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
-      sourceId: 18
-      cell:
-        x: 9
-        y: 5
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 19
-      cell:
-        x: 10
-        y: 5
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 20
-      cell:
-        x: 1
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
-      sourceId: 21
-      cell:
-        x: 2
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
-      sourceId: 22
-      cell:
-        x: 3
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 23
-      cell:
-        x: 4
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 24
-      cell:
-        x: 8
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
-      sourceId: 25
-      cell:
-        x: 9
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 26
-      cell:
-        x: 10
-        y: 6
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 27
-      cell:
-        x: 2
-        y: 7
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
-      sourceId: 28
-      cell:
-        x: 3
-        y: 7
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 29
-      cell:
-        x: 4
-        y: 7
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 30
       cell:
         x: 5
         y: 7
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 31
-      cell:
-        x: 9
-        y: 7
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
-    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
-      sourceId: 32
-      cell:
-        x: 3
-        y: 8
-      knownTo: 0100000002000000
-      randomizeInitialPosition: 0
-      tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 33
+      sourceId: 16
       cell:
         x: 4
         y: 8
@@ -407,7 +263,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 34
+      sourceId: 17
       cell:
         x: 12
         y: 9
@@ -415,7 +271,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 35
+      sourceId: 18
       cell:
         x: 0
         y: 10
@@ -423,7 +279,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 36
+      sourceId: 19
       cell:
         x: 12
         y: 10
@@ -431,7 +287,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 37
+      sourceId: 20
       cell:
         x: 0
         y: 11
@@ -439,7 +295,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 38
+      sourceId: 21
       cell:
         x: 1
         y: 11
@@ -447,7 +303,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 39
+      sourceId: 22
       cell:
         x: 2
         y: 11
@@ -455,7 +311,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 40
+      sourceId: 23
       cell:
         x: 11
         y: 11
@@ -463,7 +319,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 41
+      sourceId: 24
       cell:
         x: 12
         y: 11
@@ -471,7 +327,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 42
+      sourceId: 25
       cell:
         x: 0
         y: 12
@@ -479,7 +335,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 43
+      sourceId: 26
       cell:
         x: 1
         y: 12
@@ -487,7 +343,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 44
+      sourceId: 27
       cell:
         x: 2
         y: 12
@@ -495,7 +351,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 45
+      sourceId: 28
       cell:
         x: 3
         y: 12
@@ -503,7 +359,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 46
+      sourceId: 29
       cell:
         x: 10
         y: 12
@@ -511,7 +367,7 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 47
+      sourceId: 30
       cell:
         x: 11
         y: 12
@@ -519,15 +375,152 @@ MonoBehaviour:
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
     - definition: {fileID: 11400000, guid: 53257e8874554d73a75d8ca177f14c4c, type: 2}
-      sourceId: 48
+      sourceId: 31
       cell:
         x: 12
         y: 12
       knownTo: 0100000002000000
       randomizeInitialPosition: 0
       tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 32
+      cell:
+        x: 8
+        y: 4
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 33
+      cell:
+        x: 9
+        y: 4
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 34
+      cell:
+        x: 2
+        y: 5
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 35
+      cell:
+        x: 3
+        y: 5
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 36
+      cell:
+        x: 7
+        y: 5
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 37
+      cell:
+        x: 10
+        y: 5
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 38
+      cell:
+        x: 1
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 39
+      cell:
+        x: 4
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 40
+      cell:
+        x: 10
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 41
+      cell:
+        x: 2
+        y: 7
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 42
+      cell:
+        x: 9
+        y: 7
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 9de13ae14fa848b5b3d0db6799a014d5, type: 2}
+      sourceId: 43
+      cell:
+        x: 3
+        y: 8
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
+      sourceId: 44
+      cell:
+        x: 9
+        y: 5
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
+      sourceId: 45
+      cell:
+        x: 2
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
+      sourceId: 46
+      cell:
+        x: 3
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
+      sourceId: 47
+      cell:
+        x: 9
+        y: 6
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
+    - definition: {fileID: 11400000, guid: 1762ad15431f453185f60d628b9ec363, type: 2}
+      sourceId: 48
+      cell:
+        x: 3
+        y: 7
+      knownTo: 0100000002000000
+      randomizeInitialPosition: 0
+      tornadoInitialHorizontalSign: 0
     obstaclePlacements: []
     objectPlacements: []
+    movingPlatforms: []
   cornerCutTicks: 128
   railwayEnabled: 0
   railway:
@@ -578,5 +571,35 @@ MonoBehaviour:
     initialAnchor:
       x: 0
       y: 0
+  meteor:
+    enabled: 0
+    cycleControllerTurns: 4
+    warningLeadControllerTurns: 2
+    minimumMeteorCount: 2
+    maximumMeteorCount: 4
+    footprintSideLength: 3
+    maximumHealthDamagePercent: 60
+    fireAffectedSideStarts: 3
+    flameControllerTurns: 4
+  lavaChain:
+    enabled: 0
+    initialHeadCell: {x: 0, y: 0}
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 1
+    pushDistance: 1
+  lavaEruption:
+    enabled: 0
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 2
+    minimumCrossCount: 1
+    maximumCrossCount: 3
+    landingRadius: 3
+    maximumHealthLossPercent: 10
+    attackMultiplierPercent: 200
+    attackWindowOwnTurns: 1
+  whiteFlame:
+    enabled: 0
+    flameCount: 1
+    startingCells: []
   initialWallCells: []
   staticTerrainPlacements: []

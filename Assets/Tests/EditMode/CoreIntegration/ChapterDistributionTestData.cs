@@ -15,6 +15,7 @@ using ProjectL.Systems.DataBaseSystem.Queries.RenderDataBase;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Shop;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.StageMap;
 
 namespace ProjectL.Tests.CoreIntegration
@@ -52,8 +53,8 @@ namespace ProjectL.Tests.CoreIntegration
         };
 
         internal void SetMap(int key, int seed, IReadOnlyList<ChapterStageDistributionRule> rules, int depth = 7, int widthMin = 1,
-            bool singleFirstLayer = false, int firstStageKey = 0, int minimumBranchCount = 0)
-            => _maps[key] = new StageMapData(key, depth, 3, widthMin, singleFirstLayer, firstStageKey, 0.3f, minimumBranchCount,
+            bool singleFirstLayer = false, int firstStageKey = 0, int minimumBranchCount = 0, int widthMax = 3)
+            => _maps[key] = new StageMapData(key, depth, widthMax, widthMin, singleFirstLayer, firstStageKey, 0.3f, minimumBranchCount,
                 StageConnectionAlgorithm.WeightedRandom, 3, 1, seed, false, 0, rules);
 
         internal void Add(StageRootData stage) => _stages[stage.StageKey] = stage;
@@ -65,8 +66,9 @@ namespace ProjectL.Tests.CoreIntegration
                 EntityKey.Structure_Headquarters, new CellCoord(1, 0), Rotation4.R0, new CellCoord(3, 5), Rotation4.R180, null));
         internal static StageRootData ShopStage(int key, int mapKey)
             => new(key, mapKey, StageMapRole.Regular, new ShopStageDetail(new[] { EntityKey.Unit_Cowboy }, Array.Empty<int>(), 5));
+        // 운영처럼 훈련 가격을 둔다. 가격 미설정 강화는 생성 후보에서 빠지므로, 진입 거절을 보는 시험은 미설정 스테이지를 직접 등록한다.
         internal static StageRootData EnhancementStage(int key, int mapKey)
-            => new(key, mapKey, StageMapRole.Regular, new EnhancementStageDetail());
+            => new(key, mapKey, StageMapRole.Regular, new EnhancementStageDetail(new TrainingPrices(10, 20)));
         internal static StageRootData RecoveryStage(int key, int mapKey)
             => new(key, mapKey, StageMapRole.Regular, new EventStageDetail(new[] { 1 }));
 

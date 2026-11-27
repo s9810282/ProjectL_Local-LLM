@@ -15,5 +15,6 @@ MonoBehaviour:
   recoveryOptionVisualData:
     optionId: 2
     displayName: "\uCD5C\uB300 \uCCB4\uB825 \uBE44\uC728 \uD68C\uBCF5"
-    icon: {fileID: -1866592043, guid: b92e33e8fe6ffd64ba752425a8f63d51, type: 3}
-    description: "기쁠때든 힘들때든 맥주!\n최대 체력의 {회복률}%만큼 체력을 회복합니다."
+    icon: {fileID: -1554790452, guid: bd8a7f5fe4afe6e4ab391093ce445175, type: 3}
+    description: "\uB530\uB4EF\uD55C \uC57C\uC2DD.\n\uCD5C\uB300 \uCCB4\uB825\uC758
+      {\uD68C\uBCF5\uB960}%\uB9CC\uD07C \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4."

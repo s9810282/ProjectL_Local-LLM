@@ -19,8 +19,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
         {
         }
 
-        public LobbyViewPopups FindPopups(LobbySceneRoot root, LobbyViewServices services, LobbyMainSelection selection,
-            RuntimeFaultBoundary faults)
+        public LobbyViewPopups CreatePopups(LobbySceneRoot root, ArtifactSceneRoot artifact, LobbyViewServices services,
+            LobbyMainSelection selection, RuntimeFaultBoundary faults)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (services == null) throw new ArgumentNullException(nameof(services));
@@ -30,19 +30,19 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             return new LobbyViewPopups(new ILobbyPopupFactory[]
             {
                 new LobbyDeckPopupFactory(services.Deck, root.UI.DeckScreen, selection, faults),
-                new LobbyArtifactPopupFactory(new ArtifactPopupViewFactory(faults, services.Artifact), services.Audio)
+                new LobbyArtifactPopupFactory(artifact, new ArtifactPopupViewFactory(faults, services.Artifact), services.Audio, root.UI)
             });
         }
 
-        public LobbyViewScope Create(LobbySceneRoot root, Camera output, LobbyViewServices services, LobbyViewPopups popups,
-            LobbyMainSelection selection, RuntimeFaultBoundary faults)
+        public LobbyViewScope Create(LobbySceneRoot root, Camera output, LobbyVisualSet visuals, LobbyViewServices services,
+            LobbyViewPopups popups, LobbyMainSelection selection, RuntimeFaultBoundary faults)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (services == null) throw new ArgumentNullException(nameof(services));
             if (popups == null) throw new ArgumentNullException(nameof(popups));
             if (selection == null) throw new ArgumentNullException(nameof(selection));
             if (faults == null) throw new ArgumentNullException(nameof(faults));
-            return new LobbyViewScope(root, output, services, popups, selection, faults);
+            return new LobbyViewScope(root, output, visuals, services, popups, selection, faults);
         }
     }
 }

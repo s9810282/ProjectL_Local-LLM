@@ -111,7 +111,7 @@ namespace ProjectL.Tests.Core
             Assert.Throws<ArgumentException>(() => new NexusReinforcementSpec(new[] { a, b }, 1));
         }
 
-        [TestCase("boss objective", "본부 파괴")]
+        [TestCase("missing boss target", "초기 적 배치")]
         [TestCase("missing nexus", "적 본부")]
         [TestCase("multiple nexus", "적 본부")]
         [TestCase("missing unit", "유닛 정의")]
@@ -135,6 +135,26 @@ namespace ProjectL.Tests.Core
         public void DisabledPreparation_KeepsLegacyValidation(string condition)
         {
             Assert.That(Prepare(Initialization(null, condition)).Combat.NexusReinforcements, Is.Null);
+        }
+
+        [Test]
+        public void BossRange_FollowsCurrentFootprintAndIgnoresHeadquarters()
+        {
+            var spec = new NexusReinforcementSpec(new[] { new NexusReinforcementEntry(EntityKey.Unit_Cowboy, 1) },
+                3, rangePadding: 1);
+            var prepared = Prepare(Initialization(spec, "boss objective"));
+            var state = prepared.CommandState;
+            var boss = prepared.Characters.Single(c => c.EntityId == state.Objective.TargetEntityId);
+            var initial = NexusReinforcementGeometry.Area(state, spec, prepared.Characters);
+            Assert.That(initial, Has.Member(new CellCoord(0, 3)));
+
+            var body = new[] { new CellCoord(4, 2), new CellCoord(5, 2) };
+            var moved = boss.WithPlacement(CharacterRuntimeArea.Field, null, body[0], Rotation4.R0, body);
+            var area = NexusReinforcementGeometry.Area(state, spec, new[] { moved });
+            Assert.That(area, Has.Member(new CellCoord(6, 3)));
+            Assert.That(area, Has.No.Member(new CellCoord(0, 3)));
+            Assert.That(area.Intersect(body), Is.Empty);
+            Assert.That(NexusReinforcementGeometry.Area(state, spec, Array.Empty<CharacterCombatFacts>()), Is.Empty);
         }
 
         [Test]
@@ -171,11 +191,11 @@ namespace ProjectL.Tests.Core
                 profiles = profiles.Append(new CombatAttackProfile(invalid, UnitSpecTestFactory.DefaultMethod())).ToArray();
             }
 
-            var objective = condition == "boss objective" ? BattleObjectiveKind.DesignatedBossDefeated :
+            var objective = condition is "boss objective" or "missing boss target" ? BattleObjectiveKind.DesignatedBossDefeated :
                 BattleObjectiveKind.EnemyHeadquartersDestroyed;
             var initialEnemies = Enumerable.Range(0, condition == "initial cap" ? 6 : 1)
                 .Select(x => new InitialEnemyPlacementSpec(initial.Key, new CellCoord(x, 4), Rotation4.R0,
-                    isVictoryTarget: objective == BattleObjectiveKind.DesignatedBossDefeated)).ToArray();
+                    isVictoryTarget: condition == "boss objective")).ToArray();
             var nexus = new StructureSpec(EntityKey.Structure_Headquarters, 1, 1, new[] { CellCoord.Zero }, 20, false, 0);
             int nexusCount = condition == "missing nexus" ? 0 : condition == "multiple nexus" ? 2 : 1;
             var placements = Enumerable.Range(0, nexusCount)

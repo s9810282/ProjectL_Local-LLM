@@ -14,17 +14,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     {
         internal AttackCellSelection Cells { get; }
         internal AttackCellSelection ReachableCells { get; }
-        internal IReadOnlyList<KeyValuePair<EntityId, AttackTargetRole>> Targets { get; }
+        internal IReadOnlyList<AttackTargetContact> Targets { get; }
         internal IReadOnlyList<CharacterCombatFacts> EligibleCharacters { get; }
         internal IReadOnlyList<StructureCombatFacts> EligibleStructures { get; }
         internal AttackTargetingPolicy Policy { get; }
         internal EntityId SelectedTargetId { get; }
+        internal AttackContactPart SelectedPart { get; }
+        internal bool UsesDeadHand { get; }
 
         internal ResolvedAttackSelection(AttackCellSelection cells, AttackCellSelection reachableCells,
             IReadOnlyList<KeyValuePair<EntityId, AttackTargetRole>> targets,
             IReadOnlyList<CharacterCombatFacts> eligibleCharacters,
             IReadOnlyList<StructureCombatFacts> eligibleStructures, AttackTargetingPolicy policy,
             EntityId selectedTargetId = default)
+            : this(cells, reachableCells, targets.Select(t => new AttackTargetContact(t.Key, AttackContactPart.Body,
+                eligibleCharacters.FirstOrDefault(c => c.EntityId == t.Key)?.OccupiedCells ??
+                eligibleStructures.Single(s => s.EntityId == t.Key).OccupiedCells, t.Value)).ToArray(),
+                eligibleCharacters, eligibleStructures, policy, selectedTargetId)
+        {
+        }
+
+        internal ResolvedAttackSelection(AttackCellSelection cells, AttackCellSelection reachableCells,
+            IReadOnlyList<AttackTargetContact> targets, IReadOnlyList<CharacterCombatFacts> eligibleCharacters,
+            IReadOnlyList<StructureCombatFacts> eligibleStructures, AttackTargetingPolicy policy,
+            EntityId selectedTargetId = default, AttackContactPart selectedPart = AttackContactPart.Body, bool usesDeadHand = false)
         {
             Cells = cells ?? throw new ArgumentNullException(nameof(cells));
             ReachableCells = reachableCells ?? throw new ArgumentNullException(nameof(reachableCells));
@@ -33,6 +46,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             EligibleStructures = Array.AsReadOnly((eligibleStructures ?? throw new ArgumentNullException(nameof(eligibleStructures))).ToArray());
             Policy = policy;
             SelectedTargetId = selectedTargetId;
+            SelectedPart = selectedPart;
+            UsesDeadHand = usesDeadHand;
         }
     }
 }

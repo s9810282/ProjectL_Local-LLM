@@ -27,7 +27,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         Rampage = 18,
         /// <summary>적 전용 재구성 중입니다. 이동·공격 불가, 자기 진영 턴 시작을 정해진 횟수 지나면 부활합니다.</summary>
         Reconstructing = 19,
-        Stun = 20
+        Stun = 20,
+        LavaEruptionAttack = 21,
+        WhiteFlame = 22,
+        DefenseOverride = 23,
+        BarrierCharge = 24
     }
 
     public enum StatusEffectClassification
@@ -44,12 +48,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             StatusEffectKey.OutgoingDamageIncrease or StatusEffectKey.IncomingDamageDecrease or
             StatusEffectKey.Shield or StatusEffectKey.MovementRangeIncrease or
             StatusEffectKey.KnockbackImmunity or StatusEffectKey.Rampage or
-            StatusEffectKey.Reconstructing => StatusEffectClassification.Buff,
+            StatusEffectKey.Reconstructing or StatusEffectKey.LavaEruptionAttack or StatusEffectKey.WhiteFlame or
+            StatusEffectKey.BarrierCharge => StatusEffectClassification.Buff,
             StatusEffectKey.AttackDecrease or StatusEffectKey.DefenseDecrease or
             StatusEffectKey.AttackRangeDecrease or StatusEffectKey.Disarm or
             StatusEffectKey.Bind or StatusEffectKey.Stun or StatusEffectKey.WeaknessExposure or StatusEffectKey.Taunted or
-            StatusEffectKey.Fire or StatusEffectKey.Bleeding or StatusEffectKey.MovementRangeDecrease => StatusEffectClassification.Debuff,
+            StatusEffectKey.Fire or StatusEffectKey.Bleeding or StatusEffectKey.MovementRangeDecrease or
+            StatusEffectKey.DefenseOverride => StatusEffectClassification.Debuff,
             _ => throw new ArgumentOutOfRangeException(nameof(key))
         };
+
+        // 아이템으로 고정된 방어력은 소지자가 부담하는 결과로, 외부 디버프 면역에 막히지 않습니다.
+        internal static bool IsBlockedByDebuffImmunity(StatusEffectKey key) =>
+            ClassificationOf(key) == StatusEffectClassification.Debuff && key != StatusEffectKey.DefenseOverride;
     }
 }

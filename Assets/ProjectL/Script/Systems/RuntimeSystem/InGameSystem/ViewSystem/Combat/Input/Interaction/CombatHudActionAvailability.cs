@@ -110,6 +110,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 #endif
         }
 
+        /// <summary>지금 전투·턴·판의 묶음 답입니다. 아직 도착하지 않았으면 null입니다.</summary>
+        internal IReadOnlyDictionary<EntityId, CombatActionAvailability> ReadCurrentAnswers(in CombatInputFacts facts) =>
+            facts.QueryRevision > 0 && _answeredRevision == facts.QueryRevision &&
+            _battle == facts.BattleInstanceId && _turn == facts.ControllerTurnSequence
+                ? _shown : null;
+
         /// <summary>요청과 보인 아이콘을 모두 지웁니다(입력 닫힘·종료·국면 아님·전투나 턴이 바뀜).</summary>
         internal void Clear()
         {

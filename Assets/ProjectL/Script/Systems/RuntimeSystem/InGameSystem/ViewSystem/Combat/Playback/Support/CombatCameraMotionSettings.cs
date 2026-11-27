@@ -8,11 +8,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 {
     /// <summary>
     /// 포효 조립·기차 재생이 쓰는 카메라 연출 값입니다(카메라 연출 조각 설계 K5·K9). 피격·사망 흔들림(K8)은 반응 묶음의 큐로 옮겼습니다(범용 연출 구조 설계 G7). 원본은 View DB 설정 표(<see cref="CombatPresentationSettingsData"/>)입니다.
-    /// 능력 동작 값(<see cref="CombatAbilityMotionSettings"/>)과 나눠, 카메라 값을 바꿀 때 이 클래스만 보면 되게 합니다.
+    /// 소환 동작 값(<see cref="CombatAbilityMotionSettings"/>)과 나눠, 카메라 값을 바꿀 때 이 클래스만 보면 되게 합니다.
     /// </summary>
     /// <remarks>
-    /// 배율·세기는 우리 값이라 설정 Data의 조건 함수로 검사합니다. 흔들림 시간·모양의 조건 원본은 카메라 효과이며, 잘못된 값은 보낼 때 예외입니다(결정 A).
-    /// 포효 줌 시간은 따로 두지 않고 조립이 포효 맥박 절반에서 계산합니다(P7). 기차 줌 시간은 맞출 다른 값이 없어 설정 값으로 둡니다(K10). 흔들림 값은 카메라 효과의 <see cref="CameraShakeData"/>로 만들어 넘기고,
+    /// 배율·세기·줌 시간은 우리 값이라 설정 Data의 조건 함수로 검사합니다. 흔들림 시간·모양의 조건 원본은 카메라 효과이며, 잘못된 값은 보낼 때 예외입니다(결정 A).
+    /// 포효 줌 시간은 설정 값입니다(포효 설계 RA2, 계획 TP-6 — 옛 P7의 "포효 맥박 절반"은 맥박 값을 걷어 대신함). 기차 줌 시간도 설정 값입니다(K10). 흔들림 값은 카메라 효과의 <see cref="CameraShakeData"/>로 만들어 넘기고,
     /// 채널은 카메라 창구가 맵 카메라 수신기로 채웁니다.
     /// </remarks>
     internal sealed class CombatCameraMotionSettings
@@ -22,9 +22,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         /// <summary>카메라 연출이 없는 값입니다(줌 배율 1, 모든 흔들림 세기 0). 지금 쓰는 곳은 없습니다(운영은 <see cref="From"/>).</summary>
         internal static CombatCameraMotionSettings None { get; } =
-            new(1f, 0f, 0f, CinemachineImpulseDefinition.ImpulseShapes.Bump);
+            new(1f, 0f, 0f, 0f, CinemachineImpulseDefinition.ImpulseShapes.Bump);
 
         /// <param name="roarZoomRatio">포효 줌 배율입니다(기준에 곱함, 1이면 줌 없음).</param>
+        /// <param name="roarZoomSeconds">포효 줌이 들어가는 시간이자 돌아오는 시간입니다(각각).</param>
         /// <param name="roarShakeStrength">포효 타격 흔들림 세기입니다(0이면 흔들림 없음).</param>
         /// <param name="roarShakeSeconds">포효 흔들림 시간입니다. 검사는 카메라 효과가 합니다.</param>
         /// <param name="roarShakeShape">포효 흔들림 모양입니다. 검사는 카메라 효과가 합니다.</param>
@@ -34,19 +35,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <param name="trainZoomRatio">기차가 필드를 지나는 동안의 줌 배율입니다(1이면 줌 없음, 기본 1, 설계 K10).</param>
         /// <param name="trainZoomInSeconds">기차 줌으로 들어가는 시간입니다.</param>
         /// <param name="trainZoomOutSeconds">기차 줌에서 기준으로 돌아오는 시간입니다.</param>
-        internal CombatCameraMotionSettings(float roarZoomRatio, float roarShakeStrength, float roarShakeSeconds,
+        internal CombatCameraMotionSettings(float roarZoomRatio, float roarZoomSeconds, float roarShakeStrength, float roarShakeSeconds,
             CinemachineImpulseDefinition.ImpulseShapes roarShakeShape,
             float trainShakeStrength = 0f, float trainShakeSeconds = 0f,
             CinemachineImpulseDefinition.ImpulseShapes trainShakeShape = CinemachineImpulseDefinition.ImpulseShapes.Bump,
             float trainZoomRatio = 1f, float trainZoomInSeconds = 0f, float trainZoomOutSeconds = 0f)
         {
             CombatPresentationSettingsData.ValidateZoomRatio(roarZoomRatio, nameof(roarZoomRatio));
+            CombatPresentationSettingsData.ValidateSeconds(roarZoomSeconds, nameof(roarZoomSeconds));
             CombatPresentationSettingsData.ValidateShakeStrength(roarShakeStrength, nameof(roarShakeStrength));
             CombatPresentationSettingsData.ValidateShakeStrength(trainShakeStrength, nameof(trainShakeStrength));
             CombatPresentationSettingsData.ValidateZoomRatio(trainZoomRatio, nameof(trainZoomRatio));
             CombatPresentationSettingsData.ValidateSeconds(trainZoomInSeconds, nameof(trainZoomInSeconds));
             CombatPresentationSettingsData.ValidateSeconds(trainZoomOutSeconds, nameof(trainZoomOutSeconds));
             RoarZoomRatio = roarZoomRatio;
+            RoarZoomSeconds = roarZoomSeconds;
             TrainZoomRatio = trainZoomRatio;
             TrainZoomInSeconds = trainZoomInSeconds;
             TrainZoomOutSeconds = trainZoomOutSeconds;
@@ -58,7 +61,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         internal static CombatCameraMotionSettings From(CombatPresentationSettingsData settings)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            return new CombatCameraMotionSettings(settings.RoarZoomRatio, settings.RoarShakeStrength, settings.RoarShakeSeconds,
+            return new CombatCameraMotionSettings(settings.RoarZoomRatio, settings.RoarZoomSeconds, settings.RoarShakeStrength, settings.RoarShakeSeconds,
                 settings.RoarShakeShape,
                 settings.TrainShakeStrength, settings.TrainShakeSeconds, settings.TrainShakeShape,
                 settings.TrainZoomRatio, settings.TrainZoomInSeconds, settings.TrainZoomOutSeconds);
@@ -66,6 +69,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         /// <summary>포효 때 맵 카메라 줌 배율입니다. 1이면 줌하지 않습니다.</summary>
         internal float RoarZoomRatio { get; }
+
+        /// <summary>포효 줌이 들어가는 시간이자 돌아오는 시간입니다(초, 각각).</summary>
+        internal float RoarZoomSeconds { get; }
 
         /// <summary>포효 줌을 하는지입니다.</summary>
         internal bool HasRoarZoom => RoarZoomRatio != 1f;

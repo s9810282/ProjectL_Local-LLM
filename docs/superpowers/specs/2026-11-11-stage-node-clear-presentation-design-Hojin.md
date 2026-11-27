@@ -217,3 +217,19 @@ Begin 중 동기 재진입으로 조정자가 취소될 수 있다. 호출자는
 - 2026-11-11 별도 읽기 전용 builder check: 완료용 점프 생성 시 기존 필수 `StageMapCameraFocus` 주입이 계획 서명에 빠졌다는 지적을 수용했다. 계획 D1의 Factory 인자에 공유 focus를 추가했고 Settle은 카메라 operation을 시작하지 않는다고 명시했다.
 - 추가로 구현 방향을 바꾸는 미결정은 보고되지 않았다. 이는 문서/연결 검토이며 Phase A 파티클 인수나 Unity 컴파일·재생 확인을 대신하지 않는다.
 - 같은 날 사용자 요청 재점검: Settle의 카메라 없는 완료 판정, 같은 NodeId 재준비의 명시 배치, 정상 효과 종료 후 End, 소비 기록과 활성 연출 수명 분리, 앞쪽 좌표 입력 형식, 운영 호출자 생성 전/후 검증 구분을 보완했다. 제품 요구 변경이나 코드 구현은 없다.
+
+## 11. 2026-11-25 후속 — 실제 입자 종료 감지
+
+사용자가 고정 시간 축소 대신 실제 파괴 연출 종료 감지를 명시적으로 요청했다. 이 절은 §5의 "루트가 자연 반환된 사실로만 완료 판정"을 대체한다.
+
+- `StageNodeBreakParticles`가 재생 시작 시 실제 효과 인스턴스의 자식 ParticleSystem을 수집한다. 루트는 Renderer가 꺼진 제어 입자임을 검사하고 관찰 대상에서 제외한다. 수집한 참조와 방출 설정은 재생 수명에만 보관하며 End에서 비운다.
+- 현재 파괴 에셋의 유한 Burst 효과는 실제 `particleCount`가 모두 0이고, 아직 실행될 Burst가 없을 때 완료다. 마지막 방출 시점은 프리팹의 Burst 시간·반복 횟수·간격에서 읽고 해당 ParticleSystem의 실제 재생 위치와 비교한다. 입자 수명 상한이나 1.78/2.1초를 완료 조건으로 사용하지 않는다. 최초 시뮬레이션 전 및 지연 Burst 직전의 0개를 완료로 오인하지 않는다.
+- 루프·연속 방출·Start Delay·Trails·Sub Emitters 등 위 단발 조건 밖의 효과는 Unity `IsAlive(false)` 종료를 따른다. 조기 반환으로 미래 방출이나 잔여 Trail을 잘라내지 않는다. 현재 운영 8종과 공통 Accent는 모두 단발 판정 대상이다.
+- `StageNodeBreakEffects.GetStatus`는 이 관찰 결과 또는 이미 끝난 자연 풀 반환으로 Completed를 돌려준다. 이후 기존 `End → EffectScope.StopAll → 풀 반환 확인 → Settle` 경로를 같은 Tick에서 진행한다. 완료는 표시 종료를 뜻하며, 실제 자원 반환은 End가 책임진다. 취소/세대/팝업/일시정지 계약은 유지한다.
+- Pooled Variant 8종의 앞선 1.78초 보정은 2.1초로 되돌리고 기존 `ParticleStopNotifier.waitForChildren`을 켠다. 루트 제어 입자가 먼저 끝나도 긴 자식 연출이 잘리지 않도록 하며, 실제 입자가 먼저 끝나면 위 End 경로가 즉시 반환한다. 공용 EffectSystem 구현과 원본 파괴 에셋은 수정하지 않는다.
+- 대안인 고정 시간 조정은 사용자 요청으로 폐기했다. 단순 `IsAlive(true)`만 사용하면 현재 Wave의 빈 Duration 5초까지 기다리므로, 단발 효과의 실제 입자/남은 방출을 관찰한다. 공용 notifier 확장은 다른 효과 전체의 검증 범위를 늘리므로 기존 옵션만 사용한다.
+- SSOT: 실제 ParticleSystem과 그 방출 설정이 원본이다. S/O/L/I/D: 관찰·자원 수명·연출 순서·점프·조립을 분리하고 기존 취소/주입/서비스 계약을 유지한다. FW-004/011/012: 컴포넌트 상태를 읽기만 하고 반환은 Scope로 한다. 기능 독립성: 수정은 노드 파괴 Completion과 Pooled Variant에 한정하며 Core·FieldCamera·Architecture·공용 등록을 변경하지 않는다.
+
+작업 순서: (1) 입자 관찰 부품과 기존 Effects 연결, (2) Variant 제어 시간 복원 및 자식 종료 대기 설정, (3) 정적 검수와 Unity 확인 항목 인계. View 시험 코드·MSBuild·자동 EditMode·커밋·push는 하지 않는다. 컴파일/재생 확인은 사용자 Unity에서 한다.
+
+API 근거: [particleCount](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystem-particleCount.html), [Burst 반복](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystem.Burst-cycleCount.html), [IsAlive](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/ParticleSystem.IsAlive.html).

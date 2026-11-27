@@ -30,6 +30,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
         internal TraitShieldGrant(ShieldStatus status) => _status = status ?? throw new ArgumentNullException(nameof(status));
 
+        internal static bool IsPresenceManagedShield(EffectOriginKey origin) =>
+            origin.Kind == EffectOwnerKind.Trait && origin.OwnerInstanceId > 0 && origin.RuleKey == "main" &&
+            (origin.DefinitionKey == (int)TraitKey.SoloAction || origin.DefinitionKey == (int)TraitKey.Cohesion);
+
         public ShieldStatus ToStatus() => _status;
 
         public bool SameValues(TraitShieldGrant other) => other != null && _status.SameValues(other._status);

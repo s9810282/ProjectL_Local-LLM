@@ -24,8 +24,8 @@ MonoBehaviour:
   isForcedMovementImmune: 0
   footprintWidth: 1
   footprintHeight: 1
-  maxHealth: 35
-  physicalDefense: 6
+  maxHealth: 25
+  physicalDefense: 20
   targetingMethod: {fileID: 11400000, guid: 4b69de16e50a408fa8cca60d6db58d46, type: 2}
   attackRange: 2
   category: 30

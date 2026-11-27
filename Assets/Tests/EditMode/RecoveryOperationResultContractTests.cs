@@ -172,8 +172,11 @@ namespace ProjectL.Tests.Core
             int? applied = null, RecoveryEntryContext? context = null)
         {
             var options = new[] { Option(1, reason), Option(2, reason) };
+            // 선택지마다 한 번 적용한다(2026-11-27). 두 선택지가 모두 "이미 처리"인 상태는 둘 다 적용한 상태다.
+            var appliedIds = applied.HasValue && reason == RecoveryFailureReason.AlreadyResolved
+                ? new[] { new RecoveryOptionId(1), new RecoveryOptionId(2) } : null;
             var receipt = new RecoveryReceiptSnapshot(applied.HasValue ? new RecoveryOptionId(applied.Value) : (RecoveryOptionId?)null,
-                applied.HasValue ? 3 : 0, applied.HasValue ? 1 : 0);
+                applied.HasValue ? 3 : 0, applied.HasValue ? 1 : 0, appliedOptionIds: appliedIds);
             return new RecoveryStateSnapshot(context ?? Context(), new HealthStateSnapshot(5, 10),
                 reason == RecoveryFailureReason.InsufficientFunds ? 2 : 3, options, receipt, completed);
         }

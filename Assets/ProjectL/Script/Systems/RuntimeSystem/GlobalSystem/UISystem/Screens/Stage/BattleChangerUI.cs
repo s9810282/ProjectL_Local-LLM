@@ -1,10 +1,13 @@
 using System;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput;
+using ProjectL.Systems.ServiceKeys.Runtime;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,8 +25,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 #endif
 
         [SerializeField] private Button button;
+        // 단축키 안내 글자는 꾸밈이라 선택 칸입니다. 비워 두면 키 글자를 쓰지 않습니다(씬마다 글자 오브젝트를 넣는 시점이 달라서).
+        [Tooltip("버튼의 단축키 글자입니다. 키 설정의 전투 개시 키를 \"[Space]\" 꼴로 씁니다. 버튼과 함께 숨도록 이 오브젝트 아래에 둡니다. 비워 두면 쓰지 않습니다.")]
+        [SerializeField] private TMP_Text keyText;
         private IUISystemService _ui;
         private IStageInputReceiver _input;
+        // 단축키 안내 글자의 키 이름 원본입니다(키 설정 화면과 같은 서비스).
+        private IKeyBindingService _keys;
         private bool _inputAttached;
         private bool _shown;
 
@@ -44,11 +52,16 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         {
             if (resolver == null) throw new ArgumentNullException(nameof(resolver));
             ValidateReferences();
+            // 단축키 안내 글자는 키 설정 화면(KeySettingUI)과 같은 경로로 키 설정 서비스를 받습니다.
+            _keys = resolver.GetService(SystemGroupsService.Global).InputServiceCommand.KeyBindings
+                ?? throw new InvalidOperationException("[BattleChangerUI] UIId.BattleChanger에 키 설정 서비스(IKeyBindingService)가 없습니다.");
             if (!_inputAttached)
             {
                 UIInputBinding.Attach(button, this, 0);
                 _inputAttached = true;
             }
+            if (isActiveAndEnabled)
+                RefreshKeyHint();
         }
 
         public override void GetUIData(IServiceModule query) { }
@@ -89,8 +102,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             ValidateReferences();
             if (_input == null)
                 throw new InvalidOperationException("[BattleChangerUI] UIId.BattleChanger의 전투 입력 연결이 필요합니다.");
+            RefreshKeyHint();
             _shown = true;
             gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// 버튼의 단축키 안내 글자를 지금 키로 다시 씁니다. 버튼이 열릴 때마다 부르므로, 설정에서 키를 바꾸면 다음에 버튼이 보일 때 맞춰집니다.
+        /// 열기는 UISystem이 서비스 연결(<see cref="BindUIService"/>) 뒤에만 부르므로, 글자 칸이 있는데 서비스가 없으면 구성 오류입니다.
+        /// </summary>
+        private void RefreshKeyHint()
+        {
+            if (keyText == null)
+                return;
+            if (_keys == null)
+                throw new InvalidOperationException("[BattleChangerUI] UIId.BattleChanger의 키 설정 서비스가 연결되기 전에 열렸습니다(BindUIService 필요).");
+            StageInputKeyHints.Apply(keyText, _keys, KeyBindingAction.EnterCombat);
         }
 
         public override void Hide()

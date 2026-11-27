@@ -35,11 +35,13 @@ namespace ProjectL.Systems.Factory.Runtime.Global
             if (inputRegistration == null)
                 throw new ArgumentNullException(nameof(inputRegistration));
 
-            var optionInput = new OptionInputRouter();
+            var uiSystem = new UISystem(faultBoundary);
+            var optionInput = new OptionInputRouter(uiSystem.TryCloseOpenUnitInfo);
+            var unitInfoInput = new UnitInfoInputRouter();
             InputRegistrationSet input = InputRegistrationSet.Combine(inputRegistration,
                 new InputRegistrationSet(
-                    new IInputController[] { optionInput.OpenController, optionInput.CloseController },
-                    new[] { GlobalInputNames.Settings }));
+                    new IInputController[] { optionInput.OpenController, optionInput.CloseController, unitInfoInput.Controller },
+                    new[] { GlobalInputNames.Settings, UnitInfoInputRouter.Layer }));
             SystemBuilderHelper builder = new();
 
             RenderSystemFactory.Create().ExportServices(builder);
@@ -48,10 +50,13 @@ namespace ProjectL.Systems.Factory.Runtime.Global
                 throw new InvalidOperationException("[GlobalSystemFactory] Utility 서비스 Context가 필요합니다.");
             utility.ExportServices(builder);
             AudioSystemFactory.Create().ExportServices(builder);
+            var gameTime = new GameTimeService();
+            builder.AddService<IGameTimeService>(gameTime);
+            // UI가 일시정지를 해제한 뒤, Audio가 종료되기 전에 정리합니다.
+            builder.AddModule<ISystemModule>(gameTime);
             InputSystemFactory.Create(input.Controllers, input.Layers, input.KeyBindings).ExportServices(builder);
             LodingFactory.Create().ExportServices(builder);
 
-            var uiSystem = new UISystem(faultBoundary);
             uiSystem.ExportServices(builder);
             new GlobalUIPresentation(uiSystem, uiSystem.GlobalUIs).ExportServices(builder);
             var text = new UITextPresentation(uiSystem, uiSystem.GlobalUIs, utilityContext.delayService);
@@ -63,6 +68,7 @@ namespace ProjectL.Systems.Factory.Runtime.Global
 
             // 옵션은 UI·입력·오디오 서비스가 살아 있을 때 먼저 정리합니다.
             optionInput.ExportServices(builder);
+            unitInfoInput.ExportServices(builder);
 
             return new GlobalSystemGroup(builder.BuildSystemReader());
         }

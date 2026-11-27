@@ -69,26 +69,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             if (firstLayerKind.HasValue && !System.Enum.IsDefined(typeof(ChapterStageKind), firstLayerKind.Value))
                 throw new ArgumentOutOfRangeException(nameof(firstLayerKind));
 
-            bool fillsDepthOne = false;
-            bool hasMinimum = false;
-            for (int i = 0; i < rules.Count; i++)
-            {
-                ChapterStageDistributionRule rule = rules[i]
-                    ?? throw new ArgumentException("출현 규칙 목록에 빈 항목이 있습니다.", nameof(rules));
-                if (rule.Weight > 0 && rule.MinDepth == 1) fillsDepthOne = true;
-                if (rule.MinimumCount > 0) hasMinimum = true;
-            }
+            foreach (ChapterStageDistributionRule rule in rules)
+                if (rule == null) throw new ArgumentException("출현 규칙 목록에 빈 항목이 있습니다.", nameof(rules));
             if (firstLayerKind.HasValue && !singleFirstLayer)
                 return "첫 층 스테이지를 고정하려면 첫 층 노드 1개가 켜져 있어야 합니다.";
-            // 중간 층이 없으면 배치할 노드가 없으므로 깊이 규칙은 볼 것이 없다.
-            if (middleDepths == 0)
-                return pinnedKind.HasValue || firstLayerKind.HasValue || hasMinimum
-                    ? "중간 층이 없어 최소 배치나 고정 노드를 놓을 자리가 없습니다." : null;
-            foreach (ChapterStageDistributionRule rule in rules)
-                if (rule.IsActive && rule.MinDepth > middleDepths)
-                    return $"{rule.Kind}의 출현 시작 깊이 {rule.MinDepth}가 중간 층 수 {middleDepths}보다 깊습니다.";
-            if (!fillsDepthOne)
-                return "깊이 1에 놓일 수 있는(출현 시작 깊이 1) 가중치 양수 종류가 없어 남은 자리를 채울 수 없습니다.";
+            string depthError = FindDepthError(rules, middleDepths, pinnedKind.HasValue || firstLayerKind.HasValue);
+            if (depthError != null || middleDepths == 0) return depthError;
 
             for (int depth = 1; depth <= middleDepths; depth++)
             {
@@ -109,6 +95,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         : $"깊이 {depth} 이상에만 놓일 최소 배치가 {need}개인데, 그 깊이들은 최소 폭 {widthMin} 기준 {slots}자리입니다.";
             }
             return null;
+        }
+
+        internal static string FindDepthError(IReadOnlyList<ChapterStageDistributionRule> rules, int middleDepths, bool hasFixedNode)
+        {
+            bool fillsDepthOne = false;
+            bool hasMinimum = false;
+            foreach (ChapterStageDistributionRule rule in rules)
+            {
+                if (rule.Weight > 0 && rule.MinDepth == 1) fillsDepthOne = true;
+                if (rule.MinimumCount > 0) hasMinimum = true;
+                if (middleDepths > 0 && rule.IsActive && rule.MinDepth > middleDepths)
+                    return $"{rule.Kind}의 출현 시작 깊이 {rule.MinDepth}가 중간 층 수 {middleDepths}보다 깊습니다.";
+            }
+            if (middleDepths == 0)
+                return hasFixedNode || hasMinimum ? "중간 층이 없어 최소 배치나 고정 노드를 놓을 자리가 없습니다." : null;
+            return fillsDepthOne ? null : "깊이 1에 놓일 수 있는(출현 시작 깊이 1) 가중치 양수 종류가 없어 남은 자리를 채울 수 없습니다.";
         }
     }
 }

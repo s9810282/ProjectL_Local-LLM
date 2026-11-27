@@ -72,7 +72,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.ArtifactSystem
             var definitions = _definitions.GetAllDefinitions().Select(data => data?.Definition
                 ?? throw new InvalidOperationException("아티팩트 정의 값이 필요합니다."))
                 .OrderBy(definition => definition.ArtifactId).ToArray();
-            return _initialization.TryInitialize(_calculation.CreateInitialState(width, height, definitions));
+            return _initialization.TryInitialize(_calculation.CreateInitialState(width, height, definitions), definitions);
         }
 
         public void Place(int artifactId, CellCoord anchor, Rotation4 rotation)

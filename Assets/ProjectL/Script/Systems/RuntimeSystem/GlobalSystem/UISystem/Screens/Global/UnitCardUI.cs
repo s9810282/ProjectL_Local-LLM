@@ -11,6 +11,7 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -33,7 +34,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private OwnedCharacterStatsSnapshot _displayedStats;
         private IUIRuntimeFaultHandler _faults;
         private IUnitVisualTableQuery _unitVisuals;
+        private ICategoryVisualTableQuery _categoryVisuals;
         private ITraitVisualTableQuery _traitVisuals;
+        private IPlayerSkillVisualTableQuery _skillVisuals;
+        private PlayerSkillBattleState _displayedSkill;
         private EntityId _entityId;
         private CharacterInstanceId _ownedId;
         private OwnedCharacterRecord _displayedOwned;
@@ -60,6 +64,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         public CharacterInstanceId OwnedCharacterId => _ownedId;
         internal CategoryKey DeckCategory =>
             _displayed?.Stats.IdentityCategoryKey ?? _displayedStats?.Stats.CategoryKey ?? CategoryKey.None;
+        private CategoryKey? DisplayCategory =>
+            _displayed?.Stats.Category?.Key ?? _displayedStats?.Stats.CombatCategoryKey;
 
         /// <summary>같은 오브젝트의 표시 컴포넌트입니다. EditMode에서는 Awake가 없으므로 처음 쓸 때 찾습니다.</summary>
         public UnitCardView View
@@ -115,7 +121,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             var buffer = resolver.GetService(BufferSystemKey.Buffer);
             _characters = buffer.CharacterReadSink;
             _combat = buffer.CombatStateReadSink;
-            _ownedStats = new OwnedCharacterStatsReader(_characters, buffer.CombatStateReadSink,
+            _ownedStats = new OwnedCharacterStatsReader(_characters,
                 buffer.CharacterStatsReadSink, buffer.RunDeckReadSink, _faults, buffer.CharacterStatsRequestSink);
             InvalidateDisplay();
         }
@@ -123,8 +129,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         public override void GetUIData(IServiceModule query)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
-            _unitVisuals = (query as IHasViewQuery)?.ViewQuery.UnitVisualTableQuery;
-            _traitVisuals = (query as IHasViewQuery)?.ViewQuery.TraitVisualTableQuery;
+            var view = (query as IHasViewQuery)?.ViewQuery;
+            _categoryVisuals = view?.CategoryVisualTableQuery ?? throw new InvalidOperationException(
+                $"[UnitCardUI] UIId.UnitCard, '{name}': ViewQuery.CategoryVisualTableQuery가 필요합니다.");
+            _unitVisuals = view?.UnitVisualTableQuery;
+            _traitVisuals = view?.TraitVisualTableQuery;
+            _skillVisuals = view?.PlayerSkillVisualTableQuery;
             InvalidateDisplay();
         }
 
@@ -134,6 +144,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             _displayed = null;
             _displayedOwned = null;
             _displayedStats = null;
+            _displayedSkill = null;
             DisplayRevision++;
             _infoContent = null;
             _infoReceiver?.Forget(this);
@@ -217,7 +228,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             var owned = ReadOwned();
             bool statsChanged = !_ownedId.IsEmpty && (_ownedStats?.Refresh() ?? false);
             if (statsChanged || _displayedDeployment != IsDeployment || !ReferenceEquals(_displayed, ReadCharacter()) ||
-                !ReferenceEquals(_displayedOwned, owned)) Refresh();
+                !ReferenceEquals(_displayedOwned, owned) || !ReferenceEquals(_displayedSkill, ReadPlayerSkill())) Refresh();
+        }
+
+        private PlayerSkillBattleState ReadPlayerSkill()
+        {
+            var skill = _combat?.Current?.CommandState.PlayerSkill;
+            if (skill == null) return null;
+            return _ownedId == skill.MainInstanceId || _entityId == skill.ActorId ? skill : null;
         }
 
         private bool IsDeployment => _combat?.Current != null &&
@@ -230,6 +248,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             _displayedDeployment = IsDeployment;
             _displayed = ReadCharacter();
             _displayedOwned = ReadOwned();
+            _displayedSkill = ReadPlayerSkill();
             if (!_ownedId.IsEmpty) _ownedStats?.Refresh();
             if (_ownedStats?.IsFaulted == true) return;
             _displayedStats = _ownedStats?.Find(_ownedId);
@@ -256,7 +275,10 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 _characters.TryGetOwned(ownedId, out var ownedCharacter))
                 characterLevel = ownedCharacter.Level;
             int? level = _level ?? _displayedStats?.Level ?? _displayedOwned?.Level ?? characterLevel;
-            view.ShowCharacter(key, fallbackName, image, level);
+            // 초기 DB 바인딩이나 보유 능력치 게시를 기다리는 동안에는 아이콘을 숨깁니다.
+            Sprite categoryIcon = DisplayCategory is CategoryKey category && category != CategoryKey.None
+                ? _categoryVisuals?.GetCategoryVisual(category).BlackIcon : null;
+            view.ShowCharacter(key, fallbackName, image, level, categoryIcon);
             if (character != null)
             {
                 view.ShowDeckDetails(level, character.Health.CurrentHealth, character.Health.MaxHealth, character.EffectivePhysicalDefense,
@@ -310,9 +332,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             {
                 traits = UnitCardTraitContent.Create(_traitVisuals, _displayedStats);
             }
+            if (_displayedSkill != null)
+                traits = UnitCardTraitContent.WithPlayerSkill(traits, _skillVisuals,
+                    _displayedSkill.Definition.Key, _displayedSkill.UpgradeKey);
             var baseline = _displayedStats?.Stats;
             return new UnitInfoContent(
-                (character?.Stats.Category?.Key ?? baseline?.CombatCategoryKey)?.ToString() ?? "-",
+                DisplayCategory,
                 View.ResolveDisplayName(key, displayName), portrait, level,
                 character?.Health.CurrentHealth ?? baseline?.CurrentHealth,
                 character?.EffectiveAttackPower ?? baseline?.AttackPower,

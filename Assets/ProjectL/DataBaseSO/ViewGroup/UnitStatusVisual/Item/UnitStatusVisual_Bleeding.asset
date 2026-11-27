@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 16
-    displayName: "출혈"
-    icon: {fileID: 0}
-    descriptionTemplate: "출혈 {0}중첩. 턴 시작마다 피해 {1}. 남은 횟수 {2}."
+    displayName: "\uCD9C\uD608"
+    icon: {fileID: -1464675583, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uCD9C\uD608 {0}\uC911\uCCA9. \uD134 \uC2DC\uC791\uB9C8\uB2E4
+      \uD53C\uD574 {1}. \uB0A8\uC740 \uD69F\uC218 {2}."
+    whileEffect:
+      effect: 30
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

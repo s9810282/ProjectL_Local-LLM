@@ -16,6 +16,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public UnitSpec Definition { get; }
         public AttackOcclusionSpec Occlusion => Definition.Occlusion;
         public TargetingMethodSpec Method { get; }
+        internal bool IsSoundWaveBoss { get; }
 
         /// <summary>이 공격이 관통 전달을 쓰는지 나타낸다. 관통 적용 여부는 여기서 한 번만 판단한다.</summary>
         public bool UsesPiercingShot { get; }
@@ -26,18 +27,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             OwnedId = ownedId;
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
             Method = method ?? throw new ArgumentNullException(nameof(method));
-            if (definition.FootprintLocalCells.Length != 1)
-                throw new ArgumentException("다칸 유닛의 새 공격 경로는 기획 검토 전까지 지원하지 않습니다.");
+            IsSoundWaveBoss = definition.HasTrait(TraitKey.SoundWave);
+            if (IsSoundWaveBoss && !FixedBossBodyAdmission.IsSoundWaveBoss(definition))
+                throw new ArgumentException("음파는 기존 포효 카운터가 없는 적 전용 3×3 고정 보스에게만 설정할 수 있습니다.", nameof(definition));
+            if (definition.FootprintLocalCells.Length != 1 &&
+                (ownedId.HasValue || !IsSoundWaveBoss && !TailBossBodyAdmission.IsDefinition(definition)))
+                throw new ArgumentException("고정 보스 본체 외의 다칸 유닛은 공격 프로필을 만들 수 없습니다.", nameof(definition));
             TraitCompatibilityRules.Validate(definition.Traits.ToArray());
-            UsesPiercingShot = HasTrait(definition, TraitKey.PiercingFalloff);
-            if (HasTrait(definition, TraitKey.ImpactBolt) &&
+            UsesPiercingShot = definition.HasTrait(TraitKey.PiercingFalloff);
+            if (definition.HasTrait(TraitKey.ImpactBolt) &&
                 (method.ChoiceMode != TargetingChoiceMode.Single || UsesPiercingShot))
                 throw new ArgumentException("충격 볼트는 단일 칸 지정에서만 쓰며 관통 특성과 함께 쓸 수 없습니다.");
             // 끌어오기의 아군 선택 권한을 관통 피격 목록으로 확장하지 않습니다. 두 전달 방식의 조합은 지원하지 않습니다.
-            if (UsesPiercingShot && HasTrait(definition, TraitKey.Pull))
+            if (UsesPiercingShot && definition.HasTrait(TraitKey.Pull))
                 throw new ArgumentException("끌어오기와 관통 특성은 함께 쓸 수 없습니다.");
             // 끌어오기 지정 조건을 여기서 거부해, 공유 지정 방식이 바뀌어도 전투 중 첫 조회가 아니라 전투 준비에서 실패한다.
-            if (HasTrait(definition, TraitKey.Pull))
+            if (definition.HasTrait(TraitKey.Pull))
             {
                 if (!IsSupportedPullMethod(method))
                     throw new ArgumentException("끌어오기는 직선·단일·방향 제한 없음·추가 범위 없음 지정만 지원합니다.");
@@ -57,11 +62,5 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 method.Splash == TargetingSplash.None && method.ChoiceAngle == TargetingChoiceAngle.Unrestricted;
         }
 
-        private static bool HasTrait(UnitSpec definition, TraitKey key)
-        {
-            foreach (var trait in definition.Traits.Span)
-                if (trait.TraitKey == key) return true;
-            return false;
-        }
     }
 }

@@ -64,10 +64,26 @@ PrefabInstance:
       propertyPath: m_Name
       value: prop_Rail_001
       objectReference: {fileID: 0}
+    - target: {fileID: 2502404802698810632, guid: c9832dba364c563468ba83fd97de448f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 803559b7df5dd27479e75c7e2f308210, type: 2}
+    - target: {fileID: 2605382177329258345, guid: c9832dba364c563468ba83fd97de448f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 803559b7df5dd27479e75c7e2f308210, type: 2}
+    - target: {fileID: 3788609176004735048, guid: c9832dba364c563468ba83fd97de448f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 803559b7df5dd27479e75c7e2f308210, type: 2}
     - target: {fileID: 4278091436346875031, guid: c9832dba364c563468ba83fd97de448f, type: 3}
       propertyPath: m_LocalPosition.y
       value: -0.2
       objectReference: {fileID: 0}
+    - target: {fileID: 7263211550909630589, guid: c9832dba364c563468ba83fd97de448f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 803559b7df5dd27479e75c7e2f308210, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

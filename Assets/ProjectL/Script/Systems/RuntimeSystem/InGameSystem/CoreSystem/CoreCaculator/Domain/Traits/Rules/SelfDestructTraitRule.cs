@@ -1,3 +1,4 @@
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules
@@ -13,5 +14,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         /// <summary>사망 직전 공격력과 단계 비율로 정한 폭발 피해량입니다(내림).</summary>
         internal static int Damage(int attackPower, int percent) =>
             checked((int)((long)attackPower * percent / 100));
+
+        /// <summary>
+        /// 자폭 특성을 쓸 수 있는 상태로 가졌습니다. 공개 상태의 가용성은 Core 사망 특성 평가가 효과를 잡을 때 보는 기능 가용성과 같습니다.
+        /// 적 AI의 자폭 위치 평가와 진영 끝 지형 예보의 사망 폭발 판정이 함께 씁니다.
+        /// </summary>
+        internal static bool IsArmed(CharacterCombatFacts unit)
+        {
+            if (unit == null) throw new System.ArgumentNullException(nameof(unit));
+            foreach (var status in unit.Stats.TraitStatuses.Span)
+                if (status.Key == TraitKey.SelfDestruct && status.IsAvailable) return true;
+            return false;
+        }
     }
 }

@@ -43,6 +43,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         internal static bool TryGetWeakGroundDescent(CombatMovementSourceEvent change, out StaticTerrainFact before, out StaticTerrainFact after) =>
             TryGetWeakGroundEntry(change, out before, out after) && !after.PendingCollapse;
 
+        /// <summary>
+        /// 꼬리 보스 지형 분쇄가 중심에 만든 낭떠러지 사건(72)이면 그 전·뒤 사실을 줍니다(꼬리 보스 View 계획 Tc.3). 이전 원본이 없으면(일반 칸) <paramref name="before"/>는 null이고,
+        /// 약한 지반·메운 낭떠러지였으면 그 원본입니다. 사실 처리기가 null이면 새 원본으로 더하고, 아니면 종류 바뀜으로 칸 외형을 바꿉니다.
+        /// </summary>
+        internal static bool TryGetShatterCliff(CombatEvent e, out StaticTerrainFact before, out StaticTerrainFact after)
+        {
+            if (e is CombatTerrainShatterCliffEvent cliff)
+            {
+                before = cliff.Expected;
+                after = cliff.Final;
+                return true;
+            }
+            before = null;
+            after = null;
+            return false;
+        }
+
         /// <summary>약한 지반이 무너져 낭떠러지가 된 사건이면 그 칸을 줍니다. 붕괴 소리·큐는 이 갈래에만 냅니다(다른 종류 바뀜에는 내지 않음).</summary>
         internal static bool IsWeakGroundCollapse(CombatEvent e, out CellCoord cell)
         {

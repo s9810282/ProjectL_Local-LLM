@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 447c180ddeb14e6896bdb870b5c3a9f9, type: 3}
+  m_Name: MeteorVisual_Default
+  m_EditorClassIdentifier: 
+  fallEffect: 38
+  fallPositionOffset: {x: 0, y: 0, z: 0}
+  fallRotationOffset: {x: 0, y: 0, z: 0}
+  impactDelaySeconds: 1
+  dropDelaySeconds: 0.1
+  warningMarkPrefab: {fileID: 6193402875516620471, guid: 85754e8091324c6598440cea04041ab6, type: 3}
+  warningMarkSize: 1.5
+  warningMarkLift: 0.01
+  warningCues:
+    effects: []
+    shakes:
+    - strength: 1
+      seconds: 1
+      shape: 3
+      anchor: 1
+      contactFilter: 1
+      delay: 0
+  impactCues:
+    effects:
+    - effect: 2
+      anchor: 5
+      contactFilter: 1
+      delay: 0
+      point: 6
+      eventPoint: 0
+      eventPointRotation: 0
+      stayInPlace: 0
+      attachToEventPoint: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+      end: 1
+      endSeconds: 1.5
+    shakes:
+    - strength: 0.6
+      seconds: 0.3
+      shape: 2
+      anchor: 5
+      contactFilter: 1
+      delay: 0
+  flameEffect: 48
+  flamePositionOffset: {x: 0, y: 0, z: 0}
+  flameRotationOffset: {x: 0, y: 0, z: 0}
+  displayName: "\uC6B4\uC11D"
+  flameDisplayName: "\uBD88\uAE38"
+  warningDescription: "\uACE7 \uC6B4\uC11D\uC774 \uB5A8\uC5B4\uC9C8 \uCE78\uC785\uB2C8\uB2E4.
+    \uC9C4\uC601 \uD134\uC774 {\uCDA9\uB3CC\uAE4C\uC9C0}\uBC88 \uB05D\uB098\uBA74
+    \uB5A8\uC5B4\uC9D1\uB2C8\uB2E4.\n\uD53C\uACA9 \uC2DC \uCD5C\uB300 \uCCB4\uB825\uC758
+    {\uD53C\uD574\uC728}%\uB97C \uC783\uACE0 \uD654\uC0C1\uC5D0 \uAC78\uB9BD\uB2C8\uB2E4(\uC9C4\uC601
+    \uD134 \uC2DC\uC791 {\uD654\uC0C1}\uBC88)."
+  flameDescription: "\uC6B4\uC11D\uC774 \uB5A8\uC5B4\uC9C4 \uC790\uB9AC\uC758 \uBD88\uAE38\uC785\uB2C8\uB2E4.
+    (\uC9C4\uC601 \uD134\uC774 {\uBD88\uAE38\uB0A8\uC740}\uBC88 \uB05D\uB098\uBA74
+    \uAEBC\uC9D0). \n\uD574\uB2F9 \uD0C0\uC77C\uC5D0 \uB4E4\uC5B4\uC624\uAC70\uB098
+    \uC774 \uC548\uC5D0\uC11C \uD134\uC744 \uB9C8\uCE58\uBA74 \uD654\uC0C1\uC5D0
+    \uAC78\uB9BD\uB2C8\uB2E4(\uC9C4\uC601 \uD134 \uC2DC\uC791 {\uD654\uC0C1}\uBC88)."

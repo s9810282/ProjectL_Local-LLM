@@ -26,12 +26,12 @@ namespace ProjectL.Tests.Core
 
             CompiledArtifactLoadout compiled = ArtifactEffectCompiler.Compile(Snapshot(effect));
 
-            Assert.That(compiled.Rules.Length, Is.Zero);
-            var rule = new SoulAltarRule(effect.effect.soulGrowth, effect.durationTurns);
+            Assert.That(compiled.Rules.Length, Is.EqualTo(1));
+            var rule = (SoulAltarRule)compiled.Rules.Span[0].Rule;
             Assert.That(rule.Amounts.AttackBonus, Is.EqualTo(attackBonus));
             Assert.That(rule.Amounts.MaxHealthBonus, Is.EqualTo(maxHealthBonus));
             Assert.That(rule.Amounts.HealAmount, Is.EqualTo(healAmount));
-            Assert.That(rule.DurationUnitTurns, Is.EqualTo(5));
+            Assert.That(rule.DurationFactionTurns, Is.EqualTo(4));
         }
 
         [TestCase(2, 1)]
@@ -46,14 +46,14 @@ namespace ProjectL.Tests.Core
         [TestCase(true, true, true)]
         [TestCase(false, true, false)]
         [TestCase(true, false, false)]
-        public void SoulSpawnsOnlyForNightEnemyUnitDeath(
-            bool isNight,
+        public void SoulSpawnsOnlyForEnemyUnitDeathInCombat(
+            bool inCombat,
             bool isEnemyUnitDeath,
             bool expected)
         {
-            var rule = new SoulAltarRule(new SoulGrowthAmounts(5, 5, 5), 5);
+            var rule = new SoulAltarRule(new SoulGrowthAmounts(5, 5, 5), 4);
 
-            Assert.That(rule.CanSpawn(isNight, isEnemyUnitDeath), Is.EqualTo(expected));
+            Assert.That(rule.CanSpawn(inCombat, isEnemyUnitDeath), Is.EqualTo(expected));
         }
 
         [TestCase(-1, 0, 0, "attackBonus")]
@@ -169,7 +169,7 @@ namespace ProjectL.Tests.Core
                     basis = ArtifactValueBasis.None,
                     amount = 0,
                 },
-                durationTurns = 5,
+                durationTurns = 4,
             };
         }
 
@@ -195,7 +195,7 @@ namespace ProjectL.Tests.Core
                 case "value.type": effect.value.type = ArtifactValueType.Percent; break;
                 case "value.basis": effect.value.basis = ArtifactValueBasis.MaxHp; break;
                 case "value.amount": effect.value.amount = 1; break;
-                case "durationTurns": effect.durationTurns = 4; break;
+                case "durationTurns": effect.durationTurns = 5; break;
                 default: throw new ArgumentOutOfRangeException(nameof(field), field, null);
             }
         }

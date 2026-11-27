@@ -1,4 +1,5 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial;
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
@@ -21,7 +22,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
     // 이동 범위는 이동 모드와 Drag 지정이 같이 쓴다. 수명 규칙 원본은 이동 모드 범위 설계(2026-10-19) MR2~MR4다.
     // 범위를 어떻게 받아 보이는지는 CombatMovementRangeTracker가, 언제·무엇을(원하는 사실·수명 시점·재진입 검사)은 이 클래스가 맡는다
     // (경로 입력 분리 설계 RT1).
-    internal sealed class CombatPathInput : ICombatAttackDragTarget, ICombatMoveModeReader
+    internal sealed class CombatPathInput : ICombatAttackDragTarget, ICombatMoveModeReader, ICombatGhostMove
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 이 기능의 계측 정의입니다. 일반 배포 빌드에서는 선언과 호출을 함께 제외합니다.
@@ -48,6 +49,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         private readonly Action _reportBlockedInput;
         private readonly CombatMovementInteraction _interaction;
         private readonly CombatClickMove _click;
+        // 공격 조준이 포인터를 받는 동안에도 클릭 후보를 유지하도록 조준 모드의 현재 상태를 읽습니다.
+        private Func<bool> _isGhostAttackActive;
         private bool _attached = true;
         private bool _draftShown;
         private bool _planningShown;
@@ -164,7 +167,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         {
             origin = default;
             int version = _planningVersion;
-            if (!_pathActor.IsEmpty || !Map(x, y, out var grid, out var cancel) || cancel)
+            if (!_attached || !_pathActor.IsEmpty || _readFacts().CombatInputRestriction == TutorialCombatInputRestriction.GhostConfirm
+                || !Map(x, y, out var grid, out var cancel) || cancel)
                 return false;
             var actor = PlanningActor(CombatInputRouter.PointerTarget.Attack);
             if (version != _planningVersion || actor == null
@@ -252,6 +256,41 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         }
 
         internal bool HasClickCandidate => _click.HasCandidate;
+        internal bool IsGhostReady => _click.IsGhostReady;
+
+        /// <summary>고스트 알림을 겁니다. 승인 알림에는 그 순간의 입력 사실을 함께 넘깁니다. 묶음 생성 때 한 번 부릅니다.</summary>
+        internal void BindGhost(Action<CombatGhostCandidate, CombatInputFacts> ready, Action ended, Func<bool> isGhostAttackActive)
+        {
+            if (ready == null) throw new ArgumentNullException(nameof(ready));
+            if (ended == null) throw new ArgumentNullException(nameof(ended));
+            _isGhostAttackActive = isGhostAttackActive ?? throw new ArgumentNullException(nameof(isGhostAttackActive));
+            _click.BindGhost(ghost => ready(ghost, _readFacts()), ended);
+        }
+
+        bool ICombatGhostMove.TrySubmitGhostMove(out int commandNumber)
+        {
+            commandNumber = 0;
+            return _attached && _click.TrySubmitGhost(out commandNumber);
+        }
+
+        bool ICombatGhostMove.TryRetargetGhost(CellCoord cell)
+        {
+            if (!_attached || IsPlanning)
+                return false;
+            var facts = ClickFacts(out bool waiting);
+            if (waiting || !facts.IsInitialized)
+            {
+                _click.Cancel();
+                return false;
+            }
+            return _click.Retarget(facts, cell, ActiveActor());
+        }
+
+        void ICombatGhostMove.CancelGhost()
+        {
+            if (_attached)
+                _click.Cancel();
+        }
 
         private CombatMovementRangeFacts ClickFacts()
         {
@@ -265,8 +304,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
             if (!IsBattleCurrent || IsPlanning)
                 return default;
             var facts = _readFacts();
-            var actor = PlanningActor(CombatInputRouter.PointerTarget.Path, facts);
-            if (actor == null || facts.IsModalOpen)
+            if (facts.CombatInputRestriction is TutorialCombatInputRestriction.DragMove or TutorialCombatInputRestriction.UndoMove)
+                return default;
+            var target = _isGhostAttackActive?.Invoke() == true
+                ? CombatInputRouter.PointerTarget.Attack
+                : CombatInputRouter.PointerTarget.Path;
+            var actor = PlanningActor(target, facts);
+            if (actor == null || !UnitActionUseRules.CanStartMove(actor.ActionUse) || facts.IsModalOpen)
                 return default;
             var availability = _actionAvailability.Read(facts);
             if (availability?.CanMove == false)
@@ -315,7 +359,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
 
         private bool TryBeginPlanning(CombatAttackDragGesture.Origin? requiredOrigin)
         {
-            if (!_attached)
+            if (!_attached || _readFacts().CombatInputRestriction == TutorialCombatInputRestriction.GhostConfirm)
                 return false;
 
             int version = _planningVersion;
@@ -477,7 +521,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
                 _movementShown = true;
                 try
                 {
-                    _presenter.BeginMovementPlanning(actor.EntityId, actor.CharacterKey, actor.Rotation.Value);
+                    _presenter.BeginMovementPlanning(actor.EntityId, actor.CharacterKey, actor.Rotation.Value, _pathOrigin);
                 }
                 catch (Exception displayError)
                 {
@@ -520,7 +564,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
                 return;
 
             CombatInputFacts facts = _readFacts();
-            if (IsTutorialMoveBlocked(facts))
+            if (IsTutorialMoveBlocked(facts)
+                || facts.CombatInputRestriction == TutorialCombatInputRestriction.GhostConfirm)
             {
                 _blockedMoveActor = actor.EntityId;
                 _blockedMoveOrigin = actor.Anchor.Value;

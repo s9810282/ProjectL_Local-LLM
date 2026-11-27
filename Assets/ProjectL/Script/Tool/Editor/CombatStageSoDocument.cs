@@ -4,6 +4,8 @@ using System.Linq;
 using UnityEngine;
 using HaboobGimmickSpec = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks.HaboobGimmickSpec;
 using CellCoord = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord;
+using MovingPlatformSpec = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.MovingPlatformSpec;
+using PlatformAxis = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.PlatformAxis;
 
 namespace ProjectL.Tool.Editor
 {
@@ -21,7 +23,9 @@ namespace ProjectL.Tool.Editor
         // 5: 하붑 값(설계 §22 HBE).
         // 6: 스테이지별 낙석 터널 폭발 사용 여부(설계 §24 RTE).
         // 7: 하붑 시작 위치(설계 §25 HAT).
-        public const int CurrentFormat = 7;
+        // 8: 이동 플랫폼(기둥·플랫폼 View 계획 — 맵 에디터). 옛 형식 작업본은 플랫폼 칸이 비어 그대로 저장하면 플랫폼을 지웁니다.
+        // 9: 메테오·용암 사슬·용암 분출·백염. 사용을 꺼 둔 설정과 백염 시작 칸의 순서도 보존합니다.
+        public const int CurrentFormat = 9;
 
         public int format;
         public string rootGuid = "", combatGuid = "", viewGuid = "";
@@ -42,14 +46,19 @@ namespace ProjectL.Tool.Editor
         public int railFirstActivation, railRepeatInterval;
         public CombatStageSoRockfall rockfall = new CombatStageSoRockfall();
         public CombatStageSoHaboob haboob = new CombatStageSoHaboob();
+        // 에셋에서 읽어 채웁니다. 구형·누락 초안에 값을 만들어 넣지 않습니다.
+        public CombatStageSoMeteor meteor;
+        public CombatStageSoLavaChain lavaChain;
+        public CombatStageSoLavaEruption lavaEruption;
+        public CombatStageSoWhiteFlame whiteFlame;
         // 아군 배치 구역 칸입니다. 비면 게임은 필드의 아군 줄 수(아래부터)를 씁니다(설계 §11 AZ1·AZ2). 칸 목록은 집합으로 다룹니다(계획 P-AZT1).
         public List<Vector2Int> playerDeploymentCells = new List<Vector2Int>();
         public CombatStageSoView view = new CombatStageSoView();
         // 숨김 호환 필드는 편집하지 않고 경고와 sourceId 계산에만 씁니다(설계 SM10, 계획 P7).
         public int legacyWallCount;
         public List<long> legacyTerrainSourceIds = new List<long>();
-        // 플랫폼은 일반 Inspector가 작성한다. 레이아웃 작업본은 그 ID 범위만 예약한다.
-        public List<long> platformSourceIds = new List<long>();
+        // 이동 플랫폼입니다(스테이지 환경의 movingPlatforms). sourceId는 지형·오브젝트와 같은 번호 공간입니다. 값 규칙은 Core MovingPlatformSpec이 원본입니다.
+        public List<CombatStageSoPlatform> platforms = new List<CombatStageSoPlatform>();
         // 이 스테이지만 쓰는 공유 SO(필드·로스터·경제·적 로드아웃)의 저장 안 한 값입니다. 스테이지를 저장할 때 검사 뒤 씁니다(설계 SM7, 계획 P4).
         public List<CombatStageSoSharedEdit> sharedEdits = new List<CombatStageSoSharedEdit>();
 
@@ -176,7 +185,7 @@ namespace ProjectL.Tool.Editor
         // 지형과 오브젝트의 sourceId는 같은 번호 공간이고 숨김 호환 지형도 포함합니다(계획 P7).
         public long NextSourceId() =>
             terrains.Select(marker => marker.sourceId).Concat(objects.Select(marker => marker.sourceId))
-                .Concat(legacyTerrainSourceIds).Concat(platformSourceIds ?? Enumerable.Empty<long>()).DefaultIfEmpty(0).Max() + 1;
+                .Concat(legacyTerrainSourceIds).Concat((platforms ?? new List<CombatStageSoPlatform>()).Select(platform => platform.sourceId)).DefaultIfEmpty(0).Max() + 1;
 
         // "배치 비우고 만들기"용입니다. 메인 캐릭터·본부 자리와 참조·스테이지 값은 틀 그대로 둡니다(계획 P2).
         // 아군 배치 구역 칸도 비워 필드 줄 수로 시작합니다(설계 P-AZ5).
@@ -188,7 +197,7 @@ namespace ProjectL.Tool.Editor
             playerDeploymentCells.Clear();
             view.terrainRotations.Clear(); view.objectRotations.Clear();
             legacyWallCount = 0; legacyTerrainSourceIds.Clear();
-            platformSourceIds?.Clear();
+            platforms?.Clear();
         }
 
         // 아군 구역 칸을 칠하거나(erase 거짓) 지웁니다(설계 §11 AZ4). 칸 목록은 집합으로 다루고(계획 P-AZT1), 판 밖 칸은 건너뜁니다(P-AZ4).
@@ -620,6 +629,52 @@ namespace ProjectL.Tool.Editor
         public int tornadoHorizontalSign;
     }
 
+    [Serializable]
+    internal sealed class CombatStageSoMeteor
+    {
+        public bool enabled;
+        public int cycleControllerTurns;
+        public int warningLeadControllerTurns;
+        public int minimumMeteorCount;
+        public int maximumMeteorCount;
+        public int footprintSideLength;
+        public int maximumHealthDamagePercent;
+        public int fireAffectedSideStarts;
+        public int flameControllerTurns;
+    }
+
+    [Serializable]
+    internal sealed class CombatStageSoLavaChain
+    {
+        public bool enabled;
+        public Vector2Int initialHeadCell;
+        public int cycleControllerTurns;
+        public int warningLeadControllerTurns;
+        public int pushDistance;
+    }
+
+    [Serializable]
+    internal sealed class CombatStageSoLavaEruption
+    {
+        public bool enabled;
+        public int cycleControllerTurns;
+        public int warningLeadControllerTurns;
+        public int minimumCrossCount;
+        public int maximumCrossCount;
+        public int landingRadius;
+        public int maximumHealthLossPercent;
+        public int attackMultiplierPercent;
+        public int attackWindowOwnTurns;
+    }
+
+    [Serializable]
+    internal sealed class CombatStageSoWhiteFlame
+    {
+        public bool enabled;
+        public int flameCount;
+        public List<Vector2Int> startingCells;
+    }
+
     // 낙석 기믹 값입니다(설계 §17 RF1). 값 규칙은 Core RockfallGimmickSpec이 원본이라 여기서 검사하지 않습니다(RF4).
     [Serializable]
     internal sealed class CombatStageSoRockfall
@@ -674,6 +729,62 @@ namespace ProjectL.Tool.Editor
                     .FootprintOffsets.Select(cell => new Vector2Int(cell.X, cell.Y)).ToList();
             }
             catch (ArgumentException) { return null; }
+        }
+    }
+
+    // 이동 플랫폼 하나입니다(스테이지 환경의 MovingPlatformAuthoring과 같은 칸). 값 규칙(길이 1~3, 경로는 가로·세로 선분, 시작 위치는 경로 안,
+    // 방향 ±1)은 Core MovingPlatformSpec이 원본이라 여기서 다시 쓰지 않고 그 생성자로 묻습니다(<see cref="TrySpec"/>).
+    [Serializable]
+    internal sealed class CombatStageSoPlatform
+    {
+        public long sourceId;
+        public int length = 2;
+        // Core PlatformAxis 값입니다: 1 = 가로, 2 = 세로. 모양은 시작 위치에서 이 축의 + 방향으로 늘어납니다.
+        public int shapeAxis = 1;
+        public Vector2Int routeStart, routeEnd, initialAnchor;
+        public int initialSign = 1;
+
+        // Core 공개 계약으로 만든 정의입니다. 값이 계약에 맞지 않으면 null이고 이유를 돌려줍니다.
+        public MovingPlatformSpec TrySpec(out string problem)
+        {
+            try
+            {
+                problem = null;
+                return new MovingPlatformSpec(sourceId, length, (PlatformAxis)shapeAxis,
+                    new CellCoord(routeStart.x, routeStart.y), new CellCoord(routeEnd.x, routeEnd.y),
+                    new CellCoord(initialAnchor.x, initialAnchor.y), initialSign);
+            }
+            catch (ArgumentException exception)
+            {
+                problem = exception.Message;
+                return null;
+            }
+        }
+
+        // 처음 놓인 칸입니다(시작 위치 + 모양). 값이 계약에 맞지 않으면 빈 목록입니다.
+        public List<Vector2Int> InitialCells()
+        {
+            MovingPlatformSpec spec = TrySpec(out _);
+            return spec == null ? new List<Vector2Int>()
+                : spec.FootprintAt(spec.InitialAnchor).Select(cell => new Vector2Int(cell.X, cell.Y)).ToList();
+        }
+
+        // 지날 수 있는 모든 칸입니다(경로 안 모든 기준 칸 × 모양). 값이 계약에 맞지 않으면 빈 목록입니다.
+        public List<Vector2Int> RouteCells()
+        {
+            MovingPlatformSpec spec = TrySpec(out _);
+            var cells = new List<Vector2Int>();
+            if (spec == null) return cells;
+            int minX = Math.Min(routeStart.x, routeEnd.x), maxX = Math.Max(routeStart.x, routeEnd.x);
+            int minY = Math.Min(routeStart.y, routeEnd.y), maxY = Math.Max(routeStart.y, routeEnd.y);
+            for (int y = minY; y <= maxY; y++)
+                for (int x = minX; x <= maxX; x++)
+                    foreach (var cell in spec.FootprintAt(new CellCoord(x, y)))
+                    {
+                        var position = new Vector2Int(cell.X, cell.Y);
+                        if (!cells.Contains(position)) cells.Add(position);
+                    }
+            return cells;
         }
     }
 

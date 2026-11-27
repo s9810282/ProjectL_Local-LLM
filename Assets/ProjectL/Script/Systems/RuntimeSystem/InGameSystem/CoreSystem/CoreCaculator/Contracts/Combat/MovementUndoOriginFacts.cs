@@ -36,6 +36,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public static MovementUndoOriginFacts Capture(CellCoord cell, CombatCommandState state,
             EnvironmentSemanticBindings bindings, SoulFieldSnapshot souls) => new MovementUndoOriginFacts(cell, state, bindings, souls);
 
+        private MovementUndoOriginFacts(MovementUndoOriginFacts original, IReadOnlyList<MovementTileFact> tiles, IReadOnlyList<SoulFieldFacts> souls)
+        {
+            Cell = original.Cell;
+            Tiles = tiles;
+            TerrainSourceIds = original.TerrainSourceIds;
+            ObjectSourceIds = original.ObjectSourceIds;
+            Souls = souls;
+            _meteorFlames = original._meteorFlames;
+        }
+
+        internal MovementUndoOriginFacts WithRestoredSouls(IReadOnlyList<SoulFieldFacts> restored)
+        {
+            var here = restored.Where(s => s.Cell == Cell).ToArray();
+            if (here.Length == 0 || here.Any(s => Souls.Any(old => old.Id == s.Id))) return this;
+            return new MovementUndoOriginFacts(this, Tiles, Array.AsReadOnly(Souls.Concat(here).OrderBy(s => s.Id).ToArray()));
+        }
+
+        internal MovementUndoOriginFacts WithTerrainChange(StaticTerrainFact before, StaticTerrainFact after) =>
+            TerrainSourceIds.Contains(before.Id) && Tiles.Any(before.SameValues) ?
+                new MovementUndoOriginFacts(this, Array.AsReadOnly(Tiles.Select(t => t.Id == before.Id ? after : t).ToArray()), Souls) : this;
+
         public bool SameValues(MovementUndoOriginFacts other) => other != null && Cell == other.Cell &&
             Tiles.Count == other.Tiles.Count && Tiles.Zip(other.Tiles, (a, b) => a.SameValues(b)).All(same => same) &&
             TerrainSourceIds.SequenceEqual(other.TerrainSourceIds) && ObjectSourceIds.SequenceEqual(other.ObjectSourceIds) &&

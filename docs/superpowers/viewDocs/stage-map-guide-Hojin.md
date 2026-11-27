@@ -16,7 +16,11 @@
 | 챕터 배경 | `Assets/ProjectL/DataBaseSO/ViewGroup/StageMapBackground/`, 프리팹 `Assets/ProjectL/Prefabs/StageSelect/Backgrounds/` |
 | 맵 입력 바인딩 | [`PlayerInputActions.inputactions`](../../../Assets/ProjectL/Input/PlayerInputActions.inputactions)의 `StageSelection` 액션 맵 |
 | 씬 참조(맵 루트·배경 루트·맵 카메라·UI) | `Assets/Scenes/StageSelect.unity`의 `StageMapSceneRoot` |
+| 레벨업 특성 성장 화면의 배경·초상화·선택 카드 배치 | `Assets/ProjectL/Prefabs/UI/TraitGrowth/TraitGrowthUI.prefab`의 `Layout` 자식. 2026-11-19 `TraitUI.prefab`을 여기에 통합했다. 골드를 쓰는 훈련소와는 별개다 |
+| 훈련소의 배경·카드·버튼 배치 | `Assets/ProjectL/Prefabs/UI/Training/TrainingUI.prefab`의 `Layout` 자식. 목록(`OwnedUnitScroll/Viewport/Rows/UnitRow0~6`)·특성(`TraitSlot1~2`)·비교(`TraitEffectComparison`)·두루마리도 이 프리팹 안에 포함돼 다른 상점과 독립 편집한다. 공유 이미지·폰트 원본 파일 자체를 수정하면 그 리소스의 다른 사용자에게도 적용된다 |
 | 표시·입력 코드 | `Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/StageMap/` |
+
+훈련소 씬 연결은 `StageSelectCanvas/StageScreenRoot/TrainingUI`다. `StageScreenRootUI.trainingUI`로 연결하며, Buffer 방문 종류가 `Training`일 때 이 화면을 연다. 기존 PlayFromBoot의 NonCombat에서 `Stage_Enhancement` SO로 진입해 확인할 수 있다. 등록 컴포넌트는 전용 `TrainingUI`이며, 유닛·특성 선택은 `TrainingPopupModelBuilder`, 강화·결과·떠난다의 수명은 기존 상점 컨트롤러를 재사용한다. 목록과 상세를 동시에 표시하며 특성 클릭은 미리보기, 하단 강화 버튼은 구매다([배치 설계](../specs/2026-11-19-training-ui-layout-design-Hojin.md)). 제목은 StageOfferText_Training의 훈련소다. 최대 단계의 정확한 문구는 Core 공개 데이터 대기이며 후보가 없는 획득 특성은 훈련 불가로 잠근다.
 
 ## 2 건물 바꾸기
 
@@ -165,7 +169,7 @@ PlayerInputActions / StageSelection
 - Select는 `Press(behavior=1)`, `initialStateCheck=false`다. 정상 뗌은 Performed, Layer 종료 등에 의한 강제 취소는 Canceled다.
 - 요청은 맵을 실제로 그린 뒤(`SetDisplayedChapter`)에만 낸다. 입력 Buffer에 미정리 요청이 남아 있으면 더 내지 않는다(연타 방지).
 - 노드 집기(`StageNodePicker.TryPickNode`)는 출력 카메라 레이와 `Pick Distance`로 건물을 감싼 클릭 상자만 본다(§3). Layer 필터는 없고, 꺼진 상자는 건너뛴다. 캐릭터에는 Collider가 없다.
-- UI 가림은 `StageMapPointerBlocker`가 EventSystem/GraphicRaycaster로 판정한다. UI·노드에서 시작한 누름은 배경으로 끌어도 카메라 드래그가 되지 않는다. 배경 드래그 중에는 호버·진입이 없다. 범례는 11-03부터 숨겨 두어(프리팹 `StageLegendUI`의 `Frame` 꺼짐) 맵 입력을 막지 않는다. 다시 보이려면 `Frame`을 켠다(설계 §5.5).
+- UI 가림은 `StageMapPointerBlocker`가 EventSystem/GraphicRaycaster로 판정한다. UI·노드에서 시작한 누름은 배경으로 끌어도 카메라 드래그가 되지 않는다. 배경 드래그 중에는 호버·진입이 없다.
 - 팝업이 열리면 Layer가 `StageMapPopup`(상점·회복·덱 편집 공통, 공용 맵만 켬)으로 바뀌어 진행 중 Select는 Canceled로 끝난다.
 
 ## 7 입력 연결과 수명

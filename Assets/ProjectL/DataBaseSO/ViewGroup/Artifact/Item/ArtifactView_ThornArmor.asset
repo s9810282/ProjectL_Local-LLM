@@ -15,7 +15,11 @@ MonoBehaviour:
   artifactViewData:
     artifactId: 1002
     displayName: "\uAC00\uC2DC\uC2EC\uC7A5"
-    description: "\uC801\uC758 \uACF5\uACA9\uC5D0 \uBC18\uACA9 \uD53C\uD574\uB97C
-      \uC8FC\uB294 \uD6A8\uACFC\uB97C \uC81C\uACF5\uD569\uB2C8\uB2E4."
-    icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
-    prefab: {fileID: 7458559281675288433, guid: c3f2dd3831fd1104f9337b7757bbc160, type: 3}
+    description: "\uC801\uC774 \uC544\uAD70\uC744 \uC9C1\uC811 \uD0C0\uACA9\uD558\uBA74
+      \uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uBC18\uC0AC \uD53C\uD574\uB97C {\uBC18\uC0AC\uD53C\uD574\uB7C9}\uB9CC\uD07C
+      \uC90D\uB2C8\uB2E4. \n\uD55C \uBC88\uC758 \uACF5\uACA9\uC5D0 \uD55C \uBC88\uB9CC
+      \uBC1C\uB3D9\uD569\uB2C8\uB2E4."
+    icon: {fileID: -1705403328, guid: cbbeb50a872b0f94188dee0eb46c5ae5, type: 3}
+    prefab: {fileID: 780980921145579945, guid: 51f7fbfd9a6ca1d41b2fdb8866c592f3, type: 3}
+    initialPlacementRotation: 0
+    presentation: {fileID: 0}

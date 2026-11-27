@@ -39,8 +39,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
 
         /// <param name="output">화면을 그리는 출력 카메라입니다. 씬 소유가 아니며 연결 때 받은 것을 씁니다(카메라 이전 설계 L1).</param>
         /// <param name="selection">이 연결(로비 세션)의 다음 Run 메인 선택입니다. 출발 흐름이 읽고, 덱 팝업이 고칩니다.</param>
-        internal LobbyViewScope(LobbySceneRoot root, Camera output, LobbyViewServices services, LobbyViewPopups popups,
-            LobbyMainSelection selection, RuntimeFaultBoundary faults)
+        internal LobbyViewScope(LobbySceneRoot root, Camera output, LobbyVisualSet visuals, LobbyViewServices services,
+            LobbyViewPopups popups, LobbyMainSelection selection, RuntimeFaultBoundary faults)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
             if (selection == null) throw new ArgumentNullException(nameof(selection));
@@ -51,7 +51,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             _lobbyTexts = root.UI.LobbyTexts;
             _canWork = () => CanWork;
             _readMainPortrait = () => selection.Selected;
-            _scene = new LobbyViewScene(root, output, services.Scene, selection);
+            _scene = new LobbyViewScene(root, output, visuals, services.Scene, selection);
             _input = new LobbyViewInput(services.Input, () => IsCurrent, _faults);
             _departure = new LobbyDepartureFlow(services.Departure, services.Text, selection, _canWork);
             // 덱 팝업은 Start 안에서 만들어지므로, 그 전에 잠김 판정(출발 흐름)을 선택에 한 번 연결합니다(로비 메인 선택 설계 LM2).
@@ -95,6 +95,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             // 준비 뒤의 Tick은 팝업·입력이 모두 있다고 보고 직접 부릅니다.
             _readyForTick = true;
             return true;
+        }
+
+        /// <summary>유효한 로비 연결의 출력만 로딩 가림 안에서 확정합니다.</summary>
+        internal void PrepareCameraBeforeReveal()
+        {
+            if (!CanWork || !_readyForTick) return;
+            _scene.PrepareCameraBeforeReveal();
         }
 
         internal void Tick()
@@ -163,8 +170,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         {
             foreach (ILobbyPopup popup in _popups.Popups)
                 yield return new KeyValuePair<LobbyFacilityKind, ILobbyFacilityAction>(popup.Facility, popup);
-            yield return new KeyValuePair<LobbyFacilityKind, ILobbyFacilityAction>(LobbyFacilityKind.StageEntry,
-                new LobbyFacilityAction(() => true, _departure.Submit));
+            yield return new KeyValuePair<LobbyFacilityKind, ILobbyFacilityAction>(LobbyFacilityKind.StageEntry, _departure);
         }
     }
 }

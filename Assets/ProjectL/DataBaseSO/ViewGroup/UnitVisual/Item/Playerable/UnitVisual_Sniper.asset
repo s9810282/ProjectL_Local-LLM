@@ -15,10 +15,13 @@ MonoBehaviour:
   unitVisualData:
     key: 12
     prefab: {fileID: 904658592152046879, guid: 189244eaa27a73f063b327c890529bc1, type: 3}
-    displayName: "\uB85C\uC988"
+    displayName: "\uD074\uB808\uC5B4"
     description: 
-    timelineIcon: {fileID: -1024492662, guid: 4cbffa326b5044f439d3dd534c7e7306, type: 3}
+    timelineIcon: {fileID: 21300000, guid: 4cbffa326b5044f439d3dd534c7e7306, type: 3}
     infoIcon: {fileID: 21300000, guid: 702021fcc861cf9429c727d8e403568c, type: 3}
+    hudCanvasYOffset: 0
+    mainPortraitOffset: {x: 8, y: 20}
+    mainPortraitScale: 1.2
     attackPresentation: {fileID: 11400000, guid: 652cad1147994bb09bbc7a43998668a1, type: 2}
     reactionPresentation: {fileID: 11400000, guid: a8abfc172c494b67874ae1d73d6c310a, type: 2}
     animationPresentation: {fileID: 11400000, guid: 57d0dfa3cd764613b5e6966b7da37c9a, type: 2}
@@ -29,12 +32,15 @@ MonoBehaviour:
     structureHitCues:
       effects: []
       shakes: []
+    structureDestroyedCues:
+      effects: []
+      shakes: []
     obstacleDestroyedCues:
       effects: []
       shakes: []
     attackSounds:
     - sound: 7
-      anchor: 2
+      anchor: 6
       contactFilter: 1
       delay: 0
     hitSounds: []

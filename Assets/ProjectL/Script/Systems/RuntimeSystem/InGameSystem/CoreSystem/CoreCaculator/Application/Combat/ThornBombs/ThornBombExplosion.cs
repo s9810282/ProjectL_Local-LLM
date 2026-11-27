@@ -22,20 +22,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var evidence = new CombatThornBombDetonatedEvent(bomb, center, trigger, origin.AttackGroup);
             projection.Events.Add(evidence);
             int damage = ThornBombRules.CalculateBaseDamage(bomb.CapturedAttackPower, bomb.DamagePercent);
-            var targets = projection.Damage.Characters.Values.Where(c => !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field &&
-                c.OccupiedCells.Any(cell => ThornBombRules.IsInBlast(cell, center)))
-                .OrderBy(c => c.EntityId).Select(c => c.EntityId).ToArray();
+            var pattern = projection.Input.State.TailBossPattern;
+            var targets = new SortedDictionary<EntityId, CellCoord>();
+            foreach (var character in projection.Damage.Characters.Values)
+            {
+                if (character.Health.IsDead || character.Area != CharacterRuntimeArea.Field) continue;
+                IEnumerable<CellCoord> cells = character.OccupiedCells;
+                if (TailBossGeometry.TryGetExposedTail(pattern, character, out var tail)) cells = cells.Append(tail);
+                var struck = cells.Where(c => ThornBombRules.IsInBlast(c, center)).ToArray();
+                if (struck.Length > 0) targets.Add(character.EntityId, ImpactCenterGeometry.ClosestCell(center, struck));
+            }
             var hits = new List<(EntityId TargetId, int Damage)>();
             var knockbacks = new List<AttackKnockbackSnapshot>();
             var occupied = new Dictionary<EntityId, IReadOnlyList<CellCoord>>();
             var cause = new CombatMovementCause(CombatMovementAgency.Forced, TraitKey.ThornBomb);
             // 승패 검사는 전체 피해 뒤에만 한다. 공통 HP 경계 자체는 Terminal을 검사하지 않는다.
-            foreach (var id in targets)
+            foreach (var id in targets.Keys)
             {
                 bombs.TrySchedule(id, ThornBombTrigger.ChainExplosion);
                 var target = projection.Character(id);
                 int healthLoss = 0;
-                int numeric = CombatDamageCalculator.Environment(projection.Input, damage, origin, target.Anchor.Value,
+                int numeric = CombatDamageCalculator.Environment(projection.Input, damage, origin, targets[id],
                     projection.Environment).FinalDamage;
                 projection.EffectTargetIds.Add(id);
                 foreach (var phase in projection.Damage.ApplySteps(id, CombatDamageKind.TraitExplosion, origin, numeric, result => healthLoss = result.ActualHealthLoss,
@@ -45,11 +52,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 hits.Add((id, healthLoss));
             }
             bombs.ObserveDeaths(projection);
-            foreach (var id in targets)
+            foreach (var id in targets.Keys)
             {
                 if (projection.Terminal) break;
                 var target = projection.Character(id);
-                if (!ImpactCenterGeometry.TryResolveStep(target, center, out var step)) continue;
+                if (target.Health.IsDead || target.Area != CharacterRuntimeArea.Field) continue;
+                // 고정 본체는 폭발에 닿은 부위에서 방향을 읽는다. 이동 가능한 유닛은 앞선 밀침 뒤의 위치를 쓴다.
+                var cell = id == pattern?.BossId ? targets[id] : target.Anchor.Value;
+                if (!ImpactCenterGeometry.TryResolveStep(center, cell, out var step)) continue;
                 var start = target.Anchor.Value;
                 // 미리보기 도착 칸 표시용 시작 점유 칸이다. 같은 폭발의 앞선 대상이 민 뒤의 위치다.
                 occupied.Add(id, target.OccupiedCells.ToArray());

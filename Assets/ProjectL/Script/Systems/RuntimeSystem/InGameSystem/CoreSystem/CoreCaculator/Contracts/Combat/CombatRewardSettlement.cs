@@ -11,21 +11,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int KillCount { get; }
         public int KillGold { get; }
         public int ClearGold { get; }
+        /// <summary>이번 승리 정산에서 추가로 지급하는 아이템 골드다.</summary>
+        public int ItemBonusGold { get; }
         public int ClearFame { get; }
         public bool HasClearReward { get; }
         public IReadOnlyList<CharacterRewardReceipt> Characters { get; }
-        public int GoldAwarded => checked(KillGold + ClearGold);
+        public int GoldAwarded { get; }
 
         public CombatRewardSettlement(int killCount, int killGold, int clearGold, int clearFame, bool hasClearReward,
             IReadOnlyList<CharacterRewardReceipt> characters)
+            : this(killCount, killGold, clearGold, clearFame, hasClearReward, characters, 0)
+        {
+        }
+
+        public CombatRewardSettlement(int killCount, int killGold, int clearGold, int clearFame, bool hasClearReward,
+            IReadOnlyList<CharacterRewardReceipt> characters, int itemBonusGold)
         {
             if (killCount < 0)
                 throw new ArgumentOutOfRangeException(nameof(killCount));
             if (killGold < 0 || clearGold < 0 || clearFame < 0)
                 throw new ArgumentOutOfRangeException(nameof(killGold));
+            if (itemBonusGold < 0)
+                throw new ArgumentOutOfRangeException(nameof(itemBonusGold));
             if (killCount == 0 && killGold != 0)
                 throw new ArgumentException("처치가 없는 정산에는 처치 골드를 넣을 수 없습니다.", nameof(killGold));
-            _ = checked(killGold + clearGold);
+            GoldAwarded = checked(killGold + clearGold + itemBonusGold);
             Characters = Array.AsReadOnly((characters ?? throw new ArgumentNullException(nameof(characters))).ToArray());
             if (Characters.Any(c => c == null) || Characters.Select(c => c.CharacterId).Distinct().Count() != Characters.Count)
                 throw new ArgumentException("정산 캐릭터 목록에는 null이나 중복 보유 ID를 넣을 수 없습니다.", nameof(characters));
@@ -34,6 +44,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             KillCount = killCount;
             KillGold = killGold;
             ClearGold = clearGold;
+            ItemBonusGold = itemBonusGold;
             ClearFame = clearFame;
             HasClearReward = hasClearReward;
         }

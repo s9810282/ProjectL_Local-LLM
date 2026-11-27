@@ -28,7 +28,8 @@ namespace ProjectL.Tests.Core
                 "MovementUndo", "Gimmicks", "Reinforcements", "BoardWidth", "BoardHeight", "Phase", "InCombat", "ItemRandomState", "Rewards",
                 "Structures", "Turn", "TraitTurn", "Environment", "EnvironmentProgress", "WallBlocking", "Objective", "Allocation",
                 nameof(CombatCommandState.PlayerSkill), nameof(CombatCommandState.LastPlatformBoundaryCount),
-                nameof(CombatCommandState.ThornBombs));
+                nameof(CombatCommandState.ThornBombs), nameof(CombatCommandState.TailBossPattern), nameof(CombatCommandState.SoundWave),
+                nameof(CombatCommandState.Stage1Pattern));
             AssertProperties(typeof(CombatActionAvailability), "생성자 기본값·WithSourceRevision",
                 "SourceRevision", "MovementUndo", "BattleInstanceId", "ControllerTurnSequence", "ActorId", "ActionUse",
                 "MovementAllowance", "MoveFailure", "AttackFailure", "CanMove", "CanAttack");
@@ -141,7 +142,7 @@ namespace ProjectL.Tests.Core
         {
             AssertProperties(typeof(CharacterStageRecord), "CharacterStageRecord.SameValues·IsEmpty·IsAtLeast·Add",
                 nameof(CharacterStageRecord.DamageTaken), nameof(CharacterStageRecord.DamageDealt),
-                nameof(CharacterStageRecord.DistanceMoved), nameof(CharacterStageRecord.Kills),
+                nameof(CharacterStageRecord.DistanceMoved), nameof(CharacterStageRecord.Kills), nameof(CharacterStageRecord.MovementRecoveryReceived),
                 nameof(CharacterStageRecord.IsEmpty));
         }
 

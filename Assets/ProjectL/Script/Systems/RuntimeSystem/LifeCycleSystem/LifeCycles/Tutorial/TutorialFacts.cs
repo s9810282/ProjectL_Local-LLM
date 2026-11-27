@@ -35,7 +35,9 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
             TutorialViewPresentationKind completedPresentation = TutorialViewPresentationKind.None,
             bool hasCleanupResult = false,
             bool hasPresentedEnemyAttack = false,
-            bool hasPresentedPlayerTurnEnd = false)
+            bool hasPresentedPlayerTurnEnd = false,
+            bool hasPresentedUndo = false,
+            bool hasMetViewGoal = false)
         {
             ActiveSession = activeSession;
             NextRequestNumber = nextRequestNumber;
@@ -58,6 +60,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
             HasCleanupResult = hasCleanupResult;
             HasPresentedEnemyAttack = hasPresentedEnemyAttack;
             HasPresentedPlayerTurnEnd = hasPresentedPlayerTurnEnd;
+            HasPresentedUndo = hasPresentedUndo;
+            HasMetViewGoal = hasMetViewGoal;
         }
 
         /// <summary>Starting·Running·Ending 세션입니다. 없으면 null입니다.</summary>
@@ -98,6 +102,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
 
         /// <summary>실습 기준점 뒤 수락된 플레이어 턴 종료 명령의 종료 사건 표시가 끝났는지입니다.</summary>
         internal bool HasPresentedPlayerTurnEnd { get; }
+        internal bool HasPresentedUndo { get; }
+        internal bool HasMetViewGoal { get; }
 
         internal bool IsInputMonopolized { get; }
 

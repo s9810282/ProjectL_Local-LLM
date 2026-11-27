@@ -32,7 +32,7 @@ Task: 기존 포기 컨트롤러에 확인된 외부 요청 입구 추가 → Op
 - ESC: 기존 PlayerInputActions → UnityInputBridge → InputSystem.Submit → OptionInputRouter → UI 서비스. 공용·설정 맵 이름은 `GlobalInputNames`에 두고 기존 화면별 상수는 이를 참조한다.
 - 입력: `IInputLayerOverrideService.OverrideLayer(Settings)`의 IDisposable 수명이 독점을 소유한다. 다른 View의 매 프레임 Layer 동기화가 옵션 입력을 덮지 못한다. 독점 중 `ChangeLayer`/`ClearLayer`는 복귀 요청을 갱신한다. 요청이 없으면 이전 Layer, 요청이 있으면 마지막 요청으로 복귀한다. `CurrentLayer`는 실제 독점 Layer를 반환한다. 중첩 독점은 아직 지원하지 않는다.
 - 표시: 투명한 전체 Canvas 클릭 차단 영역을 한 번 만들고 옵션 바로 뒤에 배치한다. 빈 Panel 클릭은 부모 Option 버튼으로 전파하지 않는다. 열 때 Close 버튼을 선택하고 닫을 때 이전 선택을 복원한다.
-- 오디오: `IGlobalSystemGroupService.AudioServiceCommand.SetGamePaused()` → AudioSystem → AudioManager.SetGamePaused(). Catalog의 GamePause Bus 설정을 따른다. 열기 전 `IsGamePaused`를 보관하여 기존 일시정지를 닫을 때 해제하지 않는다.
+- 일시정지: `IGlobalSystemGroupService.GameTime.Pause()`의 수명으로 Unity 시간과 FMOD GamePause를 함께 관리한다. FMOD 정지는 Catalog의 GamePause Bus 설정을 따른다. 닫을 때 배치 중이면 기본 속도로, 전투 중이면 선택한 배속으로 재개한다.
 - 수명: 중복 Open/Hide는 자원을 중복 획득·반환하지 않는다. 비활성화와 파괴에도 정리하며, Global 소유로 마지막 모듈에 등록한 OptionInputRouter가 UI·입력·오디오 서비스 종료 전에 옵션을 닫는다.
 
 ### 현재 입력 조립·조회 — 2026-10-18
@@ -130,3 +130,13 @@ Systems·Framework 테스트 어셈블리 컴파일 성공. SoundSettingUITests 
 검토: AudioSystem이 현재 음량의 SSOT이며 스냅샷은 취소 목적만 가진다. 음향 편집 수명은 SoundSettingUI, 저장 확인 분기는 OptionUI가 소유한다(SOLID). 기존 명시적 Slider 수신·Audio 서비스·UI 닫기 경로를 사용하며 서비스 등록·Framework 계약·Core·다른 View 작업자 영역을 변경하지 않았다.
 
 검증: Systems 및 Framework 테스트 어셈블리 관리 컴파일 성공(기존 파일 경고 외 새 경고 없음). Yes/No 볼륨 유지·복구와 다시 열기, 탭 재진입 후 네 Bus·슬라이더·% 복구 및 반복 취소의 중복 쓰기 방지 테스트를 추가했다. Unity 배치 EditMode는 프로젝트를 연 다른 Unity 인스턴스로 실행이 차단되어 실제 테스트 결과는 대기다. 이번 변경을 이전 58건 통과 결과에 포함하지 않는다.
+
+## 튜토리얼을 설정창 아래에 표시 — 2026-11-20
+
+사용자 정정에 따라 설정창의 열린 정렬은 기존 99로 유지한다. 직전 120 변경은 되돌리고 TutorialUI 프리팹 Canvas를 110 → 98로 낮췄다. 표시 순서는 기본 UI·설정 버튼(50) < 튜토리얼(98) < 열린 설정창(99)이다. OptionUI의 기존 Open/Hide 경로는 그대로 사용하며 닫을 때 기본 Canvas 정렬로 복원한다.
+
+튜토리얼의 기존 정렬 100 이상 검사가 새 프리팹을 거부하지 않도록 TutorialViewUI.MinimumSortingOrder를 98로 맞추고 관련 주석을 갱신했다. TutorialUISetup의 신규 생성 기본값도 98이다. 이전 설계의 튜토리얼 100번대·110은 이번 사용자 지시로 대체한다. 설명 중 입력 제한과 실습 상태·UI 개폐 수명은 바꾸지 않는다.
+
+SSOT는 기존 프리팹 표시 설정이고 별도 표시 상태나 기능 간 참조를 만들지 않는다. Tutorial UI의 표현 검증과 Editor 조립 기본값만 보완한다. UIId.Setting/Parallel·Tutorial/Parallel, UISystem 개폐, Global Context 조회, Factory/Builder 등록 계약을 유지한다(SOLID·JMH/FW). Core·FieldCamera·Architecture는 변경하지 않는다.
+
+정적 확인: Boot의 GlobalUICanvas 원본 연결과 Combat의 TutorialUI 인스턴스를 사용하며 튜토리얼 정렬의 씬 덮어쓰기는 없다. 프리팹은 각각 정렬값 한 항목만 변경했다. 로컬 참조·중복 fileID와 C# 변경 범위를 확인한다. 시험 코드·MSBuild·자동 EditMode는 작성/실행하지 않는다. **컴파일 미확인·Unity 재생 미확인**. 사용자 확인: 실습 중 설정 열기 → 안내보다 설정이 앞에 보임 → 설정 닫기 → 안내 표시 유지, 설명 단계의 설정 버튼 차단도 확인한다.

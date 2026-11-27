@@ -6,6 +6,7 @@ using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Data;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.MovePath;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Interaction
@@ -73,10 +74,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// <param name="path">이동 경로 입력입니다. 필수이고, 정지 뒤에는 놓습니다.</param>
         /// <param name="attackDrag">공격 Drag 몸짓입니다. 경로로 넘기는 소유자를 만들어 목록 맨 앞에 둡니다(View 2라운드 W5-5).</param>
         /// <param name="item">가방 아이템 드래그입니다(가방 설계 P4).</param>
-        /// <param name="rangeHover">유닛 호버 공격 범위입니다(호버 공격 범위 설계 UR6). 배경 소유자는 이것 하나입니다.</param>
+        /// <param name="rangeHover">유닛 호버 공격 범위입니다(호버 공격 범위 설계 UR6). 배경 소유자입니다.</param>
         /// <param name="skill">플레이어 액티브 스킬 모드입니다(전투 스킬 View 설계 SK1).</param>
+        /// <param name="selectedRange">정보창이 고른 유닛의 범위 답 받기입니다(보스 패턴 정보창 설계 BI8). 포인터를 받지 않는 배경 소유자이고 목록 맨 뒤입니다.</param>
         internal CombatInteraction(PlacementDragInteraction placement, AttackTargetingInteraction attack, CombatPathInput path,
-            CombatAttackDragGesture attackDrag, CombatItemDragInteraction item, CombatUnitRangeHover rangeHover, CombatPlayerSkillInteraction skill)
+            CombatAttackDragGesture attackDrag, CombatItemDragInteraction item, CombatUnitRangeHover rangeHover, CombatPlayerSkillInteraction skill,
+            CombatSelectedUnitRangeRequest selectedRange)
         {
             _placement = placement ?? throw new ArgumentNullException(nameof(placement));
             _attack = attack ?? throw new ArgumentNullException(nameof(attack));
@@ -88,13 +91,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             if (rangeHover == null)
                 throw new ArgumentNullException(nameof(rangeHover));
             _skill = skill ?? throw new ArgumentNullException(nameof(skill));
+            if (selectedRange == null)
+                throw new ArgumentNullException(nameof(selectedRange));
             _handover = new CombatAttackDragHandover(attackDrag, path, attack);
+            // 고스트 공격(고스트 공격 설계 GA4): 클릭 이동의 승인 고스트를 공격 입력의 출처로 넘기고, 공격 입력은 이동 입력에 고스트 이동 제출·교체·정리를 맡깁니다.
+            // 두 기능을 잇는 곳은 여기 한 곳입니다(Factory 무변경).
+            path.BindGhost(OnGhostReady, attack.GhostEnded, ReadGhostAttackActive);
+            attack.BindGhostMove(path);
 
-            // 목록 순서(TP-2): 넘겨받기 → 경로 → 아이템 → 배치 → 공격 → 스킬 → 호버.
+            // 목록 순서(TP-2): 넘겨받기 → 경로 → 아이템 → 배치 → 공격 → 스킬 → 호버 → 고른 유닛 범위 답.
+            // 고른 유닛 범위 답은 맨 뒤라 같은 Tick의 다른 배경 요청이 먼저 슬롯을 씁니다(보스 패턴 정보창 계획 TP-20).
             _owners = new[]
             {
                 _handover.InputOwner, path.InputOwner, item.InputOwner, placement.InputOwner, attack.InputOwner, skill.InputOwner,
-                rangeHover.InputOwner,
+                rangeHover.InputOwner, selectedRange.InputOwner,
             };
 
             _byTarget = new Dictionary<CombatInputRouter.PointerTarget, CombatInputOwner>();
@@ -115,8 +125,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// <summary>공격 모드인지입니다. 입력 대상 판정이 읽습니다.</summary>
         internal bool IsAttackActive => _attack.IsActive;
 
+        internal bool IsGhostAttackActive => _attack.IsGhost;
+        internal bool IsGhostReady => _path?.IsGhostReady == true;
+
+        private bool ReadGhostAttackActive() => IsGhostAttackActive;
+
+        internal void ConfirmGhostMove(in CombatInputFacts facts) => _attack.ConfirmGhostMove(facts);
+
+        internal bool KeepsAllyClickForPull(IReadOnlyList<CharacterData> characters, CellCoord cell) =>
+            _attack.KeepsAllyClickForPull(characters, cell);
+
         /// <summary>플레이어 액티브 스킬 모드인지입니다. 입력 대상 판정과 행동 버튼이 읽습니다.</summary>
         internal bool IsSkillActive => _skill.IsActive;
+
+        internal EntityId ReadSkillButtonActor(in CombatInputFacts facts) => _skill.ReadSkillButtonActor(facts);
+
+        internal CombatSkillButton ReadSkillButton(in CombatInputFacts facts) => _skill.ReadButton(facts);
 
         /// <summary>
         /// 지금 포인터 입력을 받을 대상입니다(평가 C4-13). 판정식(<see cref="CombatInputRouter.ResolvePointerTarget"/>)에 소유자의 실시간 상태
@@ -143,21 +167,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// 전경 소유자 하나가 포인터를 쓰고 있는지입니다: 배치·아이템 Drag 중, 공격 모드, 경로 지정 중. 각 소유자의 상태를 읽기만 합니다.
         /// 커서 스냅(<see cref="IsCursorSnapMode"/>)과 배경 소유자의 내려놓기가 이 한 식을 씁니다.
         /// </summary>
-        internal bool IsInputOwnerActive
+        internal bool IsInputOwnerActive => HasActiveForegroundExcept(null);
+
+        /// <summary>실제 위치의 공격 조준만 이동 되돌리기와 함께 허용합니다. 고스트는 아직 확정 전인 이동입니다.</summary>
+        internal bool BlocksMovementUndo() => IsGhostAttackActive || HasActiveForegroundExcept(_attack.InputOwner);
+
+        private bool HasActiveForegroundExcept(CombatInputOwner except)
         {
-            get
+            for (int i = 0; i < _owners.Length; i++)
             {
-                for (int i = 0; i < _owners.Length; i++)
-                {
-                    if (!_owners[i].IsBackground && _owners[i].IsActive)
-                        return true;
-                }
-                return false;
+                CombatInputOwner owner = _owners[i];
+                if (owner != except && !owner.IsBackground && owner.IsActive)
+                    return true;
             }
+            return false;
         }
 
-        /// <summary>클릭 후보의 견적도 배경 조회보다 우선합니다.</summary>
-        internal bool HasForegroundPreview => IsInputOwnerActive || (_path?.HasClickCandidate ?? false);
+        /// <summary>클릭 이동 견적과 적 클릭의 사거리 요청도 배경 조회보다 우선합니다.</summary>
+        internal bool HasForegroundPreview =>
+            IsInputOwnerActive || (_path?.HasClickCandidate ?? false) || _attack.HasEnemyClickRangeRequest;
+
+        internal bool HasEnemyClick => _attack.HasEnemyClick;
+
+        internal bool TryBeginEnemyClick(in CombatInputFacts facts, EntityId target, CellCoord cell) =>
+            !HasForegroundPreview && _attack.TryBeginEnemyClick(facts, target, cell);
+
+        internal (EntityId Target, CombatPreviewResult Range)? CompleteEnemyClick(
+            in CombatInputFacts facts, IReadOnlyList<CharacterData> characters)
+        {
+            if (IsInputOwnerActive || (_path?.HasClickCandidate ?? false))
+                _attack.CancelEnemyClick();
+            return _attack.CompleteEnemyClick(facts, characters);
+        }
+
+        internal void CancelEnemyClick() => _attack.CancelEnemyClick();
 
         internal bool TryPressDestination(CellCoord? cell, bool occupied) =>
             _path != null && _path.TryPressDestination(cell, occupied);
@@ -311,10 +354,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         }
 
         /// <summary>
-        /// 지금 공격 모드에 들어갈 수 있는지입니다(읽기 전용). <see cref="AttackModeRequested"/>가 쓰는 판단과 같으며,
-        /// 행동 버튼의 누름 가능 여부가 읽습니다(행동 버튼 설계 B3).
+        /// 공격 버튼으로 고스트 이동을 확정하거나 현재 위치에서 공격 모드에 들어갈 수 있는지입니다.
         /// </summary>
-        internal bool CanEnterAttack(in CombatInputFacts facts) => _attack.CanEnter(facts, out _);
+        internal bool CanEnterAttack(in CombatInputFacts facts) =>
+            IsGhostAttackActive ? _attack.CanConfirmGhostMove(facts) : _attack.CanEnter(facts, out _);
 
         /// <summary>
         /// 공격 모드 진입: 들어갈 수 있을 때만 다른 소유자의 표현(배치 쪽 표시·요청)과 배경(호버 공격 범위)을 먼저 정리하고, 공격 쪽이 범위를 요청합니다.
@@ -322,7 +365,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// 두 범위는 층이 달라(View 2라운드 W5-6) 순서가 바뀌어도 서로의 칸을 지우지 않습니다.
         /// 들어갈 수 없으면 공격 Drag 넘겨받기 몸짓만 끝내고 나머지는 바꾸지 않습니다. 경로 취소는 호출자가 먼저 합니다(<see cref="LeaveMoveMode"/>).
         /// </summary>
-        internal void AttackModeRequested(in CombatInputFacts facts)
+        internal void AttackModeRequested(in CombatInputFacts facts, CombatPreviewResult range = null)
         {
             // 들어갈 수 없어도 넘겨받기 몸짓은 끝낸다(옛 묶음과 같이 진입 판단 앞, 계획 검증 F10).
             _handover.Invalidate();
@@ -333,14 +376,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             }
 
             BeginForeground(_attack.InputOwner);
-            _attack.Enter(facts, actor);
+            _attack.Enter(facts, actor, range);
         }
 
         /// <summary>지금 스킬 모드에 들어갈 수 있는지입니다(읽기 전용). 진입(<see cref="SkillModeRequested"/>)과 같은 판단입니다.</summary>
         internal bool CanEnterSkill(in CombatInputFacts facts) => _skill.CanEnter(facts, out _);
 
         /// <summary>
-        /// 스킬 모드 진입입니다(전투 스킬 View 설계 SK1). 들어갈 수 있을 때만 다른 소유자의 표현과 배경을 정리하고 스킬 모드가 가용성을 묻습니다.
+        /// 스킬 모드 진입입니다. 들어갈 수 있을 때만 다른 소유자의 표현과 배경을 정리하고 첫 선택 범위를 묻습니다.
         /// 공격 모드 중이면 공격 모드가 끝나고 스킬 모드가 됩니다(전경 배타). 경로 취소는 호출자가 먼저 합니다(<see cref="LeaveMoveMode"/>).
         /// </summary>
         internal void SkillModeRequested(in CombatInputFacts facts)
@@ -356,7 +399,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _skill.Enter(facts, actor);
         }
 
-        /// <summary>스킬 모드를 끝냅니다(R·스킬 버튼의 끄기).</summary>
+        /// <summary>스킬 모드를 끝냅니다(F·스킬 버튼의 끄기).</summary>
         internal void CancelSkill(IReadOnlyList<CharacterData> characters) => _skill.Cancel(characters);
 
         /// <summary>스킬 모드의 우클릭입니다: 마지막 점을 빼고, 점이 없으면 모드를 끝냅니다(설계 SK1).</summary>
@@ -367,14 +410,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// 다음 소유자가 아닌 전경 소유자는 표현을 정리합니다(경로는 정리할 표현이 없음 — 경로 취소는 호출자가 합니다).
         /// 그때 활성이 아닌 소유자는 할 일이 없거나 세대 번호만 올립니다.
         /// </summary>
-        private void BeginForeground(CombatInputOwner next)
+        private void BeginForeground(CombatInputOwner next, CombatInputOwner keep = null)
         {
             for (int i = 0; i < _owners.Length; i++)
             {
                 CombatInputOwner owner = _owners[i];
                 if (owner.IsBackground)
                     owner.YieldToForeground();
-                else if (!ReferenceEquals(owner, next))
+                // keep: 고스트 공격은 클릭 후보(경로 입력의 표현)를 남깁니다(고스트 공격 설계 GA4 b.6).
+                else if (!ReferenceEquals(owner, next) && !ReferenceEquals(owner, keep))
                     owner.CancelPresentation();
             }
         }
@@ -408,6 +452,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             Poll(latestPreview, facts, characters);
             if (answered)
                 PreviewAnswered(readAnswerFacts(), characters);
+            // 고스트 확정 뒤 후속(이어 칠 공격·실제 자리 공격 모드 진입, 고스트 공격 설계 GA3·GA6). 진입은 공격 버튼과 같은 길입니다.
+            if (_attack.TickFollowUp(facts, characters))
+            {
+                LeaveMoveMode();
+                AttackModeRequested(readAnswerFacts());
+            }
+        }
+
+        /// <summary>
+        /// 클릭 이동 견적이 승인돼 고스트가 섰습니다(고스트 공격 설계 GA4). 고스트 자리에서 공격 모드에 들어갈 수 있으면, 클릭 후보(경로·고스트 표시)는 남기고
+        /// 다른 소유자 표현과 배경을 정리한 뒤 공격 입력이 이동 뒤 공격 범위를 묻습니다. 조준할 적이 없거나 범위를 물을 수 없으면 클릭 이동 후보로 남습니다.
+        /// </summary>
+        private void OnGhostReady(CombatGhostCandidate ghost, CombatInputFacts facts)
+        {
+            if (_path == null || !_attack.CanEnterGhost(facts, ghost))
+                return;
+            _handover.Invalidate();
+            BeginForeground(_attack.InputOwner, _path.InputOwner);
+            _attack.EnterGhost(facts, ghost);
         }
 
         /// <summary>

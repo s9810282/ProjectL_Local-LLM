@@ -49,6 +49,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 !structures.Any(s => !s.IsDestroyed && s.ObstacleDurability == null && s.OccupiedCells.Contains(cell));
         }
 
+        // 잔해를 놓을 칸의 낭떠러지와 분기공을 한 번에 찾는다. 분기공이 있는 칸에서만 목록을 만든다.
+        internal static StaticTerrainFact FindDebrisTargets(IEnumerable<MovementTileFact> sources,
+            EnvironmentSemanticBindings bindings, CellCoord cell, out List<StaticTerrainFact> fumaroles)
+        {
+            StaticTerrainFact cliff = null;
+            fumaroles = null;
+            foreach (var source in sources)
+            {
+                if (source is not StaticTerrainFact terrain || !terrain.Active || terrain.Cell != cell ||
+                    terrain.Kind is not (StaticTerrainKind.Cliff or StaticTerrainKind.Fumarole) ||
+                    !bindings.TerrainSourceIds.Contains(terrain.Id)) continue;
+                if (terrain.Kind == StaticTerrainKind.Fumarole)
+                    (fumaroles ??= new List<StaticTerrainFact>()).Add(terrain);
+                else if (cliff == null)
+                    cliff = terrain;
+                else
+                    throw new InvalidOperationException("잔해 칸에 활성 낭떠러지가 중복되었습니다.");
+            }
+            return cliff;
+        }
+
         private static Dictionary<CellCoord, int> Distances(IReadOnlyList<CellCoord> impactCells)
         {
             if (impactCells == null) throw new ArgumentNullException(nameof(impactCells));

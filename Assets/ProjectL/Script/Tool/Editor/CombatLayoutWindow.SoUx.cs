@@ -17,7 +17,7 @@ namespace ProjectL.Tool.Editor
         private Vector2Int soRepairCell;
         private Vector2Int? soPendingGridCell;
         private bool soPendingDetailScroll;
-        private bool soPasteVisibilityBlocked, soShowVisibilityDetails = true;
+        private bool soPasteVisibilityBlocked, soShowVisibilityDetails;
         private Vector2 soVisibilityScroll;
 
         private bool SoCheckMatches => soCheck != null && soCheck.Matches(soDocument.rootGuid, soRevision);
@@ -108,7 +108,7 @@ namespace ProjectL.Tool.Editor
         private string SoStageCommandUnavailableReason()
         {
             if (SoDraftBlocked) return "초안 보관 실패/충돌을 먼저 해결하세요. 초안 보호에서 원문 내보내기·대상별 정리·재시도를 사용할 수 있습니다.";
-            if (!soDocument.IsOpen) return "열린 스테이지가 없습니다. 전체 목록에서 스테이지를 열어 주세요.";
+            if (!soDocument.IsOpen) return "먼저 스테이지 목록에서 편집할 스테이지를 열어 주세요.";
             if (_soDraftInvalidDocument) return "현재 작업본은 바로 편집할 수 없습니다. 보호 원문을 유지한 에셋 다시 열기 또는 다른 스테이지 열기를 사용하세요.";
             if (soCatalog == null) return "에셋 목록이 없어 검사·저장을 실행할 수 없습니다. 목록 새로고침 후 원인 알림을 확인하세요.";
             return null;
@@ -134,14 +134,42 @@ namespace ProjectL.Tool.Editor
                 EditorGUILayout.LabelField("열린 스테이지 없음", EditorStyles.wordWrappedLabel);
                 return;
             }
-            EditorGUILayout.LabelField($"{CombatStageSoAssets.NameOf(soDocument.rootGuid)} · 스테이지 키 {soDocument.stageKey}", EditorStyles.wordWrappedLabel);
             string view = soMapView == SoViewTiles ? "타일 보기" : soMapView == SoView2D ? "2D · 전체 배치"
                 : soPlayerOnly ? "3D · Player 기준" : "3D · 전체 배치";
             if (GetSoWorkspace() == SoWorkspace.Settings) view = "스테이지 설정 · 지도 입력 꺼짐";
-            if (_soShowStages) view = "스테이지 목록 · 지도 입력 꺼짐";
-            else if (_soShowCreation) view = "새로 만들기·복제 · 지도 입력 꺼짐";
+            if (_soShowCreation) view = "새로 만들기·복제 · 지도 입력 꺼짐";
             if (_soShowHelp) view = "빠른 사용법 · 지도 입력 꺼짐";
-            EditorGUILayout.HelpBox($"{(soModified ? "저장 안 됨" : "미저장 변경 없음")} · {view} · {SoCheckStatus()}", SoCheckMessageType());
+            using (var status = new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            {
+                CombatStageSoTheme.FillPanel(status.rect);
+                int chapter = soDocument.mapKey;
+                CombatStageSoTheme.DrawIcon(SoStatusIconRect(), CombatStageSoTheme.ChapterIcon(chapter), CombatStageSoTheme.ChapterColor(chapter));
+                GUILayout.Label(SoOpenedStageTitle(), EditorStyles.boldLabel, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
+                GUILayout.Label(soModified ? "저장 안 됨" : "미저장 변경 없음", EditorStyles.label, GUILayout.ExpandWidth(false));
+                GUILayout.Space(8);
+                GUILayout.Label(view, EditorStyles.label, GUILayout.ExpandWidth(false));
+                GUILayout.Space(8);
+                MessageType severity = SoCheckMessageType();
+                Rect severityIcon = SoStatusIconRect();
+                if (severity == MessageType.Warning) CombatStageSoTheme.DrawIcon(severityIcon, SoEditorIcon.Warning, CombatStageSoTheme.Candidate);
+                if (severity == MessageType.Error) CombatStageSoTheme.DrawIcon(severityIcon, SoEditorIcon.Error, CombatStageSoTheme.Error);
+                GUILayout.Label(SoCheckStatus(), EditorStyles.boldLabel, GUILayout.ExpandWidth(false));
+            }
+        }
+
+        private static Rect SoStatusIconRect()
+        {
+            Rect rect = GUILayoutUtility.GetRect(16, EditorGUIUtility.singleLineHeight, GUILayout.Width(16));
+            return new Rect(rect.x, rect.center.y - 8, 16, 16);
+        }
+
+        private string SoOpenedStageTitle()
+        {
+            // 목록은 저장된 Root로 좁히고, 제목은 작업본에 아직 저장하지 않은 맵 키까지 표시합니다.
+            bool outside = soCatalog != null && (_soChapterFilter != 0 || !string.IsNullOrWhiteSpace(_soStageSearch))
+                && !soCatalog.Stages.Exists(stage => stage.RootGuid == soDocument.rootGuid && SoStageInCurrentList(stage));
+            string location = outside ? " · 현재 목록 밖" : "";
+            return $"{SoChapterLabel(soDocument.mapKey)} · {CombatStageSoAssets.NameOf(soDocument.rootGuid)} · 키 {soDocument.stageKey}{location}";
         }
 
         private void DrawSoCheckResult()
@@ -156,16 +184,16 @@ namespace ProjectL.Tool.Editor
                 object item = issue.Target?.Resolve(soDocument);
                 if (SoHasNoFixedPosition(item))
                 {
-                    if (GUILayout.Button("무작위 지형에서 수정")) FocusSoIssue(issue);
+                    if (GUILayout.Button("무작위 지형에서 수정", CombatStageSoTheme.Button)) FocusSoIssue(issue);
                 }
                 else if (grid != null && issue.ProblemCell is Vector2Int cell && grid.Contains(cell))
                 {
-                    if (GUILayout.Button("위치 보기 (2D)")) FocusSoIssue(issue);
+                    if (GUILayout.Button("위치 보기 (2D)", CombatStageSoTheme.Button)) FocusSoIssue(issue);
                 }
                 else if (grid != null && item != null)
                 {
                     string label = grid.Contains(soDocument.AnchorOf(item)) ? "배치 보기 (2D)" : "배치 수정 (맵 밖)";
-                    if (GUILayout.Button(label)) FocusSoIssue(issue);
+                    if (GUILayout.Button(label, CombatStageSoTheme.Button)) FocusSoIssue(issue);
                 }
                 else if (issue.ProblemCell.HasValue)
                     EditorGUILayout.LabelField("판 밖 좌표입니다. 아군 구역 칸은 스테이지 설정의 '필드·아군 구역'에서 수정하세요.", EditorStyles.wordWrappedMiniLabel);
@@ -249,9 +277,13 @@ namespace ProjectL.Tool.Editor
             string rootGuid = soDocument.rootGuid;
             long revision = soRevision;
             var issues = SoVisibilityIssues(out int hidden, out int random);
-            soShowVisibilityDetails = EditorGUILayout.Foldout(soShowVisibilityDetails, "공개·숨김 안내", true);
-            EditorGUILayout.LabelField($"Player에게 비공개 {hidden} / 판정 오류 {issues.Count}", EditorStyles.wordWrappedMiniLabel);
-            if (!soShowVisibilityDetails) return;
+            soShowVisibilityDetails = EditorGUILayout.Foldout(soShowVisibilityDetails,
+                $"공개·숨김 안내 · 비공개 {hidden} / 오류 {issues.Count}", true);
+            if (!soShowVisibilityDetails)
+            {
+                if (SoPlayerFilter) DrawSoVisibilityViewActions();
+                return;
+            }
             EditorGUILayout.LabelField(SoPlayerFilter
                 ? "3D Player 기준: 비공개·판정 오류 배치는 숨깁니다. 충돌 검사에는 남습니다."
                 : "현재 공개 필터는 적용하지 않습니다. 전체/2D로 바꿔도 판정 오류는 해결되지 않습니다.", EditorStyles.wordWrappedMiniLabel);
@@ -259,7 +291,7 @@ namespace ProjectL.Tool.Editor
             if (random > 0)
             {
                 EditorGUILayout.LabelField($"무작위 시작 · 고정 위치 없음 {random}개 (공개 분류와 별도). 전체 보기에서도 고정 외형은 없습니다.", EditorStyles.wordWrappedMiniLabel);
-                if (GUILayout.Button("무작위 지형 열기"))
+                if (GUILayout.Button("무작위 지형 열기", CombatStageSoTheme.Button))
                 {
                     CancelSoWorkspaceInput();
                     ClearSoIssueFocus();
@@ -293,7 +325,7 @@ namespace ProjectL.Tool.Editor
             {
                 string button = randomStart ? "무작위 지형에서 수정"
                     : issue.ProblemCell.HasValue && grid.Contains(issue.ProblemCell.Value) ? "위치 보기 (2D)" : "배치 수정 (맵 밖)";
-                if (GUILayout.Button(button)) FocusSoTarget(issue, rootGuid, revision, "공개 진단에서 선택한 대상");
+                if (GUILayout.Button(button, CombatStageSoTheme.Button)) FocusSoTarget(issue, rootGuid, revision, "공개 진단에서 선택한 대상");
             }
             else DrawSoSettingsLink("필드 설정 열기", SoInspectorSection.PlayerZone);
         }
@@ -322,13 +354,13 @@ namespace ProjectL.Tool.Editor
         private void DrawSoVisibilityViewActions()
         {
             if (!SoPlayerFilter) return;
-            if (GUILayout.Button("전체 배치로 보기"))
+            if (GUILayout.Button("전체 배치로 보기", CombatStageSoTheme.Button))
             {
                 SetSoPlayerView(false);
                 SetSoMapView(SoView3D);
                 GUIUtility.ExitGUI();
             }
-            if (GUILayout.Button("2D에서 수정"))
+            if (GUILayout.Button("2D에서 수정", CombatStageSoTheme.Button))
             {
                 SetSoMapView(SoView2D);
                 GUIUtility.ExitGUI();
@@ -366,7 +398,7 @@ namespace ProjectL.Tool.Editor
                     Repaint();
                 }
                 EditorGUILayout.LabelField(soFocusedIssue.Message, EditorStyles.wordWrappedLabel);
-                if (GUILayout.Button("대상 강조 닫기"))
+                if (GUILayout.Button("대상 강조 닫기", CombatStageSoTheme.Button))
                 {
                     ClearSoIssueFocus();
                     GUIUtility.ExitGUI();
@@ -379,7 +411,7 @@ namespace ProjectL.Tool.Editor
                     {
                         EditorGUILayout.HelpBox("맵 밖 배치입니다. 이동할 X·Y를 함께 정한 뒤 적용하세요.", MessageType.Warning);
                         soRepairCell = EditorGUILayout.Vector2IntField("이동할 좌표", soRepairCell);
-                        if (GUILayout.Button("좌표 함께 적용"))
+                        if (GUILayout.Button("좌표 함께 적용", CombatStageSoTheme.Button))
                         {
                             Vector2Int destination = soRepairCell;
                             if (TryEditSo(item, destination, soDocument.RotationOf(item), soDocument.DefinitionOf(item), "맵 밖 배치 복구", () =>

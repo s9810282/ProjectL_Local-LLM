@@ -10,5 +10,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         Item = 4,
         StageGimmick = 5,
         PlayerSkill = 6,
+        Terrain = 7,
+        Movement = 8,
     }
 }

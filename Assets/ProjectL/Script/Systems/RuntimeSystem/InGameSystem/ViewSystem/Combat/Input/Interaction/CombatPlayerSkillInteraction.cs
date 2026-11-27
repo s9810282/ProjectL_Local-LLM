@@ -14,6 +14,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Assist;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Contracts;
 
@@ -21,7 +22,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 {
     /// <summary>
     /// 플레이어 액티브 스킬 모드의 입력 소유자입니다(전투 스킬 View 설계 SK1). 모든 스킬이 같은 단계를 지납니다:
-    /// 가용성 → 선택(점 목록) → 남은 점 수에 따른 좌클릭(점 추가·마지막 점 격발·영역 격발) → 예보 → 제출.
+    /// 선택(가용성·점 목록) → 남은 점 수에 따른 좌클릭(점 추가·마지막 점 격발·영역 격발) → 예보 → 제출.
     /// </summary>
     /// <remarks>
     /// <para>View는 스킬 종류를 모릅니다(설계 §2). 무엇을 고를 수 있는지·다 골랐는지·쓸 수 있는지는 Core 답이고, 좌클릭 갈래는 선택 답의
@@ -29,14 +30,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
     /// <para>행위자는 선택 유닛이 아니라 스킬 상태의 행위자(메인)입니다(P2). 요청은 미리보기 슬롯 하나를 쓰므로 마지막 요청 하나만 기억하고,
     /// 답은 번호·답 종류·출처(전투·턴·조회 판·행위자)·점 목록을 모두 대조한 뒤에만 씁니다. 제출은 그 예보의 출처를 그대로 싣습니다(Core 인계 §4).</para>
     /// <para>예보가 오기 전의 격발은 버리지 않고 그 점 목록의 예보를 물어 답이 오면 제출합니다(격발 대기, 설계 P14·계획 TP-9). 결과 뒤 수락이면 모드를 끝내고,
-    /// 거절(낡은 출처 포함)이면 가용성부터 다시 묻습니다(P8).</para>
+    /// 거절(낡은 출처 포함)이면 선택부터 다시 묻습니다.</para>
     /// </remarks>
     internal sealed class CombatPlayerSkillInteraction
     {
         private enum RequestKind
         {
             None,
-            Availability,
             Selection,
             Forecast
         }
@@ -110,33 +110,57 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         /// <summary>스킬 모드인지입니다.</summary>
         internal bool IsActive => _active;
 
+        private PlayerSkillBattleState Skill => _state.HasBattle ? _state.Current.CommandState.PlayerSkill : null;
+
+        private EntityId SkillActorId => Skill?.ActorId ?? EntityId.Empty;
+
+        internal EntityId ReadSkillButtonActor(in CombatInputFacts facts)
+        {
+            PlayerSkillBattleState skill = Skill;
+            return HasRemainingUses(skill, facts.ControllerTurnSequence) ? skill.ActorId : EntityId.Empty;
+        }
+
+        internal CombatSkillButton ReadButton(in CombatInputFacts facts)
+        {
+            PlayerSkillBattleState skill = Skill;
+            if (skill == null)
+                return default;
+
+            PlayerSkillVisualLook look = _visuals.Get(skill.Definition.Key, skill.UpgradeKey);
+            return new CombatSkillButton(true, HasRemainingUses(skill, facts.ControllerTurnSequence), _active,
+                skill.RemainingUses, skill.Definition.StageUseLimit,
+                look.Icon, look.DisplayName, look.Description);
+        }
+
+        private static bool HasRemainingUses(PlayerSkillBattleState skill, long turnSequence) =>
+            skill is { RemainingUses: > 0 } && (turnSequence <= 0 || skill.LastUsedControllerTurnSequence != turnSequence);
+
         /// <summary>
-        /// 스킬 모드에 들어갈 수 있는지입니다. 스킬 상태가 있고(메인에 스킬이 묶임), 고른 유닛이 그 메인이고(2026-11-17 사용자, 계획 §6.6),
-        /// 버튼의 배경 가용성 조회와 같은 안정 상태(재생 아님·처리 안 된 명령 없음)여야 합니다(계획 TP-10, 키와 버튼이 같은 조건 — 묶음 끝 검토 M2).
-        /// 실제로 쓸 수 있는지는 들어간 뒤 가용성 답이 정합니다.
+        /// 스킬을 보유한 메인 캐릭터가 선택돼 있고 안정된 전투 입력 상태인지입니다.
+        /// 실제로 쓸 수 있는지와 스킬 범위는 Core의 선택 응답으로 확인합니다.
         /// </summary>
         internal bool CanEnter(in CombatInputFacts facts, out EntityId actor)
         {
-            actor = ActorOf(_state);
-            return !actor.IsEmpty && facts.SelectedActorId == actor && CombatInputPolicy.CanQuerySkillAvailability(facts)
-                && CombatInputPolicy.CanPreview(facts, _gate.HasPending, CombatViewPreviewKind.SkillAvailability);
+            actor = SkillActorId;
+            return !actor.IsEmpty && facts.SelectedActorId == actor && CombatInputPolicy.CanQuerySkillSelection(facts)
+                && CombatInputPolicy.CanPreview(facts, _gate.HasPending, CombatViewPreviewKind.SkillSelection);
         }
 
         /// <summary>실제 진입 시도에서만 부릅니다. 스킬이 묶여 있지 않으면 안내합니다. 다른 이유(메인을 고르지 않음·입력 막힘 등)는 조용히 지나갑니다(공격 키와 같이).</summary>
         internal void NotifyEntryRejected(in CombatInputFacts facts)
         {
-            if (ActorOf(_state).IsEmpty && facts.HasBattle && facts.StagePhase == StagePhase.Combat)
+            if (SkillActorId.IsEmpty && facts.HasBattle && facts.StagePhase == StagePhase.Combat)
                 _notices.SkillRejected(PlayerSkillFailureReason.NoSkillConfigured);
         }
 
-        /// <summary>이전 모드를 정리하고 새 행위자로 모드에 들어가 가용성을 묻습니다. 다른 소유자 정리는 호출자(<c>CombatInteraction</c>)가 먼저 합니다.</summary>
+        /// <summary>이전 모드를 정리하고 새 행위자로 모드에 들어가 첫 선택 범위를 묻습니다. 다른 소유자 정리는 호출자(<c>CombatInteraction</c>)가 먼저 합니다.</summary>
         internal void Enter(in CombatInputFacts facts, EntityId actor)
         {
             int generation = ++_generation;
             Exit(generation);
             if (generation != _generation)
                 return;
-            PlayerSkillBattleState skill = _state.HasBattle ? _state.Current.CommandState.PlayerSkill : null;
+            PlayerSkillBattleState skill = Skill;
             if (skill == null)
                 return;
             // 외형 줄은 전투 조립 때 모두 있는지 확인했습니다(CombatDisplayTables).
@@ -145,17 +169,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _actor = actor;
             _battle = facts.BattleInstanceId;
             _turn = facts.ControllerTurnSequence;
-            RequestAvailability(facts);
+            RequestSelection(facts);
         }
 
-        /// <summary>모드를 끝냅니다(취소 효과음). R·스킬 버튼·점이 없을 때의 우클릭이 부릅니다.</summary>
+        /// <summary>스킬 모드를 끝내고 취소 효과음을 냅니다.</summary>
         internal void Cancel(IReadOnlyList<CharacterData> characters)
         {
             if (!_active)
                 return;
             CharacterData caster = characters == null ? null : CombatCharacterQueries.Find(characters, _actor);
             if (caster != null)
-                _sounds.Play(UnitEvent.UnitCancel, _sounds.PresetOf(caster));
+                _sounds.Play(UnitEvent.UnitCancel, _sounds.PresetOf(UnitEvent.UnitCancel, caster));
             Exit();
         }
 
@@ -201,16 +225,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 LeaveHoverForecast();
         }
 
-        /// <summary>좌클릭 뗌입니다(계획 TP-11). 갈래는 남은 점 수 하나로 정합니다(Q-SK2, 계획 TP-8).</summary>
-        internal void SelectReleased(in CombatInputFacts facts, float screenX, float screenY)
+        /// <summary>좌클릭을 떼면 범위 밖은 조준을 취소하고 범위 안은 남은 점에 따라 선택하거나 격발합니다.</summary>
+        internal void SelectReleased(in CombatInputFacts facts, IReadOnlyList<CharacterData> characters, float screenX, float screenY)
         {
-            if (!_active || !CanAim || !_picker.TryPickCell(screenX, screenY, out CellCoord cell))
+            // 점이 없는 스킬은 예보가 도착해야 시전 범위를 알 수 있습니다.
+            if (!_active || !CanAim || (_remaining <= 0 && _forecast == null))
                 return;
+
+            if (!_picker.TryPickCell(screenX, screenY, out CellCoord cell)
+                || !(_remaining > 0 ? _candidateSet.Contains(cell) : _forecastView.Contains(cell)))
+            {
+                Cancel(characters);
+                return;
+            }
 
             if (_remaining >= 2)
             {
-                if (!_candidateSet.Contains(cell))
-                    return;
                 _points.Add(cell);
                 ClearForecast();
                 RequestSelection(facts);
@@ -219,8 +249,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 
             if (_remaining == 1)
             {
-                if (!_candidateSet.Contains(cell))
-                    return;
                 _scratch.Clear();
                 _scratch.AddRange(_points);
                 _scratch.Add(cell);
@@ -228,9 +256,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 return;
             }
 
-            // 남은 점 0: 그려진 영향 칸 안이면 격발합니다(설계 P13). 예보가 오기 전에는 영역을 몰라 무시합니다.
-            if (_forecast != null && _forecastView.Contains(cell))
-                Fire(facts, _points);
+            Fire(facts, _points);
         }
 
         /// <summary>자기 요청의 답이면 반영하고 true입니다. 번호·답 종류·출처·점 목록이 모두 맞을 때만 씁니다.</summary>
@@ -244,9 +270,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _requestAnswered = true;
             switch (_requestKind)
             {
-                case RequestKind.Availability:
-                    ApplyAvailability(facts, answer.SkillAvailability);
-                    break;
                 case RequestKind.Selection:
                     ApplySelection(facts, answer.SkillSelection);
                     break;
@@ -276,7 +299,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _accepted = result.Accepted;
         }
 
-        /// <summary>결과 후처리입니다. 수락이거나 모드가 맞지 않으면 끝내고, 아니면 가용성부터 다시 묻습니다(설계 P8).</summary>
+        /// <summary>결과 후처리입니다. 수락이거나 모드가 맞지 않으면 끝내고, 이어지는 모드는 선택을 다시 묻습니다.</summary>
         internal void AfterResult(in CombatInputFacts facts)
         {
             if (!_active)
@@ -287,7 +310,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 return;
             }
             ResetSelection();
-            RequestAvailability(facts);
+            RequestSelection(facts);
         }
 
         /// <summary>스킬 모드·요청·그림을 정리합니다. 모드가 아니면 아무것도 하지 않습니다.</summary>
@@ -335,25 +358,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _feedback.ClearSkillSelection();
         }
 
-        private void ApplyAvailability(in CombatInputFacts facts, PlayerSkillAvailability availability)
-        {
-            if (availability == null || !IsCurrent(availability.Source, facts))
-            {
-                Exit();
-                return;
-            }
-            if (!availability.CanUse)
-            {
-                _notices.SkillRejected(availability.FailureReason);
-                Exit();
-                return;
-            }
-            RequestSelection(facts);
-        }
-
         private void ApplySelection(in CombatInputFacts facts, PlayerSkillSelectionResult selection)
         {
-            if (selection == null || !IsCurrent(selection.Source, facts) || !SamePoints(selection.SelectedPoints, _points))
+            if (selection == null || !IsCurrent(selection.Source, facts))
+            {
+                Exit();
+                return;
+            }
+            if (!SamePoints(selection.SelectedPoints, _points))
                 return;
             // 후보에서만 점을 고르므로 앞 점이 틀리면 사실이 바뀐 것입니다. 마지막 점을 빼고 다시 묻고, 점이 없으면 이유를 안내하고 끝냅니다.
             if (!selection.PrefixIsValid)
@@ -435,12 +447,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             int number = _gate.TrySubmit(facts, CombatViewCommandData.ForPlayerSkill(_actor, points, forecast.Source));
             if (number > 0)
                 _submitted = number;
-        }
-
-        private void RequestAvailability(in CombatInputFacts facts)
-        {
-            _requestPoints.Clear();
-            SetRequest(facts, CombatViewPreviewData.ForPlayerSkillAvailability(_actor), RequestKind.Availability);
         }
 
         private void RequestSelection(in CombatInputFacts facts)
@@ -529,29 +535,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         }
 
         private bool IsCurrent(PlayerSkillSourceStamp source, in CombatInputFacts facts) =>
-            IsSource(source, _actor, facts.BattleInstanceId, facts.ControllerTurnSequence, facts.QueryRevision);
+            source.ActorId == _actor && source.BattleInstanceId == facts.BattleInstanceId
+            && source.ControllerTurnSequence == facts.ControllerTurnSequence && source.QueryRevision == facts.QueryRevision;
 
         private bool IsModeStillValid(in CombatInputFacts facts) =>
             facts.CurrentLayer == CombatInputPolicy.LayerOf(StagePhase.Combat)
-            && !_actor.IsEmpty && ActorOf(_state) == _actor
+            && !_actor.IsEmpty && SkillActorId == _actor
             && facts.BattleInstanceId == _battle && facts.ControllerTurnSequence == _turn;
-
-        /// <summary>
-        /// 스킬 행위자는 선택 유닛이 아니라 스킬 상태의 행위자(메인)입니다(설계 P2). 스킬이 묶여 있지 않으면 Empty입니다.
-        /// 스킬 모드와 버튼 배경 조회(<see cref="CombatPlayerSkillAvailabilityTracker"/>)가 같이 씁니다.
-        /// </summary>
-        internal static EntityId ActorOf(ICombatStateBufferReadSink state)
-        {
-            if (state == null) throw new ArgumentNullException(nameof(state));
-            if (!state.HasBattle)
-                return EntityId.Empty;
-            return state.Current.CommandState.PlayerSkill?.ActorId ?? EntityId.Empty;
-        }
-
-        /// <summary>스킬 답의 출처가 그 행위자·전투·턴·조회 판의 것인지입니다(Core 인계 §4의 네 칸). 스킬 모드와 버튼 배경 조회가 같이 씁니다.</summary>
-        internal static bool IsSource(PlayerSkillSourceStamp source, EntityId actor, long battle, long turn, long queryRevision) =>
-            source.ActorId == actor && source.BattleInstanceId == battle
-            && source.ControllerTurnSequence == turn && source.QueryRevision == queryRevision;
 
         private static bool SamePoints(IReadOnlyList<CellCoord> left, IReadOnlyList<CellCoord> right)
         {
@@ -579,7 +569,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 _skill.PointerMoved(input.Facts, input.ScreenX, input.ScreenY);
 
             internal override void SelectReleased(in CombatPointerInput input) =>
-                _skill.SelectReleased(input.Facts, input.ScreenX, input.ScreenY);
+                _skill.SelectReleased(input.Facts, input.Characters, input.ScreenX, input.ScreenY);
 
             internal override bool PreviewAnswered(in CombatInputFacts facts, IReadOnlyList<CharacterData> characters) =>
                 _skill.PreviewAnswered(facts, characters);

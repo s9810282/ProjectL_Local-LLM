@@ -15,11 +15,37 @@ MonoBehaviour:
   traitVisualData:
     key: 350
     displayName: "\uBA3C\uC9C0 \uC5F0\uB9C9"
+    growthName: "\uBA3C\uC9C0 \uC5F0\uB9C9"
+    growthDescription: "\uC774\uB3D9\uD55C \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC5F0\uB9C9\uC744 \uB0A8\uAE41\uB2C8\uB2E4.\n\uC5F0\uB9C9 \uC548\uC5D0\uC11C\uB294
+      \uACF5\uACA9 \uC0AC\uAC70\uB9AC\uAC00 {\uC0AC\uAC70\uB9AC\uAC10\uC18C\uB7C9}\uCE78
+      \uC904\uC5B4\uB4E4\uC9C0\uB9CC\n\uBC1B\uB294 \uACF5\uACA9 \uD53C\uD574\uAC00
+      {\uD53C\uD574\uAC10\uC18C\uC728}% \uAC10\uC18C\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: ba99b575282ed1b4aaf4180e1c1e1637, type: 3}
-    description: "이동한 경로에 {지속횟수}턴간 유지되는 연막을 남깁니다. \n연막 안 유닛은 공격 사거리가 {사거리감소량} 감소하지만 \n받는 공격 피해가 {피해감소율}% 감소합니다."
-    defenseReductionDescription: 
+    description: "\uC774\uB3D9\uD55C \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC5F0\uB9C9\uC744 \uB0A8\uAE41\uB2C8\uB2E4.\n\uC5F0\uB9C9 \uC548\uC5D0\uC11C\uB294
+      \uACF5\uACA9 \uC0AC\uAC70\uB9AC\uAC00 {\uC0AC\uAC70\uB9AC\uAC10\uC18C\uB7C9}\uCE78
+      \uC904\uC5B4\uB4E4\uC9C0\uB9CC\n\uBC1B\uB294 \uACF5\uACA9 \uD53C\uD574\uAC00
+      {\uD53C\uD574\uAC10\uC18C\uC728}% \uAC10\uC18C\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: "\uC5F0\uB9C9\uC744 \uB0A8\uAE34 \uC720\uB2DB\uACFC
+      \uAC19\uC740 \uC9C4\uC601\uC740 \uC0AC\uAC70\uB9AC\uAC00 \uC904\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: 
-    rankEffectFormat: "연막 생성자와 같은 진영의 공격 사거리 감소 면제: {0} → {1}"
+    rankDescriptionFormat: "\uC774\uB3D9 \uACBD\uB85C\uC5D0 {\uC9C0\uC18D\uD69F\uC218}\uD134\uAC04
+      \uC5F0\uB9C9\uC744 \uB0A8\uAE41\uB2C8\uB2E4. \uC5F0\uB9C9 \uC548 \uC720\uB2DB\uC740
+      \uC0AC\uAC70\uB9AC\uAC00 {\uC0AC\uAC70\uB9AC\uAC10\uC18C\uB7C9}, \uBC1B\uB294
+      \uACF5\uACA9 \uD53C\uD574\uAC00 {\uD53C\uD574\uAC10\uC18C\uC728}% \uAC10\uC18C\uD569\uB2C8\uB2E4.\n\uAC19\uC740
+      \uC9C4\uC601\uC758 \uC0AC\uAC70\uB9AC \uAC10\uC18C \uBA74\uC81C: {2}"
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: "\uC5F0\uB9C9 \uC0DD\uC131\uC790\uC640 \uAC19\uC740 \uC9C4\uC601\uC758
+      \uACF5\uACA9 \uC0AC\uAC70\uB9AC \uAC10\uC18C \uBA74\uC81C: {0} \u2192 {1}"
     activations:
     - kind: 260
       direction: 0
@@ -39,11 +65,41 @@ MonoBehaviour:
       cues:
         effects: []
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0
         waitSeconds: 0
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 2527241521696178079, guid: 8904260a201f57146918e756beaba064, type: 3}
     trailLocalOffset: {x: 0, y: -1, z: 0}

@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat
 {
@@ -26,11 +28,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 if (earned != 0 || change != null || requiresClear || transition.Completion?.Rewards != null ||
                     transition.Events.OfType<CombatExperienceEvent>().Any(e => e.Kind == CombatEventKind.ExperienceApplied))
                     throw new InvalidOperationException("보상 효과를 게시하려면 확정된 정산 근거가 필요합니다.");
+                ValidateItemBonus(transition, 0);
                 return null;
             }
             if (!transition.Accepted || earned != settlement.KillGold || requiresClear != settlement.HasClearReward)
                 throw new InvalidOperationException("정산 근거의 수락·처치 골드·클리어 여부가 계산 제안과 다릅니다.");
             ValidateReceipt(transition, settlement);
+            ValidateItemBonus(transition, settlement.ItemBonusGold);
             ValidateExperienceSettlement(transition, settlement);
             int gold = settlement.GoldAwarded;
             int fame = settlement.ClearFame;
@@ -60,9 +64,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             if (receipt == null || receipt.BattleInstanceId != input.BattleInstanceId ||
                 receipt.KillGoldEarned != transition.FinalState.Rewards.KillGoldEarned ||
                 receipt.ClearGold != settlement.ClearGold || receipt.ClearFame != settlement.ClearFame ||
+                receipt.ItemBonusGold != settlement.ItemBonusGold ||
                 !receipt.ClearParticipantIds.SequenceEqual(participants) || receipt.Characters.Count != settlement.Characters.Count ||
                 receipt.Characters.Where((row, index) => !row.SameValues(settlement.Characters[index])).Any())
                 throw new InvalidOperationException("완료 영수증의 전투·재화·참여자가 계산 제안과 다릅니다.");
+        }
+
+        private static void ValidateItemBonus(CombatCommandTransition transition, int itemBonusGold)
+        {
+            var input = transition.Input;
+            var items = transition.Events.OfType<CombatItemEvent>();
+            var payouts = items.Where(e => e.Stage == ItemEventStage.VictorySettlement).ToArray();
+            if (transition.Accepted && input.State.Phase != CombatFlowPhase.Finished &&
+                MoneyBagVictoryEligibility.IsEligibleOutcome(input, transition.Outcome) &&
+                input.ItemDefinitions.Any(d => d.Effect is MoneyBagItemSpec))
+            {
+                var changes = transition.Characters.Characters.ToDictionary(c => c.Final.EntityId, c => c.Final);
+                var winner = MoneyBagVictoryEligibility.FindHolder(input.Characters, input.ItemDefinitions,
+                    transition.FinalState.Rewards.KillGoldEarned, changes);
+                if (winner.HasValue)
+                {
+                    var (holder, key, _, expected) = winner.Value;
+                    if (expected > 0)
+                    {
+                        if (itemBonusGold != expected || payouts.Length != 1 || payouts[0].ItemKey != key ||
+                            payouts[0].HolderId != holder || payouts[0].AppliedMagnitude != expected ||
+                            !changes.TryGetValue(holder, out var finalHolder) || finalHolder.Items.EquippedItemKey.HasValue ||
+                            items.Any(e => e.HolderId == holder && e.OldItemKey == key && e.Stage != ItemEventStage.VictorySettlement))
+                            throw new InvalidOperationException("돈주머니 장착·소모·발동 사건과 추가 골드 정산이 다릅니다.");
+                        return;
+                    }
+                }
+            }
+            if (itemBonusGold != 0 || payouts.Length != 0)
+                throw new InvalidOperationException("돈주머니를 정산할 수 없는 전이에 추가 골드 또는 발동 사건이 있습니다.");
         }
 
         private static void ValidateExperienceSettlement(CombatCommandTransition transition, CombatRewardSettlement settlement)

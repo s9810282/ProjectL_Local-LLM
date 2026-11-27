@@ -141,8 +141,6 @@ namespace ProjectL.Tests.CoreIntegration
             public ChapterProgressionResult EnterChapter(int key) => throw new NotSupportedException();
             public ChapterProgressionResult EnterChapter(int key, ChapterStagePin pin) => throw new NotSupportedException();
             public ChapterProgressionResult PrepareStageEntry(int key, StageNodeId id) => throw new NotSupportedException();
-            public ChapterProgressionResult ConfirmStageEntry(int key, StageNodeId id) => throw new NotSupportedException();
-            public ChapterProgressionResult ResolveStage(int key, StageOutcome outcome) => throw new NotSupportedException();
         }
     }
 }

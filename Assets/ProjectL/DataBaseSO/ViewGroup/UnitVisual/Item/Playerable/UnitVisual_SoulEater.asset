@@ -14,19 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitVisualData:
     key: 27
-    prefab: {fileID: 1080134251211217592, guid: f559c0dce84e9da4b9e38c80a991a2f8, type: 3}
-    displayName: "\uC18C\uC6B8\uC774\uD130(\uC784\uC2DC)"
+    prefab: {fileID: 936025227243218860, guid: ccce9af8a29509009a71f22e45fe4bd1, type: 3}
+    displayName: "\uB808\uBCA0\uCE74"
     description: 
-    timelineIcon: {fileID: 455121546, guid: 6ebaf5c065fc27d438438d8342bda841, type: 3}
-    infoIcon: {fileID: 21300000, guid: d9460a4c870f33d4fb5aa8be782de235, type: 3}
+    timelineIcon: {fileID: 21300000, guid: dbfd0ff19dddcce4db8f450e8ab0f788, type: 3}
+    infoIcon: {fileID: 21300000, guid: 216758b22a7840d478c0bba0ad77b257, type: 3}
+    hudCanvasYOffset: 0
+    mainPortraitOffset: {x: 0, y: -30}
+    mainPortraitScale: 1
     attackPresentation: {fileID: 11400000, guid: 3ce031ca2bd64fbfaedaab95933f0636, type: 2}
     reactionPresentation: {fileID: 11400000, guid: a8abfc172c494b67874ae1d73d6c310a, type: 2}
     animationPresentation: {fileID: 11400000, guid: b7ce2e65f83a923ffd0f0872125cb223, type: 2}
-    unitSoundPreset: 2
+    unitSoundPreset: 3
     obstacleHitCues:
       effects: []
       shakes: []
     structureHitCues:
+      effects: []
+      shakes: []
+    structureDestroyedCues:
       effects: []
       shakes: []
     obstacleDestroyedCues:
@@ -34,7 +40,7 @@ MonoBehaviour:
       shakes: []
     attackSounds:
     - sound: 5
-      anchor: 2
+      anchor: 6
       contactFilter: 1
       delay: 0
     hitSounds: []

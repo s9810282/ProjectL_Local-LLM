@@ -25,14 +25,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     /// <para>
     /// 큐만 있는 줄은 사건을 막지 않습니다(결정 Q-TA4 A). 그래서 친 공격이 없으면 false를 돌려줘 틀이 사실 반영·완료로 이어 갑니다(계획 P6).
     /// 한 사건의 발동이 여럿이면 목록 순서대로 내고, 큐는 기다리지 않으니 사실상 함께 나옵니다(결정 Q-TA6 A).
-    /// 줄 값(큐·공격 표시·유닛 행동)은 발동 줄 보관(<see cref="CombatActivationRows"/>, 대신 맞기 앞 항목과 같은 것)이 연결 동안 보관하고, 큐 자리(발동 유닛 몸·대상 몸·영향 칸)도 여기서 보인 사실로 만들어 곁들임 실행 입구에 넘깁니다(묶음 끝 검토 L3).
+    /// 줄 값(큐·유닛 행동)은 발동 줄 보관(<see cref="CombatActivationRows"/>, 대신 맞기 앞 항목과 같은 것)이 연결 동안 보관하고, 큐 자리(발동 유닛 몸·대상 몸·영향 칸)도 여기서 보인 사실로 만들어 곁들임 실행 입구에 넘깁니다(묶음 끝 검토 L3).
     /// </para>
     /// <para>
     /// 추가 공격은 발동 사건을 출처로 공격 시작(<see cref="CombatAttackStart"/>)을 부르고 true를 돌려줍니다. 칸·방향은 발동 사실에서 옮기고(<see cref="CombatAttackShape.ForChildAttack"/>),
     /// 사건 완료는 보통 공격처럼 첫 유효 해제입니다. 뒤따르는 피해는 그 공격 그룹으로 이 출처에 맺혀 맞는 순간에 시작합니다(특성 시스템 View 계획 R1·TP-2).
     /// 판정은 형식 표의 <see cref="CombatEventTypeTable.IsChildAttackStart"/> 하나이고, 연출 줄이 없어도 칩니다(결정 Q-TS1 A). 같은 판정이 이 사건을 출처를 여는 사건으로 만들어,
     /// 이전 공격 출처가 끝나고 모든 유닛 연출이 쉰 뒤에 시작합니다(결정 Q-TD1 A, 검토 M1·L5).
-    /// 공격 표시는 줄의 덮어쓰기, 없으면 발동 유닛의 일반 공격 표시입니다(결정 Q-TA3 B). 친 공격의 공격 소리는 아직 없습니다(소리 표가 특성 발동 출처에 유닛 소리 줄을 고르지 않음, 계획 P5 — 유닛 소리 계획 TP-7).
+    /// 공격 표시는 발동 유닛 자신의 공격 표시·공격 클립입니다(포효 설계 RA7 — 줄의 덮어쓰기는 걷음, 옛 결정 Q-TA3 B를 대신함). 친 공격의 공격 소리는 아직 없습니다(소리 표가 특성 발동 출처에 유닛 소리 줄을 고르지 않음, 계획 P5 — 유닛 소리 계획 TP-7).
     /// </para>
     /// <para>
     /// Core는 추가 공격 시작을 발동 하나짜리 사건으로 냅니다(<c>AttackResultFactory.AttachChild</c>). 발동이 둘 이상인 사건에 추가 공격 시작이 있으면 계약 오류로 던집니다(계획 TP-6). 이 검사와 추가 공격 방향 검사는 큐·행동을 내기 전에 합니다(묶음 끝 검토 L6).
@@ -58,6 +58,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly CombatTraitFeedbackPlayback _feedback;
         // 터질 유닛의 몸 유지입니다. 자폭 발동이 시작하면 큐보다 먼저 놓아, 몸이 폭발과 같은 순간에 사라집니다(자폭 깜빡임 설계 SD5).
         private readonly CombatSelfDestructDeaths _selfDestruct;
+        private readonly CombatEventAudio _sound;
         private readonly CombatPositionSwapPresentation _positionSwap;
         // 유닛 행동을 건너뛰거나 고쳐 쓴 줄을 경고한 기록입니다. 사유마다 따로 두고 연결 동안 한 번씩만 남깁니다(묶음 끝 검토 L10).
         private readonly HashSet<(TraitKey Trait, TraitActivationKind Kind)> _childActionWarned = new();
@@ -70,7 +71,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         /// <param name="selfDestruct">터질 유닛의 몸 유지입니다(자폭 깜빡임 설계 SD5, 필수).</param>
         internal CombatTraitEventHandler(CombatAttackStart attacks, CombatShownFacts facts, CombatPieceRunPlayer pieces,
             float hopHeight, CombatTraitFeedbackPlayback feedback, CombatSelfDestructDeaths selfDestruct,
-            CombatPositionSwapPresentation positionSwap = null)
+            CombatEventAudio sound, CombatPositionSwapPresentation positionSwap = null)
         {
             _attacks = attacks ?? throw new ArgumentNullException(nameof(attacks));
             _facts = facts ?? throw new ArgumentNullException(nameof(facts));
@@ -80,6 +81,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
             _selfDestruct = selfDestruct ?? throw new ArgumentNullException(nameof(selfDestruct));
             _positionSwap = positionSwap;
+            _sound = sound ?? throw new ArgumentNullException(nameof(sound));
         }
 
         internal override bool TryBeginBeforeFacts(CombatEvent e, Action completed, int version)
@@ -92,13 +94,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             CombatAttackShape childShape = child != null && _facts.FindCharacter(child.SourceUnitId) != null
                 ? CombatAttackShape.ForChildAttack(effects, child)
                 : null;
-            CombatAttackPresentationData childPresentation = null;
             bool positionSwapBegun = false;
             // 발동 유닛·대상의 몸 자리는 사실 반영 전 보인 사실로 구합니다(순간 큐와 같은 시점).
             for (int i = 0; i < traits.Count; i++)
             {
                 // 자폭 발동이면 깜빡이던 몸을 여기서 내립니다. 큐(폭발)보다 먼저라 몸이 사라지는 프레임에 폭발이 납니다(자폭 깜빡임 설계 SD5).
                 _selfDestruct.Detonate(traits[i]);
+                _sound.PlayActivation(traits[i]);
                 if (_positionSwap?.TryBegin(effects, i, completed, version) == true)
                 {
                     positionSwapBegun = true;
@@ -108,8 +110,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 // 피드백과 같은 줄입니다(결속 오를 때·내릴 때처럼 방향까지 본 줄, 이펙트 끝 규칙 계획 Ee.2).
                 CombatActivationRow row = _feedback.RowOf(effects, i);
                 bool isChild = ReferenceEquals(trait, child);
-                if (isChild)
-                    childPresentation = row.Presentation;
                 // 행동 끝 큐가 있으면 이 발동의 행동 묶음을 만듭니다. 큐를 낸 뒤 행동을 열고, 다 연 뒤 닫습니다(계획 TP-E3).
                 CombatEffectActionGroup group = row.Exists && row.Cues.EndsWithAction ? new CombatEffectActionGroup() : null;
                 _feedback.Start(effects, i, group);
@@ -119,8 +119,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                         BeginUnitActions(trait, row.Actions[actionIndex], isChild, version, group);
                 group?.Seal();
             }
-            // 추가 공격 시작 발동의 공격 연출입니다(특성 시스템 View 계획 Tb.5). 공격 표시는 줄의 덮어쓰기, 없으면 발동 유닛의 일반 공격 표시입니다.
-            return positionSwapBegun || childShape != null && _attacks.TryBegin(childShape, childPresentation, completed, version);
+            // 추가 공격 시작 발동의 공격 연출입니다(특성 시스템 View 계획 Tb.5). 공격 표시는 발동 유닛 자신의 것입니다(포효 설계 RA7).
+            return positionSwapBegun || childShape != null && _attacks.TryBegin(childShape, null, completed, version);
         }
 
         /// <summary>후속 특성 행동이 같은 유닛의 채널을 사용할 수 있는지입니다. 조기 공격이 그 행동을 생략시키지 않도록 먼저 확인합니다.</summary>

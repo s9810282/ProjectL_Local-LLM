@@ -32,7 +32,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
     /// <summary>
     /// 직선 탄의 접촉 목록과 관통 소실점의 규칙 한 곳입니다(관통·죽음의 손 View 설계 §3.1, 계획 TP-2·TP-4).
-    /// 코드 모션 직선(<see cref="CombatLinearAttackAnimation"/>), 클립 출처 발사(<see cref="CombatLinearStyle.FireShot"/>),
+    /// 클립 출처 발사(<see cref="CombatLinearStyle.FireShot"/>),
     /// 궤적 미리보기(<c>CombatAttackTrajectory</c>)가 같은 함수를 씁니다. 조우·감쇠·멈춤은 계산하지 않습니다(Core 값 그대로).
     /// </summary>
     internal static class CombatProjectileContacts

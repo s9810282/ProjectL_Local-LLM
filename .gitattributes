@@ -13,3 +13,5 @@ Assets/Plugins/FMOD/platforms/mac/lib/libfmodstudioL.bundle/Contents/Info.plist 
 Assets/Plugins/FMOD/platforms/mac/lib/libfmodL.bundle/Contents/Info.plist text eol=lf
 Assets/Plugins/FMOD/platforms/mac/lib/libfmodstudio.bundle/Contents/Info.plist text eol=lf
 **/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+# 시험이 그대로 비교하는 근거 파일은 체크아웃 줄바꿈을 LF로 고정한다.
+docs/superpowers/reports/**/*.txt text eol=lf

@@ -8,6 +8,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Placement;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat
 {
@@ -57,6 +58,60 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (step.StepKind == PlatformStepKind.Translation &&
                     GimmickOccupancyRules.Overlaps(transition.Input.State.Gimmicks, step.Final.OccupiedCells, null))
                     throw new InvalidOperationException("플랫폼이 기믹 차단 칸으로 이동할 수 없습니다.");
+        }
+
+        /// <summary>실제 진입 사건과 최종 점유를 검사한다. 지형 메우기는 꼬리 칸으로의 진입이 아니다.</summary>
+        public static void ValidateTailOccupancy(CombatCommandTransition transition, IReadOnlyList<CharacterCombatFacts> characters)
+        {
+            var input = transition.Input;
+            var pattern = input.State.TailBossPattern;
+            if (pattern == null) return;
+            var owner = input.Characters.SingleOrDefault(c => c.EntityId == pattern.BossId);
+            for (int index = 0; index < transition.Events.Count; index++)
+            {
+                var occurrence = transition.Events[index];
+                if (occurrence is CombatTailBossPatternStateEvent changed)
+                {
+                    pattern = changed.Final;
+                    continue;
+                }
+                if (TailBossGeometry.TryGetExposedTail(pattern, owner, out var tail))
+                {
+                    bool overlaps = occurrence switch
+                    {
+                        CombatCharacterEvent move when move.Kind is CombatEventKind.Moved or CombatEventKind.Placed or CombatEventKind.Relocated =>
+                            move.Final.OccupiedCells.Contains(tail) && !IsLeapTraversal(transition.Events, index, move, tail),
+                        CombatPullEvent pull => pull.Movement.Path.Contains(tail),
+                        CombatSummonEvent summon => summon.Created.OccupiedCells.Contains(tail),
+                        CombatReinforcementEvent spawn => spawn.Created.OccupiedCells.Contains(tail),
+                        CombatStructureEvent structure when structure.Expected.Anchor != structure.Final.Anchor =>
+                            structure.Final.OccupiedCells.Contains(tail),
+                        CombatPlatformStepEvent step when step.StepKind == PlatformStepKind.Translation => step.Final.Occupies(tail),
+                        _ => false
+                    };
+                    if (overlaps) throw new InvalidOperationException("노출된 꼬리 칸으로 진입할 수 없습니다.");
+                }
+                if (occurrence is CombatCharacterEvent character && character.Final.EntityId == pattern.BossId)
+                    owner = character.Final;
+            }
+
+            var final = transition.FinalState;
+            if (TailBossGeometry.TryGetExposedTail(final.TailBossPattern, characters, out var cell) &&
+                (characters.Any(c => !c.Health.IsDead && c.Area == CharacterRuntimeArea.Field && c.OccupiedCells.Contains(cell)) ||
+                 final.Structures.Any(s => !s.IsDestroyed && s.OccupiedCells.Contains(cell)) ||
+                 final.Environment.Tiles.OfType<MovingPlatformFact>().Any(p => p.Occupies(cell)) ||
+                 GimmickOccupancyRules.Blocks(final.Gimmicks, cell)))
+                throw new InvalidOperationException("노출된 꼬리와 다른 점유가 겹칩니다.");
+        }
+
+        private static bool IsLeapTraversal(IReadOnlyList<CombatEvent> events, int index, CombatCharacterEvent move, CellCoord tail)
+        {
+            // 자동 행동을 합성하면 원래 경로는 바깥 입력에 없다. 실제 중간 통과 직전에 남긴 도약 근거를 확인한다.
+            return move.Kind == CombatEventKind.Moved && move.MovementCause == null && LeapTraitRule.AllowsIntermediate(move.Expected) &&
+                index > 0 && events[index - 1] is CombatEffectsEvent effects && effects.Traits.Any(t =>
+                    t.TraitKey == TraitKey.Leap && t.TraitActivationKind == TraitActivationKind.MovementChanged &&
+                    t.SourceUnitId == move.Final.EntityId && t.TargetId == move.Final.EntityId &&
+                    t.TargetCells.Count == 1 && t.TargetCells[0] == tail);
         }
 
         /// <summary>초기 벽 형상과 배치 공존 규칙을 한 곳에서 검사한다. Buffer는 이 검증을 호출만 한다.</summary>
@@ -138,13 +193,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             return ReadSpatial(state.BoardWidth, state.BoardHeight, state.Environment, state.Structures,
-                characters, bindings, cell, state.Gimmicks);
+                characters, bindings, cell, state.Gimmicks, TailOccupancy.Cell(state, characters) == cell);
         }
 
         internal static CellEnvironmentSnapshot ReadSpatial(int boardWidth, int boardHeight,
             MovementEnvironmentFacts environment, IReadOnlyList<StructureCombatFacts> structures,
             IReadOnlyList<CharacterCombatFacts> characters,
-            EnvironmentSemanticBindings bindings, CellCoord cell, StageGimmickStateSet gimmicks = null)
+            EnvironmentSemanticBindings bindings, CellCoord cell, StageGimmickStateSet gimmicks = null, bool tailOccupied = false)
         {
             if (boardWidth < 1) throw new ArgumentOutOfRangeException(nameof(boardWidth));
             if (boardHeight < 1) throw new ArgumentOutOfRangeException(nameof(boardHeight));
@@ -188,7 +243,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             // 초기 참조 검증을 반복하지 않아 소비 후 사라진 원본이 다시 나타나지 않는다.
             return new CellEnvironmentSnapshot(cell, true, terrain, objects, obstacles, blockers, occupants,
                 EnvironmentTerrainRules.IsWallOccupied(environment, bindings, cell),
-                gimmicks != null && GimmickOccupancyRules.Blocks(gimmicks, cell));
+                gimmicks != null && GimmickOccupancyRules.Blocks(gimmicks, cell), tailOccupied);
         }
     }
 }

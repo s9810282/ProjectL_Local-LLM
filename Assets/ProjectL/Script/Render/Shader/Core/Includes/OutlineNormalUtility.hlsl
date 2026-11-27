@@ -14,4 +14,19 @@ float3 ProjectLOutlineNormalOS(float3 averagedNormalOS, float3 normalOS)
     return SafeNormalize(normalOS);
 }
 
+// w=2인 메시만 스키닝 이후의 기저로 복원한다.
+float3 ProjectLDecodeOutlineNormalOS(float4 encoded, float3 normalOS, float4 tangentOS)
+{
+    if (encoded.w != 2.0)
+        return ProjectLOutlineNormalOS(encoded.xyz, normalOS);
+
+    float3 n = SafeNormalize(normalOS);
+    float3 t = tangentOS.xyz - n * dot(n, tangentOS.xyz);
+    if (dot(t, t) < 1e-10)
+        return n;
+    t = normalize(t);
+    float3 b = cross(n, t) * (tangentOS.w < 0.0 ? -1.0 : 1.0);
+    return SafeNormalize(t * encoded.x + b * encoded.y + n * encoded.z);
+}
+
 #endif

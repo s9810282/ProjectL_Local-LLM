@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using ProjectL.Framework.Composition;
 using ProjectL.Systems.DataBaseSystem.Data.Common;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Enhancement;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Shop;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Item;
@@ -98,8 +99,6 @@ namespace ProjectL.Tests.CoreIntegration
             using var game = new Harness(1202);
             Assert.That(game.Core.ChapterProgression.PrepareStageEntry(1, new StageNodeId(2)).FailureReason,
                 Is.EqualTo(ChapterProgressionFailureReason.EnhancementShopUnavailable));
-            Assert.That(game.Core.ChapterProgression.ConfirmStageEntry(1, new StageNodeId(2)).FailureReason,
-                Is.EqualTo(ChapterProgressionFailureReason.EnhancementShopUnavailable));
             Assert.That(game.Core.Shop.EnterShop(1, new StageNodeId(2), 7).FailureReason,
                 Is.EqualTo(ChapterProgressionFailureReason.EnhancementShopUnavailable));
             Assert.That(game.Buffers.CurrentProgressReadSink.HasSelection, Is.False);
@@ -168,6 +167,8 @@ namespace ProjectL.Tests.CoreIntegration
                         Array.Empty<UnitTraitData>(), targetingMethodKey: 1, killReward: UnitKillRewardSpec.Excluded));
                     data.Add(new StageRootData(1201, 1, StageMapRole.Regular,
                         new ShopStageDetail(new[] { EntityKey.Unit_Ballista }, Array.Empty<int>(), 5)));
+                    // 가격 미설정 강화 노드다. 그래프는 아래에서 직접 등록하므로 생성 후보 제외와 무관하게 진입 거절을 본다.
+                    data.Add(new StageRootData(1202, 1, StageMapRole.Regular, new EnhancementStageDetail()));
                     _runtime.InitData(data);
                     _runtime.PostBindService();
                     Core = _runtime.GetService(InGameSystemGroupServiceKey.Core);

@@ -31,9 +31,11 @@ namespace ProjectL.Tool.Editor
         private static void RunShotGun()
             => CharacterAnimationSetup.CopyCharacterAndBind("Playerable/ShotGun");
 
-        internal static AnimationClip Copy(AnimationClip source, string outputFolder, out bool keptEvents, bool addDefaultEvents = true)
+        /// <param name="clipName">복사본 이름입니다. null이면 테이크 이름(<c>|</c>는 <c>_</c>)을 씁니다(2026-11-20, 테이크 이름이 동작 이름 규칙과 다른 FBX용).</param>
+        internal static AnimationClip Copy(AnimationClip source, string outputFolder, out bool keptEvents, bool addDefaultEvents = true,
+            string clipName = null)
         {
-            string path = $"{outputFolder}/{source.name.Replace('|', '_')}.anim";
+            string path = $"{outputFolder}/{clipName ?? source.name.Replace('|', '_')}.anim";
             AnimationClip copy = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             bool created = copy == null;
             AnimationEvent[] existingEvents = created ? Array.Empty<AnimationEvent>() : AnimationUtility.GetAnimationEvents(copy);

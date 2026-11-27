@@ -88,8 +88,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
         /// <summary>덱 후보가 모두 고정 병과 칸에 놓였는지입니다. 거짓이면 편집이 꺼지고 안내가 뜹니다.</summary>
         public bool FitsLayout { get; }
 
+        // 유닛 상세창이 액티브 스킬을 읽을 때 이 덱을 그린 로스터와 대조합니다.
+        internal RunId RunId { get; }
+        internal long RosterRevision { get; }
+
         internal DeckEditDisplayModel(IReadOnlyList<DeckEditCardModel> owned, IReadOnlyList<DeckEditCardModel> deck,
-            bool canEdit, bool canConfirm, bool canReevaluate, bool fitsLayout)
+            bool canEdit, bool canConfirm, bool canReevaluate, bool fitsLayout, RunId runId, long rosterRevision)
         {
             Owned = owned ?? throw new ArgumentNullException(nameof(owned));
             Deck = deck ?? throw new ArgumentNullException(nameof(deck));
@@ -97,6 +101,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck
             CanConfirm = canConfirm;
             CanReevaluate = canReevaluate;
             FitsLayout = fitsLayout;
+            RunId = runId;
+            RosterRevision = rosterRevision;
         }
     }
 }

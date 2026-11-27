@@ -14799,6 +14799,7 @@ GameObject:
   - component: {fileID: 8010708992883356717}
   - component: {fileID: 4565488414017806780}
   - component: {fileID: 5758962266748291362}
+  - component: {fileID: 11400001}
   m_Layer: 0
   m_Name: SkullEyeFire
   m_TagString: Untagged
@@ -24779,3 +24780,15 @@ Transform:
   - {fileID: 6776920554573856864}
   m_Father: {fileID: 8010708992883356717}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &11400001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3730739004339028784}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 885bc8863e1d97349a68cf7967c69d5d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:

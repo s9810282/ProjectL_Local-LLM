@@ -9,8 +9,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         bool IsOpen { get; }
         event Action<bool> OpenStateChanged;
 
-        /// <summary>팝업이 닫혀 있을 때도 동작하는 열기 버튼의 처리기입니다. null이면 끊습니다.</summary>
-        void BindOpenRequest(Action open);
+        /// <summary>팝업이 닫혀 있을 때도 동작하는 열기 버튼의 명시적 수신자입니다. null이면 끊습니다.</summary>
+        void BindOpenRequest(IDeckEditOpenReceiver receiver);
 
         /// <summary>열린 동안의 입력 수신자입니다. null이면 끊습니다.</summary>
         void BindInput(IDeckEditInput input);

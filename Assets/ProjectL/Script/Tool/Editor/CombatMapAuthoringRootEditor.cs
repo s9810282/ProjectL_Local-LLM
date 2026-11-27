@@ -62,6 +62,7 @@ namespace ProjectL.Tool.Editor
                 EditorGUILayout.LabelField("StageKey", context.StageKey.ToString());
                 EditorGUILayout.LabelField("전투 Root", context.RootName);
                 EditorGUILayout.LabelField("배경 방식", context.Mode);
+                context.DrawChapter();
                 EditorGUILayout.LabelField("맵 프리팹", prefab.name);
                 EditorGUILayout.LabelField("필드", $"{context.Field.Columns} × {context.Field.Rows}");
                 EditorGUILayout.LabelField("칸 간격", $"{context.FieldView.CellWidth:0.###} × {context.FieldView.CellLength:0.###}");

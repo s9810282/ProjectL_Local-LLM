@@ -27,13 +27,13 @@ namespace ProjectL.Tests.Core
             Assert.That(DeferredCombatFeatures.IsTraitAvailable(key), Is.True);
 
         [Test]
-        public void RopeDefinitionRemainsValid_ButRuntimeAvailabilityIsFalse()
+        public void RopeUsesFactionTurnsAndIsAvailable()
         {
             var rules = ItemRuleRegistry.CreateDefault();
-            var rope = new RopeItemSpec(10);
+            var rope = new RopeItemSpec(1);
             Assert.DoesNotThrow(() => rules.Validate(rope));
-            Assert.That(rules.IsAvailable(rope), Is.False);
-            Assert.That(rules.GetUnavailableReason(rope), Is.EqualTo("DeferredUnitTurnTiming"));
+            Assert.That(rules.IsAvailable(rope), Is.True);
+            Assert.That(rules.GetUnavailableReason(rope), Is.Null.Or.Empty);
             Assert.Throws<ArgumentNullException>(() => rules.IsAvailable(null));
         }
 

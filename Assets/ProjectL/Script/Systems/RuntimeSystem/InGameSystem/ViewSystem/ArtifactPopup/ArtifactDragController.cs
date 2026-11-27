@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactInput;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.ArtifactView;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
@@ -18,9 +20,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         private readonly IArtifactCommandResultReadSink _results;
         private readonly ArtifactBoardRefresher _refresher;
         private readonly IArtifactDragPresenter _presenter;
+        private readonly IArtifactDropPresentation _drop;
         private readonly ArtifactPopupStatus _status;
+        private readonly IAudioSystemService _audio;
         private readonly Func<bool> _allowsInput;
         private readonly ArtifactInteraction _interaction = new();
+        private ArtifactData _dragItem;
+        private Vector2 _dragStartPointer;
+        private Vector2 _pivotOffset;
         private Vector2 _pointer;
         private bool _hasPointer;
         private ArtifactBufferSnapshot _hoverSnapshot;
@@ -38,8 +45,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 
         internal ArtifactDragController(ArtifactPointerMapper pointerMapper, IArtifactBufferReadSink board,
             IArtifactViewBufferReadSink input, IArtifactViewBufferWriteSink writer, IArtifactCommandResultReadSink results,
-            ArtifactBoardRefresher refresher, IArtifactDragPresenter presenter,
-            ArtifactPopupStatus status, Func<bool> allowsInput)
+            ArtifactBoardRefresher refresher, IArtifactDragPresenter presenter, IArtifactDropPresentation drop,
+            ArtifactPopupStatus status, IAudioSystemService audio, Func<bool> allowsInput)
         {
             _pointerMapper = pointerMapper ?? throw new ArgumentNullException(nameof(pointerMapper));
             _board = board ?? throw new ArgumentNullException(nameof(board));
@@ -48,7 +55,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _results = results ?? throw new ArgumentNullException(nameof(results));
             _refresher = refresher ?? throw new ArgumentNullException(nameof(refresher));
             _presenter = presenter ?? throw new ArgumentNullException(nameof(presenter));
+            _drop = drop ?? throw new ArgumentNullException(nameof(drop));
             _status = status ?? throw new ArgumentNullException(nameof(status));
+            _audio = audio ?? throw new ArgumentNullException(nameof(audio));
             _allowsInput = allowsInput ?? throw new ArgumentNullException(nameof(allowsInput));
         }
 
@@ -96,11 +105,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 throw new InvalidOperationException("[ArtifactDragController] 프리뷰 결과가 현재 입력과 다릅니다.");
             _shownPreviewNumber = _previewNumber;
             if (latest.Value.IsSkipped) return;
-            _presenter.ShowPreview(latest.Value.Preview, _interaction.Rotation, _board.Current.BoardWidth, _board.Current.BoardHeight);
-            _status.SetPreview(latest.Value.Preview.FailureReason);
+            // 막힌 칸은 빨간 미리보기로만 보입니다. 실패 문구는 놓기를 시도한 결과가 가운데 안내로 알립니다(2026-11-26).
+            _presenter.ShowPreview(latest.Value.Preview, _board.Current.BoardWidth, _board.Current.BoardHeight);
         }
 
-        /// <summary>연결 수명이 소유한 입력과 대응하는 완료만 소비합니다. 숨김 중에는 문구만 보관합니다.</summary>
+        /// <summary>
+        /// 연결 수명이 소유한 입력과 대응하는 완료만 소비합니다. 숨김 중 도착한 실패는 알리지 않고 버립니다.
+        /// 보이는 중에 성공한 편집의 효과음을 냅니다. Place·Move는 결과 인스턴스의 드롭 연출도 시작합니다.
+        /// 결과는 한 번만 소비되므로 소리와 연출도 한 번입니다.
+        /// </summary>
         internal void ConsumeEditResult(bool isVisible)
         {
             if (_stopped) return;
@@ -110,6 +123,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 throw new InvalidOperationException("[ArtifactDragController] 편집 결과가 대기 입력과 다릅니다.");
             _status.SetEdit(result.Value, isVisible);
             _writer.RemoveCommandsThrough(result.Value.RequestNumber);
+            if (!isVisible || !result.Value.Result.Succeeded) return;
+            if (pending.Data.Kind == ArtifactViewCommandKind.Return)
+            {
+                _audio.Play(UiEvent.ArtifactCancel);
+                return;
+            }
+            if (pending.Data.Kind != ArtifactViewCommandKind.Place && pending.Data.Kind != ArtifactViewCommandKind.Move) return;
+            int instanceId = result.Value.Result.InstanceId
+                ?? throw new InvalidOperationException(
+                    $"[ArtifactDragController] 배치 성공 결과에 InstanceId가 없습니다. 요청 번호: {result.Value.RequestNumber}");
+            _drop.PlayDrop(instanceId);
+            _audio.Play(UiEvent.ArtifactPlacement);
         }
 
         public void PointerMoved(float screenX, float screenY)
@@ -140,19 +165,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             if (!AllowsInteraction) return;
             ArtifactPointerHit hit = _pointerMapper.Resolve(_pointer);
             if (hit.IsBlocked) return;
-            if (hit.HasPoolItem) _interaction.BeginPool(hit.PoolArtifactId);
-            else if (hit.PlacedItem != null)
-            {
-                ArtifactData item = hit.PlacedItem;
-                _interaction.BeginPlaced(item.ArtifactId, item.InstanceId, item.Anchor, item.Rotation, hit.Cell);
-            }
-            if (!IsDragging) return;
-            // 보유 목록 슬롯의 상세는 UI(호버·클릭)가 갖습니다. 드래그는 놓인 배치물을 집을 때만 상세를 씁니다(N-83, Q-R2c-1 A).
-            if (_interaction.IsPlaced) _refresher.ShowDetail(_interaction.ArtifactId);
-            _presenter.BeginDrag(_refresher.GetModel(_interaction.ArtifactId), _interaction.InstanceId, _interaction.IsPlaced);
+            ArtifactData item = hit.HasPoolItem
+                ? _board.Current.PoolItems.FirstOrDefault(entry => entry.ArtifactId == hit.PoolArtifactId)
+                : hit.PlacedItem;
+            if (item == null) return;
+            _dragItem = item;
+            _dragStartPointer = _pointer;
+            if (item.IsPlaced)
+                _interaction.BeginPlaced(item.ArtifactId, item.InstanceId, item.Rotation);
+            else
+                _interaction.BeginPool(item.ArtifactId, _refresher.GetInitialPlacementRotation(item.ArtifactId));
+            UpdatePivotOffset();
+            // 들고 있는 동안 그 아티팩트의 상세를 씁니다. 보유 슬롯 위에서는 UI의 슬롯 상세가 덮고,
+            // 슬롯을 벗어나면 UI가 이 상세로 돌아옵니다(N-83, 2026-11-26 보유 슬롯에서 집을 때도).
+            _refresher.ShowDetail(_interaction.ArtifactId);
+            _presenter.BeginDrag(_refresher.GetModel(_interaction.ArtifactId), _refresher.GetPresentation(_interaction.ArtifactId),
+                _interaction.InstanceId, _interaction.IsPlaced);
             _dragShown = true;
-            // 같은 누름의 판정 결과를 후보 계산에 그대로 씁니다(N-34).
-            UpdateCandidate(hit);
+            UpdateCandidate();
+            if (_allowsInput()) _audio.Play(UiEvent.ArtifactPick);
         }
 
         public void SelectReleased(float screenX, float screenY)
@@ -165,11 +196,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 SelectCanceled();
                 return;
             }
-            ArtifactPointerHit hit = _pointerMapper.Resolve(_pointer);
-            UpdateCandidate(hit);
-            ArtifactViewCommandData? request = _interaction.Release(hit.IsOnBoard, hit.IsReturnArea);
-            SelectCanceled();
-            if (request.HasValue) _writer.Submit(request.Value);
+            // 가장자리만 클릭한 경우 피벗을 따라간 미리보기로 기존 조각을 이동시키지 않습니다.
+            if (_interaction.IsPlaced && _pointer.Equals(_dragStartPointer) && _interaction.Rotation == _dragItem.Rotation)
+            {
+                // 편집 요청 없이 집기를 마치므로 취소 효과음만 냅니다.
+                FinishSelection(null, wasDragging: true);
+                return;
+            }
+            UpdateCandidate(out bool onBoard, out bool returning);
+            ArtifactViewCommandData? request = _interaction.Release(onBoard, returning);
+            FinishSelection(request, wasDragging: true);
         }
 
         public void RotateLeft() => Rotate(-1);
@@ -183,8 +219,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 SelectCanceled();
                 return;
             }
+            bool wasDragging = IsDragging;
             ArtifactViewCommandData? request = null;
-            if (IsDragging)
+            if (wasDragging)
             {
                 if (_interaction.IsPlaced) request = ArtifactViewCommandData.Return(_interaction.InstanceId);
             }
@@ -194,17 +231,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                 ArtifactData placed = _pointerMapper.Resolve(_pointer).PlacedItem;
                 if (placed != null) request = ArtifactViewCommandData.Return(placed.InstanceId);
             }
+            FinishSelection(request, wasDragging);
+        }
+
+        private void FinishSelection(ArtifactViewCommandData? request, bool wasDragging)
+        {
             SelectCanceled();
-            if (request.HasValue) _writer.Submit(request.Value);
+            if (request.HasValue)
+                _writer.Submit(request.Value);
+            else if (wasDragging && _allowsInput())
+                _audio.Play(UiEvent.ArtifactCancel);
         }
 
         public void SelectCanceled()
         {
             if (_stopped) return;
-            // 끌고 있지 않고 보인 프리뷰도 없으면 드래그 표시 정리(Buffer 프리뷰·문구·모델 다시 켜기)를 건너뜁니다(N-33).
+            // 끌고 있지 않고 보인 프리뷰도 없으면 드래그 표시 정리(Buffer 프리뷰·모델 다시 켜기)를 건너뜁니다(N-33).
             // 상세 지우기는 지금처럼 늘 합니다. 보유 슬롯 상세는 UI가 지키므로 지워지지 않습니다(R2-d Codex 검수).
             bool hasDisplay = _interaction.IsDragging || _dragShown || _previewNumber != 0 || _shownPreviewNumber != 0;
             _interaction.Cancel();
+            _dragItem = null;
             _hoverSnapshot = null;
             _hoverTarget = UnknownHoverTarget;
             if (hasDisplay) ClearDisplayedPreview(true);
@@ -220,6 +266,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _hoverSnapshot = null;
             _hoverTarget = UnknownHoverTarget;
             _interaction.Cancel();
+            _dragItem = null;
             ClearDisplayedPreview(true);
         }
 
@@ -242,18 +289,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             }
             if (!IsDragging) return;
             _interaction.Rotate(steps);
+            UpdatePivotOffset();
             ClearDisplayedPreview(false);
             UpdateCandidate();
         }
 
-        // 끄는 동안 쓰는 값은 칸뿐이라 칸만 구하는 좁은 판정을 씁니다(N-35).
-        private void UpdateCandidate()
+        private void UpdatePivotOffset()
         {
-            bool hasCell = _pointerMapper.TryMapCandidate(_pointer, out CellCoord cell);
-            ApplyCandidate(cell, hasCell);
+            // 이미 배치된 조각의 점유 칸에는 저장된 회전이 적용되어 있습니다.
+            var relativeRotation = (Rotation4)(((int)_interaction.Rotation - (int)_dragItem.Rotation + 4) % 4);
+            _pivotOffset = ArtifactBoardMapper.RotatedCellsCenter(_dragItem.Cells, relativeRotation);
         }
 
-        private void UpdateCandidate(ArtifactPointerHit hit) => ApplyCandidate(hit.Cell, hit.HasCell);
+        private void UpdateCandidate() => UpdateCandidate(out _, out _);
+
+        // 끄는 동안 슬롯과 배치물을 다시 고르지 않습니다(N-35).
+        private void UpdateCandidate(out bool onBoard, out bool returning)
+        {
+            bool hasCell = _pointerMapper.TryMapDragCandidate(_pointer, _pivotOffset,
+                out Vector3? pivot, out CellCoord anchor, out onBoard, out returning);
+            _presenter.MoveDragPivot(pivot, _interaction.Rotation);
+            ApplyCandidate(anchor, hasCell);
+        }
 
         private void ApplyCandidate(CellCoord cell, bool hasCell)
         {
@@ -272,7 +329,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             // 포인터 이동마다 슬롯 영역을 다시 재지 않습니다(N-83).
             if (_hoverPoolSnapshot)
             {
+                // 슬롯 위에서는 보드 대상이 없습니다. 화면은 슬롯 상세가 덮고 있으므로 기억된 보드 상세만 비워,
+                // 슬롯을 벗어날 때 지난 배치물 상세가 잠깐 돌아오지 않게 합니다.
                 _hoverTarget = UnknownHoverTarget;
+                _refresher.ClearDetail();
                 return;
             }
             ArtifactPointerHit hit = _pointerMapper.Resolve(_pointer, pickPool: false);
@@ -290,14 +350,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             _writer.ClearPreview();
             _previewNumber = _shownPreviewNumber = 0;
             List<Exception> failures = null;
-            try
-            {
-                _status.ClearPreview();
-            }
-            catch (Exception error)
-            {
-                (failures ??= new()).Add(error);
-            }
             try
             {
                 if (endDrag) _presenter.EndDrag();

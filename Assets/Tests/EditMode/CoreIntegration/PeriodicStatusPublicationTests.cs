@@ -44,7 +44,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(b.CurrencyReadSink.Amount, Is.EqualTo(gold + 2));
             Assert.That(b.CombatResultReadSink.TryGetLatest(out var result), Is.True);
             Assert.That(result.Events.OfType<CombatCharacterEvent>().Count(e => e.Kind == CombatEventKind.Died), Is.EqualTo(1));
-            // 기존 영혼 정산은 현재 생성이 보류되어 있으므로 같은 필드를 유지해야 합니다.
+            // 이 전투에는 소울 드랍이 장착되어 있지 않다.
             Assert.That(transition.Field.Final.SameValues(transition.Field.Expected), Is.True);
             Assert.That(result.Events.OfType<CombatSoulEvent>(), Is.Empty);
             Assert.That(result.Events.OfType<CombatCharacterEvent>().Single(e => e.Kind == CombatEventKind.Died)

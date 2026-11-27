@@ -10,6 +10,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.LobbyInput
             LobbyInputNames.CommonMap,
             LobbyInputNames.Map);
 
-        internal static readonly InputLayer DeckPopup = new("LobbyDeckPopup", LobbyInputNames.CommonMap);
+        internal static readonly InputLayer DeckPopup = new(LobbyInputNames.DeckPopupLayer, LobbyInputNames.CommonMap);
     }
 }

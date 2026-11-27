@@ -54,7 +54,7 @@ namespace ProjectL.Tests.Core
             var soul = new SoulFieldFacts(1, new EffectOriginKey(EffectOwnerKind.Trait, 2, (int)TraitKey.CallOfBlood, "main"),
                 atOrigin ? new CellCoord(1, 4) : new CellCoord(6, 6), 2, 1);
             var field = new SoulFieldChange(request.Souls, new SoulFieldSnapshot(2, new[] { soul }));
-            // 사망 영혼 생산은 현재 보류다. 이 경우는 게시 전 불변 제안의 범위 계약만 검증한다.
+            // 영혼을 추가한 칸이 되돌리기 시작점과 겹치는지를 검증한다.
             var proposed = new CombatCommandTransition(request, true, "", moved.Characters, field, moved.FinalState, moved.Outcome,
                 events: moved.Events.Append(new CombatSoulEvent(field)).ToArray(), pathMovement: moved.PathMovement,
                 actionUseSettlement: moved.ActionUseSettlement);
@@ -80,7 +80,7 @@ namespace ProjectL.Tests.Core
 
         [TestCase(false)]
         [TestCase(true)]
-        public void AAttackOrRemoteKillPreservesBUndo(bool kill)
+        public void AttackCommitsAllEarlierMovesWhetherOrNotTargetDies(bool kill)
         {
             var input = WithB(MovementUndoTestData.WithEnemy(MovementUndoTestData.Route()));
             if (kill) input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId.Value == 2
@@ -88,7 +88,7 @@ namespace ProjectL.Tests.Core
             input = input.WithPersistentFacts(input.Owned, input.ItemInventory, 0, 0);
             var first = MovementUndoTestData.Run(input);
             var second = MoveB(MovementUndoTestData.After(first));
-            second.FinalState.MovementUndo.TryGet(B, out var originalB);
+            Assert.That(second.FinalState.MovementUndo.Checkpoints, Has.Count.EqualTo(2));
             var attack = MovementUndoTestData.Run(MovementUndoTestData.Command(MovementUndoTestData.After(second), CombatCommandKind.Attack,
                 actor: input.ActorId, aim: AttackAim.ForCell(new CellCoord(2, 2))));
             Assert.That(attack.Accepted, Is.True, attack.Reason);
@@ -98,15 +98,44 @@ namespace ProjectL.Tests.Core
             Assert.That(used.Kind, Is.EqualTo(MovementEffectUseKind.ParticipantAction));
             Assert.That(used.ConsumerId, Is.EqualTo(input.ActorId));
             Assert.That(attack.Events.Contains(used.Execution), Is.True);
-            Assert.That(attack.FinalState.MovementUndo.TryGet(B, out var preserved), Is.True);
-            Assert.That(preserved, Is.SameAs(originalB));
+            Assert.That(attack.FinalState.MovementUndo.Checkpoints, Is.Empty);
             if (kill)
             {
                 Assert.That(attack.Events.OfType<CombatCharacterEvent>().Any(e => e.Kind == CombatEventKind.Died), Is.True);
                 Assert.That(attack.Field.Final.SameValues(attack.Field.Expected), Is.True);
             }
             Assert.That(MovementUndoTestData.Run(MovementUndoTestData.Command(MovementUndoTestData.After(attack), CombatCommandKind.UndoMove,
-                second.Input.Number, B)).Accepted, Is.True);
+                second.Input.Number, B)).Reason, Is.EqualTo(MovementUndoFailureReason.NoCheckpoint.ToString()));
+            if (!kill)
+            {
+                var next = MovementUndoTestData.Run(MovementUndoTestData.Command(MovementUndoTestData.After(attack), CombatCommandKind.Move,
+                    actor: new EntityId(10), path: new MovementPath(new[] { new CellCoord(7, 7), new CellCoord(6, 7) })));
+                Assert.That(next.Accepted, Is.True, next.Reason);
+                Assert.That(next.FinalState.MovementUndo.Checkpoints.Single().MoveCommandNumber, Is.EqualTo(next.Input.Number));
+                Assert.That(MovementUndoTestData.Run(MovementUndoTestData.Undo(next)).Accepted, Is.True);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MovingIntoSoloActionRangeCanBeUndone(bool moverOwnsTrait)
+        {
+            var input = MovementUndoTestData.Route();
+            var other = CombatCommandTestData.Character(B.Value, EntityKey.Unit_Demon, new CellCoord(4, 2), Owner.Enemy);
+            input = TraitCombatFixtures.Characters(input, input.Characters.Append(other).ToArray());
+            input = TraitCombatFixtures.Equip(input, moverOwnsTrait ? EntityKey.Unit_Akimbo : other.CharacterKey,
+                new SoloActionTraitSpec(5, 1, 0, 2));
+            var changes = TraitPresenceReconciler.Calculate(input, input.Characters).Characters;
+            input = TraitCombatFixtures.Characters(input, input.Characters.Select(c =>
+                changes.SingleOrDefault(change => change.Final.EntityId == c.EntityId)?.Final ?? c).ToArray());
+            var holder = moverOwnsTrait ? input.ActorId : other.EntityId;
+            var before = input.Characters.Single(c => c.EntityId == holder);
+            Assert.That(before.TraitEffects.Shields.Single().Eligible, Is.True);
+            var moved = MovementUndoTestData.Run(input);
+            Assert.That(TraitCombatFixtures.Final(moved, holder.Value).TraitEffects.Shields.Single().Eligible, Is.False);
+            var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(moved));
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            Assert.That(TraitCombatFixtures.Final(undo, holder.Value).SameValues(before), Is.True);
         }
 
         [Test]
@@ -129,7 +158,7 @@ namespace ProjectL.Tests.Core
 
         [TestCase(false)]
         [TestCase(true)]
-        public void ReturnIntoNewPassiveCoverageRejectsWithoutEffects(bool cohesion)
+        public void ReturnIntoNewPassiveCoverageUsesCurrentAllies(bool cohesion)
         {
             var input = MovementUndoTestData.Route();
             input = TraitCombatFixtures.Characters(input, input.Characters.Append(
@@ -143,14 +172,18 @@ namespace ProjectL.Tests.Core
             Assert.That(moved.FinalState.MovementUndo.TryGet(input.ActorId, out _), Is.True);
             var nearOrigin = MovementUndoTestData.Run(MovementUndoTestData.Command(MovementUndoTestData.After(moved), CombatCommandKind.Move,
                 actor: B, path: new MovementPath(new[] { new CellCoord(0, 3), new CellCoord(0, 2) })));
-            Assert.That(nearOrigin.FinalState.MovementUndo.TryGet(input.ActorId, out var checkpoint), Is.True);
+            Assert.That(nearOrigin.FinalState.MovementUndo.TryGet(input.ActorId, out _), Is.True);
             var request = MovementUndoTestData.Command(MovementUndoTestData.After(nearOrigin), CombatCommandKind.UndoMove, moved.Input.Number, input.ActorId);
             var result = MovementUndoTestData.Run(request);
-            Assert.That(result.Accepted, Is.False);
-            Assert.That(result.Reason, Is.EqualTo(MovementUndoFailureReason.ReturnWouldCauseEffect.ToString()));
-            Assert.That(result.Events, Is.Empty);
-            Assert.That(result.Characters.Characters, Is.Empty);
-            Assert.That(result.FinalState.MovementUndo.Checkpoints.Single(c => c.ActorId == input.ActorId), Is.SameAs(checkpoint));
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            var actor = MovementTestData.Actor(result);
+            var ally = TraitCombatFixtures.Final(result, B.Value);
+            Assert.That(actor.Anchor, Is.EqualTo(input.Path.Origin));
+            Assert.That(ally.Anchor, Is.EqualTo(new CellCoord(0, 2)));
+            Assert.That(actor.TraitEffects.CohesionDefenseBonus, Is.EqualTo(cohesion ? 2 : 0));
+            Assert.That(ally.TraitEffects.ActiveShieldTotal, Is.EqualTo(cohesion ? 5 : 0));
+            if (!cohesion)
+                Assert.That(actor.TraitEffects.Shields.Single().Eligible, Is.False);
         }
 
         [Test]

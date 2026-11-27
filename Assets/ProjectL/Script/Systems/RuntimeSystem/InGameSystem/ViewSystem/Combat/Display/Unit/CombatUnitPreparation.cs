@@ -12,6 +12,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     {
         private static readonly ProfilerMarker TickMarker = new("Combat.Units.PreparationTick");
         private readonly FieldUnitPresenter _units;
+        private readonly Action _onReady;
         private CombatUnitPreparationInput _input;
         private Func<bool> _isCurrent;
         private readonly List<CombatUnitPreparationLease> _leases = new();
@@ -21,11 +22,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private bool _covered;
         private bool _subscribed;
 
-        internal CombatUnitPreparation(FieldUnitPresenter units, CombatUnitPreparationInput input, Func<bool> isCurrent)
+        internal CombatUnitPreparation(FieldUnitPresenter units, CombatUnitPreparationInput input, Func<bool> isCurrent,
+            Action onReady = null)
         {
             _units = units != null ? units : throw new ArgumentNullException(nameof(units));
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _isCurrent = isCurrent ?? throw new ArgumentNullException(nameof(isCurrent));
+            _onReady = onReady;
         }
 
         public LodingPreparationState State { get; private set; } = LodingPreparationState.Pending;
@@ -68,6 +71,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 if (State != LodingPreparationState.Pending || !_isCurrent())
                     throw new InvalidOperationException("[CombatUnitPreparation] 자원 반환 중 연결이 취소됐습니다.");
                 _units.MarkPreparationComplete(_input.Counts);
+                // HUD 렌더 준비를 마친 뒤, 로딩 화면이 걷히기 전에 진입 UI의 표시를 맞춥니다.
+                _onReady?.Invoke();
                 State = LodingPreparationState.Complete;
                 ReleaseInput();
             }

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
 {
     /// <summary>
-    /// 로비 말을 시설 도착 칸으로 옮기는 표시 쪽 부품입니다. 도착 자세 조회·이동 시작·이동 소리를 맡고,
+    /// 로비 말을 시설 서는 자리로 옮기는 표시 쪽 부품입니다. 도착 자세 조회·이동 시작·이동 소리를 맡고,
     /// 입력(<see cref="LobbyInteraction"/>)은 "어느 시설로"만 정합니다(로비 리팩토링 2차 설계 N-55).
     /// </summary>
     internal sealed class LobbyPieceMover : IDisposable
@@ -28,7 +28,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
         internal bool IsMoving => _motion != null && _motion.IsMoving;
 
         /// <summary>
-        /// 시설 도착 칸으로 옮기기 시작합니다. 같은 자리면 바로 끝나 소리를 내지 않습니다.
+        /// 시설 서는 자리로 옮기기 시작합니다. 같은 자리면 바로 끝나 소리를 내지 않습니다.
         /// 이동 시작 콜백이 이 부품을 정리했으면 소리를 내지 않습니다.
         /// </summary>
         internal void MoveTo(LobbyFacilityKind kind)
@@ -39,7 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Lobby
             int generation = ++_generation;
             motion.Begin(arrival.position, arrival.position + arrival.rotation * Vector3.forward);
             if (ReferenceEquals(_motion, motion) && generation == _generation && motion.IsMoving)
-                _audio.Play(AmbgmEvent.LobbyWalk);
+                _audio.Play(SfxEvent.LobbyWalk);
         }
 
         /// <summary>이동 완료를 한 번 소비합니다.</summary>

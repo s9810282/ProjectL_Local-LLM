@@ -40,14 +40,14 @@ namespace ProjectL.Tool.Editor
             if (!editable && _stroke != null) Cancel();
             using (new EditorGUI.DisabledScope(!editable))
             {
-                int tool = GUILayout.Toolbar(_tool, Tools);
+                int tool = GUILayout.Toolbar(_tool, Tools, CombatStageSoTheme.Button);
                 if (tool != _tool) { Cancel(); _tool = tool; }
             }
             bool normalSize = false;
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("전체 모양")) { Cancel(); _fitRequested = true; }
-                if (GUILayout.Button("칸 크기")) { Cancel(); normalSize = true; }
+                if (GUILayout.Button("전체 모양", CombatStageSoTheme.Button)) { Cancel(); _fitRequested = true; }
+                if (GUILayout.Button("칸 크기", CombatStageSoTheme.Button)) { Cancel(); normalSize = true; }
             }
             Rect rect = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(240), GUILayout.ExpandWidth(true));
             if (IsInteracting && (GUIUtility.hotControl != _controlId || (Event.current.type != EventType.Layout && rect != _gestureRect))) Cancel();

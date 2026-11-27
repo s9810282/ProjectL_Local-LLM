@@ -70,9 +70,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 throw new ArgumentOutOfRangeException(nameof(reason));
             }
             RequireOpenState(state);
-            if ((reason == RecoveryFailureReason.AlreadyResolved) != state.Receipt.AppliedOptionId.HasValue)
+            // 선택지마다 한 번 적용하므로, 하나를 적용한 뒤에도 남은 선택지는 골드 부족·효과 없음으로 거절될 수 있다(2026-11-27).
+            if (reason == RecoveryFailureReason.AlreadyResolved && !state.Receipt.AppliedOptionId.HasValue)
             {
-                throw new ArgumentException("거래 거절 사유와 영수증 적용 여부가 일치해야 합니다.", nameof(state));
+                throw new ArgumentException("이미 처리 거절에는 적용된 회복 영수증이 필요합니다.", nameof(state));
             }
             foreach (RecoveryOptionState option in state.Options)
             {

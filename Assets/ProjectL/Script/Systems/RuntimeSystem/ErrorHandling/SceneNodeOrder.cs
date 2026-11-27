@@ -7,7 +7,7 @@ namespace ProjectL.Systems.RuntimeSystem.ErrorHandling
     /// 기준 값끼리의 관계(예: 화면 열기는 View 연결 뒤)는 숫자 간격으로만 지켜지므로, 기준 값을 옮길 때 함께 봅니다.
     /// </summary>
     /// <remarks>
-    /// 범위는 Bootstrap의 씬 연결 노드(세 씬, 덱 카드 준비는 Combat만)와 Combat 씬 시스템(전투 View·튜토리얼)의 노드입니다.
+    /// 범위는 Bootstrap과 View의 공용 씬 연결 노드 및 Combat 씬 시스템(전투 View·튜토리얼)의 노드입니다.
     /// Stage·Lobby 시스템의 자기 노드(이탈 준비·View 연결·해제·카메라 핸들)는 각 시스템의 상수입니다.
     /// <see cref="LifeCycle"/>(0)은 기반(<c>LifeCycleBase</c>)이 정한 값을 따라 적은 것입니다. 기반 값이 바뀌면 이 표도 맞춰야 합니다.
     /// 전체 순서 표와 설명은 viewDocs/runtime-scene-binding-guide.md §1.1에 있습니다.
@@ -25,8 +25,8 @@ namespace ProjectL.Systems.RuntimeSystem.ErrorHandling
         /// <summary>씬 가상 카메라 수집입니다. View가 카메라 핸들을 빌리기 전입니다. 효과도 같은 씬 수명에서 정리합니다.</summary>
         internal const int BindCameras = -190;
 
-        /// <summary>Combat 씬 루트 찾기·배경 맵 세우기입니다. 카메라 수집 전에 배경의 옛 카메라를 차단합니다(씬 공용 카메라 설계 SC6).</summary>
-        internal const int CombatBackdrop = BindCameras - 5;
+        /// <summary>씬의 View 루트와 배경 참조를 연결합니다. 전투 배경의 옛 카메라는 카탈로그 수집 전에 차단합니다.</summary>
+        internal const int BindViewScene = BindCameras - 5;
 
         /// <summary>전투 View 연결입니다. CombatLifeCycle의 Enter(수락된 진입 활성화) 뒤입니다.</summary>
         internal const int CombatViewAttach = LifeCycle + 100;

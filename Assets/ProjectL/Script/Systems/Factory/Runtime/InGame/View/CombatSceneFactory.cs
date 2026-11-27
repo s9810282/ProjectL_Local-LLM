@@ -27,8 +27,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.View
             CombatSceneDisplayFactory.CreateBackdrop(root, tables);
 
         public CombatSceneDisplay CreateDisplay(CombatSceneRoot root, CombatDisplayTables tables, CombatDisplayServices services,
-            StageViewPropPresenter backdrop) =>
-            CombatSceneDisplayFactory.Create(root, tables, services, backdrop);
+            StageViewPropPresenter backdrop, CombatDisplayRebuildSeed rebuild = null) =>
+            CombatSceneDisplayFactory.Create(root, tables, services, backdrop, rebuild);
 
         public CombatSceneInput CreateSceneInput(ICombatBattleDisplay display, CombatSceneInputSources sources) =>
             CombatSceneInputFactory.CreateSceneInput(display, sources);

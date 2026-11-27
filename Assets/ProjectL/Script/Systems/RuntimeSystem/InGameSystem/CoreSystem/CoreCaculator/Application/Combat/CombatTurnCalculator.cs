@@ -9,6 +9,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Artifact;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat
 {
@@ -54,7 +55,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             foreach (var actor in projected.Values.Where(c => c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead).ToArray())
             {
-                if (actor.OccupiedCells.Count != 1) 
+                if (!FixedBossBodyAdmission.SupportsFieldUnit(input, actor))
                     return CombatCommandCalculator.Reject(input, "DeferredMultiCellUnit");
 
                 projected[actor.EntityId] = actor.With(actionUse: UnitActionUse.Deferred);
@@ -96,7 +97,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             var ended = projection.Complete(turn: turn, phase: CombatFlowPhase.Automatic);
 
-            return ResolveEndBoundary(ended, Owner.Player, StageGimmickComposition.WithMovementRules(rules));
+            return ResolveEndBoundary(ended, Owner.Player, StageGimmickComposition.WithMovementRules(rules), rules);
         }
 
         /// <param name="rules">재구성 Lv3 부활 넉백이 밀린 칸의 오브젝트·토네이도를 정산할 때 씁니다.</param>
@@ -119,7 +120,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var projected = input.Characters.Where(c => c.Owner == owner && c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead)
                 .ToDictionary(c => c.EntityId, c => c.With(actionUse: UnitActionUse.Available));
 
-            int livingAtStart = projected.Count;
             var traitEvents = new List<CombatEvent>();
 
             TraitTurnLifecycle.BeginAndRecord(input, projected, owner, traitEvents);
@@ -153,10 +153,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (started.Outcome.IsStageEnded || player || input.Battle?.NexusReinforcements == null)
                 return started;
 
-            var reinforcement = NexusReinforcementCalculator.TryCalculate(CombatCommandComposition.Project(started), livingAtStart);
+            // 턴 시작 효과 이전의 필드 상태로 일반 적만 센다.
+            int regularEnemiesAtStart = input.Characters.Count(c => c.Owner == Owner.Enemy &&
+                c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead &&
+                c.EntityId != input.State.Objective.TargetEntityId && c.Stats.IdentityCategoryKey != CategoryKey.Boss);
+            var reinforcement = NexusReinforcementCalculator.TryCalculate(CombatCommandComposition.Project(started), regularEnemiesAtStart);
 
             return reinforcement == null ? started : CombatCommandComposition.Merge(input, new[] { started, reinforcement });
         }
+
+        internal static bool HasEnemyEndImpact(CombatCommandState state) =>
+            state.SoundWave.IsActive || state.Stage1Pattern.Roar.IsActive;
 
         internal static CombatCommandTransition EndEnemyPhase(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
         {
@@ -167,6 +174,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (before.StagePhase != StagePhase.Combat || before.ControllerPhase != CombatControllerPhase.Enemy ||
                 input.State.Phase != CombatFlowPhase.Automatic) return CombatCommandCalculator.Reject(input, "WrongPhase");
 
+            if (!HasEnemyEndImpact(input.State)) return FinishEnemyPhase(input, rules);
+            var impact = input.State.Stage1Pattern.Roar.IsActive ? Stage1Roar.Resolve(input, rules) :
+                Stage1BossSchedule.AfterWave(SoundWaveImpact.Resolve(input, rules));
+            if (impact.Outcome.IsStageEnded) return impact;
+            var ended = FinishEnemyPhase(CombatCommandComposition.Project(impact), rules);
+            return CombatCommandComposition.Merge(input, new[] { impact, ended });
+        }
+
+        private static CombatCommandTransition FinishEnemyPhase(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
+        {
+            var before = input.State.Turn;
             // 적 AI가 모든 행위자의 대기 또는 허용된 대안 소진을 확인한 뒤 호출한다.
             var turn = new CombatTurnFacts(StagePhase.Combat,
                 CombatControllerPhase.StartingPlayer,
@@ -182,11 +200,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             var ended = projection.Complete(turn: turn, phase: CombatFlowPhase.Automatic);
 
-            return ResolveEndBoundary(ended, Owner.Enemy, StageGimmickComposition.WithMovementRules(rules));
+            return ResolveEndBoundary(ended, Owner.Enemy, StageGimmickComposition.WithMovementRules(rules), rules);
         }
 
         internal static CombatCommandTransition ResolveEndBoundary(CombatCommandTransition ended, Owner endedSide,
-            StageGimmickComposition gimmicks)
+            StageGimmickComposition gimmicks, IReadOnlyList<IMovementTileRule> rules = null,
+            Func<CombatCommandInput, EntityId, StaticTerrainFact, CombatCommandTransition> resolveTerrain = null)
         {
             if (ended.Outcome.IsStageEnded) return ended;
 
@@ -198,6 +217,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (Advance(StageGimmickBoundaryPhase.Expiry) &&
                 Advance(StageGimmickBoundaryPhase.Scheduled) &&
                 Advance(StageGimmickBoundaryPhase.EndOccupancy) &&
+                SettleTerrain() &&
+                SettleItems() &&
                 Append(CleanupControllerTurn(projected, endedSide)) &&
                 Advance(StageGimmickBoundaryPhase.AfterCleanup))
             {
@@ -208,6 +229,48 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             bool Advance(StageGimmickBoundaryPhase phase) =>
                 Append(gimmicks.TryAdvance(projected, new StageGimmickBoundary(endedSide, count, phase)));
+
+            bool SettleTerrain()
+            {
+                if (!TurnEndTerrainOccupancy.HasTerrain(projected)) return true;
+
+                // 점유는 예약 이동과 기존 기믹이 끝난 경계에서 고르고, 생존과 포착한 칸과의 현재 접촉은 각 효과 직전에 다시 확인한다.
+                // 앞 분기공의 결과(사망 폭발 넉백 등)로 밀려난 유닛은 서 있지 않은 분기공을 내지 않는다(모래지옥과 같은 기준).
+                var entries = TurnEndTerrainOccupancy.Capture(projected);
+                foreach (var (captured, terrain) in entries)
+                {
+                    var vent = terrain.Fumarole;
+                    if (vent == null) continue;
+                    var occupant = CurrentOccupant(captured.EntityId);
+                    if (occupant == null || !occupant.OccupiedCells.Contains(vent.Cell)) continue;
+                    if (!Append(resolveTerrain != null ? resolveTerrain(projected, captured.EntityId, vent) :
+                        FumaroleSettlement.Resolve(projected, captured.EntityId, vent, rules))) return false;
+                }
+
+                var transported = new HashSet<EntityId>();
+                foreach (var (captured, terrain) in entries)
+                {
+                    var pit = terrain.Quicksand;
+                    if (pit == null || transported.Contains(captured.EntityId)) continue;
+                    var unit = CurrentOccupant(captured.EntityId);
+                    if (unit == null || !unit.OccupiedCells.Contains(pit.Cell)) continue;
+                    if (!Append(resolveTerrain != null ? resolveTerrain(projected, captured.EntityId, pit) :
+                        QuicksandSettlement.TryResolve(projected, unit, pit, transported, rules))) return false;
+                }
+                return true;
+            }
+
+            CharacterCombatFacts CurrentOccupant(EntityId id) =>
+                projected.Characters.FirstOrDefault(c => c.EntityId == id && TurnEndTerrainOccupancy.IsEligible(c));
+
+            bool SettleItems()
+            {
+                foreach (var id in projected.Characters.Where(c => c.Items.EquippedItemKey.HasValue)
+                    .Select(c => c.EntityId).OrderBy(id => id).ToArray())
+                    if (!Append(FactionTurnEndItems.TrySettle(projected, id, endedSide, rules)))
+                        return false;
+                return true;
+            }
 
             bool Append(CombatCommandTransition step)
             {
@@ -233,11 +296,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             RoarTurnApplication.EndControllerTurn(after, characters, owner, events);
 
-            if (damage.HealthExecutions.Count == 0 && damage.HealthClaims.Count == 0 &&
+            // 양쪽 진영의 종료 처리가 공유하는 경계다. 앞선 기믹·아이템 정산에서 생성된 영혼도 이번 종료를 센다.
+            var souls = SoulFieldState.PlanCountdown(after.Souls);
+            bool fieldChanged = !ReferenceEquals(souls.Expected, souls.Final);
+            if (fieldChanged) events.Add(new CombatSoulEvent(souls));
+
+            if (!fieldChanged && damage.HealthExecutions.Count == 0 && damage.HealthClaims.Count == 0 &&
                 after.Characters.All(c => ReferenceEquals(c, characters[c.EntityId])) && ReferenceEquals(state, after.State))
                 return null;
 
-            return Changed(after, characters, state, events).WithHealthEvidence(damage.HealthExecutions, damage.HealthClaims);
+            return Changed(after, characters, state, events, souls).WithHealthEvidence(damage.HealthExecutions, damage.HealthClaims);
         }
 
         internal static CombatBattleFacts RequiredBattle(CombatCommandInput input) => input.Battle ??
@@ -248,7 +316,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             source.With(phase: phase, turn: turn, allocation: allocation, movementUndo: MovementUndoState.Empty);
 
         internal static CombatCommandTransition Changed(CombatCommandInput input,
-            IReadOnlyDictionary<EntityId, CharacterCombatFacts> projected, CombatCommandState state, IReadOnlyList<CombatEvent> events = null)
+            IReadOnlyDictionary<EntityId, CharacterCombatFacts> projected, CombatCommandState state,
+            IReadOnlyList<CombatEvent> events = null, SoulFieldChange souls = null)
         {
             var reconciled = input.Characters.ToDictionary(c => c.EntityId);
             foreach (var pair in projected) reconciled[pair.Key] = pair.Value;
@@ -259,7 +328,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             return new(input, true, "", new CharacterChanges(input.Characters.Where(c => projected.ContainsKey(c.EntityId) &&
                 !ReferenceEquals(c, projected[c.EntityId])).Select(c => new CharacterStateChange(c, projected[c.EntityId])).ToArray(),
                 Array.Empty<Contracts.Roster.SoulCountChange>(), main == null ? null : PositionTileModifierCalculator.MainHealthChange(input, main)),
-                new SoulFieldChange(input.Souls, input.Souls), state,
+                souls ?? new SoulFieldChange(input.Souls, input.Souls), state,
                 new StageOutcomeSnapshot(StageOutcome.InProgress, StageOutcomeReason.None), events: orderedEvents);
         }
     }

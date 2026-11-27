@@ -23,13 +23,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private readonly Action<TerrainLookKey, TView> _return;
         private readonly Func<TerrainContentKind, bool> _canDisplay;
         private readonly Func<MovementTileFact, TerrainContentKind, TerrainLook> _lookOf;
+        // 다른 표시가 그리는 원본(기둥 잔해 벽)입니다. 참이면 이 집합이 그리지 않습니다. 없으면 모두 그립니다.
+        private readonly Func<long, bool> _hidden;
         private readonly Dictionary<long, Entry> _entries = new();
         private readonly List<long> _removal = new();
         private long _pass;
 
         internal TerrainViewSet(Func<TerrainLookKey, TView> rent, Action<TerrainLookKey, TView> returnView,
-            Func<TerrainContentKind, bool> canDisplay, Func<MovementTileFact, TerrainContentKind, TerrainLook> lookOf)
+            Func<TerrainContentKind, bool> canDisplay, Func<MovementTileFact, TerrainContentKind, TerrainLook> lookOf,
+            Func<long, bool> hidden = null)
         {
+            _hidden = hidden;
             _rent = rent ?? throw new ArgumentNullException(nameof(rent));
             _return = returnView ?? throw new ArgumentNullException(nameof(returnView));
             _canDisplay = canDisplay ?? throw new ArgumentNullException(nameof(canDisplay));
@@ -52,7 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 foreach (MovementTileFact source in environment.Tiles)
                 {
-                    if (!TryShow(bindings, source, out TerrainContentKind kind) || !_canDisplay(kind)) continue;
+                    if (!TryShow(bindings, source, out TerrainContentKind kind) || !_canDisplay(kind) || IsHidden(source)) continue;
                     ShowOne(source, kind, apply);
                 }
 
@@ -129,12 +133,34 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (source == null) throw new ArgumentNullException(nameof(source));
             if (apply == null) throw new ArgumentNullException(nameof(apply));
             if (!_entries.ContainsKey(source.Id)) return false;
+            if (CombatEnvironmentFacts.IsMovingPlatform(source))
+            {
+                Remove(source.Id, leave);
+                return true;
+            }
 
             TerrainContentKind kind = EnvironmentVisualKinds.TerrainKind(source);
-            if (CombatEnvironmentFacts.IsShown(source) && _canDisplay(kind)) ShowOne(source, kind, apply, leave);
+            if (CombatEnvironmentFacts.IsShown(source) && _canDisplay(kind) && !IsHidden(source)) ShowOne(source, kind, apply, leave);
             else Remove(source.Id, leave);
             return true;
         }
+
+        /// <summary>
+        /// 아직 연결이 없는 원본 하나를 사건 시점에 그립니다(기둥 잔해 벽, 기둥·플랫폼 View 설계 PP3). 이미 있거나, 보이지 않거나, 그릴 외형이 없으면 false입니다.
+        /// 결과 끝 Render가 최종 사실로 다시 맞춥니다(분류 소속도 그때 봄).
+        /// </summary>
+        internal bool TryAdd(MovementTileFact source, Action<TView, MovementTileFact, TerrainLook> apply)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (apply == null) throw new ArgumentNullException(nameof(apply));
+            if (_entries.ContainsKey(source.Id) || CombatEnvironmentFacts.IsMovingPlatform(source) || IsHidden(source)) return false;
+            TerrainContentKind kind = EnvironmentVisualKinds.TerrainKind(source);
+            if (!CombatEnvironmentFacts.IsShown(source) || !_canDisplay(kind)) return false;
+            ShowOne(source, kind, apply);
+            return true;
+        }
+
+        private bool IsHidden(MovementTileFact source) => _hidden != null && _hidden(source.Id);
 
         /// <summary>반환 하나가 실패해도 남은 View를 모두 반환하고 연결을 비웁니다.</summary>
         internal void Clear()
@@ -198,6 +224,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             kind = TerrainContentKind.None;
             if (!CombatEnvironmentFacts.IsTerrain(bindings, source.Id)) return false;
+            // 플랫폼은 지형 원본이지만 움직이는 몸이라 플랫폼 표시가 그립니다(기둥·플랫폼 View 설계 PP1). 밑의 낭떠러지는 다른 원본이라 그대로 보입니다.
+            if (CombatEnvironmentFacts.IsMovingPlatform(source)) return false;
             kind = EnvironmentVisualKinds.TerrainKind(source);
             return CombatEnvironmentFacts.IsShown(source);
         }

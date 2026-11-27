@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global;
 using ProjectL.Systems.ServiceKeys.Runtime;
@@ -11,7 +12,6 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.UiEntry;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,9 +36,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         [SerializeField] private Button toggleButton;
         [SerializeField] private PackExpansion expansion;
-        [SerializeField] private GameObject descriptionPanel;
-        [Tooltip("설명 패널 안에서 아이템 이름·설명을 보일 글자입니다(가방 설계 P2).")]
-        [SerializeField] private TMP_Text descriptionText;
         [SerializeField] private GameObject dragRect;
         [Tooltip("아이템을 끄는 동안 마우스를 따라다닐 아이콘입니다(가방 설계 P4). Pack 아래, 펼침 목록(마스크) 밖에 두고 기준점(Pivot)은 가운데로 둡니다. " +
             "보일 때 입력을 받지 않게 바뀝니다. 아이템 아이콘이 없으면 여기에 넣은 그림을 씁니다.")]
@@ -46,7 +43,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private readonly List<PackInventoryLayout.Entry> _entries = new();
         private PackItemSlotView[] _slots = Array.Empty<PackItemSlotView>();
+        private ItemEffectHoverBinding[] _itemHovers = Array.Empty<ItemEffectHoverBinding>();
         private IConsumableItemVisualTableQuery _visuals;
+        private IItemDescriptionReadSink _itemDescriptions;
         private ItemInventorySnapshot _shownInventory;
         private bool _warnedOverflow;
         // 아이템 장착 입력은 전투 View가 씬 연결 때 만든다. 씬 연결 전·해제 뒤에는 null이다(가방 설계 P4).
@@ -71,6 +70,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         {
             if (resolver == null) throw new ArgumentNullException(nameof(resolver));
             ValidateReferences();
+            _itemDescriptions = resolver.GetService(BufferSystemKey.Buffer).ItemDescriptionReadSink
+                ?? throw new InvalidOperationException("[PackUI] UIId.Pack의 아이템 효과 문구 Buffer 연결이 필요합니다.");
+            IUITextPresentation hoverText = resolver.GetService(SystemGroupsService.Global).UITextPresentation;
+            if (_itemHovers.Length != _slots.Length) _itemHovers = new ItemEffectHoverBinding[_slots.Length];
+            for (int i = 0; i < _slots.Length; i++)
+                _itemHovers[i] = ItemEffectHoverBinding.Attach(_slots[i].Button, hoverText);
             _combat = resolver.GetService(SystemGroupsService.InGame).ViewGroup?.Combat;
             if (!_bound)
             {
@@ -100,11 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (_shown == visible) return;
             if (_ui == null)
                 throw new InvalidOperationException("[PackUI] UIId.Pack의 UISystem 연결이 필요합니다.");
-            if (visible)
-            {
-                // 이번 버전에서는 아이템을 제공하지 않으므로 가방 자동 활성화를 보류합니다.
-                // _ui.OpenUI(ID, true);
-            }
+            // 11-03 아이템을 얻을 길이 없어 자동 열기를 꺼 두었다가(현강 eab27a5e9), 아이템 상점을 다시 등록하며 되살렸습니다(2026-11-21).
+            if (visible) _ui.OpenUI(ID, true);
             else _ui.CloseUI(ID);
         }
 
@@ -128,6 +130,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         void ICombatPackDisplay.ConfigureItems(IConsumableItemVisualTableQuery visuals)
         {
+            ClearItemHovers();
             _visuals = visuals ?? throw new ArgumentNullException(nameof(visuals));
             // 외형이 바뀌었으니 다음 재고는 같은 스냅숏이어도 다시 그린다.
             _shownInventory = null;
@@ -139,6 +142,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             // Buffer는 재고가 바뀔 때만 새 스냅숏으로 바꾸므로 같은 객체면 그릴 것이 없다.
             if (ReferenceEquals(_shownInventory, inventory)) return;
             ValidateReferences();
+            if (_itemDescriptions == null || _itemHovers.Length != _slots.Length)
+                throw new InvalidOperationException("[PackUI] UIId.Pack의 효과 문구·호버 바인딩을 마친 뒤 재고를 표시해야 합니다.");
 
             int overflow = PackInventoryLayout.Build(inventory, _slots.Length, _entries);
             if (overflow > 0 && !_warnedOverflow)
@@ -150,16 +155,20 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             {
                 if (i >= _entries.Count)
                 {
+                    _itemHovers[i].SetCanHover(false);
+                    _itemHovers[i].SetContent(string.Empty, string.Empty);
                     _slots[i].Hide();
                     continue;
                 }
                 PackInventoryLayout.Entry entry = _entries[i];
                 Sprite icon = _visuals != null && _visuals.TryGet(entry.ItemKey, out var visual) ? visual.Icon : null;
                 _slots[i].Show(entry.ItemKey, icon, entry.Count);
+                string title = _visuals != null && _visuals.TryGet(entry.ItemKey, out var itemVisual)
+                    ? itemVisual.DisplayName : entry.ItemKey.ToString();
+                _itemHovers[i].SetContent(title, _itemDescriptions.GetEffectText(entry.ItemKey));
+                _itemHovers[i].SetCanHover(true);
             }
             _shownInventory = inventory;
-            // 칸 내용이 바뀌었으므로 이전 칸의 설명은 닫는다.
-            descriptionPanel.SetActive(false);
         }
 
         void IUIInputReceiver.Click(int slot)
@@ -186,7 +195,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             int itemKey = _slots[index].ItemKey;
             ICombatItemInput input = _combat?.ItemInput;
             if (itemKey <= 0 || input == null || !input.CanSelect(itemKey)) return;
-            descriptionPanel.SetActive(false);
+            ClearItemHovers();
             input.Select(itemKey);
         }
 
@@ -232,14 +241,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             using var profileUIPackHoverEnterSample = _profileUIPackHoverEnter.Auto();
 #endif
 
-            int index = slot - FirstItemSlot;
-            if (!_shown || !isActiveAndEnabled || index < 0 || index >= _slots.Length) return;
-            int itemKey = _slots[index].ItemKey;
-            if (itemKey <= 0) return;
-            descriptionText.text = _visuals != null && _visuals.TryGet(itemKey, out var visual)
-                ? $"{visual.DisplayName}\n{visual.Description}"
-                : itemKey.ToString();
-            descriptionPanel.SetActive(true);
+            // 포인터 좌표를 받는 ItemEffectHoverBinding이 Global 공용 텍스트박스에 효과를 표시합니다.
         }
 
         void IUIInputReceiver.HoverExit(int slot)
@@ -248,7 +250,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             using var profileUIPackHoverExitSample = _profileUIPackHoverExit.Auto();
 #endif
 
-            if (slot >= FirstItemSlot) descriptionPanel.SetActive(false);
+            int index = slot - FirstItemSlot;
+            if (index >= 0 && index < _itemHovers.Length) _itemHovers[index].ClearHover();
         }
 
         private void ResetPresentation()
@@ -262,8 +265,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void ClearTransientPresentation()
         {
-            descriptionPanel.SetActive(false);
+            ClearItemHovers();
             dragRect.SetActive(false);
+        }
+
+        private void ClearItemHovers()
+        {
+            for (int i = 0; i < _itemHovers.Length; i++) _itemHovers[i]?.ClearHover();
         }
 
         private void OnDisable()
@@ -281,15 +289,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         private void ValidateReferences()
         {
-            if (toggleButton == null || expansion == null || descriptionPanel == null || descriptionText == null || dragRect == null
-                || dragIcon == null)
-                throw new InvalidOperationException("[PackUI] UIId.Pack의 toggleButton, expansion, descriptionPanel, descriptionText, dragRect, dragIcon 참조가 필요합니다.");
+            if (toggleButton == null || expansion == null || dragRect == null || dragIcon == null)
+                throw new InvalidOperationException("[PackUI] UIId.Pack의 toggleButton, expansion, dragRect, dragIcon 참조가 필요합니다.");
             if (!toggleButton.transform.IsChildOf(transform) || !expansion.transform.IsChildOf(transform)
-                || descriptionPanel == gameObject || !descriptionPanel.transform.IsChildOf(transform)
-                || !descriptionText.transform.IsChildOf(descriptionPanel.transform)
                 || dragRect == gameObject || !dragRect.transform.IsChildOf(transform)
                 || dragIcon.gameObject == gameObject || !dragIcon.transform.IsChildOf(transform))
-                throw new InvalidOperationException("[PackUI] UIId.Pack의 표시 요소는 Pack 내부 자식이어야 하고, 설명 글자는 설명 패널 안에 있어야 합니다.");
+                throw new InvalidOperationException("[PackUI] UIId.Pack의 표시 요소는 Pack 내부 자식이어야 합니다.");
             // 펼침 목록 안에 두면 목록 마스크에 잘려 필드 위에서 보이지 않는다.
             if (dragIcon.transform.IsChildOf(expansion.transform))
                 throw new InvalidOperationException("[PackUI] 드래그 아이콘(dragIcon)은 펼침 목록(PackExpansion) 밖에 두어야 합니다.");

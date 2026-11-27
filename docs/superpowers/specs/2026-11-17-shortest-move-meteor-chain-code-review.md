@@ -94,7 +94,7 @@ Not run: Unity compile and Test Runner. Running now would mix in the other sessi
 Decided by the user on 2026-11-17 ("둘다 권장대로 진행해"), implemented in §7:
 
 - **Q1 (F2):** Meteor excludes gimmick blocking cells (the chain head now; fixed pillars later) from its site candidates.
-- **Q2 (D1–D3):** D1 and D3 implemented. D2 gets its own design before Phase 4 (not started).
+- **Q2 (D1–D3):** D1 and D3 implemented. D2 was deferred to its own design before Phase 4. D2 implemented on 2026-11-17. See the [D2 design execution record](2026-11-17-hazard-forecast-rule-impact-design.md#12-execution-record).
 - **Q3 (F7):** Core and CoreIntegration tests added for the shortest-path contract.
 
 ## 7. Follow-up implementation (2026-11-17)

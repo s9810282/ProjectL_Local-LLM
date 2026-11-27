@@ -29,10 +29,10 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void OwnerPolicy_OnlyTheDeathTraitsAreEnemyOnly()
+        public void OwnerPolicy_RestrictsDeathTraitsAndSoundWaveToEnemies()
         {
             foreach (TraitKey key in Enum.GetValues(typeof(TraitKey)))
-                Assert.That(TraitOwnerPolicy.IsEnemyOnly(key), Is.EqualTo(DeathTraits.Contains(key)), key.ToString());
+                Assert.That(TraitOwnerPolicy.IsEnemyOnly(key), Is.EqualTo(DeathTraits.Contains(key) || key == TraitKey.SoundWave), key.ToString());
         }
 
         [TestCase(1, 0, false, 50)]

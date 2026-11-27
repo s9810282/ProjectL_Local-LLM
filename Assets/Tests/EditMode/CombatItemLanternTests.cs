@@ -12,6 +12,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
 
 namespace ProjectL.Tests.Core
 {
@@ -82,20 +83,50 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void RealAttack_LanternActivatesWhileDeferredRopeStaysInert()
+        public void ReportOnlySplashKeepsLanternWhileFullyBlockedPrimaryHitSpendsIt()
+        {
+            var method = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single,
+                TargetingSplash.Radial, 0);
+            var seed = CombatCommandTestData.Input(method);
+            var characters = seed.Characters.Select(c => c.EntityId.Value switch
+            {
+                2 => HeldEnvironmentEffects.AcquireBadge(CombatItemDirectDamageTests.Equip(c, 100, Lantern.Key), 41),
+                3 => HeldEnvironmentEffects.AcquireBadge(CombatItemDirectDamageTests.Equip(c, 100, Lantern.Key), 42),
+                _ => c
+            }).ToArray();
+            var input = CombatItemDirectDamageTests.Items(CombatCommandTestData.With(seed, characters), new[] { Lantern });
+            var result = CombatCommandCalculator.Calculate(input, CombatItemDirectDamageTests.NoRules);
+
+            Assert.That(result.Accepted, Is.True, result.Reason);
+            var primary = CombatItemDirectDamageTests.Final(result, 2);
+            var splash = CombatItemDirectDamageTests.Final(result, 3);
+            Assert.That(result.Attack.Value.Hits.ToArray().Single(hit => hit.TargetId == splash.EntityId).DamageDealt, Is.Zero);
+            Assert.That(primary.Health.CurrentHealth, Is.EqualTo(100));
+            Assert.That(primary.HeldEnvironment.BadgeAvailable, Is.False);
+            Assert.That(primary.Items.EquippedItemKey, Is.Null);
+            Assert.That(splash.Health.CurrentHealth, Is.EqualTo(100));
+            Assert.That(splash.HeldEnvironment.BadgeAvailable, Is.True);
+            Assert.That(splash.Items.EquippedItemKey, Is.EqualTo(Lantern.Key));
+            Assert.That(result.Events.OfType<CombatItemEvent>().Count(), Is.EqualTo(1));
+            CombatHealthEvidenceValidator.Validate(result);
+        }
+
+        [Test]
+        public void RealAttack_LanternAndRopeResolveOnTheirRespectiveRecipients()
         {
             var input = CombatItemDirectDamageTests.Input(20, 100, null);
             input = CombatItemDirectDamageTests.Items(CombatCommandTestData.With(input, input.Characters.Select(c =>
                 c.EntityId == input.ActorId ? CombatItemDirectDamageTests.Equip(Stats(c, defense: 8), 100, 3)
                 : c.EntityId.Value == 2 ? CombatItemDirectDamageTests.Equip(c, 100, 4) : c).ToArray()),
-                new[] { Lantern, new ItemDefinition(3, new RopeItemSpec(10)) });
+                new[] { Lantern, new ItemDefinition(3, new RopeItemSpec(1)) });
             var result = CombatCommandCalculator.Calculate(input, CombatItemDirectDamageTests.NoRules);
             Assert.That(result.Accepted, Is.True, result.Reason);
             Assert.That(CombatItemDirectDamageTests.Final(result, 2).Health.CurrentHealth, Is.EqualTo(80));
             Assert.That(CombatEffectiveStatsCalculator.PhysicalDefense(CombatItemDirectDamageTests.Final(result, 1)), Is.EqualTo(3));
             Assert.That(CombatItemDirectDamageTests.Final(result, 2).Items.Effects, Is.Empty);
-            Assert.That(CombatItemDirectDamageTests.Final(result, 1).Items.EquippedItemKey, Is.EqualTo(3));
-            Assert.That(result.Events.OfType<CombatItemEvent>().Count(), Is.EqualTo(1));
+            Assert.That(CombatItemDirectDamageTests.Final(result, 1).Items.EquippedItemKey, Is.Null);
+            Assert.That(CombatActionAdmission.IsMovementRestricted(CombatItemDirectDamageTests.Final(result, 2)), Is.True);
+            Assert.That(result.Events.OfType<CombatItemEvent>().Count(), Is.EqualTo(2));
         }
 
         internal static CharacterCombatFacts Stats(CharacterCombatFacts c, int? defense = null, int? priority = null)

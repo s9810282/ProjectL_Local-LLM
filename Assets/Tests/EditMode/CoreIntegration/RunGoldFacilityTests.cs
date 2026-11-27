@@ -8,6 +8,7 @@ using ProjectL.Systems.DataBaseSystem;
 using ProjectL.Systems.DataBaseSystem.Data.Common;
 using ProjectL.Systems.DataBaseSystem.Data.InGame;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Category.Item;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Recovery.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Event;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
@@ -21,6 +22,7 @@ using ProjectL.Systems.Factory.Runtime.InGame.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Currency;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.ShopView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
@@ -29,6 +31,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Shop;
@@ -98,11 +101,11 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(result.StateAfter.Receipt.HealedAmount, Is.EqualTo(optionId == 2 ? finalHp - hp : 0));
             Assert.That(result.StateAfter.Receipt.MaxHealthIncrease, Is.EqualTo(optionId == 4 ? 10 : 0));
             Assert.That(game.Buffers.CurrentProgressReadSink.Recovery.MaxHealthIncrease, Is.EqualTo(optionId == 4 ? 10 : 0));
-            Assert.That(result.StateAfter.Options.All(o => !o.CanSelect), Is.True);
+            // 선택지마다 한 방문에 한 번이다(2026-11-27). 적용한 선택지만 잠기고 남은 선택지는 지금 체력·골드로 다시 판정한다.
+            Assert.That(result.StateAfter.Options.Single(o => o.Option.Id.Value == optionId).CanSelect, Is.False);
             var main = game.Main;
             var receipt = game.Buffers.CurrentProgressReadSink.Recovery;
             Assert.That(game.Publish(optionId).Result.AlreadyApplied, Is.True);
-            Assert.That(game.Publish(optionId == 2 ? 4 : 2).Result.FailureReason, Is.EqualTo(RecoveryFailureReason.AlreadyResolved));
             Assert.That(game.Main, Is.SameAs(main));
             Assert.That(game.Buffers.CurrentProgressReadSink.Recovery, Is.SameAs(receipt));
             Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(cost));
@@ -223,18 +226,20 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(game.Buffers.CurrentProgressReadSink.Recovery.AppliedOptionId, Is.Null);
         }
 
-        [Test]
-        public void ProductionMercenaryOffice_OffersOnlyUnitsAndAllowsOneHire()
+        [TestCase(EntityKey.Unit_Akimbo, EntityKey.Unit_SoulEater, EntityKey.Unit_DynamiteHammer, EntityKey.Unit_CactusCannon)]
+        [TestCase(EntityKey.Unit_Sniper, EntityKey.Unit_ShotGun, EntityKey.Unit_Cowboy, EntityKey.Unit_Ballista)]
+        public void ProductionMercenaryOffice_OffersTheThreeMissingUnitsAndAllowsDistinctHires(
+            EntityKey main, EntityKey first, EntityKey second, EntityKey third)
         {
-            using var game = new Harness(production: true, shop: true);
+            using var game = new Harness(production: true, shop: true, selectedMain: main);
             var definition = (ShopStageDetail)game.Definition.StageData;
             int cost = definition.UnitRecruitCostGold;
-            game.Buffers.CurrencyWriteSink.SetAmount(cost);
+            game.Buffers.CurrencyWriteSink.SetAmount(2 * cost);
             int spentBefore = game.Buffers.CurrencyReadSink.RunSpent;
             Assert.That(definition.ItemKeys, Is.Empty);
             Assert.That(game.Core.Shop.EnterShop(1, new StageNodeId(2), 17).Accepted, Is.True);
             var visit = game.Buffers.CurrentProgressReadSink.Shop;
-            Assert.That(visit.Offers, Is.Not.Empty);
+            Assert.That(visit.Offers.Select(o => o.CharacterKey), Is.EquivalentTo(new[] { first, second, third }));
             Assert.That(visit.Offers.All(o => o.Kind == ShopProductKind.Unit), Is.True);
             var offer = visit.Offers[0];
             Assert.That(offer.Cost, Is.EqualTo(cost));
@@ -242,13 +247,48 @@ namespace ProjectL.Tests.CoreIntegration
             var context = new ShopVisitContext(1, new StageNodeId(2), new StageKey(game.Definition.StageKey), visit.EntryId);
             Assert.That(game.Core.Shop.Purchase(context, offer.OfferId).Succeeded, Is.True);
             Assert.That(game.Buffers.CharacterReadSink.Owned.Count, Is.EqualTo(count + 1));
-            Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.Zero);
+            Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.EqualTo(cost));
             Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(spentBefore + cost));
-            Assert.That(game.Core.Shop.Purchase(context, offer.OfferId).Succeeded, Is.False);
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.IsRecruitmentUnavailable(offer.OfferId), Is.True);
+            Assert.That(game.Core.Shop.Purchase(context, offer.OfferId).FailureReason, Is.EqualTo(ShopFailureReason.OwnershipLimitReached));
             Assert.That(game.Buffers.CharacterReadSink.Owned.Count, Is.EqualTo(count + 1));
+            Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.EqualTo(cost));
+            var other = visit.Offers[1];
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.IsRecruitmentUnavailable(other.OfferId), Is.False);
+            Assert.That(game.Core.Shop.Purchase(context, other.OfferId).Succeeded, Is.True);
+            Assert.That(game.Buffers.CharacterReadSink.Owned.Count, Is.EqualTo(count + 2));
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.IsPurchased(offer.OfferId), Is.True);
+            Assert.That(game.Buffers.CurrentProgressReadSink.Shop.IsPurchased(other.OfferId), Is.True);
             Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.Zero);
-            Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(spentBefore + cost));
+            Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(spentBefore + 2 * cost));
             Assert.That(game.Core.Shop.CompleteShop(context).Accepted, Is.True);
+        }
+
+        [Test]
+        public void ConsumableCommands_ChargeAndGrantOncePerRequestUntilLeave()
+        {
+            using var game = new Harness(shop: true, gold: 10);
+            Assert.That(game.Core.Shop.EnterShop(1, new StageNodeId(2), 17).Accepted, Is.True);
+            var visit = game.Buffers.CurrentProgressReadSink.Shop;
+            var offer = visit.Offers.Single();
+            var context = new ShopVisitContext(1, new StageNodeId(2), new StageKey(game.Definition.StageKey), visit.EntryId);
+            var purchase = ShopViewCommandData.Purchase(context, offer.OfferId);
+            int number = game.Buffers.ShopViewWriteSink.Submit(purchase);
+            Assert.That(game.Core.StageCommands.ProcessNextShopCommand(number), Is.True);
+            Assert.That(game.Core.StageCommands.ProcessNextShopCommand(number), Is.False);
+            Assert.That(game.Buffers.StageCommandResults.TryGetShopResult(out var result), Is.True);
+            Assert.That(result.Accepted, Is.True);
+            Assert.That(result.CompletionResult, Is.Null);
+            Assert.That(game.Buffers.ItemInventoryReadSink.Current.GetCount(offer.ItemKey), Is.EqualTo(1));
+            Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.EqualTo(10 - offer.Cost));
+            Assert.That(game.Buffers.CurrencyReadSink.RunSpent, Is.EqualTo(offer.Cost));
+            game.Buffers.ShopViewWriteSink.RemoveCommandsThrough(number);
+            // 같은 상품 칸은 한 방문에 한 번이다(2026-11-27). 다시 사면 매진으로 거절하고 아무것도 바꾸지 않는다.
+            Assert.That(game.Core.Shop.Purchase(context, offer.OfferId).FailureReason, Is.EqualTo(ShopFailureReason.SoldOut));
+            Assert.That(game.Buffers.CurrencyReadSink.Amount, Is.EqualTo(10 - offer.Cost));
+            Assert.That(game.Core.Shop.CompleteShop(context).Accepted, Is.True);
+            Assert.That(game.Core.Shop.Purchase(context, offer.OfferId).Succeeded, Is.False);
+            Assert.That(game.Buffers.ItemInventoryReadSink.Current.GetCount(offer.ItemKey), Is.EqualTo(1));
         }
 
         private sealed class Harness : IDisposable
@@ -268,29 +308,24 @@ namespace ProjectL.Tests.CoreIntegration
             }
             internal RecoveryEntryContext Context => Buffers.CurrentProgressReadSink.Recovery.Context;
 
-            internal Harness(bool production = false, int hp = 40, int souls = 0, int gold = 20, bool shop = false)
+            internal Harness(bool production = false, int hp = 40, int souls = 0, int gold = 20, bool shop = false,
+                EntityKey selectedMain = EntityKey.Unit_Akimbo)
             {
                 IDataBaseQueryContext database;
                 if (production)
                 {
                     var catalog = AssetDatabase.LoadAssetAtPath<DatabaseCatalogSO>("Assets/ProjectL/DataBaseSO/DatabaseCatalogSO.asset");
                     database = (IDataBaseQueryContext)DataBaseFactory.Create(catalog);
-                    Definition = database.InGameQuery.StageTableQuery.GetStages(1).First(s => shop
-                        ? s.StageData is ShopStageDetail : s.StageData is EventStageDetail);
-                    if (shop)
-                    {
-                        // 운영 후보와 유닛 정의를 쓰되, 아직 후보를 보유하지 않은 Run에서 모집을 검증한다.
-                        var eligibleRun = new CoreIntegrationTestData(new CategoryConfigData(3, 4, 3, 2, 0));
-                        eligibleRun.SetStage(Definition);
-                        foreach (var key in ((ShopStageDetail)Definition.StageData).UnitKeys)
-                            eligibleRun.SetUnit(database.InGameQuery.UnitTableQuery.GetUnit(key));
-                        database = eligibleRun;
-                    }
+                    Definition = shop ? database.InGameQuery.StageTableQuery.GetStage(1201) :
+                        database.InGameQuery.StageTableQuery.GetStages(1).First(s => s.StageData is EventStageDetail);
                 }
                 else
                 {
                     var fixture = new CoreIntegrationTestData(new CategoryConfigData(3, 4, 3, 2, 0));
-                    Definition = new StageRootData(1301, 1, StageMapRole.Regular, new EventStageDetail(new[] { 2, 4 }));
+                    Definition = shop ? new StageRootData(1203, 1, StageMapRole.Regular,
+                        new ShopStageDetail(Array.Empty<EntityKey>(), new[] { 3 })) :
+                        new StageRootData(1301, 1, StageMapRole.Regular, new EventStageDetail(new[] { 2, 4 }));
+                    if (shop) fixture.ConsumableItems = new ItemTable();
                     fixture.SetStage(Definition);
                     fixture.RecoveryOptions = new RecoveryTable();
                     fixture.SetUnit(new UnitData(EntityKey.Unit_Ballista, UnitRole.Regular, UnitOwnerEligibility.PlayerOnly,
@@ -308,8 +343,13 @@ namespace ProjectL.Tests.CoreIntegration
                     _runtime.PostBindService();
                     Core = _runtime.GetService(InGameSystemGroupServiceKey.Core);
                     Buffers = _runtime.GetService(BufferSystemKey.Buffer);
-                    Assert.That(Core.Characters.InitializeRoster(1).Succeeded, Is.True);
-                    CoreIntegrationTestData.InstallDeck(Buffers);
+                    if (production && shop)
+                        Assert.That(Core.RunStart.StartNewRun(1, selectedMain).Succeeded, Is.True);
+                    else
+                    {
+                        Assert.That(Core.Characters.InitializeRoster(1).Succeeded, Is.True);
+                        CoreIntegrationTestData.InstallDeck(Buffers);
+                    }
                     MainId = Buffers.CharacterReadSink.Owned.Single(o => o.Role == CharacterOwnershipRole.Main).Id;
                     var store = (ICharacterBufferStore)Buffers.CharacterReadSink;
                     store.InstallChanges(store.PrepareChanges(new CharacterChanges(Array.Empty<CharacterStateChange>(),
@@ -355,6 +395,18 @@ namespace ProjectL.Tests.CoreIntegration
                 return result;
             }
             public void Dispose() => _runtime.Shutdown();
+        }
+
+        private sealed class ItemTable : IConsumableItemTableQuery
+        {
+            private readonly ConsumableItemData _rope = new(3, 5, "Rope", "Pull the target.", new RopeItemSpec(5));
+            public ConsumableItemData Get(int key) => key == _rope.Key ? _rope : throw new KeyNotFoundException();
+            public bool TryGet(int key, out ConsumableItemData data)
+            {
+                data = key == _rope.Key ? _rope : null;
+                return data != null;
+            }
+            public IReadOnlyList<ConsumableItemData> GetAll() => new[] { _rope };
         }
 
         private sealed class RecoveryTable : IRecoveryOptionTableQuery

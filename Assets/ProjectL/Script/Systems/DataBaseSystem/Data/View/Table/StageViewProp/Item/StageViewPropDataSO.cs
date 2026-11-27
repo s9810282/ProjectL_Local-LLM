@@ -11,9 +11,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
         [SerializeField, Min(1)] private int stageKey = 1;
         [Tooltip("배경을 세우는 방식입니다. Prefab = 프리팹만, MapDefinition = 맵 SO, PrefabWithTiles = 구멍 난 바닥 프리팹 + 바닥 타일. 방식에 쓰지 않는 칸은 무시합니다.")]
         [SerializeField] private StageViewPropMode mode = StageViewPropMode.Prefab;
-        [Tooltip("Prefab·PrefabWithTiles 방식에서 세울 프리팹입니다.")]
+        [Tooltip("개발 미리보기에서 사용하는 프리팹입니다. 게임에서는 씬의 배경 그룹을 사용합니다.")]
         [SerializeField] private GameObject gameObject;
-        [Tooltip("MapDefinition 방식에서 쓰는 맵 작업실의 맵 SO입니다. 이 SO의 프리팹과 베이크 정보를 함께 사용합니다.")]
+        [Tooltip("개발 미리보기에서 쓰는 맵 SO입니다. 게임에서는 씬 라이팅을 사용합니다.")]
         [SerializeField] private MapDefinitionSO map;
         [Tooltip("필드 기준 위치 보정값입니다. PrefabWithTiles 방식에서는 높이(y)만 쓰고, 가로(x·z)는 타일 경계가 필드 칸 경계에 맞도록 코드가 정합니다.")]
         [SerializeField] private Vector3 positionOffset;
@@ -58,17 +58,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageViewProp.Item
             switch (mode)
             {
                 case StageViewPropMode.Prefab:
-                    if (gameObject == null)
-                        throw new InvalidOperationException($"[StageViewPropData] Prefab 방식에는 프리팹(gameObject)이 필요합니다. StageKey: {stageKey}");
-                    break;
                 case StageViewPropMode.MapDefinition:
-                    if (map == null)
-                        throw new InvalidOperationException($"[StageViewPropData] MapDefinition 방식에는 맵 SO(map)가 필요합니다. StageKey: {stageKey}");
-                    map.Validate();
                     break;
                 case StageViewPropMode.PrefabWithTiles:
-                    if (gameObject == null)
-                        throw new InvalidOperationException($"[StageViewPropData] PrefabWithTiles 방식에는 바닥 프리팹(gameObject)이 필요합니다. StageKey: {stageKey}");
                     // 읽기가 배치와 타일 세트를 검사한다(CombatMapTilesInput.CreateData).
                     if (MapTiles == null)
                         throw new InvalidOperationException($"[StageViewPropData] PrefabWithTiles 방식에는 바닥 타일 배치(mapTiles)가 필요합니다. StageKey: {stageKey}");

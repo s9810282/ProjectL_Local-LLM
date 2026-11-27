@@ -74,7 +74,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(game.Current.Growth.Purchases[key], Is.EqualTo(1));
             Assert.That(game.Current.Growth.Selections, Is.Empty);
             Assert.That((buffers.CurrencyReadSink.Amount, buffers.CurrencyReadSink.RunSpent), Is.EqualTo((90, 10)));
-            AssertRejected(context, 1, ShopFailureReason.PurchaseAlreadyUsed);
+            AssertRejected(context, 1, ShopFailureReason.RankLimitReached);
             Assert.That(core.Shop.CompleteShop(context).Accepted, Is.True);
 
             var next = EnterTraining(3);

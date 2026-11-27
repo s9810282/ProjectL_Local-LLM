@@ -168,7 +168,7 @@ namespace ProjectL.Tests.CoreIntegration
             Assert.That(error.Message, Does.Contain("UnitRoster"));
         }
 
-        [TestCase("boss objective", "본부 파괴")]
+        [TestCase("missing boss target", "requires 1 marked enemy")]
         [TestCase("missing nexus", "적 본부")]
         [TestCase("multiple nexus", "적 본부")]
         [TestCase("player only", "소유 권한")]
@@ -178,7 +178,7 @@ namespace ProjectL.Tests.CoreIntegration
         {
             var database = new CoreIntegrationTestData(ConfiguredMovementBattle.Config);
             var placements = new[] { new EntityPlacement(EntityKey.Unit_Cowboy, new CellCoord(0, 4), Rotation4.R0,
-                isVictoryTarget: condition == "boss objective") };
+                isVictoryTarget: false) };
             var extraStructures = condition == "multiple nexus" ?
                 new[] { new EntityPlacement(EntityKey.Structure_Headquarters, new CellCoord(1, 5), Rotation4.R0) } :
                 Array.Empty<EntityPlacement>();
@@ -196,7 +196,7 @@ namespace ProjectL.Tests.CoreIntegration
             var detail = new CombatStageDetail(17, "field", 1, 0, 1, placements, Array.Empty<EntityKey>(),
                 extraStructures, condition == "missing nexus" ? EntityKey.None : EntityKey.Structure_Headquarters,
                 CellCoord.Zero, Rotation4.R0, new CellCoord(0, 5), Rotation4.R0, null,
-                objectiveKind: condition == "boss objective" ? BattleObjectiveKind.DesignatedBossDefeated : BattleObjectiveKind.EnemyHeadquartersDestroyed,
+                objectiveKind: condition == "missing boss target" ? BattleObjectiveKind.DesignatedBossDefeated : BattleObjectiveKind.EnemyHeadquartersDestroyed,
                 enemyLevel: 3, nexusReinforcements: spec);
 
             var error = Assert.Throws<InvalidOperationException>(() => Prepare(Read(database, detail)));

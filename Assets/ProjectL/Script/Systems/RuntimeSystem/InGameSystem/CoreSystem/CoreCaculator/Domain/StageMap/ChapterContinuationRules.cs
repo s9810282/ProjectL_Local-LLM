@@ -8,18 +8,29 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
 {
     public static class ChapterContinuationRules
     {
-        public static ChapterContinuationResult Evaluate(ChapterContinuationFacts facts, ChapterContinuationDefinition definition)
+        /// <summary>
+        /// 정의를 읽기 전에 판단하는 챕터 이어가기 진입 조건이다. 실행 경로(조정자의 진입·재검증)와 <see cref="Evaluate"/>가
+        /// 같은 함수를 부르므로 조건과 실패 사유는 여기에만 둔다(설계 C1, 2026-11-22). 통과하면 None이다.
+        /// </summary>
+        public static ChapterContinuationFailureReason Admit(ChapterContinuationFacts facts)
         {
             if (facts == null) throw new ArgumentNullException(nameof(facts));
-            if (facts.Outcome != RunOutcome.InProgress) return Reject(ChapterContinuationFailureReason.RunEnded);
-            if (facts.HasBattle) return Reject(ChapterContinuationFailureReason.BattleRetained);
-            if (facts.CurrentChapterKey != facts.RequestedChapterKey) return Reject(ChapterContinuationFailureReason.ChapterMismatch);
+            if (facts.Outcome != RunOutcome.InProgress) return ChapterContinuationFailureReason.RunEnded;
+            if (facts.HasBattle) return ChapterContinuationFailureReason.BattleRetained;
+            if (facts.CurrentChapterKey != facts.RequestedChapterKey) return ChapterContinuationFailureReason.ChapterMismatch;
             if (!facts.HasSelection || facts.SelectedNodeId.IsEmpty || facts.SelectedStageKey.IsEmpty)
-                return Reject(ChapterContinuationFailureReason.StageNotFound);
-            if (facts.SelectedNodeId != facts.RequestedBossNodeId) return Reject(ChapterContinuationFailureReason.StageMismatch);
-            if (!facts.SourceMapClear || !facts.SourceNodeClear) return Reject(ChapterContinuationFailureReason.ChapterNotCleared);
-            if (!facts.IsCombatBoss) return Reject(ChapterContinuationFailureReason.InvalidBoss);
-            if (!facts.MatchingVictory) return Reject(ChapterContinuationFailureReason.CompletionMismatch);
+                return ChapterContinuationFailureReason.StageNotFound;
+            if (facts.SelectedNodeId != facts.RequestedBossNodeId) return ChapterContinuationFailureReason.StageMismatch;
+            if (!facts.SourceMapClear || !facts.SourceNodeClear) return ChapterContinuationFailureReason.ChapterNotCleared;
+            if (!facts.IsCombatBoss) return ChapterContinuationFailureReason.InvalidBoss;
+            if (!facts.MatchingVictory) return ChapterContinuationFailureReason.CompletionMismatch;
+            return ChapterContinuationFailureReason.None;
+        }
+
+        public static ChapterContinuationResult Evaluate(ChapterContinuationFacts facts, ChapterContinuationDefinition definition)
+        {
+            var admission = Admit(facts);
+            if (admission != ChapterContinuationFailureReason.None) return Reject(admission);
             if (definition == null) return Reject(ChapterContinuationFailureReason.DefinitionUnavailable);
             if (definition.ChapterKey != facts.RequestedChapterKey) return Reject(ChapterContinuationFailureReason.InvalidDefinition);
             if (definition.Kind == ChapterContinuationDefinitionKind.FinalChapter)

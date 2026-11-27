@@ -183,7 +183,7 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         [Test]
-        public void SkillInvalidatesItsActorsMoveButPreservesUnrelatedCheckpoint()
+        public void SkillAttackCommitsAllEarlierMoves()
         {
             using var fixture = new PlayerSkillPublicationFixture();
             fixture.Move(fixture.Battle.Actor.EntityId, new[] { new CellCoord(0, 1), new CellCoord(1, 1) });
@@ -193,7 +193,7 @@ namespace ProjectL.Tests.CoreIntegration
             var transition = MovementUndoPolicy.Reconcile(fixture.Cast(fixture.Input()));
             fixture.Publisher.Publish(transition);
             var after = fixture.Battle.Buffers.CombatStateReadSink.Current.CommandState.MovementUndo;
-            Assert.That(after.Checkpoints.Single().ActorId, Is.EqualTo(fixture.Battle.Actor.EntityId));
+            Assert.That(after.Checkpoints, Is.Empty);
             Assert.That(fixture.Battle.Main.ActionUse, Is.EqualTo(UnitActionUse.Moved));
         }
     }

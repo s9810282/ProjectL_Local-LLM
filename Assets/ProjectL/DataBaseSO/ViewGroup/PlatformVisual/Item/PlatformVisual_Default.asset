@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c76611de3a628ca598e57fd786b8f5ee, type: 3}
+  m_Name: PlatformVisual_Default
+  m_EditorClassIdentifier: 
+  cellPrefab: {fileID: 5847103926471839201, guid: f51ea68dc9bb00cd5c5592852bee2a0c, type: 3}
+  cellLocalOffset: {x: 0, y: 0, z: 0}
+  arrowPrefab: {fileID: 998281707338859533, guid: df2ce639ef48d634bb433a84601745ed, type: 3}
+  arrowDistance: 0.35
+  arrowLift: 0.05
+  stepSeconds: 0.35
+  turnaroundSeconds: 0.15
+  displayName: "\uC774\uB3D9 \uD50C\uB7AB\uD3FC"
+  description: "\uB9E4 \uD134 \uC885\uB8CC \uC2DC \uB9C8\uB2E4 \uD50C\uB7AB\uD3FC\uC758
+    \uAE38\uC774\uB9CC\uD07C \uC6C0\uC9C1\uC785\uB2C8\uB2E4. \n\uC704\uC5D0 \uC62C\uB77C\uD0C4
+    \uC720\uB2DB\uB3C4 \uD568\uAED8 \uC62E\uACA8\uC9D1\uB2C8\uB2E4."

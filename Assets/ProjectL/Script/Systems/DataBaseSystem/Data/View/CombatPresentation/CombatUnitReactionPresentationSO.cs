@@ -16,7 +16,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             + "피격 클립이 없는 유닛은 이 칸과 상관없이 늘 냅니다. 사망 반응은 바뀌지 않습니다.")]
         [SerializeField] private bool hitMotionWithClip;
         [Tooltip("피격 칸 큐입니다. 플래시(빨강으로 바뀌었다 돌아옴, 시간 0이면 없음)·이펙트(자리 SubjectBody = 맞은 유닛 몸 중심, +Z가 맞은 방향)·카메라 흔들림을 둡니다. "
-            + "피격 소리는 유닛 외형의 \"전투 소리\" 줄입니다. 시점 Event1~3은 피격 클립이 있는 유닛만 씁니다.")]
+            + "피격 소리는 유닛 외형의 \"전투 소리\" 줄입니다. 시점 Event1~5는 피격 클립이 있는 유닛만 씁니다.")]
         [SerializeField] private CombatHitCueInput hitCues = new();
         [Header("사망")]
         [SerializeField, Min(0.01f)] private float deathDuration = 0.55f;

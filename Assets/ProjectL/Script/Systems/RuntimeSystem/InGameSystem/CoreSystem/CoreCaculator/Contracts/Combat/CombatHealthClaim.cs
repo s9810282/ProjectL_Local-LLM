@@ -14,7 +14,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         ArtifactDamage,
         ArtifactRecovery,
         ItemRecovery,
-        TraitRecovery
+        TraitRecovery,
+        TailSweepHit,
+        ItemDamage
     }
 
     /// <summary>공격의 결과 확정 시점에 포함된 단계 참조입니다. 체력 값이나 실행 상태를 복제하지 않습니다.</summary>
@@ -67,8 +69,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 (!ReferenceEquals(scope.Event, declaration) || scope.EntryIndex != entryIndex ||
                 !scope.Steps.Where(step => step.RecipientId == recipientId).SequenceEqual(copy)))
                 throw new ArgumentException("공격 선언은 확정 범위에 속한 수신자의 모든 단계를 그대로 사용해야 합니다.", nameof(scope));
-            if ((kind == CombatHealthClaimKind.ArtifactDamage) != (damageOrigin != null))
-                throw new ArgumentException("반사 피해 선언에는 그 실행에 전달한 실제 피해 출처가 필요합니다.", nameof(damageOrigin));
+            if ((kind is CombatHealthClaimKind.ArtifactDamage or CombatHealthClaimKind.TailSweepHit) != (damageOrigin != null))
+                throw new ArgumentException("반사·휩쓸기 피해 선언에는 실행에 전달한 피해 출처가 필요합니다.", nameof(damageOrigin));
 
             Kind = kind;
             EntryIndex = entryIndex;
@@ -84,6 +86,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         {
             switch (kind)
             {
+                case CombatHealthClaimKind.TailSweepHit when declaration is CombatTailSweepHitEvent sweep:
+                    return entryIndex == -1 && hitIndex == -1 && sweep.RecipientId == recipientId;
                 case CombatHealthClaimKind.AttackHit when entryIndex == -1:
                     if (declaration is CombatPlayerSkillAttackEvent skill)
                         return InRange(hitIndex, skill.Attack.Hits.Count) && skill.Attack.Hits[hitIndex].TargetId == recipientId;
@@ -105,8 +109,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     return declaration is CombatArtifactEvent artifact && artifact.Purpose == purpose && hitIndex == -1 &&
                         InRange(entryIndex, artifact.Activations.Count) && artifact.Activations[entryIndex]?.TargetId == recipientId;
                 case CombatHealthClaimKind.ItemRecovery when declaration is CombatItemEvent item:
-                    return entryIndex == -1 && hitIndex == -1 && item.Activated && item.ActivationKind == ItemActivationKind.Healing &&
-                        item.Stage == ItemEventStage.AfterDamage && item.TargetId == recipientId && item.HolderId == recipientId;
+                    return entryIndex == -1 && hitIndex == -1 && item.IsHolderRecovery && item.HolderId == recipientId;
+                case CombatHealthClaimKind.ItemDamage when declaration is CombatItemEvent item:
+                    return entryIndex == -1 && hitIndex == -1 && item.Activated && item.ActivationKind == ItemActivationKind.SelfDamage &&
+                        item.HolderId == recipientId && item.TargetId == recipientId;
                 case CombatHealthClaimKind.TraitRecovery when declaration is CombatEffectsEvent effects &&
                     hitIndex == -1 && InRange(entryIndex, effects.Traits.Count):
                     var trait = effects.Traits[entryIndex];

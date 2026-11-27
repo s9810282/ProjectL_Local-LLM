@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CombatAttack_Ballista
   m_EditorClassIdentifier: 
   projectile: {fileID: 11400000, guid: f556d497a9f82b830525be785bbf09ce, type: 2}
-  codeMotion: {fileID: 11400000, guid: 0267184016da356a2b295ffffcbb790f, type: 2}
   cues:
     effects:
     - effect: 17

@@ -1,5 +1,7 @@
 # 훈련소 View 연결 설계
 
+> **2026-11-19 배치 개편:** 현재 화면·입력·모델 기준은 [훈련소 두루마리 배치 설계](2026-11-19-training-ui-layout-design-Hojin.md)와 [구현 기록](../plans/2026-11-19-training-ui-layout-plan-Hojin.md)이다. 아래 TV2~TV7의 단계 전환·가로 카드 스크롤은 변경 전 이력이다. 현재는 전용 TrainingUI, 왼쪽 세로 유닛 목록, 두 특성 칸, 별도 강화 버튼을 사용한다. 기존 구매/결과 계약은 유지한다.
+
 - 작성자: 호진(이호진) — 본문 초안은 Claude
 - 상태: 구현 완료(TV-b·TV-c·TV-d·TV-d2·TU-a~TU-c, 2026-11-02). 컴파일·재생은 사용자 확인 대기, 커밋 전, 공유 미전달.
 - 계획: [훈련소 View 연결 Task 계획](../plans/2026-11-02-stage-training-view-plan-Hojin.md)
@@ -25,7 +27,7 @@
 
 ## 3 설계
 
-**TV1 상점 길을 그대로 쓴다.** 훈련은 Core에서도 상점 방문의 한 종류다(`ShopVisitKind.Training`). `ShopPopupController`·`StageOfferUI`·SO `StageOfferText_Training`을 쓰고 새 컨트롤러·화면을 만들지 않는다.
+**TV1 상점 처리 코드를 재사용한다.** 훈련은 Core에서도 상점 방문의 한 종류다(`ShopVisitKind.Training`). `ShopPopupController`·`StageOfferUI`·SO `StageOfferText_Training`을 사용한다. 2026-11-19 디자인 독립 편집 요청에 따라 화면은 `Training/TrainingUI.prefab`(`UIId.Training`)으로 분리했다. 같은 컨트롤러 구현을 화면별로 조립하고 Buffer 방문 종류가 맞는 컨트롤러만 문맥·결과를 처리한다([분리 설계](2026-11-19-training-ui-prefab-design-Hojin.md)).
 
 **TV2 후보는 `TrainingChoices`이고 View가 유닛별로 묶는다.** 뽑거나 자르지 않는다. 규칙은 Core에만 있다.
 
@@ -46,7 +48,7 @@
 
 **TV6 제출과 결과.** 카드 번호 → 명령은 모델 빌더의 `TryGetCommand`다. `MatchesResult`는 훈련이면 `OwnedId`·`TraitKey`·`ExpectedRank`까지 맞춘다(인계 문서 그대로). 골드 부족은 눌러서 `ErrorPanel` 안내를 본다(Q-TV6). `StaleRank`·`StaleRoster`·`RankLimitReached`·`TraitNotTrainable`은 상태 불일치로 닫고 맵을 갱신한다.
 
-**TV7 스크롤.** `StageOfferUI`의 `Cards`를 새 `CardViewport`(1400×600, `RectMask2D`, 가로 `ScrollRect`, Clamped, 스크롤바 없음)가 품고, 카드를 7장으로 늘렸다. 보유 유닛은 최대 7명(`CharacterRosterRules`: 정의당 1, 서브 병과당 2 × 3 + 메인 1)이라 런타임 생성이 필요 없다(R7). `StageOfferLayoutView.FitScroll`이 카드 폭 합과 칸 폭을 비교해 넘칠 때만 켠다. 세 장은 1248폭이라 꺼지고 네 장(1680)부터 켜진다. 카드 수가 같으면 보던 자리를 유지한다. `TraitUI`는 칸을 비워 그대로다.
+**TV7 스크롤.** 훈련소 레이아웃의 `Cards`를 `CardViewport`(1400×600, `RectMask2D`, 가로 `ScrollRect`, Clamped, 스크롤바 없음)가 품고, 카드를 7장 둔다. 2026-11-19부터 카드와 스크롤은 `TrainingUI.prefab` 내부의 일반 자식이다. 보유 유닛은 최대 7명(`CharacterRosterRules`: 정의당 1, 서브 병과당 2 × 3 + 메인 1)이라 런타임 생성이 필요 없다(R7). `StageOfferLayoutView.FitScroll`이 카드 폭 합과 칸 폭을 비교해 넘칠 때만 켠다. 세 장은 1248폭이라 꺼지고 네 장(1680)부터 켜진다. 카드 수가 같으면 보던 자리를 유지한다. 별개인 레벨업 `TraitGrowthUI`는 스크롤 참조를 비워 둔다.
 
 **TV8 등급 수치 글.** Core는 등급마다 절대값을 갖는다(1등급 = 기본값, 2·3등급 = `TraitGrowth` 에셋). `TrainingChoiceSnapshot`이 지금·다음 값(`CurrentValues`·`NextValues`)을 주고 View는 빼기만 한다. 낱말·%는 특성 외형 표의 `rankValueFormat`(특성마다)이다. `{0}` 지금, `{1}` 오르는 양, `{2}` 다음, 값이 둘인 특성은 `{3}`·`{4}`·`{5}`. 에셋 글만으로 `보호막 {0} +{1}`처럼 바꿀 수 있다. 글이 비면 그 카드를 그릴 때, 꼴 오류는 부트 DB 생성에서 대상을 적은 예외로 멈춘다.
 

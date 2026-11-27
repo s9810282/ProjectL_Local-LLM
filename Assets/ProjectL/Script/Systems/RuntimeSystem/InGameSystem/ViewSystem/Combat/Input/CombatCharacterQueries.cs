@@ -3,6 +3,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
 {
@@ -41,9 +42,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             for (int i = 0; i < characters.Count; i++)
             {
                 CharacterData candidate = characters[i];
-                if (candidate.EntityId == selectedActor || candidate.Owner != Owner.Player ||
-                    candidate.Area != CharacterRuntimeArea.Field || candidate.Health.IsDead ||
-                    !UnitActionUseRules.CanStartAttack(candidate.ActionUse))
+                if (candidate.EntityId == selectedActor || !HasAttackRemaining(candidate))
                     continue;
 
                 int category = (int)candidate.Stats.Category.Key;
@@ -57,6 +56,56 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
 
             return best.Actor;
         }
+
+        /// <summary>마지막 아군부터 확인하고, 이동과 공격이 모두 불가능하면 병종 우선순위로 다른 아군을 찾습니다.</summary>
+        internal static EntityId FindPlayerToRestore(IReadOnlyList<CharacterData> characters, EntityId lastAlly,
+            IReadOnlyDictionary<EntityId, CombatActionAvailability> availability)
+        {
+            var previous = FindPlayerInArea(characters, lastAlly, CharacterRuntimeArea.Field);
+            if (previous != null && CanTakeAction(previous, availability))
+                return previous.EntityId;
+
+            return FindFirstPlayerByPriority(characters, availability);
+        }
+
+        /// <summary>메인, Rider, Cannon, Heavy 순으로 행동할 유닛을 찾습니다.</summary>
+        private static EntityId FindFirstPlayerByPriority(IReadOnlyList<CharacterData> characters,
+            IReadOnlyDictionary<EntityId, CombatActionAvailability> availability)
+        {
+            var best = (Priority: int.MaxValue, Actor: EntityId.Empty);
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CharacterData candidate = characters[i];
+                if (!IsFieldAlly(candidate) || !CanTakeAction(candidate, availability))
+                    continue;
+
+                int priority = candidate.OwnershipRole == CharacterOwnershipRole.Main ? 0 : candidate.Stats.Category.Key switch
+                {
+                    CategoryKey.Rider => 1,
+                    CategoryKey.Cannon => 2,
+                    CategoryKey.Heavy => 3,
+                    _ => int.MaxValue
+                };
+                var rank = (priority, candidate.EntityId);
+                if (priority != int.MaxValue && rank.CompareTo(best) < 0)
+                    best = rank;
+            }
+
+            return best.Actor;
+        }
+
+        private static bool CanTakeAction(CharacterData character,
+            IReadOnlyDictionary<EntityId, CombatActionAvailability> availability) =>
+            availability != null
+                ? availability.TryGetValue(character.EntityId, out var actions) && (actions.CanMove || actions.CanAttack)
+                : UnitActionUseRules.CanStartMove(character.ActionUse) || UnitActionUseRules.CanStartAttack(character.ActionUse);
+
+        private static bool IsFieldAlly(CharacterData character) =>
+            character.Owner == Owner.Player && character.Area == CharacterRuntimeArea.Field &&
+            !character.Health.IsDead;
+
+        private static bool HasAttackRemaining(CharacterData character) =>
+            IsFieldAlly(character) && UnitActionUseRules.CanStartAttack(character.ActionUse);
 
         internal static CharacterData FindPlayerAt(IReadOnlyList<CharacterData> characters, CellCoord cell)
         {

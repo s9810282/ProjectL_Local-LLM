@@ -11,6 +11,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public int MinimumRockCount { get; }
         public int MaximumRockCount { get; }
         public int MaximumHealthLossPercent { get; }
+        internal int HealthLoss(int maximumHealth) => checked((int)((long)maximumHealth * MaximumHealthLossPercent / 100));
         public int BindAffectedSideTurns { get; }
         public IReadOnlyList<CellCoord> FootprintOffsets { get; }
 

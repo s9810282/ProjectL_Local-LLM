@@ -72,12 +72,27 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             float delay = _delay;
             float duration = _duration;
             float progress = _elapsed <= delay ? 0f : duration <= 0f ? 1f : Mathf.Clamp01((_elapsed - delay) / duration);
-            // 올라오는 끝에서 느려지도록 ease-out을 쓴다.
-            float eased = 1f - ((1f - progress) * (1f - progress));
-            Vector3 position = _pose.Position - (_up * (_depth * (1f - eased)));
-            Quaternion rotation = Spin(_up, 360f * _turns * eased) * _pose.Rotation;
+            RisePose(_pose.Position, _pose.Rotation, _up, _depth, _turns, progress, out Vector3 position, out Quaternion rotation);
             _pose.ApplyPose(position, rotation);
             return _elapsed >= delay + duration;
+        }
+
+        /// <summary>
+        /// 아래에서 올라오며 도는 자세의 원본 식입니다(소환 등장, 모래지옥 출구에서 올라오기 — 모래지옥 View 계획 TP-3). 끝에서 느려지도록 ease-out을 씁니다.
+        /// 진행률 1이면 끝 자세(<paramref name="position"/> 그대로, 바퀴 수만큼 돈 회전)입니다.
+        /// </summary>
+        /// <param name="endPosition">다 올라온 위치입니다.</param>
+        /// <param name="endRotation">돌기 전 회전입니다.</param>
+        /// <param name="up">단위 위쪽 축입니다.</param>
+        /// <param name="depth">시작 깊이입니다.</param>
+        /// <param name="turns">올라오며 도는 바퀴 수입니다.</param>
+        /// <param name="progress">올라오기 진행률(0~1)입니다.</param>
+        internal static void RisePose(Vector3 endPosition, Quaternion endRotation, Vector3 up, float depth, float turns, float progress,
+            out Vector3 position, out Quaternion rotation)
+        {
+            float eased = 1f - ((1f - progress) * (1f - progress));
+            position = endPosition - (up * (depth * (1f - eased)));
+            rotation = Spin(up, 360f * turns * eased) * endRotation;
         }
 
         /// <summary>단위 축 둘레로 각도(도)만큼 도는 회전입니다.</summary>

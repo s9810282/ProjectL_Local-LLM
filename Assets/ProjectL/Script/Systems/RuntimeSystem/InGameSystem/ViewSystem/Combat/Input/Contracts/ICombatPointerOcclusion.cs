@@ -11,5 +11,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Co
     {
         /// <summary>화면 좌표 아래에 UI Graphic이 있는지입니다. 연결 전·해제 뒤·EventSystem이 없으면 false입니다.</summary>
         bool IsPointerOverUi(float screenX, float screenY);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>최근 UI 가림 판정에서 필드 입력을 막은 첫 Graphic의 객체입니다.</summary>
+        UnityEngine.GameObject LastBlockingUi { get; }
+#endif
     }
 }

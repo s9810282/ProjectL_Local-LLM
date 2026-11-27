@@ -15,6 +15,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
     internal interface ITraitGrowthTransaction
     {
         TraitGrowthOffer PublishOffer(RunId expectedRun, long expectedRevision, CharacterInstanceId ownedId, int stepId, TraitGrowthKind kind, IReadOnlyList<TraitGrowthChoice> choices);
+        /// <summary>
+        /// 지금 걸린 동결 제안이 <paramref name="expectedOffer"/>일 때만 내린다. 낡았는지 판단은 Core 규칙이 한다
+        /// (대상 보유 기록이 없거나 다음 성장 단계가 제안과 다름). Buffer는 원본이 그대로인지만 본다.
+        /// </summary>
+        void DiscardOffer(RunId expectedRun, long expectedRevision, TraitGrowthOffer expectedOffer);
         PreparedTraitGrowthPublication PrepareChoicePublication(RunId expectedRun, long expectedRevision, TraitGrowthOffer expectedOffer, TraitGrowthChange change, TraitGrowthProcessedResult result);
         void InstallChoicePublication(PreparedTraitGrowthPublication prepared);
         void Clear();
@@ -80,6 +85,14 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
             ValidateSource(expectedRun, expectedRevision, null);
             RequireSafeChoice();
             return _store.PublishOffer(expectedRun, ownedId, stepId, kind, copied);
+        }
+        public void DiscardOffer(RunId expectedRun, long expectedRevision, TraitGrowthOffer expectedOffer)
+        {
+            if (expectedOffer == null)
+                throw new ArgumentNullException(nameof(expectedOffer));
+            ValidateSource(expectedRun, expectedRevision, expectedOffer);
+            RequireSafeChoice();
+            _store.DiscardOffer();
         }
         public PreparedTraitGrowthPublication PrepareChoicePublication(RunId expectedRun, long expectedRevision,
             TraitGrowthOffer expectedOffer, TraitGrowthChange change, TraitGrowthProcessedResult result)

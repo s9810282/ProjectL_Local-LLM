@@ -48,7 +48,8 @@ MonoBehaviour:
   - {fileID: -380402446655870452}
   - {fileID: 7262249524462298539}
   - {fileID: 864200003}
-  m_RendererFeatureMap: ad6b866f10d7b46ca4ad9d15f5aae567cd0532590ec6c32142a58233000000000c2a637ffd89b8faab25d32777b1c86443a5823300000000
+  - {fileID: 864200004}
+  m_RendererFeatureMap: ad6b866f10d7b46ca4ad9d15f5aae567cd0532590ec6c32142a58233000000000c2a637ffd89b8faab25d32777b1c86443a582330000000044a5823300000000
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
@@ -58,7 +59,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   m_TransparentLayerMask:
     serializedVersion: 2
-    m_Bits: 3228827967
+    m_Bits: 3229352255
   m_DefaultStencilState:
     overrideStencilState: 1
     stencilReference: 0
@@ -74,6 +75,24 @@ MonoBehaviour:
   m_DepthTextureFormat: 0
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
+--- !u!114 &864200004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9913e089b16f23e95e4cf0a1b2c9dc91, type: 3}
+  m_Name: Combat Occlusion Outline
+  m_EditorClassIdentifier:
+  m_Active: 1
+  outlineShader: {fileID: 4800000, guid: 93d0f373b39806449df347f4b413b567, type: 3}
+  enemyOutlineStyle: {fileID: 2100000, guid: 119b0a1b98e7b3c469c0363603941cdc, type: 2}
+  chainRenderingLayers: 0
+  enemyRenderingLayers: 1024
+  pillarRenderingLayers: 2048
 --- !u!114 &864200002
 MonoBehaviour:
   m_ObjectHideFlags: 0

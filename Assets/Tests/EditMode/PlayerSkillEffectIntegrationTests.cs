@@ -152,11 +152,11 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void SkillCommonStages_DoNotSettleActionOrRunRopeFocusOrSweepCompletion()
+        public void SkillCompletion_AppliesRopeWithoutSettlingActionOrSchedulingFocus()
         {
             var input = CombatItemDirectDamageTests.Input(20, 100, null);
             input = CombatItemDirectDamageTests.Items(ThornHeartTestData.Replace(input, 1,
-                c => CombatItemDirectDamageTests.Equip(c, 100, 3)), new[] { new ItemDefinition(3, new RopeItemSpec(10)) });
+                c => CombatItemDirectDamageTests.Equip(c, 100, 3)), new[] { new ItemDefinition(3, new RopeItemSpec(1)) });
             var profile = input.Profiles.Single(p => p.Definition.Key == EntityKey.Unit_Akimbo);
             input = CombatCommandTestData.With(input,
                 characters: input.Characters.Select(c => c.EntityId == input.ActorId ? c.With(stats: c.Stats.With(traitStatuses:
@@ -173,8 +173,10 @@ namespace ProjectL.Tests.Core
             Assert.That(actor.ActionUse, Is.EqualTo(UnitActionUse.Attacked));
             Assert.That(actor.Anchor, Is.EqualTo(input.Characters.Single(c => c.EntityId == input.ActorId).Anchor));
             Assert.That(actor.Stats.TraitStatuses.ToArray().OfType<FocusTraitStatusSnapshot>().Single().GainScheduled, Is.False);
-            Assert.That(work.World.ItemDirectHits, Is.Empty);
-            Assert.That(work.World.Events.OfType<CombatItemEvent>(), Is.Empty);
+            var item = work.World.Events.OfType<CombatItemEvent>().Single();
+            Assert.That(item.TargetId, Is.EqualTo(new EntityId(2)));
+            Assert.That(item.AppliedMagnitude, Is.EqualTo(1));
+            Assert.That(actor.Items.EquippedItemKey, Is.Null);
             Assert.That(arrival.ItemRandomState, Is.EqualTo(input.State.ItemRandomState));
         }
     }

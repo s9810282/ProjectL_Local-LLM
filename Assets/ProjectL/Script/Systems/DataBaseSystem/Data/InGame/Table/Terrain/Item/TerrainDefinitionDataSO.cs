@@ -1,5 +1,8 @@
+using System;
+using System.Linq;
 using ProjectL.Framework.DataBase;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Enum;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using UnityEngine;
 
 namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
@@ -8,6 +11,21 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
     [CreateAssetMenu(fileName = "NewTerrainDefinition", menuName = "ProjectL/Database/InGame/TerrainDefinition")]
     public sealed class TerrainDefinitionDataSO : DatabaseItem
     {
+        [Serializable]
+        private struct FumaroleRollInput
+        {
+            [SerializeField, Min(0)] private int hpCostPercent;
+            [SerializeField, Min(0)] private int shieldGainPercent;
+
+            public FumaroleRollInput(int hpCostPercent, int shieldGainPercent)
+            {
+                this.hpCostPercent = hpCostPercent;
+                this.shieldGainPercent = shieldGainPercent;
+            }
+
+            public FumaroleRoll ToData() => new(hpCostPercent, shieldGainPercent);
+        }
+
         [SerializeField] private TerrainContentKind kind = TerrainContentKind.HighGround;
 
         [Header("WeakGround")]
@@ -33,17 +51,27 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Item
         [Tooltip("이동 전 방향을 알리는 완료 진영 턴 수입니다. 첫 발동과 반복 간격을 넘을 수 없습니다.")]
         [SerializeField, Min(1)] private int tornadoWarningLeadControllerTurns = 1;
 
+        [Header("Fumarole")]
+        [Tooltip("동일 확률의 체력 비용·보호막 비율 세 쌍입니다. 발동 직전 최대 체력을 기준으로 합니다.")]
+        [SerializeField] private FumaroleRollInput[] fumaroleRolls =
+        {
+            new(10, 15), new(20, 30), new(30, 45)
+        };
+
         public TerrainContentKind Kind => kind;
 
         public override IData GetData()
         {
+            var endOccupancy = kind == TerrainContentKind.Fumarole
+                ? TurnEndTerrainDefinition.ForFumarole(fumaroleRolls?.Select(roll => roll.ToData()).ToArray())
+                : null;
             return new TerrainDefinitionData(kind,
                 kind == TerrainContentKind.WeakGround ? entryThreshold : 0,
                 kind == TerrainContentKind.PresenceModifier ? attackBonus : 0,
                 kind == TerrainContentKind.PresenceModifier ? maxHealthBonus : 0,
                 kind == TerrainContentKind.Tornado ? firstActivationAfterUnitTurns : 0,
                 kind == TerrainContentKind.Tornado ? repeatIntervalUnitTurns : 0,
-                tornadoSideLength, tornadoDiagonalDistance, tornadoWarningLeadControllerTurns);
+                tornadoSideLength, tornadoDiagonalDistance, tornadoWarningLeadControllerTurns, endOccupancy);
         }
     }
 }

@@ -34,6 +34,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             , bool includeDevelopmentTools = false
 #endif
             , bool usePreparedEnemyAdvance = false
+            , bool allowOrdinaryDefeatChoice = false
             )
         {
             SystemBuilderHelper builder = new();
@@ -44,7 +45,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             stageService.ExportServices(builder);
             var characters = new CharacterRosterService();
             characters.ExportServices(builder);
-            var progression = new ChapterProgressionCoordinator(stageGenerator, stageService, characters, continuationSource);
+            var progression = new ChapterProgressionCoordinator(stageGenerator, stageService, characters, characters, continuationSource);
             progression.ExportServices(builder);
             new ItemInventoryService().ExportServices(builder);
             new TraitGrowthCommandProcessingService(characters).ExportServices(builder);
@@ -52,7 +53,7 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             DevelopmentStateService development = null;
             if (includeDevelopmentTools)
             {
-                development = new DevelopmentStateService(characters, deckEditAvailability, stageService);
+                development = new DevelopmentStateService(characters, deckEditAvailability, stageService, progression);
                 development.ExportServices(builder);
             }
 #endif
@@ -64,7 +65,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             IArtifactEditCalculation artifactCalculation = new ArtifactEditCalculator();
             new ArtifactEditingService(artifactCalculation).ExportServices(builder);
             // 전투 역할 서비스와 공유 협력 객체의 조립은 전투 전용 Factory가 맡는다.
-            IBattleEntryService battleEntry = CombatSystemFactory.Register(builder, battleSource, characters, progression, usePreparedEnemyAdvance);
+            IBattleEntryService battleEntry = CombatSystemFactory.Register(builder, battleSource, characters, progression,
+                usePreparedEnemyAdvance, allowOrdinaryDefeatChoice);
             var recoveryProjection = new RecoveryStateProjection();
             var recovery = new RecoveryStageService(progression, recoveryProjection);
             recovery.ExportServices(builder);
@@ -75,6 +77,8 @@ namespace ProjectL.Systems.Factory.Runtime.InGame.Core
             new RunAbandonService().ExportServices(builder);
             new ResultQueryService().ExportServices(builder);
             new CharacterPresentationPublisher(characterStats).ExportServices(builder);
+            // StageSelect 노드 외곽선용 진입 가능 노드 게시(View가 요청한 맵만, 판정은 progression의 진입 준비).
+            new StageEntryAvailabilityPublisher(progression).ExportServices(builder);
 
             return new InGameCoreSystemGroup(builder.BuildSystemReader()
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

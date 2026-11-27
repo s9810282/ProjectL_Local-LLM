@@ -3,6 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Framework.DataBase;
+using ProjectL.Systems.DataBaseSystem.Data.Common;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item.Item;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Items;
 using ProjectL.Systems.DataBaseSystem;
 using ProjectL.Systems.Factory.DBFactory;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
@@ -21,10 +27,12 @@ using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Unit.Trait;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Recovery.Item;
+using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 
@@ -32,6 +40,172 @@ namespace ProjectL.Tests.CoreIntegration
 {
     public sealed class DataBaseAssetTests
     {
+        [TestCase("Whiskey", 1, "3dbcfc1c0ac640d5b9d469db7fb16fcf")]
+        [TestCase("Roket", 2, "7444928382a949d487ef7950954266ee")]
+        [TestCase("Rope", 3, "ed87079dd3f1407ea43af397b8868958")]
+        [TestCase("Lantern", 4, "875effbe106f4a118a3b8eabf7979390")]
+        public void CombatItemTable_PreservesOriginalItemIdentities(string name, int key, string guid)
+        {
+            const string directory = "Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/";
+            string path = directory + "Item/" + name + ".asset";
+            Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));
+            var asset = AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path);
+            var table = AssetDatabase.LoadAssetAtPath<ConsumableItemDataTableSO>(directory + "ConsumableItemDataTable.asset");
+            Assert.That(table.GetAllData(), Does.Contain(asset));
+            Assert.That(((ConsumableItemData)asset.GetData()).Key, Is.EqualTo(key));
+        }
+
+        [Test]
+        public void CombatItemTable_LoadsAllTenProductionItemsWithTheirEffects()
+        {
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            var rows = table.GetAll();
+
+            Assert.That(rows.Select(row => row.Key), Is.EqualTo(Enumerable.Range(1, 10)));
+            Assert.That(rows.Select(row => row.Effect.GetType()), Is.EqualTo(new[]
+            {
+                typeof(WhiskeyItemSpec), typeof(RoketItemSpec), typeof(RopeItemSpec), typeof(LanternItemSpec),
+                typeof(MoneyBagItemSpec), typeof(LuckyHorseshoeItemSpec), typeof(WaterBucketItemSpec),
+                typeof(SoupItemSpec), typeof(LuckyCoinItemSpec), typeof(TreasureChestItemSpec)
+            }));
+        }
+
+        [Test]
+        public void CombatItemTable_ExportsProductionMoneyBag()
+        {
+            const string path = "Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/Item/MoneyBag.asset";
+            using var authored = new SerializedObject(AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path));
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            var row = table.Get(5);
+
+            int multiplier = authored.FindProperty("effect").FindPropertyRelative("multiplier").intValue;
+            Assert.That(((MoneyBagItemSpec)row.Effect).Multiplier, Is.EqualTo(multiplier));
+            Assert.That(row.Description, Does.Contain($"{multiplier}배"));
+            Assert.That(row.CostGold, Is.EqualTo(authored.FindProperty("costGold").intValue));
+            Assert.That(row.Name, Is.EqualTo(authored.FindProperty("displayName").stringValue));
+        }
+
+        [TestCase("Rope", 3, "bindTurns")]
+        [TestCase("Soup", 8, "healPercent")]
+        public void CombatItemTable_ExportsAuthoredBalance(string assetName, int key, string balanceField)
+        {
+            string path = $"Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/Item/{assetName}.asset";
+            using var authored = new SerializedObject(AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path));
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            var row = table.Get(key);
+            int value = key == 3 ? ((RopeItemSpec)row.Effect).BindTurns : ((SoupItemSpec)row.Effect).HealPercent;
+            Assert.That(value, Is.EqualTo(authored.FindProperty("effect").FindPropertyRelative(balanceField).intValue));
+            Assert.That(row.CostGold, Is.EqualTo(authored.FindProperty("costGold").intValue));
+        }
+
+        [TestCase("LuckyHorseshoe", 6, "reductionPercent")]
+        [TestCase("LuckyCoin", 9, "survivalHealth")]
+        public void CombatItemTable_LoadsIncomingDamageItemsFromTheProductionCatalog(string assetName, int key, string balanceField)
+        {
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            Assert.That(table.TryGet(key, out var row), Is.True);
+
+            string path = $"Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/Item/{assetName}.asset";
+            using var authored = new SerializedObject(AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path));
+            int value = key == 6 ? ((LuckyHorseshoeItemSpec)row.Effect).ReductionPercent : ((LuckyCoinItemSpec)row.Effect).SurvivalHealth;
+            Assert.That(value, Is.EqualTo(authored.FindProperty("effect").FindPropertyRelative(balanceField).intValue));
+            Assert.That(row.CostGold, Is.EqualTo(authored.FindProperty("costGold").intValue));
+            Assert.That(row.Name, Is.EqualTo(authored.FindProperty("displayName").stringValue));
+        }
+
+        [Test]
+        public void CombatItemTable_ExportsProductionWaterBucket()
+        {
+            const string path = "Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/Item/WaterBucket.asset";
+            using var authored = new SerializedObject(AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path));
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            var row = table.Get(7);
+            var effect = authored.FindProperty("effect");
+            var spec = (WaterBucketItemSpec)row.Effect;
+            Assert.That(spec.OpposingTurnEnds, Is.EqualTo(effect.FindPropertyRelative("opposingTurnEnds").intValue));
+            Assert.That(spec.ShieldPercent, Is.EqualTo(effect.FindPropertyRelative("shieldPercent").intValue));
+            Assert.That(row.CostGold, Is.EqualTo(authored.FindProperty("costGold").intValue));
+            Assert.That(row.Name, Is.EqualTo(authored.FindProperty("displayName").stringValue));
+        }
+
+        [Test]
+        public void CombatItemTable_ExportsProductionTreasureChest()
+        {
+            const string path = "Assets/ProjectL/DataBaseSO/InGameGroup/ConsumableItem/Item/TreasureChest.asset";
+            using var authored = new SerializedObject(AssetDatabase.LoadAssetAtPath<ConsumableItemDataSO>(path));
+            var table = ((IHasConsumableItemTable)ProductionDatabase().InGameQuery).ConsumableItems;
+            var row = table.Get(10);
+            var effect = authored.FindProperty("effect");
+            var spec = (TreasureChestItemSpec)row.Effect;
+            Assert.That(spec.HealPercent, Is.EqualTo(effect.FindPropertyRelative("healPercent").intValue));
+            Assert.That(spec.DefenseBonus, Is.EqualTo(effect.FindPropertyRelative("defenseBonus").intValue));
+            Assert.That(spec.BarrierCharges, Is.EqualTo(effect.FindPropertyRelative("barrierCharges").intValue));
+            Assert.That(spec.SelfDamagePercent, Is.EqualTo(effect.FindPropertyRelative("selfDamagePercent").intValue));
+            Assert.That(spec.DefenseOverride, Is.EqualTo(effect.FindPropertyRelative("defenseOverride").intValue));
+            Assert.That(spec.Weights, Is.EqualTo(new[]
+            {
+                effect.FindPropertyRelative("healWeight").intValue,
+                effect.FindPropertyRelative("defenseBonusWeight").intValue,
+                effect.FindPropertyRelative("barrierWeight").intValue,
+                effect.FindPropertyRelative("selfDamageWeight").intValue,
+                effect.FindPropertyRelative("defenseOverrideWeight").intValue
+            }));
+            Assert.That(row.CostGold, Is.EqualTo(authored.FindProperty("costGold").intValue));
+            Assert.That(row.Name, Is.EqualTo(authored.FindProperty("displayName").stringValue));
+        }
+
+        [Test]
+        public void Chapter2TailBossDraftPreparesThroughTheDatabaseAdapterWithoutReplacingTheLiveStage()
+        {
+            const string directory = "Assets/ProjectL/DataBaseSO/InGameGroup/Stage/Combat/";
+            var database = ProductionDatabase();
+            var query = database.InGameQuery;
+            CombatStageDetail LiveBoss(int chapter) =>
+                (CombatStageDetail)query.StageTableQuery.GetStages(chapter).Single(stage => stage.MapRole == StageMapRole.Boss).StageData;
+            var stage1 = LiveBoss(1);
+            Assert.That(stage1.TailBossPatternSpec, Is.Null);
+            Assert.That(stage1.InitialEnemyPlacements.Single(p => p.IsVictoryTarget).Key, Is.EqualTo(EntityKey.Unit_Stage1Boss));
+            var stage1Traits = query.UnitTableQuery.GetUnit(EntityKey.Unit_Stage1Boss).Traits.Select(t => t.TraitKey);
+            Assert.That(stage1Traits, Does.Contain(TraitKey.SoundWave));
+            Assert.That(stage1Traits, Does.Contain(TraitKey.Knockback));
+            var stage2 = LiveBoss(2);
+            Assert.That(stage2.TailBossPatternSpec, Is.Not.Null);
+            Assert.That(stage2.InitialEnemyPlacements.Single(p => p.IsVictoryTarget).Key, Is.EqualTo(EntityKey.Unit_Chapter2TailBoss));
+
+            var asset = AssetDatabase.LoadAssetAtPath<CombatStageData>(directory + "Combat_Chapter2_TailBoss_Draft.asset");
+            Assert.That(asset, Is.Not.Null);
+            var roots = AssetDatabase.LoadAssetAtPath<StageRootDataTableSO>("Assets/ProjectL/DataBaseSO/InGameGroup/Stage/StageRootDataTable.asset");
+            Assert.That(roots.GetAllData().Cast<StageRootDataSO>().Any(root => root.StageDataInput == asset), Is.False);
+            var draft = (CombatStageDetail)asset.GetData();
+            draft.Validate();
+            var mainKey = query.PlayerLoadoutTableQuery.GetPlayerLoadout(1).MainCharacterKey;
+            var main = new OwnedCharacterRecord(new CharacterInstanceId(1), mainKey, CharacterOwnershipRole.Main);
+            var hp = query.UnitTableQuery.GetUnit(mainKey).MaxHealth;
+            var definition = BattleDefinitionAdapter.ReadCombat(query, draft, new[] { main });
+            definition = definition.WithAttackProfiles(BattleDefinitionAdapter.ReadAttackProfiles(database, definition.Units));
+            var prepared = BattlePreparationCalculator.Prepare(definition, new[] { main },
+                new MainCharacterPersistentState(hp, hp, 1), new Dictionary<CharacterInstanceId, int> { [main.Id] = 0 },
+                new InitialDrawPlan(Array.Empty<CharacterInstanceId>()), Array.Empty<CharacterCombatFacts>());
+
+            var spec = prepared.Combat.TailBossPatternSpec;
+            Assert.That(spec, Is.SameAs(draft.TailBossPatternSpec));
+            Assert.That((prepared.Combat.BoardWidth, prepared.Combat.BoardHeight), Is.EqualTo((15, 15)));
+            Assert.That((spec.CenterDamage, spec.SurroundingFireDamage, spec.SweepDamage, spec.SweepRadius, spec.SweepPushDistance),
+                Is.EqualTo((10, 5, 8, 6, 2)));
+            Assert.That(spec.HealthThresholdPercents, Is.EqualTo(new[] { 80, 50, 30, 10 }));
+            Assert.That(spec.ForbiddenCenterRows, Is.EqualTo(new[] { 0, 1, 2, 7 }));
+            Assert.That((spec.FriendlyFire, spec.CenterScore, spec.SurroundingScore), Is.EqualTo((false, 4, 1)));
+            var boss = prepared.Characters.Single(c => c.CharacterKey == EntityKey.Unit_Chapter2TailBoss);
+            Assert.That(prepared.CommandState.TailBossPattern.BossId, Is.EqualTo(boss.EntityId));
+            Assert.That(boss.OccupiedCells, Is.EquivalentTo(Enumerable.Range(12, 3)
+                .SelectMany(y => Enumerable.Range(6, 3).Select(x => new CellCoord(x, y)))));
+            var unit = definition.Units.Single(u => u.Key == EntityKey.Unit_Chapter2TailBoss);
+            Assert.That((unit.MaxHealth, boss.Stats.PhysicalDefense), Is.EqualTo((150, 0)));
+            Assert.That((unit.Behavior.CanMoveVoluntarily, unit.Behavior.CanBasicAttack,
+                unit.Behavior.IsForcedMovementImmune, unit.Behavior.IsDebuffImmune), Is.EqualTo((false, false, true, true)));
+            Assert.That(unit.Traits.ToArray(), Is.Empty);
+        }
+
         [Test]
         public void RecoveryProduction_RegistersTableAndPreservesEachStagesOptionOrderAndEffects()
         {

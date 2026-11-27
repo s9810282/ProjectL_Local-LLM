@@ -68,6 +68,16 @@ namespace ProjectL.Render.Shader.View.CustomShader.UI.Runtime
             Tick(unscaledDeltaTime);
         }
 
+        /// <summary>마차(운전자 포함) 그림만 다른 아틀라스로 바꾼다. null이면 이 위젯의 기본 아틀라스. 말·길은 그대로다.</summary>
+        public void SetWagonAtlas(Texture2D atlas)
+        {
+            if (wagon == null)
+            {
+                throw new InvalidOperationException($"{name}: SandstormTransitionVisual의 wagon 참조가 필요하다.");
+            }
+            wagon.SetAtlasOverride(atlas);
+        }
+
         public void ResetVisual()
         {
             _playback.Reset();

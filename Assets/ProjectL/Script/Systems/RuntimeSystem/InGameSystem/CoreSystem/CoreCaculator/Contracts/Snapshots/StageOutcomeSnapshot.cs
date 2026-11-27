@@ -9,6 +9,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public StageOutcome Outcome { get; }
         public StageOutcomeReason Reason { get; }
         public bool IsStageEnded => Outcome != StageOutcome.InProgress;
+        public bool IsOrdinaryDefeat() => Outcome == StageOutcome.Defeat && Reason != StageOutcomeReason.VoluntaryAbandonment;
 
         public StageOutcomeSnapshot(StageOutcome outcome, StageOutcomeReason reason)
         {
@@ -20,7 +21,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             if (outcome == StageOutcome.InProgress && reason != StageOutcomeReason.None)
                 throw new ArgumentException("InProgress의 유효 조합이 아닙니다.", nameof(reason));
             if (outcome == StageOutcome.Victory && reason != StageOutcomeReason.EnemyHeadquartersDestroyed &&
-                reason != StageOutcomeReason.DesignatedBossDefeated)
+                reason != StageOutcomeReason.DesignatedBossDefeated
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                && reason != StageOutcomeReason.DevelopmentVictory
+#endif
+                )
                 throw new ArgumentException("Victory의 유효 조합이 아닙니다.", nameof(reason));
             if (outcome == StageOutcome.Defeat &&
                 reason != StageOutcomeReason.PlayerHeadquartersDestroyed &&

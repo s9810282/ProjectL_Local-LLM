@@ -1,6 +1,5 @@
 using System;
 using ProjectL.Framework.SystemBase;
-using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Configuration;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
@@ -11,6 +10,7 @@ using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.Base;
 using ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Stage;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
@@ -39,12 +39,19 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private const int ExitSlot = 4;
         private const int GamePlaySlot = 5;
         private const int SoundSlot = 6;
+        private const int RetrySlot = 7;
 
         [SerializeField] private GameObject panel;
+        [SerializeField] private Canvas optionCanvas;
+        [Tooltip("설정창과 입력 차단판이 열려 있을 때의 정렬 순서입니다. 닫으면 Canvas의 원래 순서를 복구합니다.")]
+        [SerializeField] private int openedSortingOrder = 99;
         [SerializeField] private Button optionButton;
+        [Tooltip("톱니바퀴 뒤에 별도로 배치한 배경 이미지입니다.")]
+        [SerializeField] private Graphic optionButtonBackground;
         [SerializeField] private Button closeButton;
         [SerializeField] private ConfirmUI confirm;
         [SerializeField] private Button runAbandonButton;
+        [SerializeField] private Button retryButton;
         [SerializeField] private Button exitButton;
         [SerializeField] private Button gamePlayButton;
         [SerializeField] private Button soundButton;
@@ -53,24 +60,23 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
         private IUISystemService _ui;
         private IInputLayerOverrideService _input;
-        private IAudioSystemService _audio;
+        private IGameTimeService _gameTime;
         private IOptionCloseRequestService _closeRequests;
         private IKeyBindingService _keys;
-        private ICombatAbandonRequestService _combatAbandon;
+        private ICombatViewService _combat;
         private IStageRunAbandonRequestService _stageAbandon;
         private ILifeCycleManager _lifeCycleManager;
         private IOptionGameExit _gameExit = new OptionGameExit();
         private bool _quitAfterSettings;
         private bool _quitRequested;
         private IDisposable _layerScope;
+        private IDisposable _pauseScope;
         private GameObject _blocker;
         private Transform _canvasChild;
         private GameObject _previousSelection;
         private int _previousSiblingIndex;
-        private bool _wasAudioPaused;
-        private bool _restoreAudio;
-        private float _previousTimeScale;
-        private bool _restoreTimeScale;
+        private int _previousSortingOrder;
+        private bool _restoreSortingOrder;
         private bool _wasButtonInteractable;
         private bool _buttonsBound;
         private bool _isOpen;
@@ -91,7 +97,17 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             if (panel == null || panel == gameObject || !panel.transform.IsChildOf(transform)
                 || optionButton == null || closeButton == null)
                 throw new InvalidOperationException("[OptionUI] 자식 Panel과 Option·Close Button을 연결해야 합니다.");
+            if (optionCanvas == null || optionCanvas != GetComponentInParent<Canvas>(true) ||
+                !optionCanvas.overrideSorting || openedSortingOrder <= optionCanvas.sortingOrder)
+                throw new InvalidOperationException("[OptionUI] UIId.Setting의 전용 부모 optionCanvas는 Override Sorting을 사용하고 열린 순서는 기본 순서보다 높아야 합니다.");
+            if (retryButton == null || !retryButton.transform.IsChildOf(panel.transform)
+                || retryButton == optionButton || retryButton == closeButton || retryButton == runAbandonButton
+                || retryButton == exitButton || retryButton == gamePlayButton || retryButton == soundButton)
+                throw new InvalidOperationException("[OptionUI] UIId.Setting의 Panel 아래 별도 Retry Button을 연결해야 합니다.");
+            if (retryButton.onClick.GetPersistentEventCount() > 0)
+                throw new InvalidOperationException("[OptionUI] UIId.Setting의 Retry 입력은 UIInputBinding으로 연결해야 합니다.");
             UIInputBinding.Attach(optionButton, this, OpenSlot);
+            UIInputBinding.Attach(retryButton, this, RetrySlot);
             UIInputBinding.Attach(closeButton, this, CloseSlot);
             UIInputBinding.Attach(runAbandonButton, this, AbandonSlot);
             UIInputBinding.Attach(exitButton, this, ExitSlot);
@@ -129,12 +145,22 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             var global = resolver.GetService(SystemGroupsService.Global);
             _input = global.InputServiceCommand.InputLayerOverrides;
             _keys = global.InputServiceCommand.KeyBindings;
-            _audio = global.AudioServiceCommand;
+            _gameTime = global.GameTime;
             _closeRequests = global.OptionCloseRequests;
-            _combatAbandon = resolver.GetService(SystemGroupsService.InGame).ViewGroup.Combat;
+            _combat = resolver.GetService(SystemGroupsService.InGame).ViewGroup.Combat
+                ?? throw new InvalidOperationException("[OptionUI] UIId.Setting의 전투 요청 서비스가 필요합니다.");
             var lifeCycles = resolver.GetService(SystemGroupsService.LifeCycle);
             _lifeCycleManager = lifeCycles.LifeCycleManager;
             _stageAbandon = lifeCycles.StageRunAbandon;
+            // 톱니바퀴와 설정창이 같은 오브젝트를 쓰므로 바로가기의 표시와 입력만 바꿉니다.
+            bool showShortcut = SceneManager.GetActiveScene().buildIndex != SceneIndices.Boot;
+            optionButton.enabled = showShortcut;
+            if (optionButton.targetGraphic != null)
+                optionButton.targetGraphic.enabled = showShortcut;
+            if (optionButton.TryGetComponent(out Graphic background))
+                background.enabled = showShortcut;
+            if (optionButtonBackground != null)
+                optionButtonBackground.enabled = showShortcut;
             if (isActiveAndEnabled) _closeRequests.Bind(this);
         }
 
@@ -143,22 +169,20 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             if (_isOpen) return;
             _quitRequested = false;
             BindButtons();
-            if (_input == null || _audio == null || _keys == null)
-                throw new InvalidOperationException("[OptionUI] 입력과 오디오 서비스가 연결되어야 합니다.");
+            if (_input == null || _gameTime == null || _keys == null)
+                throw new InvalidOperationException("[OptionUI] UIId.Setting의 입력과 배속 서비스가 연결되어야 합니다.");
 
-            _wasAudioPaused = _audio.IsGamePaused;
             _wasButtonInteractable = optionButton.interactable;
             _isOpen = true;
             try
             {
+                _previousSortingOrder = optionCanvas.sortingOrder;
+                _restoreSortingOrder = true;
+                optionCanvas.sortingOrder = openedSortingOrder;
                 _keys.BeginEdit();
                 soundSetting.BeginEdit();
                 _layerScope = _input.OverrideLayer(GlobalInputNames.Settings);
-                _previousTimeScale = Time.timeScale;
-                _restoreTimeScale = true;
-                Time.timeScale = 0f;
-                _restoreAudio = true;
-                _audio.SetGamePaused(true);
+                _pauseScope = _gameTime.Pause();
                 ShowBlocker();
                 optionButton.interactable = false;
                 panel.SetActive(true);
@@ -177,12 +201,31 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
         public override void Hide()
         {
+            IDisposable layerScope = _layerScope;
+            IDisposable pauseScope = _pauseScope;
+            _layerScope = null;
+            _pauseScope = null;
+            try { HidePresentation(); }
+            finally
+            {
+                try { layerScope?.Dispose(); }
+                finally { pauseScope?.Dispose(); }
+            }
+        }
+
+        private void HidePresentation()
+        {
             _quitAfterSettings = false;
             bool wasOpen = _isOpen;
             var events = EventSystem.current;
             bool restoreSelection = wasOpen && events != null && events.currentSelectedGameObject != null
                 && panel != null && events.currentSelectedGameObject.transform.IsChildOf(panel.transform);
             _isOpen = false;
+            if (_restoreSortingOrder)
+            {
+                _restoreSortingOrder = false;
+                if (optionCanvas != null) optionCanvas.sortingOrder = _previousSortingOrder;
+            }
             if (confirm != null) confirm.Hide();
             if (keySetting != null) keySetting.Hide();
             _keys?.CancelEdit();
@@ -199,38 +242,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                         ? _previousSelection : null);
                 _previousSelection = null;
             }
-
-            IDisposable scope = _layerScope;
-            _layerScope = null;
-            try
-            {
-                scope?.Dispose();
-            }
-            finally
-            {
-                try
-                {
-                    if (_restoreAudio)
-                    {
-                        _restoreAudio = false;
-                        _audio.SetGamePaused(_wasAudioPaused);
-                    }
-                }
-                finally
-                {
-                    if (_restoreTimeScale)
-                    {
-                        _restoreTimeScale = false;
-                        Time.timeScale = _previousTimeScale;
-                    }
-                }
-            }
         }
 
         private void ShowBlocker()
         {
-            var canvas = GetComponentInParent<Canvas>();
-            if (canvas == null) throw new InvalidOperationException("[OptionUI] 부모 Canvas가 필요합니다.");
+            Canvas canvas = optionCanvas;
             if (_blocker == null)
             {
                 _blocker = new GameObject("OptionInputBlocker", typeof(RectTransform), typeof(Image), typeof(UIPointerClickBoundary));
@@ -262,6 +278,11 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             if (_ui == null) return;
             if (slot == OpenSlot) RequestOpen();
             else if (slot == CloseSlot) RequestClose();
+            else if (_isOpen && slot == RetrySlot && !confirm.IsOpen)
+            {
+                if (_combat.TryRequestRetry())
+                    _ui.CloseUI(ID);
+            }
             else if (_isOpen && slot == AbandonSlot) RequestRunAbandonConfirmation();
             else if (_isOpen && slot == ExitSlot) ShowConfirm(ConfirmAction.QuitGame);
             else if (_isOpen && !confirm.IsOpen && slot == GamePlaySlot)
@@ -276,13 +297,15 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             }
         }
 
+        internal bool CinematicInputBlocked { get; set; }
+
         public void RequestOpen()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profileUIOptionOpenSample = _profileUIOptionOpen.Auto();
 #endif
 
-            if (_isOpen || _ui == null) return;
+            if (_isOpen || _ui == null || CinematicInputBlocked) return;
             // 부모가 열린 것으로 등록된 뒤 기본 자식을 연다.
             _ui.OpenUI(ID);
             try { _ui.OpenChildUI(ID, keySetting.ID); }
@@ -353,7 +376,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                         break;
                     case ConfirmAction.AbandonRun:
                         // Y 확인 뒤에만 요청한다. 수락되면 일시정지를 풀어 기존 전투 종료 흐름을 진행한다.
-                        if (_combatAbandon != null && _combatAbandon.TryRequestAbandon())
+                        if (_combat.TryRequestAbandon())
                             _ui.CloseUI(ID);
                         break;
                     case ConfirmAction.AbandonStageRun:

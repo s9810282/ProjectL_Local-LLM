@@ -2,8 +2,10 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.StageGimmicks;
@@ -19,6 +21,39 @@ namespace ProjectL.Tests.Core
         private static readonly CellCoord Intermediate = new(2, 2);
         private static readonly CellCoord End = new(4, 4);
         private static readonly CombatAssessmentGap ThrowGaps = CombatAssessmentGap.UnknownPosition | CombatAssessmentGap.RandomOutcome;
+
+        [Test]
+        public void AttackBringingMainIntoLethalRockfallStopsTheLaterTrain()
+        {
+            var rock = new RockfallGimmickSpec(maximumHealthLossPercent: 20);
+            var actorCell = new CellCoord(4, 3);
+            var mainCell = new CellCoord(4, 2);
+            var input = EnemyHazardForecastTests.Input(new StageGimmickSpec[] { rock, new RailwayGimmickSpec(6, 2) },
+                rails: new[] { actorCell }).WithActor(new EntityId(2));
+            var rockId = new StageGimmickId(1);
+            input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId.Value == 10
+                ? CombatCommandTestData.With(c, hp: 21, position: mainCell) : c).ToArray(), main: input.Main.WithCurrentHealth(21),
+                state: input.State.With(gimmicks: input.State.Gimmicks.Replace(
+                    new RockfallGimmickState(rockId, RockfallGimmickPhase.Warning, 5, new[] { mainCell }))));
+            var actor = Actor(input);
+            var attack = EnemyDecision.Attack(actor.EntityId, AttackAim.ForCell(mainCell), default);
+            var rules = EnemyAiBenchmarkFixtures.Rules;
+            var live = CombatCommandCalculator.AdvancePrepared(input, attack, rules);
+            Assert.That(live.Accepted, Is.True, live.Reason);
+            Assert.That(live.Outcome.IsStageEnded, Is.False);
+            var after = CombatCommandComposition.Project(live);
+            var boundary = CombatCommandTestData.With(after, state: after.State.With(turn: EnemyHazardForecastTests.Turn(5)));
+            var impact = new RockfallGimmickRule().TryAdvance(boundary, rock, rockId, new StageGimmickBoundary(Owner.Enemy, 5));
+            Assert.That(impact.Outcome.Outcome, Is.EqualTo(StageOutcome.Defeat));
+
+            using var assessment = CombatActionAssessment.Begin(input, attack, rules, new EnemyDecisionContext(input, EnemyDecisionSettings.Default));
+            while (!assessment.IsComplete) assessment.Step();
+            Assert.That(assessment.Facts.IsPrecise, Is.True);
+            var forecast = Forecast(input);
+            Assert.That(forecast.Evaluate(actor, Array.Empty<CellCoord>(), actorCell).KnownHpLoss, Is.EqualTo(actor.Health.CurrentHealth));
+            var risk = forecast.Evaluate(actor, Array.Empty<CellCoord>(), actorCell, projectedWorld: assessment.PostActionWorld);
+            Assert.That(risk.PossibleHpLoss, Is.Zero);
+        }
 
         [Test]
         public void WarnedSweepIncludesIntermediateCenters()
@@ -39,9 +74,12 @@ namespace ProjectL.Tests.Core
             var clear = forecast.Evaluate(actor, Array.Empty<CellCoord>(), endpoint);
             Assert.That(contact.Gaps & ThrowGaps, Is.EqualTo(ThrowGaps));
             Assert.That(clear.Gaps & ThrowGaps, Is.EqualTo(CombatAssessmentGap.None));
-            var accumulated = forecast.Evaluate(actor, Array.Empty<CellCoord>(), endpoint, forecast.EntryGaps(actor, Center));
+            // 후보 빔은 날린 칸을 경로로, 위치 모름은 빼서 넘긴다(토네이도 착지 예보 계획 TP-4). 날림 칸의 착지 분포가 같아야 한다.
+            var accumulated = forecast.Evaluate(actor, new[] { Center }, endpoint,
+                forecast.EntryGaps(actor, Center) & ~CombatAssessmentGap.UnknownPosition);
             Assert.That(accumulated.Gaps, Is.EqualTo(contact.Gaps));
             Assert.That(accumulated.PossibleHpLoss, Is.EqualTo(contact.PossibleHpLoss));
+            Assert.That(accumulated.ScoredHpLoss, Is.EqualTo(contact.ScoredHpLoss));
             var stationary = CombatMovementCalculator.MoveTo(actor, Center);
             Assert.That(forecast.Evaluate(stationary, new[] { Center }, Center).Gaps, Is.EqualTo(CombatAssessmentGap.None));
         }
@@ -80,12 +118,14 @@ namespace ProjectL.Tests.Core
         [Test]
         public void RandomLandingIsNotKnownSafe()
         {
+            // 날림은 런타임 착지 칸의 균등 분포다(토네이도 착지 예보 설계 TL2). 위험 없는 판이면 착지 뒤 손실이 없고, 위치는 여전히 무작위다.
             var input = Input(Tornado());
             var actor = Actor(input);
             var risk = Forecast(input).Evaluate(actor, Array.Empty<CellCoord>(), Intermediate);
             Assert.That(risk.Gaps & ThrowGaps, Is.EqualTo(ThrowGaps));
             Assert.That(risk.KnownHpLoss, Is.Zero);
-            Assert.That(risk.PossibleHpLoss, Is.EqualTo(actor.Health.CurrentHealth));
+            Assert.That(risk.PossibleHpLoss, Is.Zero);
+            Assert.That(risk.ScoredHpLoss, Is.EqualTo(HazardLoss.Of(0)));
             Assert.That(risk.Evidence.Any(f => f.Cell == Intermediate), Is.True);
         }
 
@@ -120,8 +160,10 @@ namespace ProjectL.Tests.Core
             var input = Input(Tornado(), new RailwayGimmickSpec(5, 2));
             var actor = Actor(input);
             var risk = Forecast(input).Evaluate(actor, Array.Empty<CellCoord>(), End);
+            // 착지 칸 중 선로 칸(Intermediate)만 열차에 맞는다. 열차가 치명이라 가능 손실은 체력 전부, 점수는 그 칸의 몫이다(설계 TL3·TL4).
             Assert.That(risk.KnownHpLoss, Is.Zero);
             Assert.That(risk.PossibleHpLoss, Is.EqualTo(actor.Health.CurrentHealth));
+            Assert.That(risk.ScoredHpLoss, Is.EqualTo(new HazardLoss(actor.Health.CurrentHealth, LandingCount(input, actor, End))));
             Assert.That(risk.Evidence.Select(f => f.Key).Distinct(),
                 Is.EqualTo(new[] { StageGimmickKey.Tornado, StageGimmickKey.Railway }));
         }
@@ -178,10 +220,12 @@ namespace ProjectL.Tests.Core
             var input = Input(Tornado(), new RailwayGimmickSpec(5, 2), new RockfallGimmickSpec(maximumHealthLossPercent: 100));
             var actor = Actor(input);
             var risk = Forecast(input).Evaluate(actor, Array.Empty<CellCoord>(), Intermediate);
+            // 열차보다 먼저 날려 선로 칸(서 있던 칸)은 착지 칸이 아니다. 100% 낙석 칸(원래 칸) 착지만 치명이다(설계 TL3·TL4).
             Assert.That(risk.KnownHpLoss, Is.Zero);
             Assert.That(risk.PossibleHpLoss, Is.EqualTo(actor.Health.CurrentHealth));
+            Assert.That(risk.ScoredHpLoss, Is.EqualTo(new HazardLoss(actor.Health.CurrentHealth, LandingCount(input, actor, Intermediate))));
             Assert.That(risk.Evidence.Select(f => f.Key).Distinct(),
-                Is.EqualTo(new[] { StageGimmickKey.Tornado, StageGimmickKey.Railway, StageGimmickKey.Rockfall }));
+                Is.EqualTo(new[] { StageGimmickKey.Tornado, StageGimmickKey.Rockfall }));
             Assert.That(risk.PossibleBindEndCount, Is.Zero);
         }
 
@@ -201,21 +245,23 @@ namespace ProjectL.Tests.Core
         [Test]
         public void UncertainKillDoesNotSuppressRemainingHazards()
         {
+            // 메인은 열차보다 먼저 날려 선로를 떠난다. 착지 칸이 모두 안전해 전투가 끝나지 않으므로 행위자의 낙석은 확정이다(설계 TL7).
             var input = Input(Tornado(), new RailwayGimmickSpec(5, 2), new RockfallGimmickSpec());
             input = CombatCommandTestData.With(input, characters: input.Characters.Select(c => c.EntityId.Value == 10
                 ? CombatCommandTestData.With(c, position: Intermediate) : c).ToArray());
             var actor = Actor(input);
             var risk = Forecast(input).Evaluate(actor, Array.Empty<CellCoord>(), actor.Anchor.Value);
             Assert.That(risk.Evidence.Any(f => f.Key == StageGimmickKey.Rockfall), Is.True);
-            Assert.That(risk.KnownHpLoss, Is.Zero);
+            Assert.That(risk.KnownHpLoss, Is.EqualTo(Math.Min(actor.Health.CurrentHealth,
+                RockfallGimmickRule.HealthLoss(actor.Health.MaxHealth, new RockfallGimmickSpec()))));
         }
 
-        private static TornadoGimmickSpec Tornado() => new(new[] {
+        internal static TornadoGimmickSpec Tornado() => new(new[] {
             new TornadoMemberSpec(71, new[] { Owner.Enemy, Owner.Player }, Center, 1, sideLength: 1) });
 
-        private static HaboobGimmickSpec Haboob() => new(footprintOffsets: new[] { CellCoord.Zero }, initialAnchor: Center);
+        internal static HaboobGimmickSpec Haboob() => new(footprintOffsets: new[] { CellCoord.Zero }, initialAnchor: Center);
 
-        private static CombatCommandInput Input(params StageGimmickSpec[] definitions)
+        internal static CombatCommandInput Input(params StageGimmickSpec[] definitions)
         {
             var input = EnemyHazardForecastTests.Input(definitions, warning: true, rails: new[] { Intermediate }).WithActor(new EntityId(2));
             var rockfall = input.State.Gimmicks.Entries.OfType<RockfallGimmickState>().SingleOrDefault();
@@ -225,7 +271,7 @@ namespace ProjectL.Tests.Core
             return definitions.Any(d => d is TornadoGimmickSpec) ? WithStorm(input, TornadoGimmickPhase.Warning, 5) : input;
         }
 
-        private static CombatCommandInput WithStorm(CombatCommandInput input, TornadoGimmickPhase phase, long boundary)
+        internal static CombatCommandInput WithStorm(CombatCommandInput input, TornadoGimmickPhase phase, long boundary)
         {
             var group = input.State.Gimmicks.Entries.OfType<TornadoGimmickState>().Single();
             var state = new TornadoGimmickState(group.Id, new[] { new TornadoMemberState(71, Center, 1, phase, boundary,
@@ -234,6 +280,11 @@ namespace ProjectL.Tests.Core
         }
 
         private static CharacterCombatFacts Actor(CombatCommandInput input) => input.Characters.Single(c => c.EntityId == input.ActorId);
+
+        // 런타임 착지 후보 수다: 유닛을 그 칸에 세운 세계에서 런타임 규칙을 그대로 부른다.
+        private static int LandingCount(CombatCommandInput input, CharacterCombatFacts unit, CellCoord standing) =>
+            TornadoCalculator.GroupedLandingCandidates(CombatCommandTestData.With(input, characters: input.Characters.Select(c =>
+                c.EntityId == unit.EntityId ? CombatMovementCalculator.MoveTo(c, standing) : c).ToArray()), unit.EntityId).Count;
 
         private static StageHazardForecast Forecast(CombatCommandInput input)
         {

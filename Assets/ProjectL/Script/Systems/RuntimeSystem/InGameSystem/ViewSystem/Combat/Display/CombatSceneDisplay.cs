@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Feedback;
@@ -18,6 +19,9 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Entry;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Selection;
 using UnityEngine;
+#if UNITY_EDITOR
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item;
+#endif
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
 {
@@ -113,7 +117,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             _cameraSession = cameraSession ?? throw new ArgumentNullException(nameof(cameraSession));
             _entryPresentation = entryPresentation;
             _fieldBound = Join(
-                new Action[] { CancelEntryPresentation, _eventPlayback.CancelPendingEvents, _movementPlanning.Clear, _events.Clear, _pointer.Unbind },
+                new Action[] { _bgm.StopFieldAmbient, CancelEntryPresentation, _eventPlayback.CancelPendingEvents, _movementPlanning.Clear, _events.Clear, _pointer.Unbind },
                 _field.BoundClears);
         }
 
@@ -128,6 +132,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
 
         /// <summary>카메라 조작 시점입니다(카메라 조작 설계 CC1). 카메라 입력이 이것만 움직입니다.</summary>
         public ICombatCameraControl CameraControl => _cameraSession.Control;
+
+#if UNITY_EDITOR
+        /// <summary>다시 세우기가 이어 받을 카메라 시점입니다(에디터 전용 DB SO 실시간 반영, 계획 TP-9). 카메라 연결 수명이 답합니다.</summary>
+        public bool TryReadCameraView(out CombatCameraViewState view) => _cameraSession.TryReadView(out view);
+
+        /// <summary>
+        /// 재생 중 View 입력 SO가 바뀐 프레임의 가벼운 다시 적용입니다(에디터 전용, DB SO 실시간 반영 계획 TP-1 B·Tc.1·Tc.2).
+        /// 필드 색과 카메라 조작 설정 두 자리만 바로 맞춥니다. 나머지 값은 표시 다시 세우기가 맞춥니다. 해제 뒤에는 무시합니다.
+        /// </summary>
+        public void ApplyEditedSettings(StageFieldViewData field)
+        {
+            if (_lifetime.IsReleased)
+                return;
+            _field.ApplyEditedColors(field);
+            _cameraSession.ApplyEditedSettings();
+        }
+#endif
 
         internal ICombatEntryPresentation EntryPresentation => _entryPresentation;
 
@@ -145,9 +166,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             ThrowIfReleased();
             if (_unitPreparation != null)
                 throw new InvalidOperationException("[CombatSceneDisplay] 같은 연결의 선택 유닛 준비가 이미 있습니다.");
-            _unitPreparation = new CombatUnitPreparation(_units, input, isCurrent);
+            _unitPreparation = new CombatUnitPreparation(_units, input, isCurrent, HideGameplayUIForEntry);
             return _unitPreparation;
         }
+
+        private void HideGameplayUIForEntry() => _entryPresentation?.HideGameplayUI();
 
         private void CancelUnitPreparation() => _unitPreparation?.Cancel();
 
@@ -164,10 +187,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             try
             {
                 _completion.Hide();
-                _hud.Present();
+                if (_entryPresentation == null)
+                    _hud.Present();
+                else
+                    _entryPresentation.PrepareHud(values.IntroStageKey, values.MapKey);
                 CombatStateData state = values.State;
-                _field.Build(state);
+                _field.Build(state, values.MapKey);
                 _events.Bind(_field.Mapper);
+                // 소환·증원·진입 적 등장의 챕터별 소환 이펙트 줄을 이번 전투 챕터로 고릅니다. 진입 등장 준비보다 먼저 합니다.
+                _bgm.BindChapter(values.MapKey);
+                _events.BindChapter(values.MapKey, state.StageGimmicks);
                 _pointer.Bind(_field.Mapper);
                 _field.ApplyStaticHighlights(state);
                 _entryPresentation?.PrepareDisplay();
@@ -176,6 +205,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
                 // 등장 연출 준비보다 먼저 해, 미리 만들기가 실패해도 준비된 등장 연출이 남지 않게 합니다.
                 Prewarm(characters, state.NexusReinforcements);
                 _entryPresentation?.Prepare(characters, state.Structures);
+                if (_unitPreparation == null)
+                    HideGameplayUIForEntry();
+                if (!_lifetime.IsReleased)
+                    _bgm.StartFieldAmbient();
             }
             catch (Exception error)
             {
@@ -206,7 +239,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             if (!_eventPlayback.IsPresentationComplete) throw new InvalidOperationException("남은 기차·유닛 연출을 마친 뒤 최종 사실을 표시해야 합니다.");
             CombatStateData state = values.State;
             _snapshot.Record(characters, state.CommandState.Turn, state.CommandState.Phase);
-            _selection.Synchronize(state.CommandState.Turn.StagePhase, values.Owned, state.TraitSettings, values.OwnedStats);
+            _selection.Synchronize(values);
             // 칸 표면 높이(고지대)는 그 위에 서는 유닛보다 먼저 정합니다(고지대 View 설계 F10·HG-2).
             _field.SyncSurface(state);
             // 설치 첫 그리기와 결과 끝 그리기의 국면 배경음은 배경음 정책이 냅니다(평가 C2-03). 결과 재생 중 국면이 바뀌는 사건의 배경음은 사건 소리(CombatEventAudio)가 냅니다.
@@ -217,7 +250,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             _events.Refresh(_snapshot.Characters, state.Structures,
                 state.Phase == CombatFlowPhase.Finished ? ThornBombStateSet.Empty : state.CommandState.ThornBombs);
             _selection.AfterFacts();
-            _field.RenderObjects(state, values.StageKey);
+            _field.RenderObjects(state, characters, values.StageKey, values.TailBoss, values.SoulField);
             _hud.RenderStatus(values.RunGold, state.CommandState.Turn, state.CommandState.Phase);
             // 진입 배치 표시는 같은 턴 표시 UI·덱 카드를 다루므로 HUD 그리기 둘 사이에 둡니다(설계 §3.8).
             _entryPresentation?.RenderDeployment(state.CommandState.Turn.StagePhase, state.CommandState.Phase);
@@ -236,10 +269,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
         private void Prewarm(IReadOnlyList<CharacterData> characters, NexusReinforcementSpec reinforcements)
         {
             CombatPrewarmPlan plan = CombatPrewarmPlan.From(characters, reinforcements);
-            _units.Prewarm(plan.Counts);
+            _units.Prewarm(plan.Counts, plan.StructureCounts);
             for (int i = 0; i < plan.PlayerKeys.Count; i++)
                 _ghost.Prewarm(plan.PlayerKeys[i]);
-            _events.Prewarm(plan.Keys);
+            _events.Prewarm(plan.Keys, plan.ThornBombAttachments);
         }
 
         // 선택(정보창·HUD 선택·목표)과 완료 표시 목록을 비웁니다. 선택 바뀜 알림은 내지 않습니다.
@@ -278,7 +311,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             RunAll(Join(
                 new Action[]
                 {
-                    CancelUnitPreparation, ClearSelection, CancelEntryPresentation, _selection.ReleaseInspection, _hud.ClearUnitInfo,
+                    _bgm.StopFieldAmbient, CancelUnitPreparation, ClearSelection, CancelEntryPresentation, _selection.ReleaseInspection, _hud.ClearUnitInfo,
                     _eventPlayback.CancelPendingEvents, _movementPlanning.Release, _units.HudFeedback.ClearAttackHealthPreview,
                     _pointer.Release, _events.Release
                 },
@@ -301,10 +334,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display
             _events.HideBodyText();
         }
 
-        // HUD 아이콘 우클릭 해제는 유닛 표시가 HUD에 연결한다(가방 설계 P6). 풀기(null)는 해제 뒤에도 받는다.
+        public void ShowPendingDefeat(PendingBattleDefeat defeat, Func<DefeatChoice, bool> choose)
+        {
+            ThrowIfReleased();
+            _completion.ShowPendingDefeat(defeat, choose);
+            _events.HideBodyText();
+        }
+
+        // 아이템 해제 입력은 선택 유닛 정보창에 연결합니다. 풀기(null)는 해제 뒤에도 받습니다.
         public void BindItemUnequip(Action<EntityId> unequip)
         {
-            if (!_lifetime.IsReleased || unequip == null) _units.BindItemUnequip(unequip);
+            if (!_lifetime.IsReleased || unequip == null) _hud.BindItemUnequip(unequip);
         }
 
         public void SetUnitActionAvailability(EntityId entityId, CombatActionAvailability availability)

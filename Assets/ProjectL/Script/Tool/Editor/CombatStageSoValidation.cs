@@ -12,7 +12,7 @@ namespace ProjectL.Tool.Editor
 {
     // 스테이지 에셋 셋(저장본 또는 저장 전 복제본)을 검사합니다. 배치 규칙의 원본은 SO의 GetData()이고,
     // Root·View 짝과 고정 배치의 벽/낭떠러지 겹침을 더 봅니다(FU-a). 나머지 규칙은 Core가 검사합니다.
-    internal static class CombatStageSoValidation
+    internal static partial class CombatStageSoValidation
     {
         // 작업본을 저장 전 복제본 셋에 써서 검사합니다. 실제 에셋은 건드리지 않습니다(설계 SM2, 계획 P11).
         // 스테이지 키는 모든 Stage Root에서 유일해야 하므로 다른 Root의 키를 함께 받습니다.
@@ -58,6 +58,7 @@ namespace ProjectL.Tool.Editor
                 // 낙석 오류를 머리말과 함께 한 번만 내고, 복제본에서만 꺼서 나머지 검사를 잇습니다(계획 P-RF1).
                 if (!TryCheckRockfall(document.rockfall, problems)) CombatStageSoAssets.DisableRockfall(combatCopy);
                 if (!TryCheckHaboob(document.haboob, problems)) CombatStageSoAssets.DisableHaboob(combatCopy);
+                CheckChapterGimmickValuesOnCopy(document, combatCopy, problems);
                 foreach (string objectName in CombatStageSoAssets.RockfallUniqueObjectNames)
                 {
                     if (CombatStageSoAssets.RockfallObjectCount(document, view, objectName) > 1)
@@ -134,10 +135,18 @@ namespace ProjectL.Tool.Editor
         private static void CheckPairs(Object root, Object view, List<string> problems)
         {
             if (view == null) return;
-            var document = CombatStageSoAssets.Read(root, view, new CombatStageSoNames());
+            var names = new CombatStageSoNames();
+            var document = CombatStageSoAssets.Read(root, view, names);
             int viewKey = CombatStageSoAssets.ViewStageKey(view);
             if (viewKey != document.stageKey)
                 problems.Add($"스테이지 키가 다릅니다: Stage Root {document.stageKey}, View {viewKey}.");
+            // 바닥 타일 세트는 스테이지 챕터(Stage Root mapKey)의 것이어야 합니다. 다르면 전투 진입 때 배경 표시가 멈춥니다
+            // (게임 StageViewPropPresenter.Show, 타일 맞춤 설계 TA6). 세트 없음은 View GetData가 알립니다.
+            if (CombatStageSoBackground.UsesTiles(CombatStageSoAssets.NameAt(names.viewMode, document.view.mode)))
+            {
+                string chapterProblem = CombatStageSoAssets.TileSetChapterProblem(document.view.tiles.tileSetGuid, document.mapKey);
+                if (chapterProblem != null) problems.Add(chapterProblem);
+            }
             var terrainIds = new HashSet<long>(document.terrains.Select(terrain => terrain.sourceId).Concat(document.legacyTerrainSourceIds));
             foreach (var rotation in document.view.terrainRotations)
                 if (!terrainIds.Contains(rotation.sourceId))

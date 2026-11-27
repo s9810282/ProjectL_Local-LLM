@@ -1,11 +1,13 @@
 using System;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Map;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Ordering;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Attack;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Movement;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Railway;
@@ -61,8 +63,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         public bool IsPresentationComplete => _railwayContact.IsComplete && _events.IsPresentationComplete;
 
-        public bool CanBeginPresentationEvent(CombatEvent item) => !_railwayContact.IsPlaying &&
-            (CombatEventTypeTable.IsRailway(item) ? _events.IsPresentationComplete : _events.CanBeginPresentationEvent(item));
+        public bool CanBeginPresentationEvent(CombatEvent item, EntityId? scheduledSubject) => !_railwayContact.IsPlaying &&
+            (CombatEventTypeTable.IsRailway(item) ? _events.IsPresentationComplete : _events.CanBeginPresentationEvent(item, scheduledSubject));
+
+        public bool IsOvertakable(CombatEvent started) => _events.IsOvertakable(started);
+
+        public ICombatSourceSignals Signals => _events.Signals;
+
+        public bool CanShowAttackerStatus(CombatEvent item) => _events.CanShowAttackerStatus(item);
+
+        public void ShowEarlyPart(CombatEvent item, CombatEventPart part)
+        {
+            ThrowIfReleased();
+            _events.ShowEarlyPart(item, part);
+        }
+
+#if UNITY_EDITOR
+        public string DescribeStartBlock(CombatEvent item, EntityId? scheduledSubject)
+        {
+            if (_railwayContact.IsPlaying) return "Railway";
+            if (CombatEventTypeTable.IsRailway(item)) return _events.IsPresentationComplete ? null : "RailwayWaitsPresentation";
+            return _events.DescribeStartBlock(item, scheduledSubject);
+        }
+#endif
+
+        public bool CanOvertake(CombatEvent started, CombatEvent later) => _events.CanOvertake(started, later);
 
         /// <summary>순차 재생기의 후속 정리 질문을 사건 Presenter에 넘깁니다(유닛 행동 계획 TP-13).</summary>
         public void BindSettlement(ICombatSourceSettlement settlement) => _events.BindSettlement(settlement);
@@ -84,6 +109,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _events.BeginStep(step, completed);
         }
 
+        public bool CanBeginMovementEnd(CombatCharacterEvent lastStep) =>
+            !_railwayContact.IsPlaying && _events.CanBeginMovementEnd(lastStep);
+
         public void BeginMovementEnd(CombatCharacterEvent lastStep, Action completed)
         {
             ThrowIfReleased();
@@ -102,7 +130,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _events.ShowReturn(returned);
         }
 
-        public void BeginEvent(CombatEvent e, Action completed)
+        public void BeginEvent(CombatEvent e, Action completed, EntityId? scheduledSubject)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var dispatchSample = _events.ProfileOf(e).Dispatch.Auto();
@@ -111,7 +139,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             ThrowIfReleased();
             if (e == null) throw new ArgumentNullException(nameof(e));
             if (completed == null) throw new ArgumentNullException(nameof(completed));
-            if (!CanBeginPresentationEvent(e)) throw new InvalidOperationException("이전 사건의 표시가 남아 있습니다.");
+            if (!CanBeginPresentationEvent(e, scheduledSubject)) throw new InvalidOperationException("이전 사건의 표시가 남아 있습니다.");
             int version = ++_cleanupVersion;
             if (_railwayContact.TryConsumeDeath(e))
             {
@@ -120,14 +148,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             }
             if (!CombatEventTypeTable.IsRailway(e))
             {
-                _events.BeginEvent(e, completed);
+                _events.BeginEvent(e, completed, scheduledSubject);
                 return;
             }
             try
             {
-                // 기차 사건은 일반 Presenter를 우회하므로 호출 시점의 소리를 여기서 한 번 냅니다.
-                _events.PlayEventSound(e);
-                if (version != _cleanupVersion) return;
                 // 기차 카메라 정리(남은 줌 되돌림) 뒤에 완료를 알립니다. 완료 콜백 안에서 다음 사건이 줌을 빌릴 수 있게 합니다.
                 _railwayContact.Begin((CombatGimmickEvent)e, () =>
                 {

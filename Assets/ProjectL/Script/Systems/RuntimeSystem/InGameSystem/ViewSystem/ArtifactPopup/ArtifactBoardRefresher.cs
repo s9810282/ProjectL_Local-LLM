@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Artifact.Item;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Artifact;
+using ProjectL.Systems.RuntimeSystem.Common.Descriptions;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
@@ -15,7 +17,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
         private readonly IArtifactPopupPresenter _presenter;
         private readonly IArtifactPopupDisplay _screen;
         private readonly ArtifactPopupStatus _status;
-        private readonly Dictionary<int, ArtifactViewData> _visuals = new();
+        private readonly Dictionary<int, (ArtifactViewData Data, string Description)> _visuals = new();
         private ArtifactBufferSnapshot _drawn;
         // 보드가 바뀌기 직전에 끌기를 취소하는 콜백입니다. 늘 넘기므로 필수 인자입니다(로비 리팩토링 2차 설계 N-25).
         private readonly Action _beforeBoardChange;
@@ -55,9 +57,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
                     for (int i = 0; i < poolContent.Length; i++)
                     {
                         ArtifactData item = current.PoolItems[i];
-                        ArtifactViewData visual = Visual(item.ArtifactId);
+                        var visual = Visual(item.ArtifactId);
                         poolContent[i] = new ArtifactPoolItemContent(item.ArtifactId, item.InstanceId, item.Cells,
-                            visual.DisplayName, visual.Description);
+                            visual.Data.DisplayName, visual.Description, visual.Data.Icon);
                     }
                     _screen.RenderPool(poolContent);
                 }
@@ -68,21 +70,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
 
         internal void ShowDetail(int artifactId)
         {
-            ArtifactViewData visual = Visual(artifactId);
-            _screen.ShowDetail(visual.DisplayName, visual.Description);
+            var visual = Visual(artifactId);
+            _screen.ShowDetail(visual.Data.DisplayName, visual.Description);
         }
 
         internal void ClearDetail() => _screen.ShowDetail(string.Empty, string.Empty);
 
         /// <summary>외형의 모델 프리팹입니다. 외형 표의 필수 칸이라 DB를 만들 때 검사가 끝났습니다.</summary>
-        internal GameObject GetModel(int artifactId) => Visual(artifactId).Prefab;
+        internal GameObject GetModel(int artifactId) => Visual(artifactId).Data.Prefab;
 
-        private ArtifactViewData Visual(int artifactId)
+        internal Rotation4 GetInitialPlacementRotation(int artifactId) => Visual(artifactId).Data.InitialPlacementRotation;
+
+        /// <summary>외형의 Idle·Drop·드롭 이펙트 연출입니다. 없으면 null입니다(드래그 모델의 Idle에 씀, 계획 b.5).</summary>
+        internal ArtifactPresentationData GetPresentation(int artifactId) => Visual(artifactId).Data.Presentation;
+
+        private (ArtifactViewData Data, string Description) Visual(int artifactId)
         {
-            if (_visuals.TryGetValue(artifactId, out ArtifactViewData visual)) return visual;
-            visual = _findVisual(artifactId);
+            if (_visuals.TryGetValue(artifactId, out var visual)) return visual;
+            ArtifactViewData data = _findVisual(artifactId);
+            var template = new DescriptionTemplate<ArtifactBufferSnapshot>($"ArtifactVisual.{artifactId}.Description",
+                data.Description, Amount("인원차당공격력", "last-stand"), Amount("회복량", "stage_clear_heal"),
+                Amount("반사피해량", "night_reflect_damage"));
+            visual = (data, template.Format(_board.Current));
             _visuals.Add(artifactId, visual);
             return visual;
+
+            DescriptionToken<ArtifactBufferSnapshot> Amount(string token, string entryId) =>
+                new(token, board => (decimal)(double)board.GetEffectAmount(artifactId, entryId));
         }
 
         private ArtifactPopupItem[] ToItems(IReadOnlyList<ArtifactData> source)
@@ -91,7 +105,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.ArtifactPopup
             for (int i = 0; i < items.Length; i++)
             {
                 ArtifactData item = source[i];
-                items[i] = new ArtifactPopupItem(item.InstanceId, item.Cells, GetModel(item.ArtifactId), item.Rotation);
+                ArtifactViewData visual = Visual(item.ArtifactId).Data;
+                items[i] = new ArtifactPopupItem(item.InstanceId, item.Cells, visual.Prefab, item.Rotation, visual.Presentation);
             }
             return items;
         }

@@ -16,9 +16,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     internal static class WeaknessExposureApplication
     {
         internal static void CompleteHit(CommandAttackPlan plan, CommandAttackProjection world, EntityId targetId, CombatDamageOrigin origin) =>
-            CompleteHit(plan.Actor, plan.Profile, plan.DamageKind, world.Characters, world.Events, targetId, origin);
+            CompleteHit(plan.Input, plan.Actor, plan.Profile, plan.DamageKind, world.Characters, world.Events, targetId, origin);
 
-        internal static void CompleteHit(CharacterCombatFacts attacker, CombatAttackProfile profile, CombatDamageKind kind,
+        internal static void CompleteHit(CombatCommandInput input, CharacterCombatFacts attacker, CombatAttackProfile profile, CombatDamageKind kind,
             IDictionary<EntityId, CharacterCombatFacts> characters, List<CombatEvent> events, EntityId targetId, CombatDamageOrigin origin = null)
         {
             if (attacker == null) throw new ArgumentNullException(nameof(attacker));
@@ -27,7 +27,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (events == null) throw new ArgumentNullException(nameof(events));
             var configuration = profile.Definition.Traits.ToArray().OfType<HuntersMarkTraitSpec>().SingleOrDefault();
             if (configuration == null || !characters.TryGetValue(targetId, out var victim) ||
-                !HuntersMarkTraitRule.CanApplyMark(attacker, victim, kind)) return;
+                !HuntersMarkTraitRule.CanApplyMark(attacker, victim, kind) ||
+                !UnitBehaviorRules.AllowsStatus(input, victim, StatusEffectKey.WeaknessExposure)) return;
             var grant = new WeaknessExposureStatus(TraitEffectOrigin.Create(attacker.EntityId, TraitKey.HuntersMark),
                 configuration.BonusDamagePercent, configuration.DurationAffectedSideTurnEnds);
             var statuses = AppliedStatusRules.Apply(victim.StatusEffects, grant);

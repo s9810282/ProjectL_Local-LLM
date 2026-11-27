@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-9174881803272031380
+--- !u!114 &-9038357864033972971
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -10,24 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Swip
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Swip
   Guid:
-    Data1: 589479172
-    Data2: 1136306167
-    Data3: -2106697289
-    Data4: 635101635
+    Data1: 233957757
+    Data2: 1145031903
+    Data3: 829420168
+    Data4: 156175796
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 995
---- !u!114 &-9037488644048646256
+  Length: 2862
+--- !u!114 &-8953370271434422402
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -37,163 +37,52 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Movement
+  m_Name: event:/PostFX/AMB/TimeChange
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Movement
+  Path: event:/PostFX/AMB/TimeChange
   Guid:
-    Data1: -990917590
-    Data2: 1145355145
-    Data3: -1096032073
-    Data4: 865750144
+    Data1: 1902326129
+    Data2: 1292809233
+    Data3: 485394321
+    Data4: -760649438
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -5887915036799830}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 0
+  Parameters:
+  - {fileID: 4308244242356430118}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 20000
+--- !u!114 &-8855524457234296499
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Combat/StageDefeat
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Combat/StageDefeat
+  Guid:
+    Data1: -1253870245
+    Data2: 1278591307
+    Data3: 1599658916
+    Data4: -1188864169
+  Banks:
+  - {fileID: -4664369566055763134}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
-  Parameters:
-  - {fileID: -3841691403712172742}
-  - {fileID: 3407921472952224393}
+  Parameters: []
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-8999764721284052752
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Boss/TrainBell
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Boss/TrainBell
-  Guid:
-    Data1: -1839360262
-    Data2: 1129616233
-    Data3: -2115920746
-    Data4: -1513439280
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5458
---- !u!114 &-8876163261776704752
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Pick
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Pick
-  Guid:
-    Data1: 288708550
-    Data2: 1239212618
-    Data3: 937072778
-    Data4: 1761414334
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -6888593867214341301}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-8782627117076000905
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Sheld
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Sheld
-  Guid:
-    Data1: 51153256
-    Data2: 1225915506
-    Data3: -1641719164
-    Data4: 98607048
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1500
---- !u!114 &-8613903541671788836
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/UseMoney
-  m_EditorClassIdentifier: 
-  Path: event:/UI/UseMoney
-  Guid:
-    Data1: 344763470
-    Data2: 1331462295
-    Data3: 1801676949
-    Data4: 752706529
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1211
---- !u!114 &-8240544113140762811
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Object/ObjectActive
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Object/ObjectActive
-  Guid:
-    Data1: -1131062572
-    Data2: 1186821245
-    Data3: -691480957
-    Data4: 1505215527
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -1926190791241363790}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-8080925065098159179
+--- !u!114 &-8839985951829451241
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -212,15 +101,16 @@ MonoBehaviour:
     Data3: -396008311
     Data4: -1152119708
   Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
+  - {fileID: -146366081474090038}
+  IsStream: 1
   Is3D: 0
   IsOneShot: 0
-  Parameters: []
+  Parameters:
+  - {fileID: -447187161385918209}
   MinDistance: 1
   MaxDistance: 20
   Length: 60807
---- !u!114 &-8070910597500672625
+--- !u!114 &-8587540862520239370
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -230,25 +120,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/Lobby
+  m_Name: event:/PostFX/SFX/Boss/Train
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/Lobby
+  Path: event:/PostFX/SFX/Boss/Train
   Guid:
-    Data1: -368066935
-    Data2: 1136033592
-    Data3: 835907463
-    Data4: 1605714643
+    Data1: 894041832
+    Data2: 1110955562
+    Data3: 455360897
+    Data4: 331790278
   Banks:
-  - {fileID: 5641255745603735265}
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
+  Is3D: 1
+  IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 28048
---- !u!114 &-8024616427893389044
+  Length: 9945
+--- !u!114 &-8523404427355220789
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -258,153 +147,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/PostFX.bank
+  m_Name: bank:/Lobby.bank
   m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/PostFX.bank
-  Name: PostFX
-  StudioPath: bank:/PostFX
-  lastModified: 639305271621621705
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Lobby.bank
+  Name: Lobby
+  StudioPath: bank:/Lobby
+  lastModified: 639311908004809266
   FileSizes:
   - Name: Desktop
-    Value: 2044128
+    Value: 153248
   Exists: 1
---- !u!114 &-7696854319859626098
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
-  Guid:
-    Data1: 438430435
-    Data2: 1157959602
-    Data3: -1338113620
-    Data4: -1024884996
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1812
---- !u!114 &-7624497534827827201
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
-  Guid:
-    Data1: 1672044707
-    Data2: 1115118146
-    Data3: 1716197777
-    Data4: -156935320
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5392
---- !u!114 &-7504442278308367873
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/StageDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/StageDeploy
-  Guid:
-    Data1: 266735194
-    Data2: 1202753490
-    Data3: -1930732376
-    Data4: 9646145
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2678
---- !u!114 &-7279661322049105677
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Stage/BGM
-  m_EditorClassIdentifier: 
-  Name: BGM
-  StudioPath: 
-  Min: 0
-  Max: 3
-  Default: 0
-  ID:
-    data1: 3971289681
-    data2: 440833136
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Title
-  - StageSelect
-  - Day
-  - Night
-  Exists: 1
---- !u!114 &-7266568880833266477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Fall
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Fall
-  Guid:
-    Data1: -1493878273
-    Data2: 1274760688
-    Data3: 205984406
-    Data4: -377113766
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1500
---- !u!114 &-7163556809103750183
+--- !u!114 &-8063947163028751335
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -423,15 +176,15 @@ MonoBehaviour:
     Data3: -655391810
     Data4: -105721710
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 1677
---- !u!114 &-7128337311490304031
+  Length: 2052
+--- !u!114 &-8010890345903253097
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -441,24 +194,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
+  m_Name: event:/UI/Combat/Reward
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
+  Path: event:/UI/Combat/Reward
   Guid:
-    Data1: -730274421
-    Data2: 1119693288
-    Data3: 1120336783
-    Data4: -934145855
+    Data1: 330559847
+    Data2: 1147179221
+    Data3: -1340901471
+    Data4: -151202763
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -4664369566055763134}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 1289
---- !u!114 &-7119102162452024056
+  Length: 1102
+--- !u!114 &-7974193156073307170
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -468,25 +221,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/BGM/Stage
+  m_Name: event:/PostFX/SFX/Object/ObjectActive
   m_EditorClassIdentifier: 
-  Path: event:/BGM/Stage
+  Path: event:/PostFX/SFX/Object/ObjectActive
   Guid:
-    Data1: 831242093
-    Data2: 1124650101
-    Data3: 700349578
-    Data4: -1315276284
+    Data1: -1131062572
+    Data2: 1186821245
+    Data3: -691480957
+    Data4: 1505215527
   Banks:
-  - {fileID: -5640185113733970537}
-  IsStream: 1
+  - {fileID: -146366081474090038}
+  IsStream: 0
   Is3D: 0
-  IsOneShot: 0
+  IsOneShot: 1
   Parameters:
-  - {fileID: 1931750535035533292}
+  - {fileID: -2346069841514205910}
   MinDistance: 1
   MaxDistance: 20
-  Length: 132063
---- !u!114 &-6902650682771003260
+  Length: 0
+--- !u!114 &-7934225239969411148
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -496,23 +249,23 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Heal/HPIncrease
+  m_Name: parameter:/Loading/Chapter
   m_EditorClassIdentifier: 
-  Name: HPIncrease
+  Name: Chapter
   StudioPath: 
   Min: 0
   Max: 1
   Default: 0
   ID:
-    data1: 2509493126
-    data2: 4242263701
+    data1: 307006325
+    data2: 2143718224
   Type: 2
   IsGlobal: 0
   Labels:
-  - Heal
-  - MaxUp
+  - Stage1
+  - Stage2
   Exists: 1
---- !u!114 &-6888593867214341301
+--- !u!114 &-7568254424245383669
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -522,516 +275,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Pick/UnitDetailType
-  m_EditorClassIdentifier: 
-  Name: UnitDetailType
-  StudioPath: 
-  Min: 0
-  Max: 4
-  Default: 0
-  ID:
-    data1: 2198871359
-    data2: 2723693367
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Police_A
-  - Akimbo
-  - Shotgun
-  - Sniper
-  - Building
-  Exists: 1
---- !u!114 &-6574779219677223825
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/Tornado
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/Tornado
-  Guid:
-    Data1: -777161113
-    Data2: 1157241197
-    Data3: -215454835
-    Data4: -1888232519
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5351
---- !u!114 &-6477788303839777282
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Upgrade
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Upgrade
-  Guid:
-    Data1: 1691173163
-    Data2: 1311091473
-    Data3: 367171232
-    Data4: 646118852
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1250
---- !u!114 &-6367852686712709432
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Fall
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Fall
-  Guid:
-    Data1: -1493878273
-    Data2: 1274760688
-    Data3: 205984406
-    Data4: -377113766
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1500
---- !u!114 &-6259538783478418261
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/PostFX.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/PostFX.bank
-  Name: PostFX
-  StudioPath: bank:/PostFX
-  lastModified: 639250707600524037
-  FileSizes:
-  - Name: Desktop
-    Value: 830144
-  Exists: 1
---- !u!114 &-6044438110350753004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Boss/Train
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Boss/Train
-  Guid:
-    Data1: 894041832
-    Data2: 1110955562
-    Data3: 455360897
-    Data4: 331790278
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 10645
---- !u!114 &-5937673713911894157
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/RailDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/RailDeploy
-  Guid:
-    Data1: -797159128
-    Data2: 1310428462
-    Data3: 718942132
-    Data4: -130709022
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 735
---- !u!114 &-5820204297808371285
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/TimeChange/DayNight
-  m_EditorClassIdentifier: 
-  Name: DayNight
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 0
-  ID:
-    data1: 3971289681
-    data2: 440833136
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Day
-  - Night
-  Exists: 1
---- !u!114 &-5640185113733970537
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/BGM.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/BGM.bank
-  Name: BGM
-  StudioPath: bank:/BGM
-  lastModified: 639250707600244705
-  FileSizes:
-  - Name: Desktop
-    Value: 2020320
-  Exists: 1
---- !u!114 &-5569080487916309917
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/RunStart
-  m_EditorClassIdentifier: 
-  Path: event:/UI/RunStart
-  Guid:
-    Data1: -1275163896
-    Data2: 1258507993
-    Data3: 491079092
-    Data4: 920533914
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2250
---- !u!114 &-5403462393730355135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
-  Guid:
-    Data1: 1093851737
-    Data2: 1244408134
-    Data3: 1972435620
-    Data4: -584207233
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 884
---- !u!114 &-5363966134633030534
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Damaged
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Damaged
-  Guid:
-    Data1: 526055333
-    Data2: 1112391527
-    Data3: -508482890
-    Data4: -1885244684
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 6220112772682003480}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-4881359940752358162
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/RailDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/RailDeploy
-  Guid:
-    Data1: -797159128
-    Data2: 1310428462
-    Data3: 718942132
-    Data4: -130709022
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 572
---- !u!114 &-4802783243108751405
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Artifact/Placement
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Artifact/Placement
-  Guid:
-    Data1: -1306447700
-    Data2: 1091396187
-    Data3: 1006103956
-    Data4: 2032078648
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 669
---- !u!114 &-4752773049945668245
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Artifact/Enter
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Artifact/Enter
-  Guid:
-    Data1: -2065388900
-    Data2: 1136597046
-    Data3: 1862317983
-    Data4: 969320816
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2838
---- !u!114 &-4545533453051374123
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Artifact/Enter
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Artifact/Enter
-  Guid:
-    Data1: -2065388900
-    Data2: 1136597046
-    Data3: 1862317983
-    Data4: 969320816
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2838
---- !u!114 &-4466027389651480451
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Movement/UnitDetailType
-  m_EditorClassIdentifier: 
-  Name: UnitDetailType
-  StudioPath: 
-  Min: 0
-  Max: 4
-  Default: 0
-  ID:
-    data1: 2198871359
-    data2: 2723693367
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Police_A
-  - Akimbo
-  - Shotgun
-  - Sniper
-  - Building
-  Exists: 1
---- !u!114 &-4433164111887622384
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/D_Buff/Mark
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/D_Buff/Mark
-  Guid:
-    Data1: -1707975583
-    Data2: 1179306295
-    Data3: 975678864
-    Data4: 2023197210
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1393
---- !u!114 &-4416112793374757255
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Combat/ChangeTurn
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Combat/ChangeTurn
-  Guid:
-    Data1: -788581520
-    Data2: 1087662563
-    Data3: 1660525746
-    Data4: -1669193023
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -962468117544972617}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-4411338702709490378
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Damaged/Category
+  m_Name: parameter:/Dead/Category
   m_EditorClassIdentifier: 
   Name: Category
   StudioPath: 
   Min: 0
-  Max: 5
+  Max: 6
   Default: 1
   ID:
     data1: 584323627
@@ -1045,8 +294,9 @@ MonoBehaviour:
   - Heavy
   - Cannon
   - Enemy
+  - Enemy_Demon
   Exists: 1
---- !u!114 &-4382098793687906155
+--- !u!114 &-7528610441979248229
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1056,53 +306,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Artifact/Pick
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Artifact/Pick
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
   Guid:
-    Data1: -1494168328
-    Data2: 1093015748
-    Data3: 263750800
-    Data4: -791561119
+    Data1: -678196231
+    Data2: 1179974295
+    Data3: -92952416
+    Data4: 900911380
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 1156
---- !u!114 &-4241154451725048785
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Dead/UnitDetailType
-  m_EditorClassIdentifier: 
-  Name: UnitDetailType
-  StudioPath: 
-  Min: 0
-  Max: 4
-  Default: 0
-  ID:
-    data1: 2198871359
-    data2: 2723693367
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Police_A
-  - Akimbo
-  - Shotgun
-  - Sniper
-  - Building
-  Exists: 1
---- !u!114 &-4224161132349067667
+  Length: 1768
+--- !u!114 &-7409105462201715006
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1112,45 +333,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Cancel
+  m_Name: event:/PostFX/SFX/Unit/LobbyWalk
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Cancel
+  Path: event:/PostFX/SFX/Unit/LobbyWalk
   Guid:
-    Data1: 1539819511
-    Data2: 1240268187
-    Data3: 449082279
-    Data4: -232244458
+    Data1: 945411484
+    Data2: 1186197817
+    Data3: 1478896830
+    Data4: -543967548
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -8523404427355220789}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
-  Parameters:
-  - {fileID: 1045991021762914072}
+  Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 0
---- !u!114 &-4171510023563812536
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/UI.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/UI.bank
-  Name: UI
-  StudioPath: bank:/UI
-  lastModified: 639250707600543974
-  FileSizes:
-  - Name: Desktop
-    Value: 78464
-  Exists: 1
---- !u!114 &-4163827123841035581
+  Length: 1339
+--- !u!114 &-7209479428449544461
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1160,160 +360,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/Lobby
+  m_Name: event:/BGM/Stage2
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/Lobby
+  Path: event:/BGM/Stage2
   Guid:
-    Data1: -368066935
-    Data2: 1136033592
-    Data3: 835907463
-    Data4: 1605714643
+    Data1: 760499670
+    Data2: 1275949028
+    Data3: -1758561877
+    Data4: 1862760439
   Banks:
-  - {fileID: -1482028694350578167}
-  IsStream: 0
+  - {fileID: 8790662664492714658}
+  IsStream: 1
   Is3D: 0
   IsOneShot: 0
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5186
---- !u!114 &-4142215881415126714
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Click
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Click
-  Guid:
-    Data1: 3771557
-    Data2: 1121912010
-    Data3: 417073288
-    Data4: -1928104304
-  Banks:
-  - {fileID: -4171510023563812536}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-4089333210901183703
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Boss/Train
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Boss/Train
-  Guid:
-    Data1: 894041832
-    Data2: 1110955562
-    Data3: 455360897
-    Data4: 331790278
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 4119
---- !u!114 &-4079348778139520557
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/MineExplosion
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/MineExplosion
-  Guid:
-    Data1: 1788027354
-    Data2: 1310809292
-    Data3: -1801418821
-    Data4: -522680342
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 6757
---- !u!114 &-4050884687242899422
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
-  Guid:
-    Data1: -1855681625
-    Data2: 1285416437
-    Data3: 42759296
-    Data4: 1758213629
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2484
---- !u!114 &-4035646429568971671
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Movement
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Movement
-  Guid:
-    Data1: -990917590
-    Data2: 1145355145
-    Data3: -1096032073
-    Data4: 865750144
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
   Parameters:
-  - {fileID: -4466027389651480451}
+  - {fileID: -5666794982365218996}
   MinDistance: 1
   MaxDistance: 20
-  Length: 0
---- !u!114 &-3841691403712172742
+  Length: 238153
+--- !u!114 &-7188410641203083922
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1328,7 +393,7 @@ MonoBehaviour:
   Name: Category
   StudioPath: 
   Min: 0
-  Max: 5
+  Max: 6
   Default: 1
   ID:
     data1: 584323627
@@ -1342,8 +407,35 @@ MonoBehaviour:
   - Heavy
   - Cannon
   - Enemy
+  - Enemy_Demon
   Exists: 1
---- !u!114 &-3281575160129042532
+--- !u!114 &-6980805642375453214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/EnemyAppear/Chapter
+  m_EditorClassIdentifier: 
+  Name: Chapter
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 307006325
+    data2: 2143718224
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Stage1
+  - Stage2
+  Exists: 1
+--- !u!114 &-6820072623593678035
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1353,269 +445,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/BGM/StageChanger
+  m_Name: event:/PostFX/SFX/Unit/Dead
   m_EditorClassIdentifier: 
-  Path: event:/BGM/StageChanger
+  Path: event:/PostFX/SFX/Unit/Dead
   Guid:
-    Data1: 2022219215
-    Data2: 1117520838
-    Data3: 398110624
-    Data4: -1544615572
+    Data1: 470702515
+    Data2: 1225421855
+    Data3: -117177933
+    Data4: 1440782997
   Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3562
---- !u!114 &-3051034080417784082
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Combat/CardShuffle
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Combat/CardShuffle
-  Guid:
-    Data1: -1633954620
-    Data2: 1207102638
-    Data3: -157447019
-    Data4: 380901556
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1006
---- !u!114 &-3017701470669000236
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
-  Guid:
-    Data1: -906948069
-    Data2: 1275753113
-    Data3: 793267861
-    Data4: -190033047
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1483
---- !u!114 &-2903691761294926403
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/WeakTerrian
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/WeakTerrian
-  Guid:
-    Data1: -1310077126
-    Data2: 1280209785
-    Data3: 232855682
-    Data4: -1017980404
-  Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters:
-  - {fileID: 875571533549366641}
+  - {fileID: -7568254424245383669}
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-2828810499104879116
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/Haboob
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/Haboob
-  Guid:
-    Data1: 1469908538
-    Data2: 1336822486
-    Data3: -926533974
-    Data4: 2093245255
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2875
---- !u!114 &-2809404640219122781
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Damaged
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Damaged
-  Guid:
-    Data1: 1489068453
-    Data2: 1217372947
-    Data3: 1270556044
-    Data4: -548318984
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -4411338702709490378}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-2725262630881977689
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/D_Buff/StatusUp
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/D_Buff/StatusUp
-  Guid:
-    Data1: 589479172
-    Data2: 1136306167
-    Data3: -2106697289
-    Data4: 635101635
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 995
---- !u!114 &-2668905797672468541
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/UseMoney
-  m_EditorClassIdentifier: 
-  Path: event:/UI/UseMoney
-  Guid:
-    Data1: 344763470
-    Data2: 1331462295
-    Data3: 1801676949
-    Data4: 752706529
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1211
---- !u!114 &-2511279654565585986
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/E_Cannon
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/E_Cannon
-  Guid:
-    Data1: 1133521410
-    Data2: 1258198429
-    Data3: 1497165441
-    Data4: -340409966
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2596
---- !u!114 &-2450440444966068478
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/Loading
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/Loading
-  Guid:
-    Data1: 1260572622
-    Data2: 1231345969
-    Data3: 1204537235
-    Data4: -351540939
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 12000
---- !u!114 &-2240747028532289334
+--- !u!114 &-6658783805084409464
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1641,27 +489,7 @@ MonoBehaviour:
   - False
   - True
   Exists: 1
---- !u!114 &-2085686198199627635
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/StageSelect.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/StageSelect.bank
-  Name: StageSelect
-  StudioPath: bank:/StageSelect
-  lastModified: 639305271621636748
-  FileSizes:
-  - Name: Desktop
-    Value: 71328
-  Exists: 1
---- !u!114 &-2073647130223651602
+--- !u!114 &-6141968269297224410
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1671,25 +499,341 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Heal
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Crime
   m_EditorClassIdentifier: 
-  Path: event:/UI/Heal
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Crime
   Guid:
-    Data1: -684626414
-    Data2: 1089684566
-    Data3: -562902371
-    Data4: 1731852271
+    Data1: 151030070
+    Data2: 1271715673
+    Data3: -1714124139
+    Data4: 377739961
   Banks:
-  - {fileID: 1229220016525466845}
+  - {fileID: -5096303334750349593}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2327
+--- !u!114 &-5985019999996168315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/StatusDown
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/StatusDown
+  Guid:
+    Data1: 1941748200
+    Data2: 1091311712
+    Data3: 1814191522
+    Data4: 966099226
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1127
+--- !u!114 &-5942270327394415908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Tile/RailDeploy
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Tile/RailDeploy
+  Guid:
+    Data1: -797159128
+    Data2: 1310428462
+    Data3: 718942132
+    Data4: -130709022
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 604
+--- !u!114 &-5917405110821678024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/BGM/Stage1
+  m_EditorClassIdentifier: 
+  Path: event:/BGM/Stage1
+  Guid:
+    Data1: 831242093
+    Data2: 1124650101
+    Data3: 700349578
+    Data4: -1315276284
+  Banks:
+  - {fileID: 8790662664492714658}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters:
+  - {fileID: 1370569256892623323}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 210720
+--- !u!114 &-5792906671956240255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Cancel
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Cancel
+  Guid:
+    Data1: 1539819511
+    Data2: 1240268187
+    Data3: 449082279
+    Data4: -232244458
+  Banks:
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters:
-  - {fileID: -6902650682771003260}
+  - {fileID: -5160985073560753067}
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-1948192573015514137
+--- !u!114 &-5731339357861124396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Cannon
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Cannon
+  Guid:
+    Data1: 1957313283
+    Data2: 1104148821
+    Data3: -933571394
+    Data4: -1186661066
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3147
+--- !u!114 &-5666794982365218996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Stage2/BGM
+  m_EditorClassIdentifier: 
+  Name: BGM
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3971289681
+    data2: 440833136
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - StageSelect
+  - Day
+  - Night
+  Exists: 1
+--- !u!114 &-5541265649117119529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/FallStone
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/FallStone
+  Guid:
+    Data1: 969395040
+    Data2: 1147974564
+    Data3: -1231496291
+    Data4: 1398492764
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2659
+--- !u!114 &-5270707454280803501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Hover
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Hover
+  Guid:
+    Data1: -535006135
+    Data2: 1332808004
+    Data3: 1384749967
+    Data4: 1827827276
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1206
+--- !u!114 &-5160985073560753067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Cancel/Category
+  m_EditorClassIdentifier: 
+  Name: Category
+  StudioPath: 
+  Min: 0
+  Max: 6
+  Default: 1
+  ID:
+    data1: 584323627
+    data2: 900261421
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - None
+  - Base
+  - Rider
+  - Heavy
+  - Cannon
+  - Enemy
+  - Enemy_Demon
+  Exists: 1
+--- !u!114 &-5096303334750349593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Stage1.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Stage1.bank
+  Name: Stage1
+  StudioPath: bank:/Stage1
+  lastModified: 639312627304573937
+  FileSizes:
+  - Name: Desktop
+    Value: 43232
+  Exists: 1
+--- !u!114 &-5007812498284844911
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Cinematic
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Cinematic
+  Guid:
+    Data1: 336074072
+    Data2: 1301375248
+    Data3: -1680131968
+    Data4: 1603397560
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 183107200549069111}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-4664369566055763134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/UI.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/UI.bank
+  Name: UI
+  StudioPath: bank:/UI
+  lastModified: 639312627304593976
+  FileSizes:
+  - Name: Desktop
+    Value: 355168
+  Exists: 1
+--- !u!114 &-4590001366285156179
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1708,15 +852,365 @@ MonoBehaviour:
     Data3: 805204865
     Data4: -1745408328
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 2146
---- !u!114 &-1926190791241363790
+  Length: 1600
+--- !u!114 &-4359081148410135795
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Bullets/Bullet
+  m_EditorClassIdentifier: 
+  Name: Bullet
+  StudioPath: 
+  Min: 0
+  Max: 3
+  Default: 0
+  ID:
+    data1: 4264485949
+    data2: 2808170142
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Bullet
+  - Arrow
+  - Bomb
+  - Axe
+  Exists: 1
+--- !u!114 &-4257550709174005150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Pick/Category
+  m_EditorClassIdentifier: 
+  Name: Category
+  StudioPath: 
+  Min: 0
+  Max: 6
+  Default: 1
+  ID:
+    data1: 584323627
+    data2: 900261421
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - None
+  - Base
+  - Rider
+  - Heavy
+  - Cannon
+  - Enemy
+  - Enemy_Demon
+  Exists: 1
+--- !u!114 &-4254653348086369012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
+  Guid:
+    Data1: -730274421
+    Data2: 1119693288
+    Data3: 1120336783
+    Data4: -934145855
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1289
+--- !u!114 &-3921925926762413436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/SandHell
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/SandHell
+  Guid:
+    Data1: 940796255
+    Data2: 1293368391
+    Data3: 392560273
+    Data4: 429357711
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2377
+--- !u!114 &-3639247675151401921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.strings.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.strings.bank
+  Name: Master.strings
+  StudioPath: bank:/Master.strings
+  lastModified: 639312627304319171
+  FileSizes:
+  - Name: Desktop
+    Value: 6612
+  Exists: 1
+--- !u!114 &-3599538198596151394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
+  Guid:
+    Data1: -778711344
+    Data2: 1111469528
+    Data3: -1605278309
+    Data4: 872615076
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -6658783805084409464}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-3363119519280900405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/BGM/Title
+  m_EditorClassIdentifier: 
+  Path: event:/BGM/Title
+  Guid:
+    Data1: 1922675640
+    Data2: 1325287981
+    Data3: 1249051327
+    Data4: -542433715
+  Banks:
+  - {fileID: 8790662664492714658}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 65612
+--- !u!114 &-3342873120949983643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Ability/Akimbo
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Ability/Akimbo
+  Guid:
+    Data1: -692088408
+    Data2: 1162868341
+    Data3: 1818246541
+    Data4: -1930438512
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1400
+--- !u!114 &-2920217259123657890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/ScrollClose
+  m_EditorClassIdentifier: 
+  Path: event:/UI/ScrollClose
+  Guid:
+    Data1: 983940612
+    Data2: 1326482074
+    Data3: 1655751335
+    Data4: -627730862
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2541
+--- !u!114 &-2680549213908074741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/Heal
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/Heal
+  Guid:
+    Data1: 753347237
+    Data2: 1133059405
+    Data3: -1574808420
+    Data4: 900614476
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1545
+--- !u!114 &-2638217604225225026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/Fire
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/Fire
+  Guid:
+    Data1: 1862029871
+    Data2: 1233698662
+    Data3: 1877811591
+    Data4: 535578197
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1000
+--- !u!114 &-2613354528083075739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/LarvaErouption
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/LarvaErouption
+  Guid:
+    Data1: -1304305290
+    Data2: 1306698460
+    Data3: -336557923
+    Data4: -1888619760
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2092
+--- !u!114 &-2380321064178669553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Obstacle/Damaged
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Obstacle/Damaged
+  Guid:
+    Data1: 788713996
+    Data2: 1125202677
+    Data3: 648577454
+    Data4: 1862442357
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1625
+--- !u!114 &-2346069841514205910
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1743,7 +1237,196 @@ MonoBehaviour:
   - Badge
   - Flag
   Exists: 1
---- !u!114 &-1820619455238702841
+--- !u!114 &-2253445336966695880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/ScrollOpen
+  m_EditorClassIdentifier: 
+  Path: event:/UI/ScrollOpen
+  Guid:
+    Data1: 1692392250
+    Data2: 1122803763
+    Data3: -2143006304
+    Data4: -1160874617
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1721
+--- !u!114 &-2247908810163251634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/UseMoney
+  m_EditorClassIdentifier: 
+  Path: event:/UI/UseMoney
+  Guid:
+    Data1: 344763470
+    Data2: 1331462295
+    Data3: 1801676949
+    Data4: 752706529
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1211
+--- !u!114 &-2226444748637359443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
+  Guid:
+    Data1: 1093851737
+    Data2: 1244408134
+    Data3: 1972435620
+    Data4: -584207233
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 884
+--- !u!114 &-1956897734211437553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Stage1
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Stage1
+  Guid:
+    Data1: -160674325
+    Data2: 1332630722
+    Data3: -2129352292
+    Data4: 1613003245
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1650
+--- !u!114 &-1847919261451144693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/AMB/MapTorch
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/AMB/MapTorch
+  Guid:
+    Data1: 1379729760
+    Data2: 1075494954
+    Data3: -1130843214
+    Data4: 1469597394
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-1630943337423556682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Side
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Side
+  Guid:
+    Data1: -1671539369
+    Data2: 1274805185
+    Data3: 408495746
+    Data4: -174017275
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1211
+--- !u!114 &-1625727599855217556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Artifact/Placement
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Artifact/Placement
+  Guid:
+    Data1: -1306447700
+    Data2: 1091396187
+    Data3: 1006103956
+    Data4: 2032078648
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 669
+--- !u!114 &-957843164825547196
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1753,107 +1436,23 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Bullets/Parameter 1
+  m_Name: parameter:/Movement/MoveAmount
   m_EditorClassIdentifier: 
-  Name: Parameter 1
+  Name: MoveAmount
   StudioPath: 
   Min: 0
-  Max: 2
+  Max: 1
   Default: 0
   ID:
-    data1: 4264485949
-    data2: 2808170142
+    data1: 811032282
+    data2: 2644107401
   Type: 2
   IsGlobal: 0
   Labels:
-  - Bullet
-  - Arrow
-  - Bomb
+  - One
+  - OverTow
   Exists: 1
---- !u!114 &-1780785231358061003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/Spin
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/Spin
-  Guid:
-    Data1: 83701669
-    Data2: 1230946360
-    Data3: -880343133
-    Data4: 1135489424
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-1740432588647631346
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/WeakTerrian
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/WeakTerrian
-  Guid:
-    Data1: -1310077126
-    Data2: 1280209785
-    Data3: 232855682
-    Data4: -1017980404
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 8450088596423452338}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-1651646138109321468
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/Pick
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/Pick
-  Guid:
-    Data1: -776224322
-    Data2: 1137874032
-    Data3: -1906309498
-    Data4: 911590087
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 1052859786926313372}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-1482028694350578167
+--- !u!114 &-876317649666639779
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1863,17 +1462,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Lobby.bank
+  m_Name: bank:/StageSelect.bank
   m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Lobby.bank
-  Name: Lobby
-  StudioPath: bank:/Lobby
-  lastModified: 639299718855779621
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/StageSelect.bank
+  Name: StageSelect
+  StudioPath: bank:/StageSelect
+  lastModified: 639311908005110225
   FileSizes:
   - Name: Desktop
-    Value: 81824
+    Value: 71616
   Exists: 1
---- !u!114 &-1433844125460875758
+--- !u!114 &-556651539667005702
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1883,25 +1482,71 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/BGM/Stage
+  m_Name: event:/UI/Combat/ChangeTurn
   m_EditorClassIdentifier: 
-  Path: event:/BGM/Stage
+  Path: event:/UI/Combat/ChangeTurn
   Guid:
-    Data1: 831242093
-    Data2: 1124650101
-    Data3: 700349578
-    Data4: -1315276284
+    Data1: -788581520
+    Data2: 1087662563
+    Data3: 1660525746
+    Data4: -1669193023
   Banks:
-  - {fileID: 9101120274987374575}
-  IsStream: 1
+  - {fileID: -4664369566055763134}
+  IsStream: 0
   Is3D: 0
-  IsOneShot: 0
+  IsOneShot: 1
   Parameters:
-  - {fileID: -7279661322049105677}
+  - {fileID: 7304497796804315532}
   MinDistance: 1
   MaxDistance: 20
-  Length: 248067
---- !u!114 &-1151397241832829864
+  Length: 0
+--- !u!114 &-447187161385918209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/SelectScreen/Chapter
+  m_EditorClassIdentifier: 
+  Name: Chapter
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 307006325
+    data2: 2143718224
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Stage1
+  - Stage2
+  Exists: 1
+--- !u!114 &-146366081474090038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/PostFX.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/PostFX.bank
+  Name: PostFX
+  StudioPath: bank:/PostFX
+  lastModified: 639312627304563832
+  FileSizes:
+  - Name: Desktop
+    Value: 4677472
+  Exists: 1
+--- !u!114 &-144083398053226200
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1911,24 +1556,1673 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/FallStone
+  m_Name: event:/UI/Combat/CardShuffle
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/FallStone
+  Path: event:/UI/Combat/CardShuffle
   Guid:
-    Data1: 969395040
-    Data2: 1147974564
-    Data3: -1231496291
-    Data4: 1398492764
+    Data1: -1633954620
+    Data2: 1207102638
+    Data3: -157447019
+    Data4: 380901556
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -4664369566055763134}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 2659
---- !u!114 &-1049654699225150404
+  Length: 1006
+--- !u!114 &-5887915036799830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
+  m_Name: bank:/Master.bank
+  m_EditorClassIdentifier: 
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.bank
+  Name: Master
+  StudioPath: bank:/Master
+  lastModified: 639312627304319171
+  FileSizes:
+  - Name: Desktop
+    Value: 110656
+  Exists: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
+  m_Name: FMODStudioCache
+  m_EditorClassIdentifier: 
+  EditorBanks:
+  - {fileID: -3639247675151401921}
+  - {fileID: 8790662664492714658}
+  - {fileID: -8523404427355220789}
+  - {fileID: -5887915036799830}
+  - {fileID: -146366081474090038}
+  - {fileID: -5096303334750349593}
+  - {fileID: -876317649666639779}
+  - {fileID: -4664369566055763134}
+  EditorEvents:
+  - {fileID: -5917405110821678024}
+  - {fileID: -3363119519280900405}
+  - {fileID: 9196767982968189659}
+  - {fileID: -7409105462201715006}
+  - {fileID: -8953370271434422402}
+  - {fileID: 965144135705815302}
+  - {fileID: 6191428891371145435}
+  - {fileID: 4175190598820197983}
+  - {fileID: -2380321064178669553}
+  - {fileID: 3537705944982025122}
+  - {fileID: -4590001366285156179}
+  - {fileID: 4902706930827222862}
+  - {fileID: 4931093858834885824}
+  - {fileID: -5942270327394415908}
+  - {fileID: 5885441487810094195}
+  - {fileID: -8063947163028751335}
+  - {fileID: 103401878953429643}
+  - {fileID: -2638217604225225026}
+  - {fileID: 6812525090499486447}
+  - {fileID: 1286152860785757739}
+  - {fileID: 807072628844459449}
+  - {fileID: 5339698831796409979}
+  - {fileID: -2226444748637359443}
+  - {fileID: 714876232249878793}
+  - {fileID: -3921925926762413436}
+  - {fileID: 5788787901956192741}
+  - {fileID: -5541265649117119529}
+  - {fileID: 8595355604318613746}
+  - {fileID: 3170876657653463220}
+  - {fileID: 8173330881298862070}
+  - {fileID: 3311283796623360940}
+  - {fileID: 5018446052716838290}
+  - {fileID: 3384980359057034497}
+  - {fileID: -2613354528083075739}
+  - {fileID: -4254653348086369012}
+  - {fileID: 7943281006558063829}
+  - {fileID: 4507183252187112782}
+  - {fileID: -8839985951829451241}
+  - {fileID: 422901193284877256}
+  - {fileID: 5261505554014273702}
+  - {fileID: 6139881373743866690}
+  - {fileID: 371867406063543249}
+  - {fileID: 4348088729910884016}
+  - {fileID: -3342873120949983643}
+  - {fileID: -1625727599855217556}
+  - {fileID: 604975584536990607}
+  - {fileID: -6820072623593678035}
+  - {fileID: 3462819239341719026}
+  - {fileID: 5565150385261644476}
+  - {fileID: 5832727920365035770}
+  - {fileID: 4636677057625972898}
+  - {fileID: 1610634906938598829}
+  - {fileID: 662772302019580794}
+  - {fileID: 4628623016273294209}
+  - {fileID: 1763076351461377466}
+  - {fileID: -3599538198596151394}
+  - {fileID: -7974193156073307170}
+  - {fileID: 5384284366629686381}
+  - {fileID: 5098928375514992096}
+  - {fileID: 1496756809950118348}
+  - {fileID: -5985019999996168315}
+  - {fileID: -8587540862520239370}
+  - {fileID: -1956897734211437553}
+  - {fileID: -5792906671956240255}
+  - {fileID: 6121249321887434824}
+  - {fileID: -7528610441979248229}
+  - {fileID: 5403829470355193666}
+  - {fileID: 5538364448761893803}
+  - {fileID: 1989323064109508544}
+  - {fileID: -6141968269297224410}
+  - {fileID: 7232751077829238206}
+  - {fileID: 5638888506033162495}
+  - {fileID: -2920217259123657890}
+  - {fileID: 2227983325955187114}
+  - {fileID: 4750052522547369485}
+  - {fileID: 3544983328872800669}
+  - {fileID: -2253445336966695880}
+  - {fileID: -5270707454280803501}
+  - {fileID: -2247908810163251634}
+  - {fileID: -8855524457234296499}
+  - {fileID: -8010890345903253097}
+  - {fileID: -556651539667005702}
+  - {fileID: -2680549213908074741}
+  - {fileID: 5651684529674707595}
+  - {fileID: 665635031299581476}
+  - {fileID: -144083398053226200}
+  - {fileID: 8727222317214247576}
+  - {fileID: -5731339357861124396}
+  - {fileID: -1630943337423556682}
+  - {fileID: -1847919261451144693}
+  - {fileID: 4193535212306914948}
+  - {fileID: -7209479428449544461}
+  - {fileID: -5007812498284844911}
+  - {fileID: 2356752773468682869}
+  - {fileID: -9038357864033972971}
+  - {fileID: 5298564147560973421}
+  - {fileID: 1095837457451515397}
+  - {fileID: 8306997911875643163}
+  - {fileID: 3227035774820435155}
+  EditorParameters: []
+  MasterBanks:
+  - {fileID: -5887915036799830}
+  StringsBanks:
+  - {fileID: -3639247675151401921}
+  cacheVersion: 131860
+  cacheTime: 639312627304593976
+  SerializableEventsDict:
+  - key: event:/BGM/Stage1
+    index: 0
+  - key: event:/BGM/Title
+    index: 1
+  - key: event:/PostFX/AMB/Lobby
+    index: 2
+  - key: event:/PostFX/SFX/Unit/LobbyWalk
+    index: 3
+  - key: event:/PostFX/AMB/TimeChange
+    index: 4
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/E_Cannon
+    index: 5
+  - key: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+    index: 6
+  - key: event:/PostFX/SFX/Unit/NexusDestory
+    index: 7
+  - key: event:/PostFX/SFX/Obstacle/Damaged
+    index: 8
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
+    index: 9
+  - key: event:/PostFX/SFX/Tile/MapDeploy
+    index: 10
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Shovel
+    index: 11
+  - key: event:/PostFX/SFX/Unit/AttackEvents/Bullets
+    index: 12
+  - key: event:/PostFX/SFX/Tile/RailDeploy
+    index: 13
+  - key: event:/PostFX/SFX/Unit/Movement
+    index: 14
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Cowboy
+    index: 15
+  - key: event:/PostFX/SFX/Event/PillarBroken
+    index: 16
+  - key: event:/PostFX/SFX/Unit/D_Buff/Fire
+    index: 17
+  - key: event:/PostFX/SFX/Event/Haboob
+    index: 18
+  - key: event:/PostFX/SFX/Event/WeakTerrian
+    index: 19
+  - key: event:/PostFX/SFX/Obstacle/Broken
+    index: 20
+  - key: event:/PostFX/SFX/Artifact/Cancel
+    index: 21
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
+    index: 22
+  - key: event:/PostFX/SFX/Event/StageDeploy
+    index: 23
+  - key: event:/PostFX/SFX/Event/SandHell
+    index: 24
+  - key: event:/PostFX/SFX/Unit/Special_Sniper
+    index: 25
+  - key: event:/PostFX/SFX/Event/FallStone
+    index: 26
+  - key: event:/PostFX/SFX/Unit/D_Buff/Mark
+    index: 27
+  - key: event:/PostFX/SFX/Unit/D_Buff/Shield
+    index: 28
+  - key: event:/PostFX/SFX/Unit/Sniper_BulletRoll
+    index: 29
+  - key: event:/PostFX/SFX/Event/Tornado
+    index: 30
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Sheld
+    index: 31
+  - key: event:/PostFX/SFX/Unit/D_Buff/MovementUp
+    index: 32
+  - key: event:/PostFX/SFX/Event/LarvaErouption
+    index: 33
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
+    index: 34
+  - key: event:/PostFX/SFX/Event/Flame
+    index: 35
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
+    index: 36
+  - key: event:/PostFX/AMB/SelectScreen
+    index: 37
+  - key: event:/PostFX/SFX/Artifact/Enter
+    index: 38
+  - key: event:/PostFX/SFX/Event/Tornado_Ended
+    index: 39
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
+    index: 40
+  - key: event:/PostFX/SFX/Unit/Damaged
+    index: 41
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
+    index: 42
+  - key: event:/PostFX/SFX/Unit/Ability/Akimbo
+    index: 43
+  - key: event:/PostFX/SFX/Artifact/Placement
+    index: 44
+  - key: event:/PostFX/SFX/Event/Fumarole
+    index: 45
+  - key: event:/PostFX/SFX/Unit/Dead
+    index: 46
+  - key: event:/PostFX/SFX/Unit/Special_Akimbo
+    index: 47
+  - key: event:/PostFX/SFX/Unit/Pick
+    index: 48
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/GraveKeeper
+    index: 49
+  - key: event:/PostFX/SFX/Unit/Ability/SelfDestruct
+    index: 50
+  - key: event:/PostFX/SFX/Unit/EnemyAppear
+    index: 51
+  - key: event:/PostFX/SFX/Unit/D_Buff/KillMark
+    index: 52
+  - key: event:/PostFX/SFX/Loading
+    index: 53
+  - key: event:/BGM/StageChanger
+    index: 54
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
+    index: 55
+  - key: event:/PostFX/SFX/Object/ObjectActive
+    index: 56
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Pickel
+    index: 57
+  - key: event:/PostFX/SFX/Event/MineExplosion
+    index: 58
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
+    index: 59
+  - key: event:/PostFX/SFX/Unit/D_Buff/StatusDown
+    index: 60
+  - key: event:/PostFX/SFX/Boss/Train
+    index: 61
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Stage1
+    index: 62
+  - key: event:/PostFX/SFX/Unit/Cancel
+    index: 63
+  - key: event:/PostFX/SFX/Artifact/Pick
+    index: 64
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
+    index: 65
+  - key: event:/PostFX/SFX/Boss/TrainBell
+    index: 66
+  - key: event:/PostFX/SFX/Event/Meteo
+    index: 67
+  - key: event:/PostFX/SFX/Unit/Fall
+    index: 68
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Crime
+    index: 69
+  - key: event:/UI/NodeDeploy
+    index: 70
+  - key: event:/UI/Combat/StageWin
+    index: 71
+  - key: event:/UI/ScrollClose
+    index: 72
+  - key: event:/UI/RunStart
+    index: 73
+  - key: event:/UI/Heal
+    index: 74
+  - key: event:/UI/Upgrade
+    index: 75
+  - key: event:/UI/ScrollOpen
+    index: 76
+  - key: event:/UI/Hover
+    index: 77
+  - key: event:/UI/UseMoney
+    index: 78
+  - key: event:/UI/Combat/StageDefeat
+    index: 79
+  - key: event:/UI/Combat/Reward
+    index: 80
+  - key: event:/UI/Combat/ChangeTurn
+    index: 81
+  - key: event:/PostFX/SFX/Unit/D_Buff/Heal
+    index: 82
+  - key: event:/UI/Click
+    index: 83
+  - key: event:/UI/GameStart
+    index: 84
+  - key: event:/UI/Combat/CardShuffle
+    index: 85
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Axe
+    index: 86
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Cannon
+    index: 87
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Side
+    index: 88
+  - key: event:/PostFX/AMB/MapTorch
+    index: 89
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Gauntlit
+    index: 90
+  - key: event:/BGM/Stage2
+    index: 91
+  - key: event:/PostFX/SFX/Unit/Cinematic
+    index: 92
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Tail
+    index: 93
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Swip
+    index: 94
+  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_ReturnTail
+    index: 95
+  - key: event:/PostFX/SFX/Unit/MegaPhone
+    index: 96
+  - key: event:/PostFX/SFX/Event/VolcanoChain
+    index: 97
+  - key: event:/PostFX/AMB/Stage1_AMB
+    index: 98
+--- !u!114 &103401878953429643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/PillarBroken
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/PillarBroken
+  Guid:
+    Data1: -1178643667
+    Data2: 1241065181
+    Data3: 713590917
+    Data4: -959554839
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4137
+--- !u!114 &183107200549069111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Cinematic/Chapter
+  m_EditorClassIdentifier: 
+  Name: Chapter
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 307006325
+    data2: 2143718224
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Stage1
+  - Stage2
+  Exists: 1
+--- !u!114 &371867406063543249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Damaged
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Damaged
+  Guid:
+    Data1: 1489068453
+    Data2: 1217372947
+    Data3: 1270556044
+    Data4: -548318984
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 7818224759531063025}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &422901193284877256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Artifact/Enter
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Artifact/Enter
+  Guid:
+    Data1: -2065388900
+    Data2: 1136597046
+    Data3: 1862317983
+    Data4: 969320816
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2838
+--- !u!114 &604975584536990607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/Fumarole
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/Fumarole
+  Guid:
+    Data1: 1099134125
+    Data2: 1261093268
+    Data3: 1493588404
+    Data4: -437832184
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3252
+--- !u!114 &662772302019580794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/KillMark
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/KillMark
+  Guid:
+    Data1: -2100931891
+    Data2: 1127169895
+    Data3: 687909003
+    Data4: 1394027860
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1375
+--- !u!114 &665635031299581476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/GameStart
+  m_EditorClassIdentifier: 
+  Path: event:/UI/GameStart
+  Guid:
+    Data1: -372384581
+    Data2: 1082793909
+    Data3: 747833506
+    Data4: 857905088
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2958
+--- !u!114 &714876232249878793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/StageDeploy
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/StageDeploy
+  Guid:
+    Data1: 266735194
+    Data2: 1202753490
+    Data3: -1930732376
+    Data4: 9646145
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2678
+--- !u!114 &807072628844459449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Obstacle/Broken
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Obstacle/Broken
+  Guid:
+    Data1: 130910534
+    Data2: 1280907474
+    Data3: -1871928176
+    Data4: 1839101012
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1875
+--- !u!114 &965144135705815302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/E_Cannon
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/E_Cannon
+  Guid:
+    Data1: 1133521410
+    Data2: 1258198429
+    Data3: 1497165441
+    Data4: -340409966
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3246
+--- !u!114 &1095837457451515397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/MegaPhone
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/MegaPhone
+  Guid:
+    Data1: -1921814742
+    Data2: 1295603410
+    Data3: 1738949762
+    Data4: 1886748273
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2141
+--- !u!114 &1286152860785757739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/WeakTerrian
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/WeakTerrian
+  Guid:
+    Data1: -1310077126
+    Data2: 1280209785
+    Data3: 232855682
+    Data4: -1017980404
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 8879047455718969265}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &1370569256892623323
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Stage1/BGM
+  m_EditorClassIdentifier: 
+  Name: BGM
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3971289681
+    data2: 440833136
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - StageSelect
+  - Day
+  - Night
+  Exists: 1
+--- !u!114 &1496756809950118348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
+  Guid:
+    Data1: 438430435
+    Data2: 1157959602
+    Data3: -1338113620
+    Data4: -1024884996
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1987
+--- !u!114 &1610634906938598829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/EnemyAppear
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/EnemyAppear
+  Guid:
+    Data1: 797642955
+    Data2: 1190126995
+    Data3: 1994365574
+    Data4: -1819486875
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -6980805642375453214}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &1763076351461377466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/BGM/StageChanger
+  m_EditorClassIdentifier: 
+  Path: event:/BGM/StageChanger
+  Guid:
+    Data1: 2022219215
+    Data2: 1117520838
+    Data3: 398110624
+    Data4: -1544615572
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3562
+--- !u!114 &1989323064109508544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Fall
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Fall
+  Guid:
+    Data1: -1493878273
+    Data2: 1274760688
+    Data3: 205984406
+    Data4: -377113766
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1500
+--- !u!114 &2227983325955187114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/RunStart
+  m_EditorClassIdentifier: 
+  Path: event:/UI/RunStart
+  Guid:
+    Data1: -1275163896
+    Data2: 1258507993
+    Data3: 491079092
+    Data4: 920533914
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2250
+--- !u!114 &2356752773468682869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Tail
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Tail
+  Guid:
+    Data1: 831660152
+    Data2: 1171551640
+    Data3: 1573325752
+    Data4: -1638518093
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3641
+--- !u!114 &3170876657653463220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/Shield
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/Shield
+  Guid:
+    Data1: -189373084
+    Data2: 1298626844
+    Data3: -950551934
+    Data4: -1135719221
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 816
+--- !u!114 &3227035774820435155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/AMB/Stage1_AMB
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/AMB/Stage1_AMB
+  Guid:
+    Data1: -389260724
+    Data2: 1310533471
+    Data3: -1392269137
+    Data4: 1496954970
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 60807
+--- !u!114 &3311283796623360940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/Tornado
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/Tornado
+  Guid:
+    Data1: -777161113
+    Data2: 1157241197
+    Data3: -215454835
+    Data4: -1888232519
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 5351
+--- !u!114 &3384980359057034497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/MovementUp
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/MovementUp
+  Guid:
+    Data1: 2026052720
+    Data2: 1177311028
+    Data3: -976562782
+    Data4: 1282165538
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1312
+--- !u!114 &3462819239341719026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Special_Akimbo
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Special_Akimbo
+  Guid:
+    Data1: -988641348
+    Data2: 1275446992
+    Data3: 533678223
+    Data4: 1607800816
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2487
+--- !u!114 &3537705944982025122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
+  Guid:
+    Data1: -906948069
+    Data2: 1275753113
+    Data3: 793267861
+    Data4: -190033047
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2033
+--- !u!114 &3544983328872800669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Upgrade
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Upgrade
+  Guid:
+    Data1: 1691173163
+    Data2: 1311091473
+    Data3: 367171232
+    Data4: 646118852
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1250
+--- !u!114 &4175190598820197983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/NexusDestory
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/NexusDestory
+  Guid:
+    Data1: 893788682
+    Data2: 1275663279
+    Data3: -2009003888
+    Data4: -1919246053
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2498
+--- !u!114 &4193535212306914948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Gauntlit
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Gauntlit
+  Guid:
+    Data1: -1450399808
+    Data2: 1148049516
+    Data3: -805667447
+    Data4: 1525488198
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1369
+--- !u!114 &4308244242356430118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/TimeChange/BGM
+  m_EditorClassIdentifier: 
+  Name: BGM
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3971289681
+    data2: 440833136
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - StageSelect
+  - Day
+  - Night
+  Exists: 1
+--- !u!114 &4348088729910884016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
+  Guid:
+    Data1: -1855681625
+    Data2: 1285416437
+    Data3: 42759296
+    Data4: 1758213629
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2484
+--- !u!114 &4507183252187112782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
+  Guid:
+    Data1: 757521554
+    Data2: 1335022484
+    Data3: -883830340
+    Data4: -1126742749
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2737
+--- !u!114 &4628623016273294209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Loading
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Loading
+  Guid:
+    Data1: 1260572622
+    Data2: 1231345969
+    Data3: 1204537235
+    Data4: -351540939
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters:
+  - {fileID: -7934225239969411148}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 12000
+--- !u!114 &4636677057625972898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Ability/SelfDestruct
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Ability/SelfDestruct
+  Guid:
+    Data1: 1387124680
+    Data2: 1261565341
+    Data3: -1922652254
+    Data4: -1248031003
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3891
+--- !u!114 &4750052522547369485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Heal
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Heal
+  Guid:
+    Data1: -684626414
+    Data2: 1089684566
+    Data3: -562902371
+    Data4: 1731852271
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 9041095737613344117}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &4902706930827222862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Shovel
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Shovel
+  Guid:
+    Data1: 1071080229
+    Data2: 1309515081
+    Data3: 2044023682
+    Data4: 471780072
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1890
+--- !u!114 &4931093858834885824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/Bullets
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/Bullets
+  Guid:
+    Data1: 24077861
+    Data2: 1331145357
+    Data3: 1110291352
+    Data4: -828188190
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -4359081148410135795}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &5018446052716838290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Sheld
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Sheld
+  Guid:
+    Data1: 51153256
+    Data2: 1225915506
+    Data3: -1641719164
+    Data4: 98607048
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2080
+--- !u!114 &5098928375514992096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/MineExplosion
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/MineExplosion
+  Guid:
+    Data1: 1788027354
+    Data2: 1310809292
+    Data3: -1801418821
+    Data4: -522680342
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 6757
+--- !u!114 &5261505554014273702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/Tornado_Ended
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/Tornado_Ended
+  Guid:
+    Data1: -25196641
+    Data2: 1088191945
+    Data3: 102173879
+    Data4: 386150301
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3500
+--- !u!114 &5298564147560973421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_ReturnTail
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_ReturnTail
+  Guid:
+    Data1: 1818279844
+    Data2: 1273709945
+    Data3: -828158304
+    Data4: 2076469577
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 766
+--- !u!114 &5339698831796409979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Artifact/Cancel
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Artifact/Cancel
+  Guid:
+    Data1: -1334662059
+    Data2: 1138167588
+    Data3: -1570969467
+    Data4: 454764614
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 643
+--- !u!114 &5384284366629686381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Pickel
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Pickel
+  Guid:
+    Data1: -585840935
+    Data2: 1303543820
+    Data3: -316324980
+    Data4: -1023070296
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1278
+--- !u!114 &5403829470355193666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Boss/TrainBell
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Boss/TrainBell
+  Guid:
+    Data1: -1839360262
+    Data2: 1129616233
+    Data3: -2115920746
+    Data4: -1513439280
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 5458
+--- !u!114 &5538364448761893803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/Meteo
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/Meteo
+  Guid:
+    Data1: -647667461
+    Data2: 1265548623
+    Data3: -1582487116
+    Data4: -1862576824
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3042
+--- !u!114 &5565150385261644476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Pick
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Pick
+  Guid:
+    Data1: 288708550
+    Data2: 1239212618
+    Data3: 937072778
+    Data4: 1761414334
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -4257550709174005150}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &5638888506033162495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Combat/StageWin
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Combat/StageWin
+  Guid:
+    Data1: 170092032
+    Data2: 1253700503
+    Data3: 1609069458
+    Data4: -1751820849
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &5651684529674707595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/Click
+  m_EditorClassIdentifier: 
+  Path: event:/UI/Click
+  Guid:
+    Data1: 3771557
+    Data2: 1121912010
+    Data3: 417073288
+    Data4: -1928104304
+  Banks:
+  - {fileID: -4664369566055763134}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &5788787901956192741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Special_Sniper
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Special_Sniper
+  Guid:
+    Data1: -809268385
+    Data2: 1148894773
+    Data3: -1463845218
+    Data4: -1836597848
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3900
+--- !u!114 &5832727920365035770
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1947,15 +3241,179 @@ MonoBehaviour:
     Data3: -1608704618
     Data4: -1222094553
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 1014
---- !u!114 &-962468117544972617
+  Length: 3458
+--- !u!114 &5885441487810094195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/Movement
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/Movement
+  Guid:
+    Data1: -990917590
+    Data2: 1145355145
+    Data3: -1096032073
+    Data4: 865750144
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -7188410641203083922}
+  - {fileID: -957843164825547196}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &6121249321887434824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Artifact/Pick
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Artifact/Pick
+  Guid:
+    Data1: -1494168328
+    Data2: 1093015748
+    Data3: 263750800
+    Data4: -791561119
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1156
+--- !u!114 &6139881373743866690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
+  Guid:
+    Data1: 1672044707
+    Data2: 1115118146
+    Data3: 1716197777
+    Data4: -156935320
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 5392
+--- !u!114 &6191428891371145435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+  Guid:
+    Data1: 589479172
+    Data2: 1136306167
+    Data3: -2106697289
+    Data4: 635101635
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 995
+--- !u!114 &6812525090499486447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PostFX/SFX/Event/Haboob
+  m_EditorClassIdentifier: 
+  Path: event:/PostFX/SFX/Event/Haboob
+  Guid:
+    Data1: 1469908538
+    Data2: 1336822486
+    Data3: -926533974
+    Data4: 2093245255
+  Banks:
+  - {fileID: -146366081474090038}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2875
+--- !u!114 &7232751077829238206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UI/NodeDeploy
+  m_EditorClassIdentifier: 
+  Path: event:/UI/NodeDeploy
+  Guid:
+    Data1: 343086524
+    Data2: 1226621717
+    Data3: 1889976228
+    Data4: -367360019
+  Banks:
+  - {fileID: -876317649666639779}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1750
+--- !u!114 &7304497796804315532
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1981,7 +3439,7 @@ MonoBehaviour:
   - Player
   - Enemy
   Exists: 1
---- !u!114 &-951958618302024214
+--- !u!114 &7818224759531063025
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1991,314 +3449,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Place/Tile
-  m_EditorClassIdentifier: 
-  Name: Tile
-  StudioPath: 
-  Min: 0
-  Max: 6
-  Default: 0
-  ID:
-    data1: 3761801636
-    data2: 2059815316
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Field
-  - Forest
-  - Mountain
-  - Main
-  - Brewery
-  - Factory
-  - Unit
-  Exists: 1
---- !u!114 &-587261679943030144
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Master.strings.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.strings.bank
-  Name: Master.strings
-  StudioPath: bank:/Master.strings
-  lastModified: 639250707600463987
-  FileSizes:
-  - Name: Desktop
-    Value: 2248
-  Exists: 1
---- !u!114 &-111707308687220917
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/StageSelect.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/StageSelect.bank
-  Name: StageSelect
-  StudioPath: bank:/StageSelect
-  lastModified: 639299223077557734
-  FileSizes:
-  - Name: Desktop
-    Value: 506
-  Exists: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d32cf7c32a3ed8347bac48ef5ed56d82, type: 3}
-  m_Name: FMODStudioCache
-  m_EditorClassIdentifier: 
-  EditorBanks:
-  - {fileID: 2654460087376359559}
-  - {fileID: 9101120274987374575}
-  - {fileID: 3524224707661169111}
-  - {fileID: -8024616427893389044}
-  - {fileID: 1229220016525466845}
-  - {fileID: -1482028694350578167}
-  - {fileID: 436637682820943002}
-  - {fileID: -2085686198199627635}
-  EditorEvents:
-  - {fileID: -1433844125460875758}
-  - {fileID: 3804595482672875193}
-  - {fileID: 665541425799799211}
-  - {fileID: -9037488644048646256}
-  - {fileID: -8080925065098159179}
-  - {fileID: 734491527936041285}
-  - {fileID: 3459907743191613025}
-  - {fileID: -6044438110350753004}
-  - {fileID: -8999764721284052752}
-  - {fileID: 4609701275147865269}
-  - {fileID: -4224161132349067667}
-  - {fileID: 3657899748837222418}
-  - {fileID: 5269252245736704849}
-  - {fileID: -4382098793687906155}
-  - {fileID: -4802783243108751405}
-  - {fileID: 7113402111003844398}
-  - {fileID: -2511279654565585986}
-  - {fileID: 5649339094624778572}
-  - {fileID: 7010502025717791431}
-  - {fileID: 5088468505905796619}
-  - {fileID: 1325598440081619121}
-  - {fileID: -3281575160129042532}
-  - {fileID: -8782627117076000905}
-  - {fileID: 958713946665026221}
-  - {fileID: -6574779219677223825}
-  - {fileID: -8240544113140762811}
-  - {fileID: -2809404640219122781}
-  - {fileID: 6760767758763189573}
-  - {fileID: 7353160307898948965}
-  - {fileID: -1740432588647631346}
-  - {fileID: 6938780345360477160}
-  - {fileID: 3248158126960437698}
-  - {fileID: 5038189204891657575}
-  - {fileID: 8083703649482612461}
-  - {fileID: -4163827123841035581}
-  - {fileID: 1408306741905057106}
-  - {fileID: -9174881803272031380}
-  - {fileID: 6336874862613873500}
-  - {fileID: 2382799747945224613}
-  - {fileID: -5937673713911894157}
-  - {fileID: 4406273617989872800}
-  - {fileID: 5006891829986482208}
-  - {fileID: 778869661413240337}
-  - {fileID: 2474327601766644989}
-  - {fileID: -4545533453051374123}
-  - {fileID: 926189080652754007}
-  - {fileID: 862016645140683422}
-  - {fileID: -1049654699225150404}
-  - {fileID: -2450440444966068478}
-  - {fileID: 5524168267267051490}
-  - {fileID: 7053625080649219963}
-  - {fileID: 7006057161188280326}
-  - {fileID: -6367852686712709432}
-  - {fileID: -5569080487916309917}
-  - {fileID: -2668905797672468541}
-  - {fileID: 5517419098219772871}
-  - {fileID: -2073647130223651602}
-  - {fileID: -6477788303839777282}
-  - {fileID: 4786451149653244467}
-  - {fileID: 2708210456122530855}
-  - {fileID: 4239089319953577765}
-  - {fileID: 387160687179648967}
-  - {fileID: 2132826045353856955}
-  - {fileID: -4416112793374757255}
-  - {fileID: -3051034080417784082}
-  - {fileID: -7504442278308367873}
-  - {fileID: 6103233284697895859}
-  EditorParameters: []
-  MasterBanks:
-  - {fileID: 3524224707661169111}
-  StringsBanks:
-  - {fileID: 2654460087376359559}
-  cacheVersion: 131860
-  cacheTime: 639305271621653499
-  SerializableEventsDict:
-  - key: event:/BGM/Stage
-    index: 0
-  - key: event:/BGM/Title
-    index: 1
-  - key: event:/PostFX/AMB/TimeChange
-    index: 2
-  - key: event:/PostFX/SFX/Unit/Movement
-    index: 3
-  - key: event:/PostFX/AMB/SelectScreen
-    index: 4
-  - key: event:/PostFX/SFX/Unit/Dead
-    index: 5
-  - key: event:/PostFX/SFX/Unit/Pick
-    index: 6
-  - key: event:/PostFX/SFX/Boss/Train
-    index: 7
-  - key: event:/PostFX/SFX/Boss/TrainBell
-    index: 8
-  - key: event:/UI/Click
-    index: 9
-  - key: event:/PostFX/SFX/Unit/Cancel
-    index: 10
-  - key: event:/PostFX/SFX/Obstacle/Damaged
-    index: 11
-  - key: event:/PostFX/SFX/Obstacle/Broken
-    index: 12
-  - key: event:/PostFX/SFX/Artifact/Pick
-    index: 13
-  - key: event:/PostFX/SFX/Artifact/Placement
-    index: 14
-  - key: event:/UI/Hover
-    index: 15
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/E_Cannon
-    index: 16
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Shovel
-    index: 17
-  - key: event:/PostFX/SFX/Artifact/Cancel
-    index: 18
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Pickel
-    index: 19
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Boss_Stage1
-    index: 20
-  - key: event:/BGM/StageChanger
-    index: 21
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Sheld
-    index: 22
-  - key: event:/UI/GameStart
-    index: 23
-  - key: event:/PostFX/SFX/Terrain/Tornado
-    index: 24
-  - key: event:/PostFX/SFX/Object/ObjectActive
-    index: 25
-  - key: event:/PostFX/SFX/Unit/Damaged
-    index: 26
-  - key: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-    index: 27
-  - key: event:/PostFX/SFX/Terrain/Haboob
-    index: 28
-  - key: event:/PostFX/SFX/Terrain/WeakTerrian
-    index: 29
-  - key: event:/PostFX/SFX/Terrain/FallStone
-    index: 30
-  - key: event:/PostFX/SFX/Unit/D_Buff/Mark
-    index: 31
-  - key: event:/PostFX/SFX/Terrain/Tornado_Ended
-    index: 32
-  - key: event:/PostFX/SFX/Terrain/MineExplosion
-    index: 33
-  - key: event:/PostFX/AMB/Lobby
-    index: 34
-  - key: event:/PostFX/SFX/Unit/LobbyWalk
-    index: 35
-  - key: event:/PostFX/SFX/Unit/D_Buff/StatusUp
-    index: 36
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
-    index: 37
-  - key: event:/PostFX/SFX/Tile/MapDeploy
-    index: 38
-  - key: event:/PostFX/SFX/Tile/RailDeploy
-    index: 39
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Cowboy
-    index: 40
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
-    index: 41
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
-    index: 42
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
-    index: 43
-  - key: event:/PostFX/SFX/Artifact/Enter
-    index: 44
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
-    index: 45
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
-    index: 46
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/GraveKeeper
-    index: 47
-  - key: event:/PostFX/AMB/Loading
-    index: 48
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
-    index: 49
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
-    index: 50
-  - key: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
-    index: 51
-  - key: event:/PostFX/SFX/Unit/Fall
-    index: 52
-  - key: event:/UI/RunStart
-    index: 53
-  - key: event:/UI/UseMoney
-    index: 54
-  - key: event:/UI/ScrollClose
-    index: 55
-  - key: event:/UI/Heal
-    index: 56
-  - key: event:/UI/Upgrade
-    index: 57
-  - key: event:/UI/ScrollOpen
-    index: 58
-  - key: event:/PostFX/SFX/Unit/D_Buff/Heal
-    index: 59
-  - key: event:/UI/Combat/StageWin
-    index: 60
-  - key: event:/UI/Combat/StageDefeat
-    index: 61
-  - key: event:/UI/Combat/Reward
-    index: 62
-  - key: event:/UI/Combat/ChangeTurn
-    index: 63
-  - key: event:/UI/Combat/CardShuffle
-    index: 64
-  - key: event:/PostFX/SFX/Terrain/StageDeploy
-    index: 65
-  - key: event:/UI/MapDeploy
-    index: 66
---- !u!114 &110853906457886093
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Dead/Category
+  m_Name: parameter:/Damaged/Category
   m_EditorClassIdentifier: 
   Name: Category
   StudioPath: 
   Min: 0
-  Max: 5
+  Max: 6
   Default: 1
   ID:
     data1: 584323627
@@ -2312,36 +3468,9 @@ MonoBehaviour:
   - Heavy
   - Cannon
   - Enemy
+  - Enemy_Demon
   Exists: 1
---- !u!114 &363698828093600588
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/TimeChange/BGM
-  m_EditorClassIdentifier: 
-  Name: BGM
-  StudioPath: 
-  Min: 0
-  Max: 3
-  Default: 0
-  ID:
-    data1: 3971289681
-    data2: 440833136
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Title
-  - StageSelect
-  - Day
-  - Night
-  Exists: 1
---- !u!114 &387160687179648967
+--- !u!114 &7943281006558063829
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2351,44 +3480,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Combat/StageDefeat
+  m_Name: event:/PostFX/SFX/Event/Flame
   m_EditorClassIdentifier: 
-  Path: event:/UI/Combat/StageDefeat
+  Path: event:/PostFX/SFX/Event/Flame
   Guid:
-    Data1: -1253870245
-    Data2: 1278591307
-    Data3: 1599658916
-    Data4: -1188864169
+    Data1: 743885714
+    Data2: 1326757584
+    Data3: -1250255681
+    Data4: 389310460
   Banks:
-  - {fileID: 1229220016525466845}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 0
---- !u!114 &436637682820943002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Stage1.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Stage1.bank
-  Name: Stage1
-  StudioPath: bank:/Stage1
-  lastModified: 639299618312165785
-  FileSizes:
-  - Name: Desktop
-    Value: 506
-  Exists: 1
---- !u!114 &570800964405763660
+  Length: 2466
+--- !u!114 &8173330881298862070
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2398,136 +3507,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Dead
+  m_Name: event:/PostFX/SFX/Unit/Sniper_BulletRoll
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Dead
+  Path: event:/PostFX/SFX/Unit/Sniper_BulletRoll
   Guid:
-    Data1: 470702515
-    Data2: 1225421855
-    Data3: -117177933
-    Data4: 1440782997
+    Data1: 38957413
+    Data2: 1251686975
+    Data3: 707132318
+    Data4: 433624324
   Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -4241154451725048785}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &665541425799799211
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/TimeChange
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/TimeChange
-  Guid:
-    Data1: 1902326129
-    Data2: 1292809233
-    Data3: 485394321
-    Data4: -760649438
-  Banks:
-  - {fileID: 3524224707661169111}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 0
-  Parameters:
-  - {fileID: 363698828093600588}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 20000
---- !u!114 &694106788356756261
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Attack
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Attack
-  Guid:
-    Data1: 2095920811
-    Data2: 1321628396
-    Data3: -1479324759
-    Data4: 1598722520
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 4471656473222524707}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &734491527936041285
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Dead
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Dead
-  Guid:
-    Data1: 470702515
-    Data2: 1225421855
-    Data3: -117177933
-    Data4: 1440782997
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 110853906457886093}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &778869661413240337
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Akimbo
-  Guid:
-    Data1: -730274421
-    Data2: 1119693288
-    Data3: 1120336783
-    Data4: -934145855
-  Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 1289
---- !u!114 &862016645140683422
+  Length: 727
+--- !u!114 &8306997911875643163
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2537,541 +3534,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
+  m_Name: event:/PostFX/SFX/Event/VolcanoChain
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Sniper
+  Path: event:/PostFX/SFX/Event/VolcanoChain
   Guid:
-    Data1: -1855681625
-    Data2: 1285416437
-    Data3: 42759296
-    Data4: 1758213629
+    Data1: 829855961
+    Data2: 1308753911
+    Data3: -524097124
+    Data4: -641345928
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 2484
---- !u!114 &875571533549366641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/WeakTerrian/CrackLv
-  m_EditorClassIdentifier: 
-  Name: CrackLv
-  StudioPath: 
-  Min: 0
-  Max: 2
-  Default: 0
-  ID:
-    data1: 2801227969
-    data2: 53620063
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - 0
-  - 1
-  - 2
-  Exists: 1
---- !u!114 &926189080652754007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Minecart
-  Guid:
-    Data1: 1672044707
-    Data2: 1115118146
-    Data3: 1716197777
-    Data4: -156935320
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5392
---- !u!114 &958713946665026221
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/GameStart
-  m_EditorClassIdentifier: 
-  Path: event:/UI/GameStart
-  Guid:
-    Data1: -372384581
-    Data2: 1082793909
-    Data3: 747833506
-    Data4: 857905088
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2958
---- !u!114 &1045991021762914072
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Cancel/Category
-  m_EditorClassIdentifier: 
-  Name: Category
-  StudioPath: 
-  Min: 0
-  Max: 5
-  Default: 1
-  ID:
-    data1: 584323627
-    data2: 900261421
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - None
-  - Base
-  - Rider
-  - Heavy
-  - Cannon
-  - Enemy
-  Exists: 1
---- !u!114 &1052859786926313372
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Pick/Tile
-  m_EditorClassIdentifier: 
-  Name: Tile
-  StudioPath: 
-  Min: 0
-  Max: 6
-  Default: 0
-  ID:
-    data1: 3761801636
-    data2: 2059815316
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Field
-  - Forest
-  - Mountain
-  - Main
-  - Brewery
-  - Factory
-  - Unit
-  Exists: 1
---- !u!114 &1229220016525466845
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/UI.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/UI.bank
-  Name: UI
-  StudioPath: bank:/UI
-  lastModified: 639305271621653499
-  FileSizes:
-  - Name: Desktop
-    Value: 341696
-  Exists: 1
---- !u!114 &1284568108022498319
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Batender/AbilityActive
-  m_EditorClassIdentifier: 
-  Name: AbilityActive
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 0
-  ID:
-    data1: 1342662476
-    data2: 929127323
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - False
-  - True
-  Exists: 1
---- !u!114 &1325598440081619121
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Boss_Stage1
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Boss_Stage1
-  Guid:
-    Data1: -160674325
-    Data2: 1332630722
-    Data3: -2129352292
-    Data4: 1613003245
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 937
---- !u!114 &1408306741905057106
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/LobbyWalk
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/LobbyWalk
-  Guid:
-    Data1: 945411484
-    Data2: 1186197817
-    Data3: 1478896830
-    Data4: -543967548
-  Banks:
-  - {fileID: -1482028694350578167}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 736
---- !u!114 &1822117436614932252
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Master.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.bank
-  Name: Master
-  StudioPath: bank:/Master
-  lastModified: 639250707600443943
-  FileSizes:
-  - Name: Desktop
-    Value: 2236832
-  Exists: 1
---- !u!114 &1931750535035533292
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Stage/DayNight
-  m_EditorClassIdentifier: 
-  Name: DayNight
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 0
-  ID:
-    data1: 3971289681
-    data2: 440833136
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Day
-  - Night
-  Exists: 1
---- !u!114 &2132826045353856955
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Combat/Reward
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Combat/Reward
-  Guid:
-    Data1: 330559847
-    Data2: 1147179221
-    Data3: -1340901471
-    Data4: -151202763
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1102
---- !u!114 &2382799747945224613
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/MapDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/MapDeploy
-  Guid:
-    Data1: 845241629
-    Data2: 1328198790
-    Data3: 805204865
-    Data4: -1745408328
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1840
---- !u!114 &2474327601766644989
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
-  Guid:
-    Data1: 757521554
-    Data2: 1335022484
-    Data3: -883830340
-    Data4: -1126742749
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3015
---- !u!114 &2654460087376359559
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Master.strings.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.strings.bank
-  Name: Master.strings
-  StudioPath: bank:/Master.strings
-  lastModified: 639305271621519681
-  FileSizes:
-  - Name: Desktop
-    Value: 4962
-  Exists: 1
---- !u!114 &2700985380450207640
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Bullets/Parameter 1
-  m_EditorClassIdentifier: 
-  Name: Parameter 1
-  StudioPath: 
-  Min: 0
-  Max: 2
-  Default: 0
-  ID:
-    data1: 4264485949
-    data2: 2808170142
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Bullet
-  - Arrow
-  - Bomb
-  Exists: 1
---- !u!114 &2708210456122530855
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/D_Buff/Heal
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/D_Buff/Heal
-  Guid:
-    Data1: 753347237
-    Data2: 1133059405
-    Data3: -1574808420
-    Data4: 900614476
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2167
---- !u!114 &2790298965164805663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/LobbyWalk
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/LobbyWalk
-  Guid:
-    Data1: 945411484
-    Data2: 1186197817
-    Data3: 1478896830
-    Data4: -543967548
-  Banks:
-  - {fileID: 5641255745603735265}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 736
---- !u!114 &2852344573242931122
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/GraveKeeper
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/GraveKeeper
-  Guid:
-    Data1: -953938744
-    Data2: 1127105891
-    Data3: -1608704618
-    Data4: -1222094553
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1014
---- !u!114 &3223974073777452798
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Stage1.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Stage1.bank
-  Name: Stage1
-  StudioPath: bank:/Stage1
-  lastModified: 639299223077457992
-  FileSizes:
-  - Name: Desktop
-    Value: 506
-  Exists: 1
---- !u!114 &3248158126960437698
+  Length: 3420
+--- !u!114 &8595355604318613746
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3090,7 +3570,7 @@ MonoBehaviour:
     Data3: 975678864
     Data4: 2023197210
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
@@ -3098,33 +3578,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 1393
---- !u!114 &3407921472952224393
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Movement/MoveAmount
-  m_EditorClassIdentifier: 
-  Name: MoveAmount
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 0
-  ID:
-    data1: 811032282
-    data2: 2644107401
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - One
-  - OverTow
-  Exists: 1
---- !u!114 &3459907743191613025
+--- !u!114 &8727222317214247576
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3134,52 +3588,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/Pick
+  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Axe
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/Pick
+  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Axe
   Guid:
-    Data1: 288708550
-    Data2: 1239212618
-    Data3: 937072778
-    Data4: 1761414334
+    Data1: 1137065986
+    Data2: 1246205611
+    Data3: -1275830601
+    Data4: 1058947135
   Banks:
-  - {fileID: -8024616427893389044}
+  - {fileID: -146366081474090038}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
-  Parameters:
-  - {fileID: 6643050625040496593}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &3473473566916961822
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/Loading
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/Loading
-  Guid:
-    Data1: 1260572622
-    Data2: 1231345969
-    Data3: 1204537235
-    Data4: -351540939
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 12000
---- !u!114 &3524224707661169111
+  Length: 1203
+--- !u!114 &8790662664492714658
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3189,1155 +3615,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Master.bank
+  m_Name: bank:/BGM.bank
   m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Master.bank
-  Name: Master
-  StudioPath: bank:/Master
-  lastModified: 639299618312047158
+  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/BGM.bank
+  Name: BGM
+  StudioPath: bank:/BGM
+  lastModified: 639311908004799224
   FileSizes:
   - Name: Desktop
-    Value: 110528
+    Value: 4290464
   Exists: 1
---- !u!114 &3657899748837222418
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Obstacle/Damaged
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Obstacle/Damaged
-  Guid:
-    Data1: 788713996
-    Data2: 1125202677
-    Data3: 648577454
-    Data4: 1862442357
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1625
---- !u!114 &3737353696675489616
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-  Guid:
-    Data1: 24077861
-    Data2: 1331145357
-    Data3: 1110291352
-    Data4: -828188190
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 2700985380450207640}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &3804595482672875193
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/BGM/Title
-  m_EditorClassIdentifier: 
-  Path: event:/BGM/Title
-  Guid:
-    Data1: 1922675640
-    Data2: 1325287981
-    Data3: 1249051327
-    Data4: -542433715
-  Banks:
-  - {fileID: 9101120274987374575}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 65612
---- !u!114 &4083943488198787773
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Boss/TrainBell
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Boss/TrainBell
-  Guid:
-    Data1: -1839360262
-    Data2: 1129616233
-    Data3: -2115920746
-    Data4: -1513439280
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 5458
---- !u!114 &4203072558778057204
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Reward
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Reward
-  Guid:
-    Data1: 330559847
-    Data2: 1147179221
-    Data3: -1340901471
-    Data4: -151202763
-  Banks:
-  - {fileID: -4171510023563812536}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &4239089319953577765
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Combat/StageWin
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Combat/StageWin
-  Guid:
-    Data1: 170092032
-    Data2: 1253700503
-    Data3: 1609069458
-    Data4: -1751820849
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &4406273617989872800
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Cowboy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Cowboy
-  Guid:
-    Data1: 1523280683
-    Data2: 1340267119
-    Data3: -655391810
-    Data4: -105721710
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1677
---- !u!114 &4471656473222524707
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Attack/UnitDetailType
-  m_EditorClassIdentifier: 
-  Name: UnitDetailType
-  StudioPath: 
-  Min: 0
-  Max: 4
-  Default: 0
-  ID:
-    data1: 2198871359
-    data2: 2723693367
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Police_A
-  - Akimbo
-  - Shotgun
-  - Sniper
-  - Building
-  Exists: 1
---- !u!114 &4609701275147865269
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Click
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Click
-  Guid:
-    Data1: 3771557
-    Data2: 1121912010
-    Data3: 417073288
-    Data4: -1928104304
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &4732537706798914316
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Catus
-  Guid:
-    Data1: 757521554
-    Data2: 1335022484
-    Data3: -883830340
-    Data4: -1126742749
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3015
---- !u!114 &4786451149653244467
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/ScrollOpen
-  m_EditorClassIdentifier: 
-  Path: event:/UI/ScrollOpen
-  Guid:
-    Data1: 1692392250
-    Data2: 1122803763
-    Data3: -2143006304
-    Data4: -1160874617
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1761
---- !u!114 &5006891829986482208
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Umbrella
-  Guid:
-    Data1: 1093851737
-    Data2: 1244408134
-    Data3: 1972435620
-    Data4: -584207233
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 884
---- !u!114 &5010873324442223454
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/TimeChange
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/TimeChange
-  Guid:
-    Data1: 1902326129
-    Data2: 1292809233
-    Data3: 485394321
-    Data4: -760649438
-  Banks:
-  - {fileID: 1822117436614932252}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
-  Parameters:
-  - {fileID: -5820204297808371285}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 190481
---- !u!114 &5038189204891657575
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/Tornado_Ended
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/Tornado_Ended
-  Guid:
-    Data1: -25196641
-    Data2: 1088191945
-    Data3: 102173879
-    Data4: 386150301
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3500
---- !u!114 &5088468505905796619
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Pickel
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Pickel
-  Guid:
-    Data1: -585840935
-    Data2: 1303543820
-    Data3: -316324980
-    Data4: -1023070296
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 978
---- !u!114 &5269252245736704849
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Obstacle/Broken
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Obstacle/Broken
-  Guid:
-    Data1: 130910534
-    Data2: 1280907474
-    Data3: -1871928176
-    Data4: 1839101012
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1875
---- !u!114 &5346737114320260477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
-  Guid:
-    Data1: -778711344
-    Data2: 1111469528
-    Data3: -1605278309
-    Data4: 872615076
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -2240747028532289334}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &5460343679379376023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/TimeClock
-  m_EditorClassIdentifier: 
-  Path: event:/UI/TimeClock
-  Guid:
-    Data1: 1593230640
-    Data2: 1243994111
-    Data3: -1559587177
-    Data4: -663467003
-  Banks:
-  - {fileID: -4171510023563812536}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &5517419098219772871
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/ScrollClose
-  m_EditorClassIdentifier: 
-  Path: event:/UI/ScrollClose
-  Guid:
-    Data1: 983940612
-    Data2: 1326482074
-    Data3: 1655751335
-    Data4: -627730862
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3091
---- !u!114 &5524168267267051490
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Batender
-  Guid:
-    Data1: -778711344
-    Data2: 1111469528
-    Data3: -1605278309
-    Data4: 872615076
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 1284568108022498319}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &5593722201184066153
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/StageDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/StageDeploy
-  Guid:
-    Data1: 266735194
-    Data2: 1202753490
-    Data3: -1930732376
-    Data4: 9646145
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 930
---- !u!114 &5641255745603735265
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/Lobby.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/Lobby.bank
-  Name: Lobby
-  StudioPath: bank:/Lobby
-  lastModified: 639299223066043705
-  FileSizes:
-  - Name: Desktop
-    Value: 381344
-  Exists: 1
---- !u!114 &5649339094624778572
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Shovel
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Shovel
-  Guid:
-    Data1: 1071080229
-    Data2: 1309515081
-    Data3: 2044023682
-    Data4: 471780072
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1375
---- !u!114 &6053089369986450184
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/RunStart
-  m_EditorClassIdentifier: 
-  Path: event:/UI/RunStart
-  Guid:
-    Data1: -1275163896
-    Data2: 1258507993
-    Data3: 491079092
-    Data4: 920533914
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2250
---- !u!114 &6103233284697895859
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/MapDeploy
-  m_EditorClassIdentifier: 
-  Path: event:/UI/MapDeploy
-  Guid:
-    Data1: 343086524
-    Data2: 1226621717
-    Data3: 1889976228
-    Data4: -367360019
-  Banks:
-  - {fileID: -2085686198199627635}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2449
---- !u!114 &6220112772682003480
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Damaged/UnitDetailType
-  m_EditorClassIdentifier: 
-  Name: UnitDetailType
-  StudioPath: 
-  Min: 0
-  Max: 4
-  Default: 0
-  ID:
-    data1: 2198871359
-    data2: 2723693367
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Police_A
-  - Akimbo
-  - Shotgun
-  - Sniper
-  - Building
-  Exists: 1
---- !u!114 &6336874862613873500
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Shotgun
-  Guid:
-    Data1: -906948069
-    Data2: 1275753113
-    Data3: 793267861
-    Data4: -190033047
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1483
---- !u!114 &6439952430278633922
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/Tornado_Ended
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/Tornado_Ended
-  Guid:
-    Data1: -25196641
-    Data2: 1088191945
-    Data3: 102173879
-    Data4: 386150301
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3500
---- !u!114 &6534329386828555928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Movement/MoveAmount
-  m_EditorClassIdentifier: 
-  Name: MoveAmount
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 0
-  ID:
-    data1: 811032282
-    data2: 2644107401
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - One
-  - OverTow
-  Exists: 1
---- !u!114 &6643050625040496593
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Pick/Category
-  m_EditorClassIdentifier: 
-  Name: Category
-  StudioPath: 
-  Min: 0
-  Max: 5
-  Default: 1
-  ID:
-    data1: 584323627
-    data2: 900261421
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - None
-  - Base
-  - Rider
-  - Heavy
-  - Cannon
-  - Enemy
-  Exists: 1
---- !u!114 &6760767758763189573
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-  Guid:
-    Data1: 24077861
-    Data2: 1331145357
-    Data3: 1110291352
-    Data4: -828188190
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -1820619455238702841}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &6920486243770090686
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/AMB/SelectScreen
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/AMB/SelectScreen
-  Guid:
-    Data1: -185617000
-    Data2: 1080275627
-    Data3: -396008311
-    Data4: -1152119708
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 20000
---- !u!114 &6938780345360477160
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/FallStone
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/FallStone
-  Guid:
-    Data1: 969395040
-    Data2: 1147974564
-    Data3: -1231496291
-    Data4: 1398492764
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2659
---- !u!114 &7006057161188280326
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
-  Guid:
-    Data1: -678196231
-    Data2: 1179974295
-    Data3: -92952416
-    Data4: 900911380
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1768
---- !u!114 &7010502025717791431
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Artifact/Cancel
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Artifact/Cancel
-  Guid:
-    Data1: -1334662059
-    Data2: 1138167588
-    Data3: -1570969467
-    Data4: 454764614
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 643
---- !u!114 &7053625080649219963
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Ballistar
-  Guid:
-    Data1: 438430435
-    Data2: 1157959602
-    Data3: -1338113620
-    Data4: -1024884996
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1812
---- !u!114 &7064946771259340766
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/BGM/Title
-  m_EditorClassIdentifier: 
-  Path: event:/BGM/Title
-  Guid:
-    Data1: 1922675640
-    Data2: 1325287981
-    Data3: 1249051327
-    Data4: -542433715
-  Banks:
-  - {fileID: -5640185113733970537}
-  IsStream: 1
-  Is3D: 0
-  IsOneShot: 0
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 57678
---- !u!114 &7113402111003844398
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/Hover
-  m_EditorClassIdentifier: 
-  Path: event:/UI/Hover
-  Guid:
-    Data1: -535006135
-    Data2: 1332808004
-    Data3: 1384749967
-    Data4: 1827827276
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1206
---- !u!114 &7353160307898948965
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/Haboob
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/Haboob
-  Guid:
-    Data1: 1469908538
-    Data2: 1336822486
-    Data3: -926533974
-    Data4: 2093245255
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2875
---- !u!114 &7897982145687384662
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/UI/CardShuffle
-  m_EditorClassIdentifier: 
-  Path: event:/UI/CardShuffle
-  Guid:
-    Data1: -1633954620
-    Data2: 1207102638
-    Data3: -157447019
-    Data4: 380901556
-  Banks:
-  - {fileID: 1229220016525466845}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1006
---- !u!114 &8083703649482612461
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Terrain/MineExplosion
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Terrain/MineExplosion
-  Guid:
-    Data1: 1788027354
-    Data2: 1310809292
-    Data3: -1801418821
-    Data4: -522680342
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 6757
---- !u!114 &8095387368323825266
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/Reward
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/Reward
-  Guid:
-    Data1: -793080650
-    Data2: 1340033489
-    Data3: -1284117597
-    Data4: 1334593137
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &8450088596423452338
+--- !u!114 &8879047455718969265
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4364,7 +3652,7 @@ MonoBehaviour:
   - 1
   - 2
   Exists: 1
---- !u!114 &8590500662762388534
+--- !u!114 &9041095737613344117
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4373,72 +3661,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/Cancel
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Heal/HPIncrease
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/Cancel
-  Guid:
-    Data1: -1478436944
-    Data2: 1179055767
-    Data3: -1336058950
-    Data4: 870669635
-  Banks:
-  - {fileID: -6259538783478418261}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &8722148399124689368
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
-  m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Hammer
-  Guid:
-    Data1: -678196231
-    Data2: 1179974295
-    Data3: -92952416
-    Data4: 900911380
-  Banks:
-  - {fileID: -8024616427893389044}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1768
---- !u!114 &9101120274987374575
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c18180ecb35941f4682ae60107b85b7c, type: 3}
-  m_Name: bank:/BGM.bank
-  m_EditorClassIdentifier: 
-  Path: Assets/Audio/FMODplus/ProjectL/Build/Desktop/BGM.bank
-  Name: BGM
-  StudioPath: bank:/BGM
-  lastModified: 639280834876720411
-  FileSizes:
-  - Name: Desktop
-    Value: 3545952
+  Name: HPIncrease
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 2509493126
+    data2: 4242263701
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Heal
+  - MaxUp
   Exists: 1
---- !u!114 &9198173392737300964
+--- !u!114 &9196767982968189659
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4448,21 +3688,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/PostFX/SFX/Tile/Place
+  m_Name: event:/PostFX/AMB/Lobby
   m_EditorClassIdentifier: 
-  Path: event:/PostFX/SFX/Tile/Place
+  Path: event:/PostFX/AMB/Lobby
   Guid:
-    Data1: 339403359
-    Data2: 1252545254
-    Data3: 1112474541
-    Data4: -228551454
+    Data1: -368066935
+    Data2: 1136033592
+    Data3: 835907463
+    Data4: 1605714643
   Banks:
-  - {fileID: -6259538783478418261}
+  - {fileID: -8523404427355220789}
   IsStream: 0
   Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: -951958618302024214}
+  IsOneShot: 0
+  Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 0
+  Length: 5186

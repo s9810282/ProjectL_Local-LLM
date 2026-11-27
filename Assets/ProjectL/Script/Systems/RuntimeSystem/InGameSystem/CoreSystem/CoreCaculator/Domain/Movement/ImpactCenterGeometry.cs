@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 
@@ -19,7 +20,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             if (target.Health.IsDead || target.Area != CharacterRuntimeArea.Field || target.OccupiedCells.Contains(center))
                 return false;
 
-            step = ForcedDisplacementGeometry.ResolveBranchStep(center, target.Anchor.Value);
+            return TryResolveStep(center, target.Anchor.Value, out step);
+        }
+
+        internal static CellCoord ClosestCell(CellCoord center, IEnumerable<CellCoord> cells)
+        {
+            return cells.OrderBy(c => Math.Abs((long)c.X - center.X) + Math.Abs((long)c.Y - center.Y)).First();
+        }
+
+        internal static bool TryResolveStep(CellCoord center, CellCoord hitCell, out CellCoord step)
+        {
+            step = default;
+            if (hitCell == center) return false;
+            step = ForcedDisplacementGeometry.ResolveBranchStep(center, hitCell);
             return true;
         }
     }

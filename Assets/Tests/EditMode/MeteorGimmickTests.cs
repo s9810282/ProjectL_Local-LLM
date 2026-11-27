@@ -38,7 +38,12 @@ namespace ProjectL.Tests.Core
             Assert.That(At(current, 3, StageGimmickBoundaryPhase.Scheduled), Is.Null);
             var forecast = StageGimmickComposition.Default.ForecastSteps(current, 4).Where(f => f.HasValue).Select(f => f.Value).ToArray();
             Assert.That(forecast.Select(f => f.Cell.Value), Is.EquivalentTo(state.Warnings.SelectMany(w => w.Cells)));
-            Assert.That(forecast.All(f => f.BoundaryCount == 4 && f.Meteor.MaximumHealthDamagePercent == 60), Is.True);
+            var unit = current.Characters.First(c => c.Health.MaxHealth == 100);
+            Assert.That(forecast.All(f => f.BoundaryCount == 4 && f.Impact != null && f.Site >= 1), Is.True);
+            var outcome = forecast[0].Impact.Evaluate(new HazardImpactContext(current, Owner.Enemy), unit);
+            Assert.That(outcome.Loss.Kind, Is.EqualTo(HazardHealthLossKind.Amount));
+            Assert.That(outcome.Loss.Amount, Is.EqualTo(60));
+            Assert.That(outcome.LossCanBeKnown, Is.False);
             var impact = At(current, 4, StageGimmickBoundaryPhase.Scheduled);
             Assert.That(impact.Events.OfType<CombatMeteorImpactEvent>().Select(e => e.Footprint), Is.EqualTo(state.Warnings));
             Assert.That(impact.FinalState.EnvironmentProgress.RandomState, Is.EqualTo(priorRandom));
@@ -155,7 +160,7 @@ namespace ProjectL.Tests.Core
 
         [TestCase(false)]
         [TestCase(true)]
-        public void EntryFireCanBeUndoneAndRestoresPreviousFire(bool hadFire)
+        public void NewOrRefreshedEntryFireCommitsMovement(bool hadFire)
         {
             var source = MovementTestData.SafeRoute(new CellCoord(1, 1), new CellCoord(2, 1));
             var previous = new FireStatus(new EffectOriginKey(EffectOwnerKind.Trait, 3, 1, "previous"), 2);
@@ -167,12 +172,10 @@ namespace ProjectL.Tests.Core
             var moved = MovementUndoTestData.Run(input);
             Assert.That(moved.Accepted, Is.True, moved.Reason);
             Assert.That(MovementTestData.Actor(moved).StatusEffects.Entries.OfType<FireStatus>().Single().RemainingAffectedSideStarts, Is.EqualTo(3));
-            Assert.That(moved.FinalState.MovementUndo.Checkpoints.Single().Effects.OfType<MovementFireReceipt>().Count(), Is.EqualTo(1));
+            Assert.That(moved.FinalState.MovementUndo.Checkpoints, Is.Empty);
             var undo = MovementUndoTestData.Run(MovementUndoTestData.Undo(moved));
-            Assert.That(undo.Accepted, Is.True, undo.Reason);
-            var fire = MovementTestData.Actor(undo).StatusEffects.Entries.OfType<FireStatus>().SingleOrDefault();
-            if (hadFire) Assert.That(fire.SameValues(previous), Is.True);
-            else Assert.That(fire, Is.Null);
+            Assert.That(undo.Accepted, Is.False);
+            Assert.That(undo.Events, Is.Empty);
         }
 
         [Test]

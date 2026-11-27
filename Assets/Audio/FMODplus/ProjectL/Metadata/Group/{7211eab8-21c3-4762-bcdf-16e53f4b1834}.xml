@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="MixerGroup" id="{7211eab8-21c3-4762-bcdf-16e53f4b1834}">
+		<property name="name">
+			<value>Speedable</value>
+		</property>
+		<relationship name="effectChain">
+			<destination>{af4faf63-57fc-44f5-be32-e8708483162e}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{41d1dafa-64cb-4324-917b-524ee9769163}</destination>
+		</relationship>
+		<relationship name="output">
+			<destination>{f51df435-d9c1-4065-a827-d0915dfb2a81}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusEffectChain" id="{af4faf63-57fc-44f5-be32-e8708483162e}">
+		<relationship name="effects">
+			<destination>{b80dbeef-09da-4362-91b5-1b36fec423e7}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{41d1dafa-64cb-4324-917b-524ee9769163}" />
+	<object class="MixerBusFader" id="{b80dbeef-09da-4362-91b5-1b36fec423e7}" />
+</objects>

@@ -59,6 +59,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             return _definitions;
         }
 
+        internal bool TryRestart(long expectedBattleInstanceId, bool fromPendingDefeat)
+        {
+            EnsureBound();
+            if (_definitions == null || _battleInstanceId != expectedBattleInstanceId ||
+                !_battle.TryRestartBattle(expectedBattleInstanceId, fromPendingDefeat))
+                return false;
+            _battleInstanceId = _combat.BattleInstanceId;
+            return true;
+        }
+
         private void EnsureCanInstall()
         {
             EnsureBound();

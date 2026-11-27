@@ -22,8 +22,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// <summary>전투 선택의 정보 표시를 맡습니다. 선택 원본은 Display에서 빌립니다.</summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display")]
     [DisallowMultipleComponent]
-    public sealed class CombatUnitInfo : UIBase
+    public sealed class CombatUnitInfo : UIBase, IDeckCardLoweringSource, IUISecondaryClickReceiver
     {
+        // 열려 있고 닫히는 중이 아니면 덱 카드를 내립니다. 대상 전환(퇴장 → 입장)은 닫힘이 아니라 카드가 오르내리지 않습니다.
+        bool IDeckCardLoweringSource.LowersDeckCards => gameObject.activeSelf && !_dismissing;
+        private bool _dismissing;
+
         public CombatUnitInfo() => Policy = UIOpenPolicy.Exclusive;
         public override UIId ID => UIId.CombatUnitInfo;
         public override UIId ParentID => UIId.Deck;
@@ -41,7 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private Vector2 _restPosition;
         private Func<CombatInspectionInfo> _readInspection;
         private bool _shownCharacter;
-        internal void BindInspection(Func<CombatInspectionInfo> read) => _readInspection = read;
+        private Action<EntityId> _requestUnequip;
         private float _slideFromX;
         private float _slideTargetX;
         private float _slideElapsed;
@@ -56,6 +60,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private EntityId _shown;
         private StagePhase? _stage;
 
+        internal void BindInspection(Func<CombatInspectionInfo> read) => _readInspection = read;
+        internal void BindItemUnequip(Action<EntityId> unequip) => _requestUnequip = unequip;
+
+        void IUISecondaryClickReceiver.SecondaryClick(int slot)
+        {
+            if (_stage == StagePhase.Deployment && isActiveAndEnabled && !_slidingOut &&
+                !_shown.IsEmpty && _selection != null && _selection.SelectedActorId == _shown)
+                _requestUnequip?.Invoke(_shown);
+        }
+
         public override void ExportUIService(IUIRegistry registry)
         {
             ValidateView();
@@ -65,8 +79,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         public override void BindUIService(ISystemServiceStoreReader resolver)
         {
             base.BindUIService(resolver);
-            // 특성 설명은 공용 Hover 패널에 띄웁니다. 다른 화면처럼 Global Context를 거쳐 받습니다(OptionUI와 같은 방식).
-            view.BindHoverText(resolver.GetService(SystemGroupsService.Global).UITextPresentation);
+            view.BindHoverText(resolver.GetService(SystemGroupsService.Global).UITextPresentation,
+                resolver.GetService(BufferSystemKey.Buffer).ItemDescriptionReadSink);
         }
 
         private void ValidateView()
@@ -93,6 +107,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
             view.BindOwner(this);
             view.Prepare();
+            view.BindItemInput(this);
             _selection = selection;
             if (statuses == null) throw new ArgumentNullException(nameof(statuses));
             _ui = ui;
@@ -121,9 +136,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             CombatInspectionInfo info = _readInspection?.Invoke();
             if (info == null)
             {
+                _dismissing = gameObject.activeSelf;
                 if (gameObject.activeSelf && !_slidingOut) SlideToHidden();
                 return;
             }
+            _dismissing = false;
             if (!gameObject.activeSelf)
             {
                 ApplyInfo(info);
@@ -225,7 +242,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private void ResetTransition()
         {
-            _sliding = _slidingOut = false;
+            _sliding = _slidingOut = _dismissing = false;
 
             if (_panelRect != null) SetPanelX(_restPosition.x);
         }

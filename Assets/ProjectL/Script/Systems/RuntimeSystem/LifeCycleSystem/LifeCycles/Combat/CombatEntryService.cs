@@ -116,7 +116,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat
                 throw new InvalidOperationException("[CombatEntryService] 서비스를 받기 전에 초기화할 수 없습니다.");
             // 첫 동작 Core 준비는 Combat 씬 로딩 준비 단계(가림 중)에서 건다(첫 동작 Core 준비 계획 §2).
             // InGame 그룹이 먼저 초기화되므로 View 선택 유닛 준비 다음 차례다(FU-P10).
-            _loadingRegister.RegisterScenePreparation(SceneIndices.Combat, new LodingPreparationNode(CreateFirstUsePreparation));
+            foreach (int sceneIndex in SceneIndices.CombatScenes)
+                _loadingRegister.RegisterScenePreparation(sceneIndex, new LodingPreparationNode(CreateFirstUsePreparation));
             _ready = true;
         }
 

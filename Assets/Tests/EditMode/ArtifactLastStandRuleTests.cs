@@ -26,17 +26,20 @@ namespace ProjectL.Tests.Core
         {
             var cases = new[]
             {
-                (Ally: 2, Enemy: 4, Copies: 1, ExpectedBonus: 10),
-                (Ally: 2, Enemy: 4, Copies: 2, ExpectedBonus: 20),
-                (Ally: 3, Enemy: 3, Copies: 2, ExpectedBonus: 0),
-                (Ally: 4, Enemy: 2, Copies: 1, ExpectedBonus: 0),
+                (Ally: 2, Enemy: 4, Copies: 1, Amount: 5, ExpectedBonus: 10),
+                (Ally: 2, Enemy: 4, Copies: 1, Amount: 3, ExpectedBonus: 6),
+                (Ally: 2, Enemy: 4, Copies: 2, Amount: 5, ExpectedBonus: 20),
+                (Ally: 3, Enemy: 3, Copies: 2, Amount: 5, ExpectedBonus: 0),
+                (Ally: 4, Enemy: 2, Copies: 1, Amount: 5, ExpectedBonus: 0),
             };
 
             foreach (var value in cases)
             {
+                ArtifactEffectData effect = LastStandEffect();
+                effect.value.amount = value.Amount;
                 ArtifactPlacedEffectSnapshot[] effects = Enumerable.Range(1, value.Copies)
                     .Select(instanceId => new ArtifactPlacedEffectSnapshot(
-                        8, instanceId, LastStandEffect()))
+                        8, instanceId, effect))
                     .ToArray();
                 CompiledArtifactLoadout loadout = ArtifactEffectCompiler.Compile(
                     new ArtifactLoadoutSnapshot(3, effects));

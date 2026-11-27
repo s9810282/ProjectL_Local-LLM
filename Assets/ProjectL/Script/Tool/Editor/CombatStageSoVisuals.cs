@@ -8,17 +8,25 @@ namespace ProjectL.Tool.Editor
 {
     // 외형 하나입니다. 유닛 외형은 프리팹만 쓰고 오프셋 0·배율 1·표면 높이 0입니다.
     // ReplacesTile은 지형 외형 방식이 바닥 교체(ReplaceTile: 약한 지반·낭떠러지)인지입니다(계획 P-UTT6). 다른 외형은 거짓입니다.
+    // chapterLooks는 지형 외형의 챕터(맵 키)별 모습입니다(타일 맞춤 설계 TA7). 다른 외형은 null입니다.
     internal sealed class CombatStageSoVisual
     {
         public readonly GameObject Prefab;
         public readonly Vector3 LocalOffset, LocalScale;
         public readonly float SurfaceHeight;
         public readonly bool ReplacesTile;
+        private readonly Dictionary<int, CombatStageSoVisual> chapterLooks;
 
-        public CombatStageSoVisual(GameObject prefab, Vector3 localOffset, Vector3 localScale, float surfaceHeight, bool replacesTile)
+        public CombatStageSoVisual(GameObject prefab, Vector3 localOffset, Vector3 localScale, float surfaceHeight, bool replacesTile,
+            Dictionary<int, CombatStageSoVisual> chapterLooks = null)
         {
             Prefab = prefab; LocalOffset = localOffset; LocalScale = localScale; SurfaceHeight = surfaceHeight; ReplacesTile = replacesTile;
+            this.chapterLooks = chapterLooks;
         }
+
+        // 게임 TerrainVisualData.ForChapter 사본입니다: 그 챕터 줄이 있으면 그 모습, 없거나 챕터가 0 이하면 기본 모습입니다.
+        public CombatStageSoVisual ForChapter(int chapterKey) =>
+            chapterKey > 0 && chapterLooks != null && chapterLooks.TryGetValue(chapterKey, out var look) ? look : this;
     }
 
     // 필드 보기 값입니다. Approximate면 칸 크기를 1×1로 근사했다는 뜻입니다(추가 계획 P-A10).
@@ -97,7 +105,8 @@ namespace ProjectL.Tool.Editor
                 CombatStageSoAssets.ObjectVisuals(), CombatStageSoAssets.ReadRegisteredFieldView());
 
         // 유닛·구조물·장애물·본부는 유닛 외형 표에서, 지형·오브젝트는 각자 외형 표에서 찾습니다. 없으면 null입니다.
-        public CombatStageSoVisual Of(CombatStageSoLayer layer, string definitionGuid)
+        // 지형은 스테이지 챕터(맵 키)의 모습입니다(TA7). 챕터 0이면 기본 모습입니다.
+        public CombatStageSoVisual Of(CombatStageSoLayer layer, string definitionGuid, int chapterKey = 0)
         {
             UnityEngine.Object definition = CombatStageSoAssets.Load(definitionGuid);
             if (definition == null) return null;
@@ -105,7 +114,7 @@ namespace ProjectL.Tool.Editor
             try { id = CombatStageSoAssets.VisualId(definition); }
             catch (ArgumentOutOfRangeException) { return null; }
             var table = layer == CombatStageSoLayer.Terrain ? terrains : layer == CombatStageSoLayer.Object ? objects : units;
-            return table.TryGetValue(id, out var visual) ? visual : null;
+            return table.TryGetValue(id, out var visual) ? visual.ForChapter(chapterKey) : null;
         }
     }
 
@@ -146,7 +155,7 @@ namespace ProjectL.Tool.Editor
             foreach (var terrain in document.terrains.Where(marker => !marker.randomizeInitialPosition))
             {
                 if (isShown != null && !isShown(terrain)) continue;
-                var visual = visuals.Of(CombatStageSoLayer.Terrain, terrain.definitionGuid);
+                var visual = visuals.Of(CombatStageSoLayer.Terrain, terrain.definitionGuid, document.mapKey);
                 if (visual == null) continue;
                 var cell = new Vector2Int(terrain.x, terrain.y);
                 if (visual.ReplacesTile)

@@ -39,6 +39,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     if (CombatDamageCredit.Recipient(input, projected, entry.Origins, reflections) is EntityId dealer)
                         Add(added, dealer, damageDealt: entry.HealthLoss);
                 }
+                foreach (var recovery in tally.Recovery)
+                    if (projected.TryGetValue(recovery.Key, out var healed) && IsOwnedAlly(healed))
+                        Add(added, recovery.Key, movementRecoveryReceived: recovery.Value);
                 if (tally.ActorDistance > 0 && projected.TryGetValue(tally.ActorId, out var actor) && IsOwnedAlly(actor))
                     Add(added, tally.ActorId, distanceMoved: tally.ActorDistance);
             }
@@ -51,17 +54,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var facts = projected[pair.Key];
                 var increment = pair.Value;
                 projected[pair.Key] = facts.With(stageRecord: facts.StageRecord.Add(increment.DamageTaken,
-                    increment.DamageDealt, increment.DistanceMoved, increment.Kills));
+                    increment.DamageDealt, increment.DistanceMoved, increment.Kills, increment.MovementRecoveryReceived));
             }
         }
 
         private static bool IsOwnedAlly(CharacterCombatFacts facts) => facts.Owner == Owner.Player && facts.OwnedId.HasValue;
 
         private static void Add(Dictionary<EntityId, CharacterStageRecord> added, EntityId id,
-            int damageTaken = 0, int damageDealt = 0, int distanceMoved = 0, int kills = 0)
+            int damageTaken = 0, int damageDealt = 0, int distanceMoved = 0, int kills = 0, int movementRecoveryReceived = 0)
         {
             var current = added.TryGetValue(id, out var record) ? record : CharacterStageRecord.Empty;
-            added[id] = current.Add(damageTaken, damageDealt, distanceMoved, kills);
+            added[id] = current.Add(damageTaken, damageDealt, distanceMoved, kills, movementRecoveryReceived);
         }
     }
 
@@ -69,13 +72,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     internal sealed class CombatStageTally
     {
         internal IReadOnlyList<CombatStageDamageEntry> Damage { get; }
+        internal IReadOnlyDictionary<EntityId, int> Recovery { get; }
         internal EntityId ActorId { get; }
         internal int ActorDistance { get; }
 
-        internal CombatStageTally(IReadOnlyList<CombatStageDamageEntry> damage, EntityId actorId, int actorDistance)
+        internal CombatStageTally(IReadOnlyList<CombatStageDamageEntry> damage, EntityId actorId, int actorDistance,
+            IReadOnlyDictionary<EntityId, int> recovery = null)
         {
             if (actorDistance < 0) throw new ArgumentOutOfRangeException(nameof(actorDistance));
             Damage = damage ?? throw new ArgumentNullException(nameof(damage));
+            Recovery = recovery ?? new Dictionary<EntityId, int>();
             ActorId = actorId;
             ActorDistance = actorDistance;
         }

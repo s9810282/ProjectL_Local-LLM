@@ -24,6 +24,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         private int _submittedNumber;
         private long _version;
         private MovementPreviewContext _context;
+        // 승인했을 때의 조회 원본 판 번호입니다(고스트 공격 계획 TP-3). 결과가 게시되면 판이 올라 승인이 낡습니다.
+        private long _approvedRevision;
 
         internal CombatMovementQuote(ICombatViewBufferWriteSink write, ICombatViewBufferReadSink read,
             ICombatStateBufferReadSink state)
@@ -39,8 +41,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
         private bool OwnsSlot => Number != 0 && _read.HasPreview && _read.Preview.Number == Number
             && _read.Preview.Data.Kind == CombatViewPreviewKind.Move && _read.Preview.Data.EntityId == _actor
             && HasSamePath(_read.Preview.Data.Path);
-        internal bool IsCurrent(long version) => _version == version && OwnsSlot;
-        internal bool IsApproved => _context != null && OwnsSlot;
+        // 승인 전에는 슬롯이 자기 요청이어야 현재이고, 승인 뒤에는 승인한 사실이 그대로면 슬롯을 다른 조회(고스트 공격의 범위·호버)가
+        // 써도 현재입니다(고스트 공격 계획 TP-3). 최종 검증은 Core가 명령의 승인 문맥으로 합니다.
+        internal bool IsCurrent(long version) => _version == version && (OwnsSlot || IsApproved);
+        internal bool IsApproved => _context != null && IsApprovalCurrent;
+        private bool IsApprovalCurrent => _state.HasBattle && _battle == _state.BattleInstanceId
+            && _state.QueryRevision == _approvedRevision;
 
         internal void Request(EntityId actor, MovementPath path, long version)
         {
@@ -59,7 +65,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
 
         internal bool Matches(CombatPreviewResult response, long version) =>
             response != null && response.Move.HasValue && response.RequestNumber == Number
-            && _state.HasBattle && _battle == _state.BattleInstanceId && IsCurrent(version);
+            && _state.HasBattle && _battle == _state.BattleInstanceId && _version == version && OwnsSlot;
 
         // 호출자가 현재 요청의 응답임을 대조한 뒤 승인된 문맥만 남깁니다.
         internal bool Accept(CombatPreviewResult result)
@@ -73,11 +79,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
                 move.PathMovement == null || !HasSamePath(move.PathMovement.RequestedPath))
                 return false;
             _context = context;
+            _approvedRevision = _state.QueryRevision;
             return true;
         }
 
-        internal bool TrySubmit()
+        internal bool TrySubmit() => TrySubmit(out _);
+
+        /// <summary>승인된 이동을 제출하고 그 명령 번호를 돌려줍니다. 고스트 공격의 이어 칠 공격이 이 번호의 결과를 기다립니다.</summary>
+        internal bool TrySubmit(out int commandNumber)
         {
+            commandNumber = 0;
             if (!IsApproved || HasUnhandled || !_state.HasBattle || _battle != _state.BattleInstanceId)
                 return false;
             var command = CombatViewCommandData.Move(_actor, Path, _context);
@@ -87,6 +98,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Mo
 #else
             _submittedNumber = _write.Submit(command);
 #endif
+            commandNumber = _submittedNumber;
             Clear();
             return true;
         }

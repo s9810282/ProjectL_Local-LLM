@@ -5,6 +5,10 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
 {
     /// <summary>공통 팝업의 입력 소유와 호스트 복귀를 관리합니다.</summary>
+    /// <remarks>
+    /// 모달 입력 수명은 한 번에 하나입니다. 팝업 안에서 여는 화면(상세 창 등)은 UISystem 자식 UI(<c>OpenChildUI</c>, 같은 Layer)로 열고
+    /// 이 세션을 새로 쥐지 않습니다. 팝업을 겹쳐 여는 기능이 생기면 이 규칙부터 다시 정합니다(로비 리팩토링 3차 설계 LR3-10).
+    /// </remarks>
     internal sealed class PopupInputSession
     {
         private readonly IInputLayerService _layers;
@@ -149,6 +153,50 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
             }
         }
 
+        /// <summary>
+        /// 수명을 쥔 채 허용 Layer만 바꿉니다(비전투 팝업 접기·펴기). 닫을 때 복귀 Layer는 그대로입니다.
+        /// 토큰이 지금 소유자가 아니거나 자기 Layer를 잃었으면(설정 창 덮어쓰기 등) 바꾸지 않고 false입니다.
+        /// 전환 콜백이 수명을 끝냈거나 바뀌지 않았으면 false이고, 바뀌지 않은 경우 이전 Layer 소유를 유지합니다.
+        /// </summary>
+        internal bool ChangeLayer(object token, InputLayer layer)
+        {
+            if (!layer.IsValid)
+            {
+                throw new ArgumentException("바꿀 모달 입력 Layer가 유효해야 합니다.", nameof(layer));
+            }
+            if (token == null || !ReferenceEquals(_owner, token))
+            {
+                return false;
+            }
+
+            Scope scope = _owner;
+            if (!OwnsLayer(scope))
+            {
+                return false;
+            }
+            InputLayer? previous = scope.Layer;
+            if (previous.HasValue && previous.Value.Equals(layer))
+            {
+                return true;
+            }
+
+            // 소유 판정이 새 Layer를 보도록 먼저 바꿉니다. 끝(End)·다음 바꾸기가 이 값으로 자기 Layer를 확인합니다.
+            scope.Layer = layer;
+            try
+            {
+                _layers.ChangeLayer(layer);
+            }
+            catch
+            {
+                if (ReferenceEquals(_owner, scope) && !OwnsLayer(scope)) scope.Layer = previous;
+                throw;
+            }
+            if (!ReferenceEquals(_owner, scope)) return false;
+            if (OwnsLayer(scope)) return true;
+            if (_layers.CurrentLayer.Equals(previous ?? default)) scope.Layer = previous;
+            return false;
+        }
+
         private bool OwnsLayer(Scope scope) => _layers.CurrentLayer.Equals(scope.Layer ?? default);
 
         private void ClearOwned(Scope scope)
@@ -161,7 +209,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common
 
         private sealed class Scope
         {
-            internal readonly InputLayer? Layer;
+            /// <summary>이 수명이 소유한 허용 Layer입니다. <see cref="ChangeLayer"/>만 바꿉니다.</summary>
+            internal InputLayer? Layer;
 
             internal Scope(InputLayer? layer) => Layer = layer;
         }

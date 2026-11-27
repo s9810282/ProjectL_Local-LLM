@@ -15,12 +15,24 @@ MonoBehaviour:
   traitVisualData:
     key: 510
     displayName: "\uACF5\uD3EC"
+    growthName: 
+    growthDescription: 
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 2045131614, guid: d1cd280e54d2ca14dacdf64acdb0ee71, type: 3}
-    description: "\uD53C\uD574\uB85C \uC4F0\uB7EC\uC9C0\uBA74 \uC8FC\uBCC0 8\uCE78
+    description: "\uD53C\uD574\uB85C \uC4F0\uB7EC\uC9C0\uBA74 \uC8FC\uBCC0 1\uCE78
       \uCE90\uB9AD\uD130\uAC00 \uC774\uB3D9\xB7\uACF5\uACA9\uD560 \uC218 \uC5C6\uAC8C
       \uB429\uB2C8\uB2E4."
-    defenseReductionDescription: 
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
     rankValueFormat: 
+    rankDescriptionFormat: 
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
     rankEffectFormat: 
     activations:
     - kind: 160
@@ -40,19 +52,21 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 14
+        - effect: 33
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 6
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
           riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
       positionSwap:
         enabled: 0

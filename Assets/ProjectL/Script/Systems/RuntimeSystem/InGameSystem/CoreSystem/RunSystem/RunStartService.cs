@@ -1,6 +1,10 @@
 using ProjectL.Systems.ServiceKeys.Runtime;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Enhancements;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Deck;
@@ -20,7 +24,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RunSystem
 
     public interface IRunStartService : IServiceModule
     {
-        /// <summary>새 Run에 사용할 수 있는 메인 후보와 로드아웃의 작성 기본값을 조회한다.</summary>
+        /// <summary>새 Run에 사용할 메인 후보의 시작 사거리·특성·액티브 스킬과 로드아웃 기본값을 조회한다.</summary>
         RunStartMainOptions ReadMainOptions(int loadoutKey);
 
         /// <summary>
@@ -42,15 +46,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RunSystem
     internal sealed class RunStartService : IRunStartService,
         ISystemInitData<IDataBaseQueryContext>, ISystemPostBindService, IExportSystemServices
     {
-        private IUnitTableQuery _units;
-        private IPlayerLoadoutTableQuery _loadouts;
+        private IInGameQuery _query;
         private IBufferQuery _buffers;
 
         public void InitData(IDataBaseQueryContext data)
         {
-            var query = data?.InGameQuery ?? throw new ArgumentNullException(nameof(data));
-            _units = query.UnitTableQuery;
-            _loadouts = query.PlayerLoadoutTableQuery;
+            _query = data?.InGameQuery ?? throw new ArgumentNullException(nameof(data));
         }
 
         public void PostBindService(ISystemServiceStoreReader resolver)
@@ -60,26 +61,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RunSystem
 
         public RunStartMainOptions ReadMainOptions(int loadoutKey)
         {
-            if (_units == null || _loadouts == null || _buffers == null)
+            if (_query == null || _buffers == null)
                 throw new InvalidOperationException("Run 시작 옵션을 읽으려면 DB 초기화와 서비스 바인딩이 필요합니다.");
 
-            var loadout = _loadouts.GetPlayerLoadout(loadoutKey);
+            var loadout = _query.PlayerLoadoutTableQuery.GetPlayerLoadout(loadoutKey);
             loadout.Validate();
 
-            var candidates = new List<EntityKey>();
-            foreach (var unit in _units.GetAllUnits())
+            var catalog = TraitGrowthDefinitionAdapter.ReadCatalog(_query);
+            var candidates = new List<RunStartMainCandidate>();
+            foreach (var unit in _query.UnitTableQuery.GetAllUnits())
             {
-                unit.Validate();
-                if (unit.Role == UnitRole.MainCharacter)
-                    candidates.Add(unit.Key);
+                if (unit.Role != UnitRole.MainCharacter)
+                {
+                    unit.Validate();
+                    continue;
+                }
+
+                var definition = OwnedUnitSpecResolver.ResolveBase(UnitSpecAdapter.ReadUnit(unit), catalog);
+                var skill = PlayerActiveSkillTable.FindForMain(_query, unit.Key);
+                candidates.Add(new RunStartMainCandidate(unit.Key, definition.AttackRange,
+                    definition.Traits.ToArray().Select(trait => trait.TraitKey), skill?.Key ?? PlayerSkillKey.None));
             }
 
-            if (!candidates.Contains(loadout.MainCharacterKey))
+            if (!candidates.Any(candidate => candidate.Key == loadout.MainCharacterKey))
                 throw new InvalidOperationException(
                     $"로드아웃 {loadoutKey}의 기본 메인 {loadout.MainCharacterKey}이 선택 가능한 메인 후보에 없습니다.");
+            // 메인별 덱의 메인이 후보가 아니면 그 덱은 절대 쓰이지 않는 저작 오류다.
+            foreach (var mainDeck in loadout.MainDecks)
+            {
+                if (!candidates.Any(candidate => candidate.Key == mainDeck.MainCharacterKey))
+                    throw new InvalidOperationException(
+                        $"로드아웃 {loadoutKey}의 메인별 덱 메인 {mainDeck.MainCharacterKey}이 선택 가능한 메인 후보에 없습니다.");
+            }
 
-            candidates.Sort();
-            return new RunStartMainOptions(loadout.LoadoutKey, loadout.MainCharacterKey, candidates);
+            return new RunStartMainOptions(candidates, loadout.LoadoutKey, loadout.MainCharacterKey);
         }
 
         public RosterAcquireResult StartNewRun(int loadoutKey) =>
@@ -90,17 +105,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RunSystem
 
         private RosterAcquireResult StartNewRunCore(int loadoutKey, EntityKey? mainCharacterOverride)
         {
-            if (_units == null || _loadouts == null || _buffers == null)
+            if (_query == null || _buffers == null)
                 throw new InvalidOperationException("Run 시작 서비스는 DB 초기화와 서비스 바인딩이 필요합니다.");
             // 교체할 이전 Run 원본을 잡는다. 재화·Run 결과는 로스터 버전이 덮지 않으므로 따로 비교한다.
             var source = RosterSourceVersion.Capture(_buffers);
             int expectedGold = _buffers.CurrencyReadSink.Amount;
             var expectedOutcome = _buffers.RunProgressReadSink.Outcome;
             // 끝난 Run에서도 새로 시작할 수 있다. 새 Run은 이전 로스터를 비운 뒤 설치하므로 빈 로스터 기준으로 판정한다.
-            CharacterAcquisitionDecision decision = PlayerLoadoutRosterPlanner.Plan(_loadouts, _units, loadoutKey,
-                rosterIsEmpty: true, mainCharacterOverride, out var loadout, out var definitions);
+            CharacterAcquisitionDecision decision = PlayerLoadoutRosterPlanner.Plan(_query.PlayerLoadoutTableQuery, _query.UnitTableQuery, loadoutKey,
+                rosterIsEmpty: true, mainCharacterOverride, out var loadout, out var definitions, out var deck);
             if (!decision.Succeeded) return RosterAcquireResult.Failure(decision.FailureReason);
-            var selection = DeckRules.EvaluateInitial(loadout.InitialDeckGrantIndices, decision.Requests, definitions);
+            var selection = DeckRules.EvaluateInitial(deck.InitialDeckGrantIndices, decision.Requests, definitions);
             // 작성 데이터 오류를 찾을 수 있도록 덱 규칙 사유를 그대로 돌려준다.
             if (selection.Reason != DeckFailureReason.None)
                 return RosterAcquireResult.InvalidInitialDeck(selection.Reason);

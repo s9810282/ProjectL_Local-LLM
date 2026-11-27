@@ -65,30 +65,30 @@ GameBootstrap ── 소유 ──► FrameworkRuntime (게임 전체에 하나)
                                              └─ LifeCycle: Stage, Combat, …        ← 구간의 Flow는 여기
 
 [씬 A 로드] 로딩 시스템이 "씬 번호 A"에 등록된 Enter 처리를 priority 순서로 실행
-   UI 다시 연결(Bootstrap) → (Combat만) SceneRoot·공용 카메라 참조 확인·배경 세우기·옛 카메라 차단 → 카메라 다시 연결(Bootstrap) → LifeCycle.OnEnter → View Attach → 화면 열기(Bootstrap)
+   UI 다시 연결(Bootstrap) → View BindScene(SceneRoot·씬 배경 참조 연결) → 카메라 다시 연결(Bootstrap) → LifeCycle.OnEnter → View Attach → 화면 열기(Bootstrap)
 [씬 A 떠남] "씬 번호 A"의 Exit 처리
-   이탈 준비 검사(LifeCycle) → View Detach(Combat은 배경 맵도 없앰) → LifeCycle.OnExit
-   (정확한 priority와 씬별 등록은 아래 §1.1 표에 모아 두었다. Bootstrap·Combat 씬 시스템의 숫자 원본은 코드 SceneNodeOrder다)
+   이탈 준비 검사(LifeCycle) → View Detach(배경 연결 해제, Combat은 생성한 바닥 타일 정리) → LifeCycle.OnExit
+   (정확한 priority와 씬별 등록은 아래 §1.1 표에 모아 두었다. 공용 순서의 원본은 코드 SceneNodeOrder다)
 ```
 
 ### 1.1 전체 씬 Node 순서 표
 
-같은 단계의 Node는 priority가 작은 것부터, 같은 priority면 등록 순서대로 돈다(로딩 Node 큐는 Global JobRunner와 별개다). 숫자의 원본은 오른쪽 칸의 상수다. **Bootstrap과 Combat 씬 시스템(전투 View·튜토리얼)의 숫자 원본은 코드 `RuntimeSystem/Common/SceneNodeOrder.cs`** 한 곳이다. 기준 값은 숫자로, 그에 붙는 값은 식으로 적혀 있다(골격 점검 설계 K-4). Stage·Lobby 시스템의 자기 Node는 각 시스템의 상수다. 새 Node를 더할 때는 숫자 원본을 고치고 이 표도 함께 고친다.
+같은 단계의 Node는 priority가 작은 것부터, 같은 priority면 등록 순서대로 돈다(로딩 Node 큐는 Global JobRunner와 별개다). 공용 순서의 원본은 `RuntimeSystem/ErrorHandling/SceneNodeOrder.cs`다. Stage·Lobby의 Attach와 Detach는 각 시스템의 상수를 따른다.
 
 | 단계 | priority | 씬 | 누가 | 하는 일 | 숫자의 원본 |
 |---|---|---|---|---|---|
 | Exit | -200 | Stage·Lobby | `StageLifeCycle`·`LobbyLifeCycle` | 이탈 준비 검사(로비: 실제 편집 결과·Runner Idle) | 각 LifeCycle의 `ExitPreparationPriority` |
 | Exit | -110 | Combat | `TutorialViewSystem` | 튜토리얼 표시 해제 | `SceneNodeOrder.TutorialDetach`(= `CombatViewRelease` − 10) |
-| Exit | -100 | Combat | `CombatViewSystem` | `ReleaseScene` = View Detach(씬 참조를 놓음) 뒤 배경 맵도 없앰 | `SceneNodeOrder.CombatViewRelease`(= `LifeCycle` − 100) |
+| Exit | -100 | Combat | `CombatViewSystem` | `ReleaseScene`에서 View를 분리하고 배경을 숨긴 뒤 생성한 바닥 타일을 정리 | `SceneNodeOrder.CombatViewRelease`(= `LifeCycle` − 100) |
 | Exit | -100 | Stage·Lobby | `StageMapViewSystem`·`LobbyViewSystem` | View Detach(씬 참조를 놓음) | 각 시스템의 `DetachPriority` |
 | Exit | 0 | 각 구간 | `LifeCycleBase` | `OnExit`(Flow 정리, 전투는 정상 이탈이면 진입 요청을 닫음) | `LifeCycleBase`의 숫자 0(기반) |
 | Enter | -200 | Stage·Combat·Lobby | `GameBootstrap` | UISystem `BindScene` 다시 부름 | `SceneNodeOrder.BindSceneUI` |
-| Enter | -195 | Combat | `CombatViewSystem` | SceneRoot·공용 카메라 확인, 배경 세우기·옛 카메라 차단 | `SceneNodeOrder.CombatBackdrop`(= `BindCameras` − 5) |
+| Enter | -195 | Stage·Combat·Lobby | 각 View 시스템 | `BindScene`에서 같은 씬의 SceneRoot와 미리 배치한 배경을 연결. Combat은 옛 배경 카메라 차단과 바닥 타일 정렬도 수행 | `SceneNodeOrder.BindViewScene`(= `BindCameras` − 5) |
 | Enter | -190 | Stage·Combat·Lobby | `GameBootstrap` | CameraGroup `BindScene` 다시 부름 | `SceneNodeOrder.BindCameras` |
 | Enter | 0 | 각 구간 | `LifeCycleBase` | `OnEnter`(Flow 시작, 전투는 수락된 진입 활성화) | `LifeCycleBase`의 숫자 0(기반) |
 | Enter | 90 | Combat | `GameBootstrap` | 덱 카드 부모 준비(`OpenUI(Deck,true)`) | `SceneNodeOrder.PrepareCombatDeck`(= `CombatViewAttach` − 10) |
 | Enter | 100 | Combat | `CombatViewSystem` | Attach(-195에서 찾은 SceneRoot를 씀) | `SceneNodeOrder.CombatViewAttach`(= `LifeCycle` + 100) |
-| Enter | 100 | Stage·Lobby | `StageMapViewSystem`·`LobbyViewSystem` | Attach(SceneRoot를 한 번 찾음) | 각 시스템의 `AttachPriority` |
+| Enter | 100 | Stage·Lobby | `StageMapViewSystem`·`LobbyViewSystem` | BindScene에서 받은 참조로 Attach | 각 시스템의 `AttachPriority` |
 | Enter | 110 | Combat | `TutorialViewSystem` | 튜토리얼 표시 연결 | `SceneNodeOrder.TutorialAttach`(= `CombatViewAttach` + 10) |
 | Enter | 200 | Stage·Combat·Lobby | `GameBootstrap` | 화면 열기(Lobby: `ShowLobby`·`OpenUI(Clicker)`, Stage: `ShowStageSelect`·`OpenUI(StageSelect)`, Combat: `ShowCombat`·CombatLog·NightChecker·Deck·UnitCard) | `SceneNodeOrder.OpenSceneUI` |
 | AfterLoad | 10 | 모든 씬 | `CameraCatalogSystem` | 카메라 목록 연결 | Framework |
@@ -96,7 +96,7 @@ GameBootstrap ── 소유 ──► FrameworkRuntime (게임 전체에 하나)
 
 - **같은 프레임의 Runner 순서(의도된 규약):** 로딩 Node와 별개로, 매 프레임 그룹 Tick 순서(Buffer → Global → InGame → LifeCycle)가 공용 Job Runner를 누가 먼저 잡는지 정한다. 튜토리얼(`TutorialViewSystem`, InGame Tick)은 Runner가 비었으면 같은 프레임의 전투(`CombatLifeCycle`, LifeCycle Tick)보다 먼저 자기 판단을 건다. 둘 다 할 일이 있으면 튜토리얼 Job이 먼저 돌고 전투는 Runner가 다시 빈 다음 프레임에 건다. 동작을 바꾸지 않는 규약이며, 새 루트를 더할 때도 "Runner가 비면 내 일을 건다"는 이 순서를 따른다(전투 개선 설계 §7.3 F6).
 - Bootstrap의 씬별 Node는 `GameBootstrap.BindUILifeCycle`의 표 하나에 있다. UI·카메라 다시 연결은 Framework가 씬마다 다시 연결하는 수단을 서비스 계약으로 주지 않아 그룹 모듈로 캐스트해 부른다(그 캐스트 둘도 같은 자리에만 있다).
-- **Combat 배경과 공용 카메라 연결(2026-11-09 갱신):** 전투용 가상 카메라는 Combat 씬의 공용 프리팹에 미리 있고, -195에서 Root의 Binding·소유 경계를 확인한 뒤 배경을 세운다. 생성된 배경 인스턴스의 옛 가상 카메라/Listener를 끄고 고유 이름을 붙여 -190의 비활성 포함 수집에서도 이름이 충돌하지 않게 한다. 공용 카메라는 배경 밖에 있으므로 그대로 수집된다. Enter 100에서 CameraFactory/Session을 조립·선택·Begin하며 카탈로그 Handle을 AfterLoad 재수집 사이에 보관하지 않는다. Day/Night는 전투 진입의 필수 대상이 아니다. 자동 단계 전환은 비활성 그대로다. 스테이지 키·배경 수명·Node 숫자는 유지하고, 표시 Detach가 Session을 반환한 뒤 씬 이탈이 배경을 해제한다. 현재 원본은 [씬 공용 카메라 설계](../specs/2026-11-08-combat-scene-camera-design.md) SC1~SC9·§4이며 이전 [배경 선생성 설계](../specs/2026-10-23-combat-backdrop-before-camera-bind-design.md)는 당시 이력이다.
+- **배경 배치:** 챕터별 StageSelect와 Combat 씬에 각 배경 프리팹을 미리 배치한다. StageSelect 배경은 씬이 그대로 표시한다. Combat의 `CombatSceneRoot.backdropRoot`에는 `cellsRoot` 바로 아래의 배경 그룹을 연결한다. 전투 타일 배치와 연출 설정은 View DB에서 읽고, 편집기 미리보기용 원본 프리팹은 미리보기에서만 읽는다. 전투는 배경의 옛 가상 카메라와 Listener를 -195에 차단하고 공용 카메라를 -190에 수집한다. 로비는 별도로 저작한 시작점과 시설을 연결한다.
 
 | 구성 | 하는 일 | 하지 않는 일 |
 |---|---|---|
@@ -105,7 +105,7 @@ GameBootstrap ── 소유 ──► FrameworkRuntime (게임 전체에 하나)
 | 씬에 붙는 시스템(View 시스템) | 서비스 받기(PostBindService) → 씬 번호에 Enter/Exit 등록(Initialize) → SceneRoot 연결. 비전투 View는 Scope를 게시하고 Tick·정리를 위임 | 씬 오브젝트를 Tick마다 찾기, Core 소유 Buffer 쓰기 |
 | SceneRoot(MonoBehaviour) | 씬 오브젝트 참조 묶음, 저작 검증 | 동작, 런타임·Bootstrap 찾기 |
 
-씬 번호는 `SceneIndices` 한 곳의 상수를 쓴다: Boot 0, Lobby(`Lobby.unity`) 1, Stage(`StageSelect.unity`) 2, Combat 3, Artifact 4(예약)(2026-10-13 변경). 로비 공간·고정 카메라·Boot 연결은 [로비 계획 LV1 실행 기록](../plans/2026-10-11-lobby-plan-Hojin.md#31-lv1-공간고정-카메라boot-진입)을 따른다.
+씬 번호의 기준은 `SceneIndices`다. Boot는 0, Lobby는 1, 챕터 1의 StageSelect와 Combat은 2·3, 챕터 2의 `StageSelect_Chapter2`와 `Combat_Chapter2`는 4·5다. Artifact는 6번으로 예약한다. StageSelect는 현재 진행 중인 챕터를, Combat은 수락된 전투 진입 요청의 챕터를 사용한다. 로비 공간·고정 카메라·Boot 연결은 [로비 계획 LV1 실행 기록](../plans/2026-10-11-lobby-plan-Hojin.md#31-lv1-공간고정-카메라boot-진입)을 따른다.
 
 ## 2. 예시 코드
 
@@ -244,7 +244,7 @@ public static IExportSystemServices Create(
 |---|---|---|
 | Boot 씬 시작 | Bootstrap: DB 생성 → 런타임 조립 | Factory에서 생성·등록 |
 | | `BindScene` → `InitData` → `PostBindService` | 로딩 등록 서비스 등 받아 두기 |
-| | `Initialize` | 씬 번호 2(`SceneIndices.Stage`)에 Enter(100)·Exit(-100) 등록 |
+| | `Initialize` | 챕터별 StageSelect 씬(`SceneIndices.StageScenes`)에 Enter(100)·Exit(-100) 등록 |
 | | 공통 보드 준비 Request → Tick·게시/Runner Idle → Ready → 시작 구간 요청 | 준비 중 표시 시스템은 연결 전 상태 유지 |
 | 매 프레임 | Bootstrap: `runtime.Tick` | 연결 전이면 아무것도 안 함 |
 | 씬 2 로드 완료 | 로딩: Enter 처리(-200 UI 연결 → -190 카메라 연결 → 0 → 100 → 200 글로벌 UI 열기) | `StageLifeCycle.OnEnter` 뒤 `Attach`(SceneRoot 찾기) |

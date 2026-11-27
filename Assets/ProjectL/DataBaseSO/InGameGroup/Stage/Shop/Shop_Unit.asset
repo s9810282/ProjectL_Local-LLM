@@ -18,6 +18,7 @@ MonoBehaviour:
   - unitDefinition: {fileID: 11400000, guid: f7ed96dc828146c28600c5e7b6bc277c, type: 2}
   - unitDefinition: {fileID: 11400000, guid: 5567e8f0634b41668c4b052edc1977a6, type: 2}
   - unitDefinition: {fileID: 11400000, guid: b8b7fa1d0a184ded941b09423dc9ec24, type: 2}
+  - unitDefinition: {fileID: 11400000, guid: 8ae45d6bee60405e80e46c6cad60af4e, type: 2}
   items: []
   unitRecruitCostGold: 600
   itemCategoryWeight: 2

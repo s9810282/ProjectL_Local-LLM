@@ -15,8 +15,27 @@ MonoBehaviour:
   traitVisualData:
     key: 270
     displayName: "\uBB34\uC7A5 \uD574\uC81C"
+    growthName: "\uBB34\uC7A5 \uD574\uC81C"
+    growthDescription: "\uC9C1\uC811 \uC9C0\uC815\uD55C \uC801\uC5D0\uAC8C \uACF5\uACA9\uC744
+      \uC801\uC911\uC2DC\uD0A4\uBA74 \n{\uC9C0\uC18D\uD69F\uC218}\uD134 \uB3D9\uC548
+      \uACF5\uACA9 \uD589\uB3D9\uC744 \uCC28\uB2E8\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 73f976b62c1e2d04eb69c897a4c51dd4, type: 3}
-    description: "직접 지정한 적에게 공격을 적중시키면 \n{지속횟수}턴 동안 공격 행동을 차단합니다."
+    description: "\uC9C1\uC811 \uC9C0\uC815\uD55C \uC801\uC5D0\uAC8C \uACF5\uACA9\uC744
+      \uC801\uC911\uC2DC\uD0A4\uBA74 \n{\uC9C0\uC18D\uD69F\uC218}\uD134 \uB3D9\uC548
+      \uACF5\uACA9 \uD589\uB3D9\uC744 \uCC28\uB2E8\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: 
+    rankDescriptionFormat: 
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 160
       direction: 0
@@ -35,19 +54,57 @@ MonoBehaviour:
         fadeSeconds: 0.6
       cues:
         effects:
-        - effect: 14
+        - effect: 33
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 4
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
+      positionSwap:
+        enabled: 0
+        waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

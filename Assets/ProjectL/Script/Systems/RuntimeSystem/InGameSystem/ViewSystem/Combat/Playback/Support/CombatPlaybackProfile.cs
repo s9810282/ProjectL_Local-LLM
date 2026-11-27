@@ -17,7 +17,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private ProfilerMarker? _cancel;
         private ProfilerMarker? _prepare;
         private ProfilerMarker? _interpolate;
-        private ProfilerMarker? _motionTick;
         private ProfilerMarker? _projectileBegin;
         private ProfilerMarker? _projectileTick;
         private ProfilerMarker? _projectileEnd;
@@ -38,7 +37,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         internal ProfilerMarker Cancel => _cancel ??= new ProfilerMarker(_prefix + "Cancel");
         internal ProfilerMarker Prepare => _prepare ??= new ProfilerMarker(_prefix + "Prepare");
         internal ProfilerMarker Interpolate => _interpolate ??= new ProfilerMarker(_prefix + "Interpolate");
-        internal ProfilerMarker MotionTick => _motionTick ??= new ProfilerMarker(_prefix + "MotionTick");
         internal ProfilerMarker ProjectileBegin => _projectileBegin ??= new ProfilerMarker(_prefix + "ProjectileBegin");
         internal ProfilerMarker ProjectileTick => _projectileTick ??= new ProfilerMarker(_prefix + "ProjectileTick");
         internal ProfilerMarker ProjectileEnd => _projectileEnd ??= new ProfilerMarker(_prefix + "ProjectileEnd");

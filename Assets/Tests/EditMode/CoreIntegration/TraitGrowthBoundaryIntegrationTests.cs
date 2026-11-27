@@ -123,7 +123,7 @@ namespace ProjectL.Tests.CoreIntegration
             var preparation = new ProjectL.Systems.RuntimeSystem.BufferSystems.Current.ChapterContinuationPreparation(
                 ChapterContinuationResult.FinishRun(1, new StageNodeId(2), new StageKey(1101)), game.Buffers.CurrentProgressReadSink.CurrentStage,
                 game.Buffers.CombatStateReadSink.Completion, game.Buffers.StageProgressReadSink.GetStages(1), Array.Empty<StageProgressData>(),
-                Array.Empty<StageProgressData>(), true, false);
+                Array.Empty<StageProgressData>(), true, false, upgradeChanceGrant: null);
             game.Buffers.ChapterContinuationWriteSink.PublishContinuation(preparation);
             Assert.That(game.Buffers.RunProgressReadSink.Outcome, Is.EqualTo(RunOutcome.Victory));
             Assert.That(game.Buffers.TraitGrowthStateReadSink.ActiveOffer, Is.Null);

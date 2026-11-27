@@ -570,3 +570,15 @@ W13~W16 정적 검토에서 남은 구체적 결함은 없지만 **변경 후 �
   - `Prefabs/UI/GlobalUICanvas.prefab` `KeySetting` 아래에 되돌리기 줄을 복사한 `Skill` 줄(라벨 "스킬")을 `Return` 뒤에 넣고 `keyButtons` 끝에 `action: 6`(Skill)을 더했습니다.
   - 줄이 손으로 놓은 자리라 "전투 조작" 묶음을 위로 올리고 간격을 100 → 90으로 좁혔습니다(머리글 425, 전투 시작 310, 턴 종료 220, 공격 모드 130, 되돌리기 40, 스킬 -50). "아티팩트 조작" 묶음은 그대로입니다. 임시 배치이니 보기 좋게 옮겨 주세요.
   - `KeySettingUI.cs:66` 고정 수 6 → 7(+ 예외 문구). 프리팹과 한 커밋이어야 합니다. 제안: 고정 수 대신 `KeyBindingAction` 값 수와 비교하면 다음 키를 더할 때 이 줄을 안 고쳐도 됩니다(중복 검사가 이미 있어 길이가 같으면 모든 액션이 한 번씩 연결됨) — 바꿀지 판단 부탁드립니다.
+
+## 32. 2026-11-24 보스 패턴 정보창 — 정보창(UnitInfo)에 보스 패턴 칸이 붙음 (미전달)
+
+전투 정보창 능력 칸 줄에 특성이 아닌 보스 패턴 칸이 붙습니다. 2장 꼬리 보스는 지형 분쇄·꼬리 휩쓸기, 1장 음파 보스는 음파·포효입니다([설계](../specs/2026-11-23-combat-boss-pattern-unit-info-design.md), [계획 §4.3·§4.4](../plans/2026-11-23-combat-boss-pattern-unit-info-plan.md)). 현강님 줄은 바꾸지 않았고, 쓰는 방식만 알려 드립니다. 컴파일 미확인, Unity 확인 대기입니다.
+
+- **패턴 칸:** 기존 internal 생성자 `UnitCardTraitContent(TraitKey.None, TraitOrigin.Unit, icon, name, description, level: null)`로 만듭니다. `CombatUnitInfoView`가 유닛 구역(가로 스크롤 목록)에 놓고, 호버는 특성 칸과 같은 공용 Hover 패널입니다. 레벨 배지는 꺼져 있습니다.
+- **정보창 다시 그리기:** 1장 패턴은 고른 유닛의 범위 미리보기 답으로 늦게 옵니다. 답이 오거나 지워질 때, 정보창이 열려 있으면 Presenter가 `CombatUnitInfo.ShowSelection()`을 부릅니다(`Render`의 열림 조건과 같게 `gameObject.activeSelf`일 때만).
+- **보이는 것(Unity 확인에서 사용자가 본 것):**
+  - 1장 보스는 넉백 특성 칸 + 패턴 칸 둘이고, 음파 특성 칸은 숨깁니다.
+  - 칸이 많으면 오른쪽 끝 칸이 스크롤에 걸려 잘려 보입니다.
+  - 패턴 아이콘은 아직 비어 빈 틀만 보입니다(사용자가 에셋에 넣을 예정).
+  - 칸 수에 맞춰 폭·간격을 바꿀지는 정하지 않았습니다(`DeckUI.prefab` 능력 칸 영역, 현강님 판단 대상).

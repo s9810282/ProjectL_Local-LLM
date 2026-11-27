@@ -65,4 +65,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput
         /// </summary>
         void CameraRotateDragChanged(bool held);
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal interface IStageDevelopmentInputReceiver
+    {
+        void DevelopmentVictoryRequested();
+    }
+#endif
 }

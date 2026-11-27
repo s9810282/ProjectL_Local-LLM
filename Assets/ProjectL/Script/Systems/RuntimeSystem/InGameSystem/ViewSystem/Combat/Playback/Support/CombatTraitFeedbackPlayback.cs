@@ -134,7 +134,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 throw new InvalidOperationException("[CombatTraitFeedback] 텍스트 창구가 연결되지 않았습니다.");
             string label = row.Text.Format(row.Name, cells);
             bool includesSource = row.Text.Target is CombatBodyTextTarget.Source or CombatBodyTextTarget.All;
-            if (includesSource && (!only.HasValue || only == trait.SourceUnitId))
+            if (includesSource && (!only.HasValue || only == trait.SourceUnitId) && _session.TryShowSourceLabel(trait))
                 composition.Add(new CombatBodyTextPiece(_text, trait.SourceUnitId, label, row.Text), CombatPieceStart.AtStart());
             if (row.Text.Target is CombatBodyTextTarget.Targets or CombatBodyTextTarget.All)
                 foreach (EntityId target in trait.TargetIds)

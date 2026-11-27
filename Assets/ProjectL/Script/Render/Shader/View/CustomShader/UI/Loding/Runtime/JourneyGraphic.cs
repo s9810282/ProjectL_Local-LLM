@@ -12,8 +12,9 @@ namespace ProjectL.Render.Shader.View.CustomShader.UI.Runtime
         [SerializeField] private JourneyMotionSettings motion;
         private double _presentationTime;
         private Rect _drawingRect;
+        private Texture2D _atlasOverride;
 
-        public override Texture mainTexture => atlas != null ? atlas : Texture2D.whiteTexture;
+        public override Texture mainTexture => _atlasOverride != null ? _atlasOverride : atlas != null ? atlas : Texture2D.whiteTexture;
         protected JourneyMotionSettings Motion => motion;
         protected double PresentationTime => _presentationTime;
         protected abstract Vector2 SourceSize { get; }
@@ -29,6 +30,22 @@ namespace ProjectL.Render.Shader.View.CustomShader.UI.Runtime
                 throw new InvalidOperationException($"{name}: 여정 아틀라스 크기가 좌표 계약과 다르다.");
             }
             motion.ValidateConfiguration();
+        }
+
+        /// <summary>기본 아틀라스(atlas) 대신 그릴 아틀라스를 정한다. null이면 기본으로 돌아간다.
+        /// 실행 중에만 쓰는 값이라 저장하지 않는다. 좌표 계약이 같아야 하므로 크기를 검사한다.</summary>
+        public void SetAtlasOverride(Texture2D value)
+        {
+            if (value != null && (value.width != JourneySpriteLayout.AtlasSize || value.height != JourneySpriteLayout.AtlasSize))
+            {
+                throw new InvalidOperationException($"{name}: 바꿀 여정 아틀라스 {value.name}의 크기가 좌표 계약과 다르다.");
+            }
+            if (_atlasOverride == value)
+            {
+                return;
+            }
+            _atlasOverride = value;
+            SetMaterialDirty();
         }
 
         public void SetPresentationTime(double value)

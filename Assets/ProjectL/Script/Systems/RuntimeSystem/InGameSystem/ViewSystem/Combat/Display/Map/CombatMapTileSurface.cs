@@ -77,7 +77,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// </summary>
         /// <param name="cellsRoot">필드 칸 루트입니다(필드 격자 가운데가 원점).</param>
         /// <param name="tileRoot">맞춤이 끝난 타일 루트입니다.</param>
-        /// <param name="placed">타일 루트 아래 만든 타일입니다(<see cref="StageMapTiles.Build"/>, 타일 맵 칸 [가로, 세로]).</param>
+        /// <param name="placed">타일 루트 아래 만든 타일입니다(<see cref="StageMapTiles.Populate"/>, 타일 맵 칸 [가로, 세로]).</param>
         /// <param name="board">이 전투의 보드 크기(가로·세로 칸 수)입니다.</param>
         /// <param name="spacing">필드 칸 간격입니다.</param>
         /// <param name="sharesTiles">타일 한 장에 필드 칸이 둘 이상 놓였는지입니다. 그러면 한 칸의 바닥 교체가 그 타일 전체를 비웁니다(타일 교체 설계 Q-TR3).</param>

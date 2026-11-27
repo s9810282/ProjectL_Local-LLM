@@ -55,6 +55,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         {
         }
 
+        internal AttackTargetPreview(AttackHitResult hit, int expectedDamage, CellCoord[] cells,
+            PlayerSkills.PlayerSkillDamageBreakdown damage, int secondaryDamage)
+            : this(hit, expectedDamage, cells, damage.DamageBeforeMatchup, damage.MatchupNumerator,
+                Math.Max(1, damage.MatchupDenominator), damage.IncomingReduction, secondaryDamage)
+        {
+            MatchupDenominator = damage.MatchupDenominator;
+        }
+
+        /// <summary>일반 다단·가로채기까지 포함한 실제 접촉별 수치 합계다.</summary>
+        public PlayerSkills.PlayerSkillDamageBreakdown? ReadDirectDamageTotal() => AttackHitContactSnapshot.DamageTotal(Contacts);
+
         /// <summary>체력과 사망 여부는 확정 피격 결과를 사용한다. 추락 같은 비피해 사망을 예상 피해량에 더하지 않는다.</summary>
         public AttackTargetPreview(
             AttackHitResult hit, int expectedDamage, CellCoord[] targetOccupiedCells,

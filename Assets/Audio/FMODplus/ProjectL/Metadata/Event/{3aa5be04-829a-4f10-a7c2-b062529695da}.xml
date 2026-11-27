@@ -53,7 +53,7 @@
 			<destination>{f4a4b7bc-58f8-4c5b-a95b-d85b68c2e24d}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{c76f3247-cc7b-4f63-ab00-932026952d0c}</destination>
+			<destination>{84d202a5-304d-477d-b48f-6d76cbbd4df2}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{0cc63bf0-8933-4a63-b80e-4452c10e4761}" />
@@ -90,7 +90,10 @@
 	<object class="MixerBusPanner" id="{f4a4b7bc-58f8-4c5b-a95b-d85b68c2e24d}" />
 	<object class="SingleSound" id="{0cc8deef-edea-4c38-8a35-343154edd527}">
 		<property name="length">
-			<value>3.0914285714285725</value>
+			<value>2.5414285714285745</value>
+		</property>
+		<property name="timelockedOffset">
+			<value>0.55000000000000004</value>
 		</property>
 		<relationship name="modulators">
 			<destination>{7ed6179e-04bf-4d2e-9ce7-37f5cb72218d}</destination>

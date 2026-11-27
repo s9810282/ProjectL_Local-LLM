@@ -11,9 +11,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c58149067f34f3e2ce7a833517f2ac25, type: 3}
   m_Name: RecoveryOptionVisual_4
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   recoveryOptionVisualData:
     optionId: 4
-    displayName: "최대 체력 증가"
-    icon: {fileID: -839074426, guid: 080f2ef6409e29c4bac18247e2c6a156, type: 3}
-    description: "최대 체력이 {최대체력증가량}만큼 오릅니다."
+    displayName: "\uCD5C\uB300 \uCCB4\uB825 \uC99D\uAC00"
+    icon: {fileID: 743906970, guid: b59791592e50a12488b01c205aa93523, type: 3}
+    description: "\uC2EC\uC7A5 \uD615\uD0DC\uC758 \uD39C\uB358\uD2B8.\n\uCD5C\uB300
+      \uCCB4\uB825\uC774 {\uCD5C\uB300\uCCB4\uB825\uC99D\uAC00\uB7C9}\uB9CC\uD07C
+      \uC624\uB985\uB2C8\uB2E4."

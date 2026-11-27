@@ -39,6 +39,7 @@ namespace ProjectL.Systems.Factory.Runtime
                 , includeDevelopmentTools: true
 #endif
                 , autoStartTutorial: autoStartTutorial
+                , allowOrdinaryDefeatChoice: true
                 );
 
             BufferSystemFactory.Create().ExportServices(systemBuilderHelper);

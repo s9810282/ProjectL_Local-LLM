@@ -13,6 +13,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Artifact;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Experience;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Rules;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat
@@ -35,6 +36,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private readonly CombatCommandState _state;
         private readonly IReadOnlyList<IMovementTileRule> _movementRules;
         internal IReadOnlyList<IMovementTileRule> MovementRules => _movementRules;
+        internal SoulEffectCalculator Souls => _deaths.Souls;
         internal ThornBombResolution ThornBombs { get; }
         internal StageGimmickStateSet Gimmicks { get; private set; }
         internal HashSet<CellCoord> GimmickReservations { get; set; }
@@ -57,6 +59,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal CombatRewardFacts Rewards { get; set; }
         internal TraitTurnFacts TraitTurn { get; set; }
         private CellCoord _finalStop;
+        // 지나가며 먹을 영혼이 있는 칸의 기억입니다(소울 드롭 지나가기, 2026-11-26). 영혼 필드 스냅샷은 불변이라
+        // 그 참조가 바뀔 때(이동 중 사망으로 생김·먹어서 줄어듦)만 다시 셉니다. 보유 유닛이 처음 물을 때 만듭니다.
+        private SoulFieldSnapshot _soulCellsField;
+        private HashSet<CellCoord> _soulCells;
         internal EnvironmentSemanticBindings Bindings => _environment.Bindings;
         internal long NextAttackGroup() => _attackGroups.Next();
         internal CommandAttackGroups AttackGroups => _attackGroups;
@@ -77,6 +83,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal bool Terminal => BattleOutcomeCalculator.Resolve(_characters.Values.ToArray(), _structures.Values.ToArray(),
             Input.State.Objective).IsStageEnded;
         internal MovementEnvironmentFacts Environment => _environment.Facts;
+        internal uint EnvironmentRandomState => _environment.Progress.RandomState;
         /// <summary>이 투영의 캐릭터 사전·사건 목록을 쓰는 피해 적용 경계다. 공격의 도착 투영은 공격 투영과 같은 인스턴스를 쓴다.</summary>
         internal CombatDamageApplication Damage { get; }
 
@@ -245,6 +252,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal IEnumerable<StructureCombatFacts> CurrentStructures => _structures.Values;
         internal MovementTileFact Source(long id) => _environment.Source(id);
         internal long NextEnvironmentSourceId => _environment.Progress.NextSourceId;
+        internal long ShatterGroundId(CellCoord cell) => _environment.ShatterGroundId(cell);
+
         internal void AddTraitTrail(TraitTrailFact trail)
         {
             _environment.AddTraitTrail(trail);
@@ -432,13 +441,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     character = cleared;
                 }
                 var dead = CombatCommandCalculator.Hurt(character, character.Health.CurrentHealth);
-                MergeCharacter(new CharacterStateChange(character, dead));
                 _deaths.DeathAnchors[id] = cell;
                 var evidence = CombatCommandEvents.Health(Events, character, dead);
                 if (evidence != null)
                     CombatHealthRecording.Add(Damage.HealthExecutions, id, character.Health, dead.Health,
                         new CombatHealthSource(CombatHealthOperationKind.Environment, contextEvent: fall, damageCause: CombatDamageCause.InstantDefeat),
                         evidence, loss: character.Health.CurrentHealth);
+                dead = WaterBucketApplication.DiscardAfterHealthLoss(Input.ItemDefinitions, dead, character.Health.CurrentHealth, Events);
+                MergeCharacter(new CharacterStateChange(character, dead));
                 Damage.SettleTraitKills();
             }
             else
@@ -473,6 +483,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             int index = _environment.ChooseRandom(count);
             if (ResolutionWindow == CombatResolutionWindow.BeforeControllerTurn && before != _environment.Progress.RandomState)
                 Events.Add(new CombatEnvironmentRandomEvent(before, _environment.Progress.RandomState, count, index));
+            return index;
+        }
+
+        // 패턴 전투에서는 반응의 난수 선택도 실제 사용한 사건에 결합한다. 플랫폼 사전 처리는 자체 순서를 기록한다.
+        internal int ChooseRandom(int count, out CombatEnvironmentRandomEvent draw)
+        {
+            uint before = EnvironmentRandomState;
+            int index = ChooseRandom(count);
+            draw = null;
+            if (before == EnvironmentRandomState || ResolutionWindow == CombatResolutionWindow.BeforeControllerTurn)
+                return index;
+            if (Input.State.TailBossPattern != null ||
+                _characters.TryGetValue(Input.State.Objective.TargetEntityId, out var boss) &&
+                Input.Profiles.Any(p => p.IsSoundWaveBoss && p.Definition.Key == boss.CharacterKey))
+                draw = new CombatEnvironmentRandomEvent(before, EnvironmentRandomState, count, index);
             return index;
         }
 
@@ -672,6 +697,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             else if (Terminal) Stop(MovementStopReason.BattleEnded);
         }
 
+        // 사망으로 예약한 폭탄과 사망 특성을 함께 소진한다. 같은 투영의 처리 기록은 다음 경계에서도 유지한다.
+        internal IEnumerable<string> ResolveDeathEffects()
+        {
+            foreach (var step in ThornBombs.ResolveSteps(this, _movementRules)) yield return step;
+            while (DeathTraitsEnabled && !Terminal)
+            {
+                foreach (var step in DeathTraitApplication.ResolveSteps(this)) yield return step;
+                int explosions = ThornBombs.Explosions.Count;
+                foreach (var step in ThornBombs.ResolveSteps(this, _movementRules)) yield return step;
+                if (ThornBombs.Explosions.Count == explosions) break;
+            }
+        }
+
         internal void DetonatePowderBarrel(EntityId id, CombatDamageOrigin origin)
         {
             _obstacles.DestroyObstacle(id, origin, ObstacleDestructionCause.ExplicitDetonation);
@@ -684,6 +722,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (current.Health.IsDead) return;
             if (!current.Debuffs.SameValues(request.Expected)) throw new InvalidOperationException("디버프 기대값이 오래되었습니다.");
             if (current.Debuffs.SameValues(request.Final)) return;
+            if (!request.Final.SameValues(CharacterDebuffState.Empty) &&
+                CombatCommandCalculator.RequiredProfile(Input, current, ProfileReads).Definition.Behavior.IsDebuffImmune) return;
             var final = CombatDebuffApplication.WithDebuffs(current, request.Final);
             MergeCharacter(new CharacterStateChange(current, final));
             CombatCommandEvents.TraitState(Events, current, final);
@@ -697,13 +737,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (status == null) throw new ArgumentNullException(nameof(status));
             var current = Character(targetId);
-            if (current.Health.IsDead || current.Area != CharacterRuntimeArea.Field) return false;
-            var statuses = Domain.CombatEffects.Rules.AppliedStatusRules.Apply(current.StatusEffects, status);
-            if (ReferenceEquals(statuses, current.StatusEffects)) return false;
-            var final = current.WithStatusEffects(statuses);
+            var final = ProjectStatus(current, status);
+            if (ReferenceEquals(final, current)) return false;
             MergeCharacter(new CharacterStateChange(current, final));
             CombatCommandEvents.TraitState(Events, current, final);
             return true;
+        }
+
+        /// <summary>상태의 적용과 겹침만 계산하고 캐릭터 투영이나 사건은 바꾸지 않습니다.</summary>
+        internal CharacterCombatFacts ProjectStatus(CharacterCombatFacts current, Contracts.CombatEffects.AppliedStatus status)
+        {
+            if (current.Health.IsDead || current.Area != CharacterRuntimeArea.Field ||
+                !UnitBehaviorRules.AllowsStatus(Input, current, status.Key, ProfileReads)) return current;
+            var statuses = Domain.CombatEffects.Rules.AppliedStatusRules.Apply(current.StatusEffects, status);
+            return ReferenceEquals(statuses, current.StatusEffects) ? current : current.WithStatusEffects(statuses);
         }
 
         internal void ChangeMethod(MovementMethodChange request)
@@ -716,14 +763,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             CombatCommandEvents.TraitState(Events, current, final);
         }
 
-        internal void RecordForcedMove(CharacterCombatFacts before, CharacterCombatFacts after, long? tornadoSourceId = null,
+        internal CombatCharacterEvent RecordForcedMove(CharacterCombatFacts before, CharacterCombatFacts after, long? tornadoSourceId = null,
             TornadoContactOrigin tornadoContact = null, CombatMovementCause movementCause = null)
         {
             MergeCharacter(new CharacterStateChange(before, after));
-            Events.Add(new CombatCharacterEvent(tornadoSourceId.HasValue ? CombatEventKind.Relocated : CombatEventKind.Moved,
+            var move = new CombatCharacterEvent(tornadoSourceId.HasValue ? CombatEventKind.Relocated : CombatEventKind.Moved,
                 before, after, null, tornadoSourceId, CombatDamageCause.NumericDamage,
-                movementCause ?? new CombatMovementCause(CombatMovementAgency.Forced), tornadoContact));
+                movementCause ?? new CombatMovementCause(CombatMovementAgency.Forced), tornadoContact);
+            Events.Add(move);
             if (after.EntityId == Input.ActorId) { _finalStop = after.Anchor.Value; Stop(MovementStopReason.ForcedRelocation); }
+            return move;
         }
 
         internal int ResolveForcedArrival(EntityId id)
@@ -752,6 +801,44 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             if (!ArrivalResolved && DistanceSpent > 0)
                 foreach (var phase in ResolveArrivalSteps(Input.ActorId, SoulArrivalKind.ResolvedPath, null)) yield return phase;
+        }
+
+        /// <summary>
+        /// 스스로 걸어간 경로의 중간 칸에 들어서 그 칸의 진입 효과까지 끝낸 직후 한 번 부릅니다. 이동자가 아군(보유 유닛)이고
+        /// 살아서 그 칸에 서 있으며 그 칸에 영혼이 있으면 지나가며 먹습니다(소울 드롭 지나가기, 2026-11-26).
+        /// 도착 칸은 도착 정산(<see cref="ResolvePathArrivalSteps"/>)이 지금처럼 먹으므로 부르지 않습니다.
+        /// 영혼이 없는 칸에서는 현재 입력을 만들지 않습니다(칸 기억 조회 하나).
+        /// </summary>
+        internal IEnumerable<string> CollectPassingSoulsSteps(CellCoord cell)
+        {
+            var actor = Actor;
+            if (!actor.OwnedId.HasValue || Terminal || actor.Health.IsDead || actor.Area != CharacterRuntimeArea.Field ||
+                actor.Anchor != cell || !HasSoulAt(cell)) yield break;
+            using (var observation = BeginCurrentInput())
+            {
+                while (!observation.IsComplete)
+                {
+                    observation.Step();
+                    yield return "MovementPassingSoulObservation";
+                }
+                _deaths.CollectOnArrival(observation.Result, _characters, actor, SoulArrivalKind.PassedPath,
+                    Events, Damage.HealthExecutions);
+            }
+            Damage.RecordRecovery(actor.EntityId, Math.Max(0, Actor.Health.CurrentHealth - actor.Health.CurrentHealth));
+            if (Terminal) Stop(MovementStopReason.BattleEnded);
+            yield return "MovementPassingSouls";
+        }
+
+        private bool HasSoulAt(CellCoord cell)
+        {
+            var field = _deaths.SoulField;
+            if (!ReferenceEquals(field, _soulCellsField))
+            {
+                _soulCellsField = field;
+                (_soulCells ??= new HashSet<CellCoord>()).Clear();
+                foreach (var soul in field.Entries) _soulCells.Add(soul.Cell);
+            }
+            return _soulCells.Contains(cell);
         }
 
         private int ResolveArrival(EntityId id, SoulArrivalKind kind)
@@ -892,18 +979,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     foreach (var child in WeakGroundCalculator.CollapsePendingSteps(projection))
                         yield return child;
                 yield return "CompletionTerrain";
-                // 사망 특성(자폭·공포)은 명령의 모든 피해·강제 이동·처치 연쇄가 끝난 뒤, 처치 특성·영혼·보상 정산 앞에서 한 번 확인한다.
-                // 실행할 것이 없으면 단계를 내지 않아 기존 명령의 단계 순서가 그대로다.
-                foreach (var child in projection.ThornBombs.ResolveSteps(projection, projection._movementRules))
-                    yield return child;
-                // 폭탄과 기존 사망 효과가 서로 새 사망을 만들 수 있다. 같은 명령에서 재귀 없이 소진한다.
-                while (projection.DeathTraitsEnabled && !projection.Terminal)
-                {
-                    foreach (var child in DeathTraitApplication.ResolveSteps(projection)) yield return child;
-                    int explosions = projection.ThornBombs.Explosions.Count;
-                    foreach (var child in projection.ThornBombs.ResolveSteps(projection, projection._movementRules)) yield return child;
-                    if (projection.ThornBombs.Explosions.Count == explosions) break;
-                }
+                foreach (var child in projection.ResolveDeathEffects()) yield return child;
                 projection.Damage.SettleTraitKills();
                 yield return "CompletionTraitKills";
                 if (!projection.Terminal)
@@ -914,7 +990,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         observed.Step();
                         yield return "CompletionHunterObservation";
                     }
-                    HunterApplication.Reconcile(observed.Result, projection._characters, projection.ChooseRandom, projection.Events);
+                    HunterApplication.Reconcile(observed.Result, projection._characters, projection, projection.Events);
                     yield return "CompletionHunterReconcile";
                 }
                 using var finalInput = projection.BeginCurrentInput();
@@ -937,7 +1013,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     state, events: projection.Events, resolvedDeaths: projection._deaths.ResolvedDeaths,
                     environmentBindings: projection.Bindings, actionUseSettlement: projection.ActionUseSettlement,
                     // 강제 이동은 자발 경로 거리 합계에 포함하지 않는다.
-                    stageTally: new CombatStageTally(projection.Damage.CaptureStageDamage(), projection.Input.ActorId, projection.DistanceSpent),
+                    stageTally: new CombatStageTally(projection.Damage.CaptureStageDamage(), projection.Input.ActorId,
+                        projection.DistanceSpent, projection.Input.Kind == CombatCommandKind.Move ? projection.Damage.CaptureRecovery() : null),
                     proposedOwned: projection.Damage.OwnedChanges);
                 while (!finish.IsComplete)
                 {

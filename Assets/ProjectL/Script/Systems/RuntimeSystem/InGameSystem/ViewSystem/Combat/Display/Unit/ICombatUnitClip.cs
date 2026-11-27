@@ -56,5 +56,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// Unity 평가 전에 읽으므로 앞 프레임 자세의 값입니다.
         /// </summary>
         bool TryGetEventPoint(int point, out Vector3 position, out Quaternion rotation);
+
+        /// <summary>
+        /// 번호별 이벤트 지점의 Transform입니다(무기 부착 이펙트 설계 WA4, 계획 TP-3). 목록 밖이거나 칸이 비었으면 false이고, 음수 번호는 인자 오류입니다.
+        /// 받은 Transform은 이펙트 받침의 제약 원본으로만 읽습니다(옮기거나 자식을 붙이지 않음). 대여가 끝나도 Transform은 유닛 모델에 남고,
+        /// 그 유닛 표시가 사라지거나 다른 유닛에 붙으면 받침이 표시 조회로 알아보고 끊습니다. 자세만 쓰는 곳은 <see cref="TryGetEventPoint"/>를 씁니다.
+        /// </summary>
+        bool TryGetEventPointTransform(int point, out Transform transform);
     }
 }

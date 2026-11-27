@@ -16,7 +16,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>
     /// 로딩 대기 → 보드 → 선로 → 구조물 → Object → Nexus → 적 → 완료 순서와 진입 대기 사실의 유일한 소유자입니다.
     /// 보드 위 물체는 타일이 다 올라온 뒤 구조물부터 차례대로 보입니다(평가 C10-06, 2026-11-05 사용자 결정 Q-N7).
-    /// 구조물은 적과 같은 소환 상승으로 올라오고, Object는 구조물이 다 선 뒤 한 번에 보입니다. Nexus 낙하가 꺼졌으면 Nexus는 구조물과 함께 올라옵니다.
+    /// 구조물은 적과 같은 소환 상승으로 올라오고, Object와 이동 플랫폼은 구조물이 다 선 뒤 한 번에 보입니다(플랫폼은 2026-11-19 사용자 결정).
+    /// Nexus 낙하가 꺼졌으면 Nexus는 구조물과 함께 올라옵니다.
     /// </summary>
     internal sealed class CombatBoardEntryPresentation : ICombatEntryPresentation
     {
@@ -37,6 +38,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private readonly FieldTerrainPresenter _terrain;
         private readonly FieldUnitPresenter _units;
         private readonly FieldObjectPresenter _objects;
+        private readonly FieldPlatformPresenter _platforms;
         private readonly CombatBoardRevealSettings _settings;
         private readonly CombatBoardReveal _board;
         private readonly CombatEntryRailwayAppearance _railway;
@@ -53,7 +55,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
         internal CombatBoardEntryPresentation(IReadOnlyList<Transform> tiles,
             IReadOnlyList<CombatBoardRevealTarget> backdropTargets, FieldView field,
-            FieldTerrainPresenter terrain, FieldUnitPresenter units, FieldObjectPresenter objects, CombatBoardRevealSettings settings,
+            FieldTerrainPresenter terrain, FieldUnitPresenter units, FieldObjectPresenter objects, FieldPlatformPresenter platforms,
+            CombatBoardRevealSettings settings,
             CombatBoardReveal board, CombatEntryRailwayAppearance railway, CombatEntryRiseAppearance structures,
             CombatEntryNexusAppearance nexus, CombatEntryRiseAppearance enemies,
             CombatEntryEnemyRows enemyRows, CombatEntryDeferredDisplay deferredDisplay, IAudioSystemService audio)
@@ -64,6 +67,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
             _units = units != null ? units : throw new ArgumentNullException(nameof(units));
             _objects = objects ?? throw new ArgumentNullException(nameof(objects));
+            _platforms = platforms ?? throw new ArgumentNullException(nameof(platforms));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _board = board ?? throw new ArgumentNullException(nameof(board));
             _railway = railway ?? throw new ArgumentNullException(nameof(railway));
@@ -84,7 +88,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         }
 
         /// <summary>첫 화면을 완성 위치에서 구성한 뒤 로딩이 걷히기 전에 한 번 준비합니다.</summary>
-        internal void Prepare(IReadOnlyList<CharacterData> characters, IReadOnlyList<StructureCombatFacts> structures)
+        internal void Prepare(IReadOnlyList<CharacterData> characters, IReadOnlyList<StructureCombatFacts> structures,
+            FieldUnitView cinematicBoss = null)
         {
             if (_prepared) return;
             _prepared = true;
@@ -96,6 +101,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             var enemies = new List<FieldUnitView>();
             var enemyGridRows = new List<int>();
             _units.CollectEntryEnemies(characters, enemies, enemyGridRows);
+            int bossIndex = enemies.IndexOf(cinematicBoss);
+            if (cinematicBoss != null && bossIndex >= 0)
+            {
+                enemies.RemoveAt(bossIndex);
+                enemyGridRows.RemoveAt(bossIndex);
+            }
             float[] enemyStartDelays = _enemyRows.CreateStartDelays(enemyGridRows);
             var nexuses = new List<FieldUnitView>();
             var nexusCells = new List<CellCoord>();
@@ -106,6 +117,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _units.CollectEntryStructures(structures, !_nexus.Drops, boardStructures);
             var objects = new List<Transform>();
             _objects.CollectEntryObjects(objects);
+            // 이동 플랫폼도 Object와 같은 목록에 넣어 같은 순간에 보입니다.
+            _platforms.CollectEntryPlatforms(objects);
             _phase = Phase.WaitingForLoading;
             try
             {
@@ -197,7 +210,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (_structures.IsComplete) AfterStructures();
         }
 
-        // 구조물이 다 선 뒤 Object를 보이고 Nexus 낙하로 넘어갑니다. 같은 프레임에 이어지므로 따로 단계를 두지 않습니다.
+        // 구조물이 다 선 뒤 Object·이동 플랫폼을 보이고 Nexus 낙하로 넘어갑니다. 같은 프레임에 이어지므로 따로 단계를 두지 않습니다.
         private void AfterStructures()
         {
             RevealObjects();

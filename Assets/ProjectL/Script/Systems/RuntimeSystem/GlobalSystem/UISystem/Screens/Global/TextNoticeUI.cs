@@ -19,10 +19,18 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         [SerializeField] private TMP_Text title;
         [SerializeField] private RectTransform hoverTarget;
         [SerializeField] private Vector2 cursorOffset = new Vector2(16f, 16f);
+        [Min(1f), Tooltip("호버 박스 하나의 최소 너비입니다.")]
+        [SerializeField] private float hoverMinimumWidth = 280f;
+        [Min(1f), Tooltip("호버 박스 하나의 최대 너비입니다. 본문이 이 너비를 넘으면 자동 줄바꿈합니다.")]
+        [SerializeField] private float hoverMaximumWidth = 640f;
+        [SerializeField] private RectTransform secondaryHoverPanel;
+        [SerializeField] private TMP_Text secondaryHoverTitle;
+        [SerializeField] private TMP_Text secondaryHoverMessage;
         [Tooltip("Notice의 Y/N 버튼을 포함하는 확인 영역입니다. 확인 요청 중에만 표시합니다.")]
         [SerializeField] private GameObject confirmArea;
         [SerializeField] private Button yesButton;
         [SerializeField] private Button noButton;
+        [SerializeField] private NoticePortraitRow portraitRow = new();
         private IUIConfirmationReceiver _confirmation;
         private IUISystemService _ui;
         private bool _buttonsBound;
@@ -38,7 +46,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         internal bool IsConfirmationFor(IUIConfirmationReceiver receiver) =>
             receiver != null && ReferenceEquals(_confirmation, receiver) && isActiveAndEnabled;
 
-        internal void PrepareConfirmation(string text, IUIConfirmationReceiver receiver)
+        internal void PrepareConfirmation(string text, IUIConfirmationReceiver receiver, IReadOnlyList<UIConfirmationPortrait> portraits)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             if (receiver == null) throw new ArgumentNullException(nameof(receiver));
@@ -59,6 +67,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 if (GetComponent<UIPointerClickBoundary>() == null) gameObject.AddComponent<UIPointerClickBoundary>();
                 _buttonsBound = true;
             }
+            portraitRow.Show((RectTransform)transform, portraits);
             _confirmation = receiver;
             message.text = text;
         }
@@ -71,6 +80,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 events.SetSelectedGameObject(_previousSelection != null && _previousSelection.activeInHierarchy ? _previousSelection : null);
             _previousSelection = null;
             _confirmation = null;
+            portraitRow?.Hide();
             SetConfirmationArea(false);
         }
 
@@ -99,6 +109,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         private Canvas _canvas;
         private RectTransform _panel;
         private RectTransform _hoverParent;
+        private float _hoverMinimumHeight;
+        private float? _secondaryHoverMinimumHeight;
         private readonly List<RectTransform> _boundsRects = new List<RectTransform>(8);
         private readonly Vector3[] _worldCorners = new Vector3[4];
         private Vector2 _screenPosition;
@@ -125,15 +137,66 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             message.text = text;
         }
 
-        internal void SetHoverText(string name, string description)
+        internal void SetHoverText(UIHoverContent primary, UIHoverContent secondary)
         {
-            if (name == null) throw new ArgumentNullException(nameof(name));
-            if (description == null) throw new ArgumentNullException(nameof(description));
+            if (primary.Description == null)
+                throw new ArgumentException("기본 호버의 제목과 본문이 필요합니다.", nameof(primary));
             if (panelId != UIId.Hover)
                 throw new InvalidOperationException($"[TextNoticeUI] '{this.name}' ({panelId})는 Hover 패널이 아닙니다.");
             ValidateBindings();
-            title.text = name;
-            message.text = description;
+            bool showSecondary = secondary.HasDescription;
+            if (showSecondary) ValidateSecondaryHover();
+
+            SetHoverPanel(_panel, title, message, primary, _hoverMinimumHeight);
+            if (showSecondary)
+            {
+                SetHoverPanel(secondaryHoverPanel, secondaryHoverTitle, secondaryHoverMessage,
+                    secondary, _secondaryHoverMinimumHeight.Value);
+                secondaryHoverPanel.gameObject.SetActive(true);
+            }
+            else
+            {
+                HideSecondaryHover();
+            }
+        }
+
+        private void SetHoverPanel(RectTransform panel, TMP_Text heading, TMP_Text text, UIHoverContent content, float minimumHeight)
+        {
+            heading.text = content.Name;
+            text.text = content.Description;
+
+            Rect body = text.rectTransform.rect;
+            float horizontalPadding = panel.rect.width - body.width;
+            float verticalPadding = panel.rect.height - body.height;
+            // TMP의 preferredWidth는 명시한 줄바꿈을 유지한 채 가장 긴 줄을 잽니다.
+            float preferredBodyWidth = text.preferredWidth;
+            float requiredTitleWidth = heading.preferredWidth + panel.rect.width - heading.rectTransform.rect.width;
+            float requiredWidth = Mathf.Ceil(Mathf.Max(preferredBodyWidth + horizontalPadding, requiredTitleWidth));
+            float maxWidth = Mathf.Max(hoverMaximumWidth, 1f);
+            float width = Mathf.Clamp(requiredWidth, Mathf.Clamp(hoverMinimumWidth, 1f, maxWidth), maxWidth);
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+
+            float bodyWidth = Mathf.Max(1f, width - horizontalPadding);
+            text.textWrappingMode = preferredBodyWidth > bodyWidth ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            float height = text.GetPreferredValues(content.Description, bodyWidth, float.PositiveInfinity).y + verticalPadding;
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(minimumHeight, height));
+        }
+
+        private void ValidateSecondaryHover()
+        {
+            // 보조 박스는 두 설명이 필요한 호출에서만 확인합니다.
+            if (secondaryHoverPanel == null || secondaryHoverPanel.parent != _panel ||
+                secondaryHoverTitle == null || !secondaryHoverTitle.transform.IsChildOf(secondaryHoverPanel) ||
+                secondaryHoverMessage == null || !secondaryHoverMessage.transform.IsChildOf(secondaryHoverPanel))
+                throw new InvalidOperationException($"[TextNoticeUI] '{name}' (UIId.Hover)의 secondaryHoverPanel·secondaryHoverTitle·secondaryHoverMessage를 연결해야 합니다.");
+
+            _secondaryHoverMinimumHeight ??= secondaryHoverPanel.rect.height;
+        }
+
+        private void HideSecondaryHover()
+        {
+            if (secondaryHoverPanel != null && secondaryHoverPanel.gameObject.activeSelf)
+                secondaryHoverPanel.gameObject.SetActive(false);
         }
 
         public override void Open()
@@ -175,6 +238,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             _hasScreenPosition = false;
             if (panelId == UIId.Hover)
             {
+                HideSecondaryHover();
                 unchecked
                 {
                     HoverHideVersion++;
@@ -213,7 +277,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
         private Bounds CalculatePanelBounds()
         {
-            // 기존 API와 같이 활성 자식 Rect도 포함합니다. 목록과 코너 좌표 배열은 재사용합니다.
+            // 보조 박스를 포함해 활성 자식 Rect를 함께 화면 안으로 보정합니다.
             _panel.GetComponentsInChildren(false, _boundsRects);
             Matrix4x4 toLocal = _hoverParent.worldToLocalMatrix;
             Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
@@ -256,6 +320,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             if (_panel == null || _hoverParent == null || canvas == null)
                 throw new InvalidOperationException("[TextNoticeUI] Canvas와 RectTransform 부모가 필요합니다.");
             _canvas = canvas.rootCanvas;
+            _hoverMinimumHeight = _panel.rect.height;
         }
     }
 }

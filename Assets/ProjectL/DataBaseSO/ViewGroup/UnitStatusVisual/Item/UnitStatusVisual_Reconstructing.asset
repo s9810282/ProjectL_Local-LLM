@@ -15,7 +15,7 @@ MonoBehaviour:
   unitStatusVisualData:
     effectKey: 19
     displayName: "\uC7AC\uAD6C\uC131 \uC911"
-    icon: {fileID: 0}
+    icon: {fileID: 53942237, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
     descriptionTemplate: "\uC774\uB3D9\xB7\uACF5\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.
       \uC790\uAE30 \uD134 \uC2DC\uC791 {0}\uBC88 \uB4A4 \uB2E4\uC2DC \uC77C\uC5B4\uB0A9\uB2C8\uB2E4."
     whileEffect:

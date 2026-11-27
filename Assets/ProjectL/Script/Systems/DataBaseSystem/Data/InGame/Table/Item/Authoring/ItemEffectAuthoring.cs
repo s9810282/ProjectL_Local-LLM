@@ -4,6 +4,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item.Authoring
     [System.Serializable]
     internal abstract class ItemEffectAuthoring
     {
-        public abstract ItemEffectSpec ToSpec();
+        public abstract (ItemEffectSpec Spec, string Description) Export();
     }
 }

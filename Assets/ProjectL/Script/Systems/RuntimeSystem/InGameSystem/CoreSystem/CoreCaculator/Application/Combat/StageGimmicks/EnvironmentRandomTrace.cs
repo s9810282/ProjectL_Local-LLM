@@ -16,10 +16,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private uint _known;
         private bool _unknown;
         private CombatEvent _lastDeclaring;
+        private readonly bool _declaredDrawsOnly;
 
-        internal EnvironmentRandomTrace(uint start)
+        internal EnvironmentRandomTrace(uint start, bool declaredDrawsOnly = false)
         {
             _known = start;
+            _declaredDrawsOnly = declaredDrawsOnly;
         }
 
         /// <summary>지금까지 관찰한 사건 뒤의 값이 <paramref name="expected"/>와 같거나, 값을 모르면 true다.</summary>
@@ -39,13 +41,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             switch (occurrence)
             {
                 case IEnvironmentRandomEvidence evidence when evidence.FinalRandomState is uint final:
+                    if (_declaredDrawsOnly && (evidence.ExpectedRandomState is not uint before || !Matches(before)))
+                        throw new InvalidOperationException("환경 난수 선언의 시작값이 앞선 정산과 다릅니다.");
                     Declare(occurrence, final);
+                    break;
+                case CombatEffectsEvent { TargetSelectionDraw: { } choice }:
+                    if (!Matches(choice.ExpectedState))
+                        throw new InvalidOperationException("특성의 대상 선택 직전 환경 난수가 다릅니다.");
+                    Declare(occurrence, choice.FinalState);
                     break;
                 case CombatEnvironmentRandomEvent selected:
                     Declare(occurrence, selected.FinalState);
                     break;
+                case CombatCharacterEvent { TornadoContact: { LandingDraw: CombatEnvironmentRandomEvent draw } }:
+                    if (!Matches(draw.ExpectedState))
+                        throw new InvalidOperationException("토네이도 착지 직전 환경 난수가 다릅니다.");
+                    Declare(occurrence, draw.FinalState);
+                    break;
                 default:
-                    if (ConsumesUndeclaredRandom(occurrence)) _unknown = true;
+                    if (!_declaredDrawsOnly && ConsumesUndeclaredRandom(occurrence)) _unknown = true;
                     break;
             }
         }

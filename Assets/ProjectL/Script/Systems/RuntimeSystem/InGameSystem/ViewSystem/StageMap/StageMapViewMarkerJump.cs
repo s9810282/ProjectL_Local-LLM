@@ -87,7 +87,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
                 _focusOperation = _cameraFocus.Begin(nodeId, _mapRoot.TransformPoint(destination));
             // 사전 출전 이동 뒤 같은 노드의 수락을 표시하는 경우에는 이동이 없어 소리를 중복 재생하지 않습니다.
             if (checkContext() && _motion?.IsMoving == true)
-                _audio.Play(AmbgmEvent.LobbyWalk);
+                _audio.Play(SfxEvent.LobbyWalk);
             // 예약 서비스의 동기 콜백에서 소유권을 잃으면 늦은 Delay가 Transform을 붙들지 않습니다.
             checkContext();
         }

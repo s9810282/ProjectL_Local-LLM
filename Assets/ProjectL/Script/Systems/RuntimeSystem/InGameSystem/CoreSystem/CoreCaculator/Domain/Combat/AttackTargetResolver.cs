@@ -4,7 +4,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Entities;
+using System.Linq;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat
 {
@@ -16,12 +16,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             ReadOnlySpan<StructureCombatFacts> eligibleStructures)
         {
             if (selection == null) throw new ArgumentNullException(nameof(selection));
-            return CollectDirect(selection, eligibleCharacters.ToArray(), eligibleStructures.ToArray());
+            return CollectContacts(selection, eligibleCharacters.ToArray(), eligibleStructures.ToArray(), null)
+                .Select(t => new KeyValuePair<EntityId, AttackTargetRole>(t.Key, t.Value)).ToArray();
+        }
+
+        internal static AttackTargetContact[] CollectContacts(AttackCellSelection selection,
+            IReadOnlyList<CharacterCombatFacts> characters, IReadOnlyList<StructureCombatFacts> structures, TailBossPatternState pattern)
+        {
+            return CollectDirect(selection, characters, structures, pattern);
         }
 
         internal static IEnumerable<string> CollectSteps(AttackCellSelection selection,
             IReadOnlyList<CharacterCombatFacts> eligibleCharacters, IReadOnlyList<StructureCombatFacts> eligibleStructures,
-            Action<KeyValuePair<EntityId, AttackTargetRole>[]> completed)
+            TailBossPatternState pattern, Action<AttackTargetContact[]> completed)
         {
             if (selection == null)
                 throw new ArgumentNullException(nameof(selection));
@@ -37,34 +44,37 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                 additional.Add(selection.AdditionalCells.Span[i]);
                 yield return "SelectionTargetMask";
             }
-            var roles = new SortedDictionary<EntityId, AttackTargetRole>();
-            foreach (var character in eligibleCharacters)
+            var roles = new SortedDictionary<(EntityId, AttackContactPart), AttackTargetContact>();
+            foreach (var contact in AttackTargetContact.Enumerate(eligibleCharacters, eligibleStructures, pattern))
             {
-                var facts = character
-                    ?? throw new ArgumentException("대상 사실은 null일 수 없습니다.", nameof(eligibleCharacters));
-                AddRole(roles, facts.EntityId, ResolveRole(selection.PrimaryCell, designated, additional, facts.OccupiedCells));
+                var role = ResolveRole(selection.PrimaryCell, designated, additional, contact.OccupiedCells);
+                var key = (contact.Key, contact.Part);
+                if (role != AttackTargetRole.None && (!roles.ContainsKey(key) || role == AttackTargetRole.Primary))
+                    roles[key] = contact.WithRole(role);
                 yield return "SelectionTargetItem";
             }
-            foreach (var structure in eligibleStructures)
-            {
-                var facts = structure
-                    ?? throw new ArgumentException("대상 사실은 null일 수 없습니다.", nameof(eligibleStructures));
-                AddRole(roles, facts.EntityId, ResolveRole(selection.PrimaryCell, designated, additional, facts.OccupiedCells));
-                yield return "SelectionTargetItem";
-            }
-            var result = new KeyValuePair<EntityId, AttackTargetRole>[roles.Count];
+            var result = new AttackTargetContact[roles.Count];
             int index = 0;
-            foreach (var entry in roles)
+            foreach (var entry in roles.Values)
             {
-                result[index++] = entry;
+                // 같은 소유자의 직접 피격을 주변 피해보다 먼저 전달한다. 같은 역할은 몸통이 먼저다.
+                if (index > 0 && result[index - 1].Key == entry.Key &&
+                    result[index - 1].Value == AttackTargetRole.Additional && entry.Value != AttackTargetRole.Additional)
+                {
+                    result[index] = result[index - 1];
+                    result[index - 1] = entry;
+                }
+                else result[index] = entry;
+                index++;
                 yield return "SelectionTargetOutput";
             }
             completed(result);
             yield return "SelectionTargetsComplete";
         }
 
-        internal static KeyValuePair<EntityId, AttackTargetRole>[] CollectDirect(AttackCellSelection selection,
-            IReadOnlyList<CharacterCombatFacts> eligibleCharacters, IReadOnlyList<StructureCombatFacts> eligibleStructures)
+        internal static AttackTargetContact[] CollectDirect(AttackCellSelection selection,
+            IReadOnlyList<CharacterCombatFacts> eligibleCharacters, IReadOnlyList<StructureCombatFacts> eligibleStructures,
+            TailBossPatternState pattern)
         {
             if (selection == null)
                 throw new ArgumentNullException(nameof(selection));
@@ -80,26 +90,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                 additional.Add(selection.AdditionalCells.Span[i]);
                 { }
             }
-            var roles = new SortedDictionary<EntityId, AttackTargetRole>();
-            foreach (var character in eligibleCharacters)
+            var roles = new SortedDictionary<(EntityId, AttackContactPart), AttackTargetContact>();
+            foreach (var contact in AttackTargetContact.Enumerate(eligibleCharacters, eligibleStructures, pattern))
             {
-                var facts = character
-                    ?? throw new ArgumentException("대상 사실은 null일 수 없습니다.", nameof(eligibleCharacters));
-                AddRole(roles, facts.EntityId, ResolveRole(selection.PrimaryCell, designated, additional, facts.OccupiedCells));
+                var role = ResolveRole(selection.PrimaryCell, designated, additional, contact.OccupiedCells);
+                var key = (contact.Key, contact.Part);
+                if (role != AttackTargetRole.None && (!roles.ContainsKey(key) || role == AttackTargetRole.Primary))
+                    roles[key] = contact.WithRole(role);
                 { }
             }
-            foreach (var structure in eligibleStructures)
-            {
-                var facts = structure
-                    ?? throw new ArgumentException("대상 사실은 null일 수 없습니다.", nameof(eligibleStructures));
-                AddRole(roles, facts.EntityId, ResolveRole(selection.PrimaryCell, designated, additional, facts.OccupiedCells));
-                { }
-            }
-            var result = new KeyValuePair<EntityId, AttackTargetRole>[roles.Count];
+            var result = new AttackTargetContact[roles.Count];
             int index = 0;
-            foreach (var entry in roles)
+            foreach (var entry in roles.Values)
             {
-                result[index++] = entry;
+                // 같은 소유자의 직접 피격을 주변 피해보다 먼저 전달한다. 같은 역할은 몸통이 먼저다.
+                if (index > 0 && result[index - 1].Key == entry.Key &&
+                    result[index - 1].Value == AttackTargetRole.Additional && entry.Value != AttackTargetRole.Additional)
+                {
+                    result[index] = result[index - 1];
+                    result[index - 1] = entry;
+                }
+                else result[index] = entry;
+                index++;
                 { }
             }
             return (result);
@@ -132,14 +144,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                     role = AttackTargetRole.Additional;
             }
             return role;
-        }
-
-        private static void AddRole(SortedDictionary<EntityId, AttackTargetRole> roles, EntityId id, AttackTargetRole role)
-        {
-            if (role == AttackTargetRole.None)
-                return;
-            if (roles.ContainsKey(id) == false || role == AttackTargetRole.Primary)
-                roles[id] = role;
         }
     }
 }

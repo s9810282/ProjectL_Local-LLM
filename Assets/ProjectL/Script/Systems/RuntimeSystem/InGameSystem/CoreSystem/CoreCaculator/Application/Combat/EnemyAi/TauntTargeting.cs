@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Effects;
@@ -75,6 +76,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var t in source.Stats.TraitStatuses.Span)
                 if (t.Key == Contracts.Common.TraitKey.Taunt) { taunt = true; break; }
             if (!taunt) return false;
+            if (!UnitBehaviorRules.AllowsStatus(input, actor, StatusEffectKey.Taunted, profileReads)) return false;
             foreach (var binding in CombatCommandEffects.Capture(source, CombatCommandCalculator.RequiredProfile(input, source, profileReads)))
                 if (binding.Rule is TauntEffectRule rule &&
                     rule.Affects(new EffectRuleInput(binding.Origin, binding.ExpectedState), source, actor)) return true;

@@ -31,8 +31,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <remarks>
     /// <para>
     /// 세 시점을 구분합니다. 사건 완료 = 순차 진행을 넘겨도 됨(결과 완료·Buffer 확인 아님), 대상 해제 = 그 대상의 후속을 시작해도 됨,
-    /// 전체 종료 = 출처의 연출(공격 애니메이션, 포효는 작아지기까지)과 자원 정리가 모두 끝남.
-    /// 재생 시계·자세 완료는 기존 <see cref="CombatAttackPresenter"/>·조각 실행(<see cref="CombatPieceRun"/>)이 원본이며 여기 복제하지 않습니다.
+    /// 전체 종료 = 출처의 연출(공격 클립·날고 있는 탄, 포효도 보스 공격 클립 끝까지)과 자원 정리가 모두 끝남.
+    /// 재생 시계·자세 완료는 조각 실행(<see cref="CombatPieceRun"/>)이 원본이며 여기 복제하지 않습니다.
     /// </para>
     /// <para>
     /// 신호는 출처 사건을 함께 받아 활성 출처와 같을 때만 반영합니다. 취소·교체 뒤의 늦은 신호와 반복 신호는 무시하고 완료는 최대 1회만 알립니다.
@@ -47,6 +47,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 
 #endif
         private readonly CombatHitFollowUps _followUps;
+        private readonly Func<CombatEvent, bool> _canShowStatus;
+        // 결과 동안 남는 신호 기록입니다(행동 단위 연출 순서 계획 TP-5). 이 Gate가 열림·해제·사건 완료·전체 종료를 남기고, 행동 계획이 읽습니다.
+        // 옛 해제 알림(targetReleased — 반사 숫자를 해제 순간에 냄, 계획 §5.6)은 반사 숫자를 순서 표의 앞 부분 항목으로 옮기며 걷었습니다(계획 TP-20·Tc.7).
+        private readonly CombatSourceSignals _signals;
         private readonly HashSet<EntityId> _released = new();
         private CombatEvent _source;
         private EntityId _attackerId;
@@ -54,9 +58,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private Action _completed;
         private bool _completionNotified;
 
-        internal CombatHitGate(CombatHitFollowUps followUps)
+        /// <param name="canShowStatus">공격자 자신의 상태 표시 사건인지입니다(필수). 참이면 실제 대상에 닿은 뒤 전체 종료 전에도 시작합니다(규칙 2).</param>
+        /// <param name="signals">결과 동안 남는 신호 기록입니다(필수). 비우는 것은 그 주인(공격 재생)이 합니다.</param>
+        internal CombatHitGate(CombatHitFollowUps followUps, Func<CombatEvent, bool> canShowStatus, CombatSourceSignals signals)
         {
             _followUps = followUps ?? throw new ArgumentNullException(nameof(followUps));
+            _canShowStatus = canShowStatus ?? throw new ArgumentNullException(nameof(canShowStatus));
+            _signals = signals ?? throw new ArgumentNullException(nameof(signals));
         }
 
         /// <summary>전체 종료 전의 활성 출처가 있는지입니다.</summary>
@@ -85,6 +93,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _completion = completion;
             _completed = completed;
             _completionNotified = false;
+            _signals.MarkOpened(source);
         }
 
         /// <summary>발사를 알립니다. <see cref="CombatHitCompletion.Fired"/> 정책이면 사건 완료를 알립니다.</summary>
@@ -101,6 +110,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var hitSample = Profile.Hit.Auto();
 #endif
+            _signals.MarkReleased(source, target);
             if (_completion == CombatHitCompletion.FirstRelease) NotifyCompleted();
         }
 
@@ -112,7 +122,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (!IsCurrent(source)) return;
             bool added = false;
             foreach (EntityId target in _followUps.HitTargetsOf(source))
-                added |= _released.Add(target);
+            {
+                if (!_released.Add(target)) continue;
+                added = true;
+                _signals.MarkReleased(source, target);
+            }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var hitSample = added ? Profile.Hit.Auto() : default;
 #endif
@@ -129,6 +143,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             if (!IsCurrent(source)) return;
             bool notify = !_completionNotified;
             Action completed = _completed;
+            // 전체 종료 뒤 사건 완료를 알리는 경우도 두 신호를 다 남깁니다(완료 콜백 안에서 다음 사건이 이 신호를 물을 수 있게 먼저 남김).
+            if (notify) _signals.MarkCompleted(source);
+            _signals.MarkEnded(source);
             Clear();
             if (notify) completed();
         }
@@ -145,20 +162,67 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             // 1. 새 행동·출처를 여는 사건(특성 추가 공격, 결정 Q-TD1 A)·공격자 자신·대응되지 않은 이동은 전체 종료까지 기다립니다.
             //    출처와 행동 실행은 하나씩이라 새 출처는 이전 출처가 끝난 뒤에만 엽니다. 자세 대여가 배타적이라 공격자가 후속이어도 이 규칙이 먼저입니다.
             //    활성 출처의 이동 후속(넉백 등, 설계 §6 Q2)은 규칙 2로 판단합니다.
+            //    패턴 충격의 정산(1장 보스 81·86, 형식 표 ClosesPatternSource)도 전체 종료까지 기다립니다. 충격의 후속(피격·밀림)은 맞는 순간 풀리지만, 정산 뒤 사건(잔해 제거·발구르기의
+            //    새 행동 실행 등)이 충격 연출(확성기·보스 클립)의 꼬리와 겹치면 안 됩니다(2026-11-22, 정산은 묶음 밖 장벽이라 그 뒤 사건도 함께 기다림).
             if (CombatEventTypeTable.IsActionStart(item) || CombatEventTypeTable.OpensAttackSource(item) ||
                 item is CombatCharacterEvent own && own.Final.EntityId == _attackerId ||
-                CombatEventTypeTable.IsMovement(item) && !isFollowUp)
+                CombatEventTypeTable.IsMovement(item) && !isFollowUp ||
+                CombatEventTypeTable.ClosesPatternSource(item, _source))
                 return false;
             // 2. 활성 출처의 후속은 그 대상이 해제됐을 때만 시작합니다. 접촉 밖 관통 후속은 전체 종료까지 기다립니다.
             if (isFollowUp)
+            {
+                // 공격자는 자기 탄의 해제 대상이 아닙니다. 실제 대상에 명중한 뒤에는 공격자 자신의 상태 표시도 재생할 수 있습니다.
+                if (IsAttackerStatusReady(item, followUp)) return true;
                 return followUp.ReleasedByHit && _released.Contains(followUp.Target);
+            }
             // 3. 그 밖의 사건(영혼·효과·아티팩트 등)은 시작합니다.
+            return true;
+        }
+
+        /// <summary>
+        /// 그 사건이 활성 출처의 공격자 자신의 상태 표시이고, 실제 대상에 닿은 뒤라 전체 종료 전에 보여도 되는지입니다(규칙 2의 공격자 갈래 — 판단 원본 하나).
+        /// 공격 계획의 "동작 끝" 계기가 이 답으로 공격자 상태 표시만 대상 접촉 뒤에 엽니다(행동 단위 연출 순서 계획 TP-9).
+        /// </summary>
+        internal bool IsAttackerStatusReady(CombatEvent item)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+            return _source != null && _completionNotified && _followUps.TryGet(item, out var followUp) &&
+                ReferenceEquals(followUp.Source, _source) && IsAttackerStatusReady(item, followUp);
+        }
+
+        private bool IsAttackerStatusReady(CombatEvent item, in CombatHitFollowUps.FollowUp followUp) =>
+            followUp.Target == _attackerId && _released.Count > 0 && _canShowStatus(item) && HasReachedStatusContact(item);
+
+        private bool HasReachedStatusContact(CombatEvent item)
+        {
+            if (_released.Count == _followUps.HitTargetsOf(_source).Count) return true;
+            if (_source is not CombatAttackEvent attack || !CombatEventTypeTable.TryGetOrigins(item, out var origins))
+                return false;
+            // 관통 등에서 공격자에게 돌아오는 버프는 같은 근원을 기록한 실제 접촉을 기다립니다.
+            // 기록이 모호하면 대상이 모두 맞을 때까지 기다립니다.
+            foreach (var origin in origins)
+            {
+                bool matched = false;
+                foreach (var hit in attack.Attack.Hits.Span)
+                {
+                    if (hit.Contacts == null) continue;
+                    foreach (var contact in hit.Contacts)
+                    {
+                        if (contact == null || !ReferenceEquals(contact.Origin, origin)) continue;
+                        if (!_released.Contains(hit.TargetId)) return false;
+                        matched = true;
+                    }
+                }
+                if (!matched) return false;
+            }
             return true;
         }
 
         /// <summary>활성 출처와 해제 상태를 버립니다. 완료를 알리지 않습니다(취소·연결 해제·결과 준비).</summary>
         internal void Clear()
         {
+            if (_source != null) _signals.MarkClosed(_source);
             _source = null;
             _attackerId = EntityId.Empty;
             _completed = null;
@@ -178,6 +242,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         {
             if (_completionNotified) return;
             _completionNotified = true;
+            _signals.MarkCompleted(_source);
             Action completed = _completed;
             _completed = null;
             completed();

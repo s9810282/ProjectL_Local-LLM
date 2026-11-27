@@ -35,7 +35,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     yield return 0;
                     if (contacted.Contains(target.EntityId)) continue;
                     var grant = rule.Grant(new EffectRuleInput(binding.Origin, binding.ExpectedState), actor, target, cell, movement);
-                    if (grant == null) continue;
+                    if (grant == null || !UnitBehaviorRules.AllowsStatus(input, target, grant.Key, world.ProfileReads)) continue;
                     contacted.Add(target.EntityId);
                     world.EffectTargetIds.Add(target.EntityId);
                     var statuses = AppliedStatusRules.Apply(target.StatusEffects, grant);

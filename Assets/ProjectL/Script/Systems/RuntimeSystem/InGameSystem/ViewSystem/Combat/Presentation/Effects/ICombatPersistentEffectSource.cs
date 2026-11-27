@@ -60,15 +60,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>지금 보여야 할 유지 이펙트 하나입니다: 열쇠, 이펙트 값, 이 이펙트를 거두고 다시 내는 발동 종류(없으면 빈 목록).</summary>
     internal readonly struct CombatPersistentEffectWant
     {
-        internal CombatPersistentEffectWant(CombatPersistentEffectKey key, CombatHeldEffect effect, IReadOnlyList<TraitActivationKind> restartOn = null)
+        internal CombatPersistentEffectWant(CombatPersistentEffectKey key, CombatHeldEffect effect,
+            IReadOnlyList<TraitActivationKind> restartOn = null, Action onShown = null)
         {
             Key = key;
             Effect = effect ?? throw new ArgumentNullException(nameof(effect));
             RestartOn = restartOn ?? Array.Empty<TraitActivationKind>();
+            OnShown = onShown;
         }
 
         internal CombatPersistentEffectKey Key { get; }
         internal CombatHeldEffect Effect { get; }
         internal IReadOnlyList<TraitActivationKind> RestartOn { get; }
+        internal Action OnShown { get; }
     }
 }

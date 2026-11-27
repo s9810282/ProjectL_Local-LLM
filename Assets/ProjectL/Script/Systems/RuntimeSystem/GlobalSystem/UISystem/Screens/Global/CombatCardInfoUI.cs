@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Deck;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Deck;
@@ -19,7 +18,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 {
     /// <summary>Combat 덱 카드가 공유하는 상세창의 선택·고정·개폐·포커스 수명입니다.</summary>
     [DisallowMultipleComponent]
-    public sealed class CombatCardInfoUI : UIBase, IUnitCardInfoReceiver, IUIInputReceiver
+    public sealed class CombatCardInfoUI : UIBase, IUnitCardInfoReceiver, IUIInputReceiver, IUnitInfoCloseReceiver
     {
         private const int CloseSlot = 0;
         private const int PreviousSlot = 1;
@@ -40,9 +39,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         [SerializeField] private DeckSlotInfoExperience experience = new();
         [SerializeField] private DeckSlotInfoAbilities abilities = new();
         [SerializeField] private DeckSlotInfoRanges ranges = new();
-        private IRunDeckService _deck;
         private ICharacterBufferReadSink _characters;
-        private DeckEditorSnapshot _deckSnapshot;
+        private OwnedCharacterStatsReader _ownedStats;
+        private IUIRuntimeFaultHandler _faults;
         private IReadOnlyList<UnitCardUI> _cards;
         private UnitCardUI _source;
         private int _revision;
@@ -86,16 +85,29 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             base.ExportUIService(registry);
         }
 
+        public override void BindUISystemService(IUISystemService service)
+        {
+            base.BindUISystemService(service);
+            _faults = service as IUIRuntimeFaultHandler;
+        }
+
+        public override void GetUIData(IServiceModule query)
+        {
+            base.GetUIData(query);
+            abilities.BindVisuals(query);
+        }
+
         public override void BindUIService(ISystemServiceStoreReader resolver)
         {
             base.BindUIService(resolver);
-            var deck = resolver.GetService(SystemGroupsService.InGame).CoreGroup?.Deck;
-            var characters = resolver.GetService(BufferSystemKey.Buffer).CharacterReadSink;
-            if (deck == null || characters == null)
-                throw DeckSlotInfoReferences.Error(transform, "기준 공격 범위를 읽을 CoreGroup.Deck과 CharacterReadSink가 필요합니다.");
-            _deck = deck;
+            // 보유 능력치는 Core가 게시한 Buffer 값만 읽습니다(UnitCardUI와 같은 경로). 전투 중에도 게시값이 있습니다.
+            var buffer = resolver.GetService(BufferSystemKey.Buffer);
+            var characters = buffer?.CharacterReadSink;
+            if (characters == null)
+                throw DeckSlotInfoReferences.Error(transform, "기준 공격 범위를 읽을 캐릭터·보유 능력치 Buffer가 필요합니다.");
             _characters = characters;
-            _deckSnapshot = null;
+            _ownedStats = new OwnedCharacterStatsReader(characters, buffer.CharacterStatsReadSink, buffer.RunDeckReadSink,
+                _faults, buffer.CharacterStatsRequestSink);
         }
 
         private void Prepare()
@@ -138,14 +150,15 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
         private bool TrySelect(UnitCardUI source)
         {
-            if (_deck == null || _characters == null)
-                throw DeckSlotInfoReferences.Error(transform, "기준 공격 범위 조회 전에 덱과 캐릭터 Buffer를 바인딩해야 합니다.");
+            if (_ownedStats == null || _characters == null)
+                throw DeckSlotInfoReferences.Error(transform, "기준 공격 범위 조회 전에 캐릭터·보유 능력치 Buffer를 바인딩해야 합니다.");
             Prepare();
             // 빈 카드와 이미 숨겨진 카드에서 지난 입력이 도착하는 것은 정상적인 수명 경계입니다.
             if (!source.isActiveAndEnabled) return false;
             UnitInfoContent content = source.ReadInfoContent();
             if (content == null) return false;
-            if (_deckSnapshot?.RosterRevision != _characters.RosterRevision) _deckSnapshot = null;
+            _ownedStats.Refresh();
+            if (_ownedStats.IsFaulted) return false;
             Render(content, source.OwnedCharacterId);
             abilities.ResetForSelection();
             _source = source;
@@ -179,41 +192,18 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             if (category != CategoryKey.None) return category;
 
             // 전투 개체가 없어도 보유 능력치가 도착한 카드는 편성 병종으로 이동할 수 있습니다.
-            if (card.OwnedCharacterId.IsEmpty || _deckSnapshot?.RosterRevision != _characters.RosterRevision)
-                return CategoryKey.None;
-            return FindOwnedStats(card.OwnedCharacterId).Stats.CategoryKey;
-        }
-
-        private bool RefreshDeckSnapshot()
-        {
-            if (_deckSnapshot?.RosterRevision == _characters.RosterRevision) return false;
-
-            // StageSelect와 동일한 보유 조회를 씁니다. 전투 중에도 편집만 제한되고 기준 능력치는 읽을 수 있습니다.
-            // 카드 입력 밖에서 읽으며 초기 준비 중이거나 원본이 바뀌었으면 다음 갱신에서 다시 조회합니다.
-            DeckEditorSnapshot snapshot = _deck.Read().Snapshot;
-            bool changed = !ReferenceEquals(_deckSnapshot, snapshot);
-            _deckSnapshot = snapshot;
-            return changed;
-        }
-
-        private OwnedCharacterStatsSnapshot FindOwnedStats(CharacterInstanceId ownedId)
-        {
-            if (_deckSnapshot == null) return null;
-            for (int i = 0; i < _deckSnapshot.Stats.Count; i++)
-            {
-                var item = _deckSnapshot.Stats[i];
-                if (item.OwnedId == ownedId) return item;
-            }
-            throw DeckSlotInfoReferences.Error(transform, $"덱 조회에 보유 유닛 '{ownedId}'의 능력치가 없습니다.");
+            if (card.OwnedCharacterId.IsEmpty) return CategoryKey.None;
+            return _ownedStats.Find(card.OwnedCharacterId)?.Stats.CategoryKey ?? CategoryKey.None;
         }
 
         private void Render(UnitInfoContent content, CharacterInstanceId ownedId)
         {
             abilities.ValidateContent(content.Abilities);
-            OwnedCharacterStatsSnapshot owned = FindOwnedStats(ownedId);
+            // 게시 대기(Pending) 중이면 null이며, 게시되면 Update가 다시 그립니다.
+            OwnedCharacterStatsSnapshot owned = ownedId.IsEmpty ? null : _ownedStats.Find(ownedId);
             stats.Render(content);
             experience.Render(owned?.Experience);
-            abilities.Render(content.Abilities, owned?.TraitRanks);
+            abilities.Render(content, owned?.AttackPattern, owned?.TraitRanks);
             ranges.Render(content.MoveMethod, content.MoveDistance, owned?.AttackPattern);
         }
 
@@ -238,8 +228,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 CloseInfo();
                 return;
             }
-            bool deckChanged = RefreshDeckSnapshot();
-            if (!deckChanged && _revision == _source.DisplayRevision) return;
+            bool statsChanged = _ownedStats.Refresh();
+            if (_ownedStats.IsFaulted) return;
+            if (!statsChanged && _revision == _source.DisplayRevision) return;
             UnitInfoContent content = _source.ReadInfoContent();
             if (content == null) CloseInfo();
             else
@@ -247,6 +238,14 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 Render(content, _source.OwnedCharacterId);
                 _revision = _source.DisplayRevision;
             }
+        }
+
+        internal bool IsShowing(UnitCardUI card) => card != null && _source == card && isActiveAndEnabled;
+
+        internal void CloseFor(UnitCardUI card)
+        {
+            if (IsShowing(card))
+                CloseInfo();
         }
 
         private void CloseInfo()
@@ -279,11 +278,13 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         void IUIInputReceiver.HoverEnter(int slot) { }
         void IUIInputReceiver.HoverExit(int slot) { }
 
+        void IUnitInfoCloseReceiver.CloseUnitInfo() => CloseInfo();
+
         protected override void OnUIHidden()
         {
             _source = null;
             _revision = 0;
-            _deckSnapshot = null;
+            _ownedStats?.Clear();
             EventSystem events = EventSystem.current;
             if (_ownsFocus && events != null)
             {

@@ -31,12 +31,14 @@ Shader "ProjectL/Outline/Selection"
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/ProjectL/Script/Render/Shader/Core/Includes/OutlineNormalUtility.hlsl"
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL; // ������ ���� ���
-                float3 averagedNormalOS : TEXCOORD3; // �ε巴�� ������ �밢�� ���
+                float4 tangentOS : TANGENT;
+                float4 averagedNormalOS : TEXCOORD3; // �ε巴�� ������ �밢�� ���
             };
 
             struct Varyings
@@ -56,7 +58,7 @@ Shader "ProjectL/Outline/Selection"
                 Varyings output;
 
                 float3 hardNormal = normalize(input.normalOS);
-                float3 smoothNormal = normalize(input.averagedNormalOS);
+                float3 smoothNormal = ProjectLDecodeOutlineNormalOS(input.averagedNormalOS, input.normalOS, input.tangentOS);
                 
                 float cosAngle = max(dot(hardNormal, smoothNormal), 0.1);
                

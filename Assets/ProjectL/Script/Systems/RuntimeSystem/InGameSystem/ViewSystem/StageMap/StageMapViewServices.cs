@@ -1,7 +1,7 @@
 using System;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageMap.Item;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Recovery;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.RecoverySystem;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.StageView;
@@ -26,7 +26,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         internal StageMapViewServices(StageMapViewSceneServices scene, StageMapViewEntryServices entry,
             StageMapViewInputServices input, StageMapViewPopupServices popups,
             StageMapViewData mapData, ICurrentProgressBufferReadSink current, IStageProgressBufferReadSink stages,
-            IStageViewBufferReadSink requests, IRunProgressBufferReadSink runProgress, IRecoveryStateReadSink recoveryState,
+            IStageViewBufferReadSink requests, IRunProgressBufferReadSink runProgress, IRecoveryStateQuery recoveryState,
             IUISystemService ui, IInputLayerService layers, ILodingSystemService loading, StageMapViewNotice notice,
             StageMapIntroHistory introHistory, StageNodeDropEffects nodeDropEffects, IAudioSystemService nodeDropAudio,
             StageMapViewCompletionServices completion)
@@ -68,7 +68,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         internal IStageProgressBufferReadSink Stages { get; }
         internal IStageViewBufferReadSink Requests { get; }
         internal IRunProgressBufferReadSink RunProgress { get; }
-        internal IRecoveryStateReadSink RecoveryState { get; }
+        internal IRecoveryStateQuery RecoveryState { get; }
         internal IUISystemService UI { get; }
         internal IInputLayerService Layers { get; }
         internal ILodingSystemService Loading { get; }

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. The user has requested planning only. Choose the execution method when implementation is authorized; stop and report after every Phase.
 
-**Goal:** Add the approved stage gimmicks (five confirmed; Volcanic Smog on hold) through the existing Core/data/Buffer pipeline, with deterministic timing, shared damage and occupancy rules, Run-persistent stat edits, and automatic Contract exchanges with randomly drawn rewards.
+**Goal:** Deliver Meteor, Lava Chain, Lava Eruption, and White Flame through the existing Core/data/Buffer pipeline. The phase records below track implementation and verification.
 
 **Architecture:** Extend registered gimmick rules and existing immutable command transitions. Stage SOs own authoring; Buffer remains the accepted runtime-state owner; shared damage, status, arrival, roster, and publication contracts remain the only authorities for their respective facts. Add common capabilities with their first consuming mechanic, not as a speculative framework rewrite.
 
@@ -10,11 +10,11 @@
 
 **Spec:** [Approved design](../specs/2026-11-17-new-stage-gimmicks-core-design.md), approved for planning on 2026-11-17. Baseline inspected: `0515527b1`.
 
-**Equivalent Exchange revision (2026-11-17).** The [Contract rule in Task 9](#task-9-resolve-equivalent-exchange-at-player-turn-end) supersedes the linked design's player-choice rules, their turn gate, and their View activation prerequisite. At turn end, resolve Altar, settle automatic Contract exchanges, prepare warnings, and continue through normal next-side progression.
+**Equivalent Exchange (deferred).** The [Contract rule in Task 9](#task-9-resolve-equivalent-exchange-at-player-turn-end) supersedes the linked design's player-choice rules, their turn gate, and their View activation prerequisite. At turn end, resolve Altar, settle automatic Contract exchanges, prepare warnings, and continue through normal next-side progression.
 
 **Lava Eruption revision (2026-11-17).** [Task 6](#task-6-warn-and-launch-characters-from-lava-eruption) records the revised slide 21 mechanic and the user's confirmed launch, HP, Attack, and Chain rules. It governs Eruption where the linked design describes the earlier mechanic.
 
-**Volcanic Smog hold (2026-11-17).** The planners have not confirmed Smog, and it may be dropped. [Task 5](#task-5-on-hold-smog-state-stacks-common-damage-hooks-and-publication) moves to the last phase (Phase 8) and starts only when the user confirms its rule. Phases 4-7 do not depend on Smog: add no Smog key, status, damage hook, authoring field, or placeholder before Phase 8, and let Task 10 integrate and hand off the other five gimmicks. If Smog is cancelled, delete Phase 8 and the Smog rows below; nothing in Phases 4-7 changes. Task numbers and their anchors are unchanged.
+**Scope revision (2026-11-18).** White Flame replaces Volcanic Smog. Use Task 5 and slide 6 of `기믹 기획서.pptx` for this replacement. The older spec's Smog stacks, damage amplification, and execution rules are retired. Devil's Altar, Equivalent Exchange, and their Run-persistent stat work are on hold until the user resumes them.
 
 ## Global constraints
 
@@ -37,9 +37,8 @@ Each risk has an owning test task below; these are mandatory acceptance cases, n
 
 1. A failed candidate search, invalid warned footprint, or relocation with no free cells terminates deterministically. Preserve fixed warnings, unique victims, and legal occupancy. Tasks 2, 4, 6, and 10.
 2. A warned Chain heading that becomes blocked keeps its direction and stops at the blocker. Task 4 checks that case. Task 6 verifies passage through Eruption cells and contact using the positions after Eruption settles.
-3. Shield-only damage, HP normalization, or Reconstruction reaches the Smog execution boundary. Verify eligibility and one set of health/death evidence. Task 5 only (on hold; Task 10 does not cover it).
-4. Run-persistent Sub stat changes coexist with level growth, Hunter, souls, copy methods, and new battle entry. Preserve contributions once and clear them at the correct ownership lifetime. Tasks 7-10.
-5. An ineligible Contract circle leaves its cost, usage, and RNG untouched. A stale or repeated settlement cannot grant a second reward or advance the turn again. Tasks 9-10.
+3. White Flame protection blocks direct enemy designation while a protected character in Cannon splash can still take damage. Task 5 owns this distinction and Task 10 checks it in the published attack flow.
+4. Deferred with Tasks 7–9: persistent Sub stat growth, atomic circle settlement, and stale or repeated reward rejection.
 
 ## File map and naming
 
@@ -53,7 +52,7 @@ Prefixes expand to exact repository directories; all `Create` entries also requi
 | `D/` | `Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/Stage/Combat/` |
 | `T/` | `Assets/Tests/EditMode/` |
 
-For each mechanic name `M` in `VolcanicSmog` (only if Phase 8 resumes), `Meteor`, `LavaEruption`, `LavaChain`, `DevilsAltar`, and `EquivalentExchange`, its owning task creates:
+The active mechanic families are `Meteor`, `LavaEruption`, `LavaChain`, and `WhiteFlame`. `DevilsAltar` and `EquivalentExchange` are deferred. Each mechanic uses the paths listed below.
 
 - `C/Contracts/Commands/StageGimmicks/MGimmickSpec.cs`: validated immutable input, following existing specs.
 - `C/Contracts/Combat/MGimmickState.cs` and `MGimmickEvents.cs`: source facts and evidence; use `CombatMEvent` for the event type.
@@ -94,32 +93,18 @@ After the new tests pass, run the owning regression fixtures listed per task. At
 
 ## Phase gates and dependencies
 
-The priority implementation ends at the Phase 3 review. Phases 4-7 cover the remaining confirmed gimmicks and the release of their Core contracts to View. Phase 8 (Volcanic Smog) is on hold. Use the phase tables below for implementation sequencing in place of the outline in design section 11.
+Use this sequence for remaining work. Task numbers stay stable for earlier references.
 
-### Implement first
-
-| Phase | Tasks | Reviewable result | Depends on |
+| Phase | Tasks | Result | Status or dependency |
 |---|---|---|---|
-| 1 | 1 | Shared turn-end stages and legacy gimmick regression | Baseline |
-| 2 | 2 | Meteor warnings, impacts, configurable Fire duration, and flames | 1 |
-| 3 | 3-4, one implementation unit | Shared occupancy, Lava Chain, and Meteor/Chain integration | 1-2 |
+| 1 | 1 | Shared turn-end stages and legacy gimmick regression | Complete |
+| 2 | 2 | Meteor warnings, impacts, Fire duration, and flames | Complete |
+| 3 | 3–4 | Shared occupancy, Lava Chain, and Meteor/Chain integration | Complete |
+| 4 | 6 | Lava Eruption | Complete |
+| 5 | 5 | White Flame | Core implementation and verification complete. Ready for Phase 5 review. |
+| 6 | 10 | Regression and Core-to-View handoff for the four active mechanics | After Phase 5 |
 
-### Deferred phases
-
-| Phase | Tasks | Reviewable result | Depends on |
-|---|---|---|---|
-| 4 | 6 | Lava Eruption warnings, bounded launches, direct HP loss, and temporary Attack increase | 1-3 |
-| 5 | 7-8, in order | Persistent stat edits and Devil's Altar | 3 |
-| 6 | 9 | Automatic Contract settlement, random reward, and atomic persistence | 5 |
-| 7 | 10 | Cross-feature regressions and Core-to-View handoff for the five confirmed gimmicks | 1-6 |
-
-### On hold
-
-| Phase | Tasks | Reviewable result | Depends on |
-|---|---|---|---|
-| 8 | 5 | Volcanic Smog, its damage hooks, and its interactions with the finished gimmicks | 1-7 and the user's confirmation of the Smog rule |
-
-A Phase 7 report does not authorize Phase 8. Start it only after the user confirms the Smog rule, then answer the open questions in Task 5 before writing tests.
+Tasks 7–8 (persistent stats and Devil's Altar) and Task 9 (Equivalent Exchange) have no scheduled phase. Their retained task notes describe the work to revisit if resumed.
 
 **Every Phase ends with a stop/report.** Summarize changed contracts, actual modification/understanding/regression scope, fresh test counts/artifacts, and remaining limitations. The report is not permission to start the next Phase. No implementation checkbox below is completed by this planning task.
 
@@ -279,7 +264,9 @@ Follow-up implemented the same day (review §7, user "둘다 권장대로"; Unit
 
 1. Establish a fresh baseline for the code review follow-up above. Compile in Unity, then run all of `ProjectL.Tests.Core` and the 15 CoreIntegration fixtures listed in the Phase 3 record. Record the counts and artifact paths here. Fix a failure in its owning follow-up change; do not carry it into Eruption.
 2. Separate the follow-up from unrelated working-tree work. The tree also holds the Thorn Bomb trait change (new `ThornBomb*` files and the removed `ThornField*` view table). Report which files belong to each change so the user can commit them separately. Eruption starts from a tree whose gimmick baseline is known.
-3. Write and get approval for the D2 design (per-rule forecast impact). Eruption's landing uncertainty is its first new consumer. The review document's phase numbers predate the Smog hold: its "Phase 5 Eruption" is now Phase 4, and its Smog case moves to Phase 8.
+3. **Done.** The [D2 design and implementation](../specs/2026-11-17-hazard-forecast-rule-impact-design.md#12-execution-record) for per-rule forecast impact were approved, implemented, and verified. Eruption's landing uncertainty is its first new consumer.
+
+**Entry gate execution (2026-11-18).** Fresh Unity 6000.0.73f1 compilation and full Core completed with 6,124 passed, 0 failed, and 12 existing opt-in skips; the 15 integration fixtures above completed with 142 passed and 0 failed. Artifacts: `C:/Temp/ProjectL-Eruption-20261118/entry-core.xml`, `entry-core.log`, `entry-integration.xml`, and `entry-integration.log`. The current uncommitted baseline contains D2 forecast changes plus unrelated FMOD/font edits; no uncommitted Thorn Bomb files remain. The baseline manifest/snapshots are under the same artifact directory's `baseline/`. The user selected execution in the current working folder. See the [Phase 4 execution record](../reports/2026-11-18-lava-eruption-phase4-report.md) for the implementation and final verification.
 
 The Eruption Attack questions are decided; Task 6 records the decisions and the SO tuning values.
 
@@ -321,16 +308,49 @@ Warning and activation counts come from the cycle and lead: activation at every 
 
 **Interfaces:** `LavaEruptionGimmickState` owns warned centers and the schedule. The rule runs in `Scheduled` and `Warning`. Publish `CombatLavaEruptionEvent` with warning or cancellation cells, original recipients and their source crosses, resulting positions, and HP/Attack outcomes, including targets that stayed in place. Use `IStageGimmickStateChange` for state changes and `IEnvironmentRandomEvidence` for any draw. The temporary Attack modifier belongs to the recipient's combat statuses and is evaluated by `CombatEffectiveStatsCalculator.AttackPower`. Its lifetime needs a start bound (the recipient's next own faction start) as well as an expiry, because a target hit at its own faction end waits through the opposing faction's turn first. Existing `StatusEffectLifetimeKind` values define only an expiry. The status stores the multiplier percent and window length from the spec that granted it, so a later authoring change cannot alter an applied status.
 
-- [ ] Write red cases for warning 1/activation 3, center and cardinal targets, one to three non-overlapping valid crosses, valid site shortage, platform rejection, and cancellation at the warned site.
-- [ ] Write red landing cases for the 7x7 bound, full-footprint occupancy, exclusion of the source cross, and acceptance of a free tile on another cross. Pin one resolution for a target that lands on another cross. With no legal destination, assert original position, the same HP loss, and the same Attack window.
-- [ ] Write red settlement cases for arrival before HP loss. Pin 10 HP lost with maximum HP 100 regardless of shield or numeric damage modifiers. Cover lethal loss/Reconstruction, and pin 2x effective Attack at the next own faction start and expiry at that faction end, including fixtures for both faction owners. For a target hit at its own faction end, pin normal Attack during the opposing faction's intervening turn, including a reaction attack in that turn. Pin both Attack decisions: a second hit refreshes the window and keeps 2x, and the multiplier with an intimidation decrease floors once.
-- [ ] Write red tuning cases with test-owned values that differ from every default, for example cycle 4, lead 1, crosses 2-2, radius 2, HP loss 20%, multiplier 150%, and a two-turn window. Pin that each value reaches the outcome with no hidden default, and that every invalid row in the SO tuning table fails validation before battle start.
-- [ ] Run the fixtures red. Capture the original distinct targets and source crosses before displacement. Check the latest projected occupancy for each destination and reuse the existing admission and arrival paths. Apply the same health and surviving-target status settlement to launched and stationary targets. Publish the accepted warning or activation state, RNG trace, and actual movement, health, and status evidence together.
-- [ ] Register Eruption between Meteor and Chain in `Scheduled`. Verify that Chain crosses the eruption cells and resolves contact from the resulting character positions. Include a launch into active Meteor flames to exercise the existing arrival path and validate the event order and forecast freshness.
-- [ ] Verify rejection of invalid warning, landing, health, and RNG evidence with no partial Buffer publication. Run the Eruption, shared placement/forced-arrival, Meteor, Chain, and affected health/status regression fixtures.
-- [ ] **Phase 4 gate:** report and stop after verifying Eruption movement, the stationary case, HP loss and Attack lifetime, and the same-boundary interaction with Meteor and Chain.
+- [x] Write red cases for warning 1/activation 3, center and cardinal targets, one to three non-overlapping valid crosses, valid site shortage, platform rejection, and cancellation at the warned site.
+- [x] Write red landing cases for the 7x7 bound, full-footprint occupancy, exclusion of the source cross, and acceptance of a free tile on another cross. Pin one resolution for a target that lands on another cross. With no legal destination, assert original position, the same HP loss, and the same Attack window.
+- [x] Write red settlement cases for arrival before HP loss. Pin 10 HP lost with maximum HP 100 regardless of shield or numeric damage modifiers. Cover lethal loss/Reconstruction, and pin 2x effective Attack at the next own faction start and expiry at that faction end, including fixtures for both faction owners. For a target hit at its own faction end, pin normal Attack during the opposing faction's intervening turn, including a reaction attack in that turn. Pin both Attack decisions: a second hit refreshes the window and keeps 2x, and the multiplier with an intimidation decrease floors once.
+- [x] Write red tuning cases with test-owned values that differ from every default, for example cycle 4, lead 1, crosses 2-2, radius 2, HP loss 20%, multiplier 150%, and a two-turn window. Pin that each value reaches the outcome with no hidden default, and that every invalid row in the SO tuning table fails validation before battle start.
+- [x] Run the fixtures red. Capture the original distinct targets and source crosses before displacement. Check the latest projected occupancy for each destination and reuse the existing admission and arrival paths. Apply the same health and surviving-target status settlement to launched and stationary targets. Publish the accepted warning or activation state, RNG trace, and actual movement, health, and status evidence together.
+- [x] Register Eruption between Meteor and Chain in `Scheduled`. Verify that Chain crosses the eruption cells and resolves contact from the resulting character positions. Include a launch into active Meteor flames to exercise the existing arrival path and validate the event order and forecast freshness.
+- [x] Verify rejection of invalid warning, landing, health, and RNG evidence with no partial Buffer publication. Run the Eruption, shared placement/forced-arrival, Meteor, Chain, and affected health/status regression fixtures.
+- [x] **Phase 4 gate:** report and stop after verifying Eruption movement, the stationary case, HP loss and Attack lifetime, and the same-boundary interaction with Meteor and Chain.
 
-## Phase 5 — Persistent stats and Devil's Altar
+**Phase 4 completed (2026-11-18).** Full Core: 6,168 passed, 0 failed, 12 existing opt-in skips (6,180 total); selected CoreIntegration: 215 passed, 0 failed across 26 fixtures. Fresh final artifacts: `C:/Temp/ProjectL-Eruption-20261118/core-final3.xml` / `.log` and `integration-final.xml` / `.log`. The independent review's publication issue was reproduced and fixed. Existing catalog/evidence tests were extended with the new key and three event samples without dropping their prior assertions. [Implementation, ownership/locality review, intermediate failures, and working-tree separation](../reports/2026-11-18-lava-eruption-phase4-report.md). No View/scene/production activation, commit, or push. Stop at the Phase 4 gate; Phase 5 has not started.
+
+## Phase 5 — White Flame Core implementation
+
+### Task 5: White Flame
+
+The user authorized Phase 5 on 2026-11-18. The gameplay rules, clocks, warning semantics, and starting-placement validation follow the [White Flame Core design](../specs/2026-11-18-white-flame-core-design.md).
+
+- [x] **Preparation.** Add the stage-local authoring, immutable spec, stable member state, initializer and registration. With test-owned inputs, cover absent/disabled settings, zero through three eligible starts, exact or partial lists, invalid coordinates, and random placement with insufficient capacity. An occupied starting cell is valid. Check deterministic initial state, the first warning, and atomic rejection.
+- [x] **Warnings and movement.** Add four-direction selection and the read projection in the registered rule. Exercise all 16 direction subsets and check the selected heading and final RNG against a simple fixed-seed reference. Cover intermediate blockage, no valid move, reservations, crossings and a cancelled leader blocking a follower. Verify repeated forecast reads and the allocation behavior of candidate selection.
+- [x] **Pickup, Fire and clocks.** At end occupancy, use positions after Eruption and Chain. Test the pickup move, both black path contacts, the pickup recipient exemption, stationary turns and reactivation after movement on count 3. Route voluntary and forced arrivals through the existing Fire path. For a normal move that applies or refreshes Fire, verify undo eligibility and the resulting Fire duration and origin under the existing movement receipt contract. Cover repeated contact and terminal cutoff.
+- [x] **Character status and attacks.** Publish and expire one status for direct aim protection and fixed range. Test both pickup factions, refresh on the old expiry boundary, Cannon range, ordinary range modifiers, and restoration on expiry. Check direct-cell rejection, Shotgun with one protected target, and Cannon splash through the player, enemy, preview and command paths.
+- [x] **Publication and phase gate.** Verify field/state reads, ordered evidence, read-only previews and stale or forged transition rejection. Run full Core and the affected CoreIntegration fixtures, report the actual modification and regression scope, then stop at Phase 5 review. Phase 6 owns the four-gimmick integration and View handoff.
+
+**Phase 5 review, 2026-11-18.** The registered White Flame rule resolves pickup and travel on the settled board at EndOccupancy. Warning publishes the next heading for each stable flame ID. The initial warning sees assembled blockers, including a Lava Chain head in either definition order. Character protection expires at the end of the second own turn that starts after pickup. Voluntary and forced arrivals use the existing Fire and movement receipt contracts.
+
+| Change | Modification and regression scope |
+|---|---|
+| Stage placement and heading | Stage authoring supplies the count and optional starts. White Flame owns reservations and candidate selection. New-battle publication checks the submitted placements, first headings and environment RNG against the same registered initialization used in preparation. Tests include seeded replay, all 16 direction sets, crossing paths and a follower blocked by a cancelled leader. |
+| Pickup and reactivation | The board state owns color and cooldown for each flame. The character status owns protection and fixed range. Tests exercise both factions, same-boundary refresh, stationary pickup, both swept cells, forced arrival after Eruption, Chain displacement and lethal cutoff. A public move and undo onto a stationary black flame verifies the published Fire and restoration. |
+| Attacks and AI | Direct-cell selection and effective range are shared by commands, previews and enemy decisions. AI threat estimates distinguish direct and collateral damage at candidate destinations. Cache tests cover a protected enemy moving, gaining protection and losing it. Changing the authored flame count requires no edits to attack, AI or the other gimmick rules. |
+| Atomic publication | The existing combat Buffer installs the accepted state. Integration tests reject altered first placements, warnings, RNG, missing contact effects and surplus protection or Fire. The prior stores stay intact and a valid proposal can still be accepted. |
+
+**Verification.** Unity 6000.0.73f1 ran both complete EditMode assemblies. Core passed 6,358 with 14 skipped. CoreIntegration passed 1,270 with 9 skipped. Both had zero failures. The 23 skips comprise 22 opt-in diagnostics and one allocation check whose counter is unavailable in the Unity runner. The same compiled candidate-selection test ran under .NET 9.0.20 and measured zero managed bytes across 1,000 warmed selections. The test-owned reference also checked heading, final RNG and terrain probe count for 32 seeds per direction set.
+
+Artifacts are in `C:/Temp/ProjectL-WhiteFlame-Phase5-20261118/`. The final suite outputs are `phase5-verified.xml` and `phase5-verified.log`. The allocation measurement is in `allocation/measurement.log`. The independent review led to regression tests for forged initial state, surplus character statuses and stale AI threat estimates. Reproduction evidence is in `admission-red.xml`, `surplus-red.xml` and `status/threat-red.log`. Phase 6 owns the four-mechanic handoff and presentation acceptance remains pending.
+
+**Phase 5 code review (2026-11-18).** Two regressions were reproduced through the existing Core contracts. The combat Buffer accepted a second decrement of the same recipient's White Flame Fire on one faction start. It now checks each recipient's tick once per start. Enemy AI also scored zero splash at a protected unit's candidate destination when the only legal Cannon aim was the cell the unit would vacate. Candidate scoring now accounts for that vacancy while preserving the protection of other occupants and the attack's empty-cell policy.
+
+Movement, reservation checks, hazard forecasts and event evidence now derive both path cells from `WhiteFlameMember.Path`. The Inspector and stage validation share the configured count limit. Battle preparation and its publication check use the same initialization inputs. Fire application, receipt capture and evidence validation share the duration priority on `FireStatus`. Meteor and White Flame still determine their own contact geometry. These changes keep edits to a flame's route or Fire refresh policy in one rule while retaining separate tests for previews, actual movement, undo, AI, and Buffer publication.
+
+**Review verification.** Unity 6000.0.73f1 passed 6,361 Core tests and 1,271 CoreIntegration tests with zero failures. There were 23 skips across the two assemblies, including the allocation-counter check. The same compiled selection test passed on .NET 9.0.20 with zero managed bytes over 1,000 warmed calls. See `C:/Temp/ProjectL-WhiteFlame-Review-20261118/final.xml`, `final.log` and `allocation.log`. The original failures are in `tick-red.xml` and `review-focused.xml` in the same directory.
+
+## Deferred — Persistent stats and Devil's Altar
 
 ### Task 7: Extend owned Sub adjustments through the existing baseline and transaction owners
 
@@ -353,9 +373,9 @@ Warning and activation counts come from the cycle and lead: activation at every 
 - [ ] Run red; implement uniform allocation in `DevilsAltarRedistributionRules` using existing deterministic RNG and checked arithmetic. For a small pool, enumerate possible allocation outcomes to verify the mapping, not a flaky frequency assertion. Reject invalid configured minima/unsupported arithmetic before changing state. The Altar rule calls shared Read -> its own Redistribute -> shared CreateChanges; the shared calculator never calls back into Altar.
 - [ ] Apply Task 7 changes and consumed state in one accepted transition after normal end cleanup. An enemy or a character moved off the center cannot consume it. Do not include temporary bonuses in the pool or heal merely because max HP increased.
 - [ ] Verify publication, persistence into the next battle, later level growth, and stale/duplicate use rejection. Run the new fixtures and Task 7 regressions.
-- [ ] **Phase 5 gate:** report and stop after Altar and shared persistent-stat verification.
+- [ ] When resumed, report and stop after Altar and shared persistent-stat verification.
 
-## Phase 6 — Equivalent Exchange
+## Deferred — Equivalent Exchange
 
 ### Task 9: Resolve Equivalent Exchange at player turn end
 
@@ -375,69 +395,39 @@ At the player faction's turn end, each unused one-cell circle automatically exch
 - [ ] Write fixed-seed cases for both outcomes, replay from the same input, and multiple eligible circles. Pin one draw per settled circle in placement/owned ID order. Run the fixtures red.
 - [ ] Register the rule after Altar at `AfterCleanup`. Check affordability using Task 7's baseline before drawing. The cost must leave Maximum HP at least 1 and Attack and Defense at least 0. Draw with `EnvironmentRandom.Choose(ref random, 2)` from the projected environment RNG, using the authored reward order.
 - [ ] Publish the checked cost, drawn reward, Task 7 persistent/combat stat changes, HP normalization, consumed placement, actual exchange result, and updated RNG as one transition. Preserve current HP up to the new effective maximum. The result lasts for the Run and subsequent level growth still applies.
-- [ ] Verify no state or RNG mutation on preview or rejected/stale publication and no second charge or draw from a consumed circle. When multiple Main/Sub circles settle on the same boundary, assert that each exchange changes only its occupant. Pin the normal next-faction transition and one end-count increment after all exchanges. Run both Phase 6 fixtures with the Task 7 publication and existing turn progression regressions.
-- [ ] **Phase 6 gate:** report and stop after confirming automatic settlement and publication through the existing turn and result flow.
+- [ ] Verify no state or RNG mutation on preview or rejected/stale publication and no second charge or draw from a consumed circle. When multiple Main/Sub circles settle on the same boundary, assert that each exchange changes only its occupant. Pin the normal next-faction transition and one end-count increment after all exchanges. Run both Task 9 fixtures with the Task 7 publication and existing turn progression regressions.
+- [ ] When resumed, report and stop after confirming automatic settlement and publication.
 
-## Phase 7 — Integration, regression, and handoff
+## Phase 6 — Integration, regression, and handoff
 
 ### Task 10: Close shared-contract coverage and publish the Core handoff
 
-**Files:** Create `T/NewStageGimmickIntegrationRulesTests.cs`, `T/CoreIntegration/NewStageGimmickIntegrationTests.cs`, and `docs/superpowers/handoffs/2026-11-17-new-stage-gimmicks-core-view-handoff.md`; modify only the owning new code if integration reveals a defect. Do not refactor unrelated systems during this task.
+**Scope.** Cover Meteor, Lava Chain, Lava Eruption, and the approved White Flame design. The shared handoff now covers all four mechanics, including White Flame. [Core-to-View handoff](../handoffs/2026-11-18-meteor-lava-chain-lava-eruption-core-view-handoff.md)
 
-**Interfaces:** Deliver the state/read/event contracts as implemented. The handoff must name exact public types and fields, warning clocks, presentation acknowledgement behavior, and the published Contract cost, reward, and consumption.
-
-- [ ] Write cross-feature tests for the approved order without Smog's step, exact terminal cutoff, source expiry, and repeated preview purity. Verify Meteor -> Eruption launch and settlement -> Chain on the resulting board, including Chain passage through Eruption cells. Verify Altar -> automatic Contract exchanges -> warnings before normal next-faction progression and one end-count increment for the boundary.
-- [ ] Run the new fixtures red; trace each discrepancy to its owning rule/transaction and fix there. Verify placement/forced/random landing all exclude a head, attacks remain unchanged, invalid warned sites never retarget, and old stages load with disabled/absent new sections.
-- [ ] Run the full Core assembly and all new CoreIntegration fixtures plus the relevant existing authoring, state publication, command/advance, persistent-stat, and movement-undo fixtures named above. Record test counts, fresh XML/log paths, and any blockers; no claim of View/PlayMode or unselected CoreIntegration coverage.
-- [ ] Write the handoff with the five confirmed configuration sections, state/events, Eruption warnings and resulting positions with their HP/Attack outcomes, automatic Contract result display through the existing playback flow, scene/UI owner responsibilities, source-expiry behavior, and manual Unity acceptance scenarios. State that Smog is on hold and, if confirmed, arrives as an addendum to this handoff. No external sending. If the existing mandatory View/Core boundary handoff must be edited later, update its title/date as required by AGENTS; this task does not silently edit it.
-- [ ] **Phase 7 gate:** self-review SSOT/SOLID/FW and actual edit/understanding/regression scope against design 9.1-9.2. Walk three changes: a stage's Eruption cross count, Altar allocation, and a stage's Meteor percentage. Check that feature formulas remain local, shared contracts retain their validation, and normal registration/schema edits are not hidden by auto-discovery or global access. Keep required regression gates even when a local edit needs little unrelated knowledge. Inspect the final diff for production asset/FMOD/unrelated changes, report the result, and stop. No commit/push.
-
-## Phase 8 — Volcanic Smog (on hold)
-
-The planners have not confirmed Smog. Do not start this phase until the user confirms the rule; if Smog is cancelled, delete this phase. The rule below is the 2026-11-17 design (section 5.1) and may change with the confirmation.
-
-### Task 5 (on hold): Smog state, stacks, common damage hooks, and publication
-
-**Before starting.** Recheck design sections 4.2, 5.1, and 6 against the confirmed rule. Answer these questions, which arise because Phases 4-7 now land first:
-
-1. Does Eruption's direct HP loss count as actual HP loss for Smog execution? Amplification already excludes it.
-2. Does Altar or Contract maximum-HP normalization stay outside execution? Design section 4.2 says normalization does not qualify; confirm this for persistent stat edits.
-3. Does a Chain push or Eruption landing into the Smog band change anything before the ending faction's own stack settlement?
-
-**Files:** Create the `VolcanicSmog` family from the file map and `C/Contracts/CombatEffects/VolcanicSmogStatus.cs`; modify `StageGimmickKey.cs`, `StatusEffectKey.cs`, `AppliedStatusRules.cs`, `CombatDamageApplication.cs`, `StatusEffectReadModel.cs`, and gimmick evidence/read projections. Tests: `T/VolcanicSmogRuleTests.cs`, `T/VolcanicSmogDamageTests.cs`, `T/CoreIntegration/VolcanicSmogPublicationTests.cs`.
-
-**Interfaces:** `VolcanicSmogGimmickState` owns the active band, pending relocation, and next warning/activation boundaries. `VolcanicSmogStatus` owns `Stacks` and stage lifetime. `VolcanicSmogGimmickRule.RunsAt` selects Scheduled, EndOccupancy, Warning. Add pure rule entry points `int Amplify(int damage, VolcanicSmogStatus status, int multiplierPercent)` and `bool ShouldExecute(int actualHpLoss, int currentHp, int maxHp, bool insideSmog, int thresholdPercent)` on `VolcanicSmogDamageRules` in `C/Application/Combat/StageGimmicks/VolcanicSmogDamageRules.cs`. Supply forecast impact through the per-rule mechanism from D2 instead of adding Smog fields to the shared forecast loop.
-
-- [ ] Write red cases for initial three-row band, relocation at 5 before own-side stacks, retained/capped stacks outside, and every numeric damage kind. Pin `Assert.That(Amplify(15, thresholdStatus, 200), Is.EqualTo(30));`, execution false at HP 10/100, true at 9/100 only after positive HP loss, and false after shield-only loss or normalization.
-- [ ] Run the two Core fixtures red; implement typed state/authoring and defaults from spec 4.4. Construct the initial band and schedule in `VolcanicSmogGimmickRule.Initialize`, using existing RNG and sorted eligible bands; do not loop when the only band is the current one. Composition needs registration, not a Smog-specific constructor branch. Add warning publication and read-only forecast handling in this task.
-- [ ] Insert amplification once after existing exposure and before item protection; insert execution after real HP loss and before post-hit healing. Keep Smog's arithmetic/eligibility in its rule helper; the damage owner retains protection, HP, Reconstruction, evidence, death, and reward processing. Ordinary lethal/Reconstruction handling must not execute again. Add copy/equality/status-read/cleanup support for the new field without recreating night return. Do not create a second damage pipeline to isolate Smog.
-- [ ] Add test-owned SO conversion, accepted event publication, and forged/missing-state-evidence rejection in `VolcanicSmogPublicationTests`; run green with `EnvironmentDamageTests`, `StatusEffectContractTests`, and `CoreIntegration.StageGimmickStatePublicationTests`.
-- [ ] Register Smog relocation ahead of Meteor in `Scheduled`. Add a same-boundary case where the character reaches stack 3 after impact and the earlier Meteor hit keeps its original damage. Add the cross-feature cases Task 10 left out: Smog with every numeric damage family, the full approved order including Smog's step, and the answers to the questions above. Run the Meteor, Eruption, Chain, Altar/Contract, and Task 10 integration fixtures alongside the Smog fixtures.
-- [ ] Add Smog's configuration section, state, events, and acceptance scenarios to the Task 10 handoff as an addendum, and update its title and date.
-- [ ] **Phase 8 gate:** report and stop after verifying Smog, its damage hook, and its interactions with the finished gimmicks.
+- [ ] Verify Meteor impact, Eruption launch and settlement, then Chain contact. Check White Flame pickup using the final positions: a unit pushed onto the white flame receives protection; a unit launched onto it and then pushed off before pickup does not. Check source expiry, terminal cutoff, and repeated forecast reads. Confirm direct aim and collateral damage use the same rules in preview and execution.
+- [ ] Run full Core and the affected CoreIntegration fixtures for authoring, state publication, command/advance, movement undo, and the four mechanics. Verify legacy stages with absent or disabled sections. Record fresh XML/log paths, counts, and any blocked checks.
+- [x] Document the published flame state, events, timing and presentation responsibilities, with manual Unity scenarios for movement, white pickup, black contact, reactivation, attack range, and Cannon splash. The scenarios are ready for View acceptance.
+- [ ] Report the actual modification, understanding, and regression scope. Check that changing the flame count or effect lifetime leaves unrelated gimmick rules independent. Stop at the Phase 6 review.
 
 ## Spec coverage and planning verification
 
 | Design area | Owning task(s) |
 |---|---|
 | Scope, SO inputs, disabled compatibility | Every mechanic task and 10 |
-| Approved clocks, rule-owned initialization, and complete end order | 1, priority composition in 4, composition without Smog in 10, Smog's step in 5 (on hold) |
-| Smog stacks, amplification, execution, exact HP evidence | 5 (on hold) |
+| Turn clocks, rule-owned initialization, and approved end order | 1, 4, 5, 10 |
+| White Flame movement, pickup, protection, range, Fire and reactivation | 5 for implementation and 10 for the four-mechanic integration and handoff |
 | Shared Fire and Meteor/flames | 2 |
-| Shared occupancy and attack paths | 3-4 with the Altar pillar projection in 8 |
+| Shared occupancy and attack paths | 3–5 and 10. Altar pillar projection is deferred with 8. |
 | Eruption 7x7 launch, stationary settlement, direct HP loss, temporary Attack increase, and Chain pass-through | 6 and cross-feature coverage in 10 |
 | Chain heading warning, lateral priority, transient occupancy, survival | 4 |
-| Persistent stat ownership, growth, normalization | 7 |
-| Altar-owned distribution and one-use footprint; shared baseline/write contract only | 7-8 |
-| Automatic Contract settlement, random reward, stale rejection, and normal turn progression | 9-10 |
+| Persistent stat ownership and Altar redistribution | 7–8, deferred |
+| Automatic Contract settlement and stale rejection | 9, deferred |
 | Defaults, edge cases, publication evidence, forecasts, compatibility | Owning mechanic task and cross-feature coverage in 10 |
-| Supported manual return and movement undo within existing contracts | 2-7 and 10 |
-| View handoff | Meteor and Chain in the Phase 3 report, the five confirmed gimmicks in Task 10, Smog as an addendum in Task 5 (on hold) |
+| Supported manual return and movement undo | Affected active mechanics and 10 |
+| View handoff | Combined Meteor, Chain, Eruption and White Flame handoff in Task 10 |
 
 - Planning and the subsequent user-requested locality review change only this plan and its design. The review refined initializer ownership, Altar-only policy placement, and operational boundary/tuning contracts without changing approved gameplay or runtime state owners.
-- The 2026-11-17 Contract correction replaces the player-choice requirement with automatic random settlement. Task 9 supplies the current rule, and Task 10 covers its order and result handoff.
-- The 2026-11-17 priority revision schedules shared turn-end processing, Meteor, and occupancy with Lava Chain first. Tasks 5-10 cover the deferred gimmicks and full integration.
-- The 2026-11-17 Eruption revision records the user-confirmed five-cell cross, source-cross landing exclusion, stationary settlement, direct HP loss, and next-own-turn Attack effect in Task 6.
-- The 2026-11-17 Smog hold moves Task 5 to Phase 8 because the planners have not confirmed Smog. Eruption, Altar, Contract, and integration become Phases 4-7. Task numbers and anchors are unchanged.
+- The 2026-11-17 adjustments to Equivalent Exchange remain in deferred Task 9. The revised Lava Eruption rule and its execution record remain in Task 6.
+- On 2026-11-18 White Flame replaced Smog. The user deferred Altar and Equivalent Exchange, including their shared persistent-stat work. Task 10 now covers the four active mechanics.
 - Current design choices are not a runtime verification result. No tests, builds, Unity launch, or product implementation occurred while writing this plan.
 - Before any execution, review the Phase to be authorized. Each Phase has its own stop/report even when one execution approach is used for the whole effort.

@@ -94,11 +94,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var unit in _input.Characters)
             {
                 if (unit.EntityId == _targetId)
+                {
                     foreach (var cell in unit.OccupiedCells)
                     {
                         _targetCells.Add(cell);
                         yield return 0;
                     }
+                    if (TailBossGeometry.TryGetExposedTail(_input.State.TailBossPattern, unit, out var tail))
+                        _targetCells.Add(tail);
+                }
                 yield return 0;
             }
             foreach (var structure in _input.State.Structures)

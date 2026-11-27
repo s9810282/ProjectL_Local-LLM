@@ -69,6 +69,25 @@ MonoBehaviour:
     startingItem: {fileID: 0}
   enemyLoadout: {fileID: 0}
   enemyLevel: 1
+  nexusReinforcements:
+    enabled: 0
+    spawnCountPerTurn: 1
+    rangePadding: 2
+    fieldEnemyLimit: 5
+    spawnIntervalTurns: 2
+    pool: []
+  tailBossPattern:
+    configured: 0
+    centerDamage: 10
+    surroundingFireDamage: 5
+    sweepDamage: 8
+    sweepRadius: 6
+    sweepPushDistance: 2
+    healthThresholdPercents: 50000000320000001e0000000a000000
+    forbiddenCenterRows: 00000000010000000200000007000000
+    friendlyFire: 0
+    centerScore: 4
+    surroundingScore: 1
   structureCatalog: []
   initialEnemyStructurePlacements: []
   playerDeploymentCells:
@@ -175,6 +194,7 @@ MonoBehaviour:
       tornadoInitialHorizontalSign: 0
     obstaclePlacements: []
     objectPlacements: []
+    movingPlatforms: []
   cornerCutTicks: 128
   railwayEnabled: 0
   railway:
@@ -239,5 +259,39 @@ MonoBehaviour:
       y: 3
     - x: 2
       y: 3
+    fixedInitialAnchor: 0
+    initialAnchor:
+      x: 0
+      y: 0
+  meteor:
+    enabled: 0
+    cycleControllerTurns: 4
+    warningLeadControllerTurns: 2
+    minimumMeteorCount: 2
+    maximumMeteorCount: 4
+    footprintSideLength: 3
+    maximumHealthDamagePercent: 60
+    fireAffectedSideStarts: 3
+    flameControllerTurns: 4
+  lavaChain:
+    enabled: 0
+    initialHeadCell: {x: 0, y: 0}
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 1
+    pushDistance: 1
+  lavaEruption:
+    enabled: 0
+    cycleControllerTurns: 3
+    warningLeadControllerTurns: 2
+    minimumCrossCount: 1
+    maximumCrossCount: 3
+    landingRadius: 3
+    maximumHealthLossPercent: 10
+    attackMultiplierPercent: 200
+    attackWindowOwnTurns: 1
+  whiteFlame:
+    enabled: 0
+    flameCount: 1
+    startingCells: []
   initialWallCells: []
   staticTerrainPlacements: []

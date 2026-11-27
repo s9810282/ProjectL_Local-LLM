@@ -15,9 +15,6 @@ MonoBehaviour:
   key: 3
   costGold: 200
   displayName: "\uBC27\uC904"
-  description: "\uC801 \uACF5\uACA9 \uC2DC, \uACF5\uACA9\uBC1B\uC740 \uB300\uC0C1\uC758
-    \uC6B0\uC120\uB3C4\uB97C \uC774\uBC88 \uC804\uD22C \uC9C4\uD589\uB3D9\uC548 10
-    \uAC10\uC18C\uC2DC\uD0B5\uB2C8\uB2E4."
   effect:
     rid: 7000000000000000001
   references:
@@ -26,4 +23,4 @@ MonoBehaviour:
     - rid: 7000000000000000001
       type: {class: RopeItemAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item.Authoring, asm: ProjectL.Systems}
       data:
-        priorityPenalty: 10
+        bindTurns: 1

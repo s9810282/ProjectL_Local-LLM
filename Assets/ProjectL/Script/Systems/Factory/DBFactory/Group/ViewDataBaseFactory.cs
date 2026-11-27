@@ -6,7 +6,6 @@ using ProjectL.Systems.DataBaseSystem.Data.View.Table.Object;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Terrain;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageMap;
-using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageMapBackground;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageNode;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.ViewStage;
@@ -15,12 +14,21 @@ using ProjectL.Systems.DataBaseSystem.Data.View.Table.Artifact;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSettings;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.ConsumableItem;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Haboob;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.Platform;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.InputSettings;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Railway;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Recovery;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Rockfall;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.Meteor;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.LavaEruption;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.Stage1Boss;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.WhiteFlame;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.SoulField;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.TailBoss;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.LavaChain;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.UnitStatus;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.BossPattern;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Category;
@@ -52,8 +60,6 @@ namespace ProjectL.Systems.Factory.DBFactory.Group
                 dataBaseGroup.GetDataBase<StageMapViewDataTableSO>());
             stageMapViewTable.ExportServices(builder);
 
-            new StageMapBackgroundTable(
-                dataBaseGroup.GetDataBase<StageMapBackgroundDataTableSO>()).ExportServices(builder);
 
             var stageNodeVisualTable = new StageNodeVisualTable(
                 dataBaseGroup.GetDataBase<StageNodeVisualDataTableSO>());
@@ -80,6 +86,7 @@ namespace ProjectL.Systems.Factory.DBFactory.Group
 
             new ConsumableItemVisualTable(dataBaseGroup.GetDataBase<ConsumableItemVisualDataTableSO>()).ExportServices(builder);
             new UnitStatusVisualTable(dataBaseGroup.GetDataBase<UnitStatusVisualDataTableSO>()).ExportServices(builder);
+            new BossPatternVisualTable(dataBaseGroup.GetDataBase<BossPatternVisualDataTableSO>()).ExportServices(builder);
             new PlayerSkillVisualTable(dataBaseGroup.GetDataBase<PlayerSkillVisualDataTableSO>()).ExportServices(builder);
             new StageOfferTextTable(dataBaseGroup.GetDataBase<StageOfferTextDataTableSO>()).ExportServices(builder);
             new TutorialDefinitionTable(dataBaseGroup.GetDataBase<TutorialDefinitionDataTableSO>()).ExportServices(builder);
@@ -94,7 +101,21 @@ namespace ProjectL.Systems.Factory.DBFactory.Group
 
             new RockfallVisualTable(dataBaseGroup.GetDataBase<RockfallVisualDataTableSO>()).ExportServices(builder);
 
+            new MeteorVisualTable(dataBaseGroup.GetDataBase<MeteorVisualDataTableSO>()).ExportServices(builder);
+
+            new LavaEruptionVisualTable(dataBaseGroup.GetDataBase<LavaEruptionVisualDataTableSO>()).ExportServices(builder);
+
+            new Stage1BossVisualTable(dataBaseGroup.GetDataBase<Stage1BossVisualDataTableSO>()).ExportServices(builder);
+
+            new WhiteFlameVisualTable(dataBaseGroup.GetDataBase<WhiteFlameVisualDataTableSO>()).ExportServices(builder);
+            new SoulFieldVisualTable(dataBaseGroup.GetDataBase<SoulFieldVisualDataTableSO>()).ExportServices(builder);
+            new TailBossVisualTable(dataBaseGroup.GetDataBase<TailBossVisualDataTableSO>()).ExportServices(builder);
+
+            new LavaChainVisualTable(dataBaseGroup.GetDataBase<LavaChainVisualDataTableSO>()).ExportServices(builder);
+
             new HaboobVisualTable(dataBaseGroup.GetDataBase<HaboobVisualDataTableSO>()).ExportServices(builder);
+
+            new PlatformVisualTable(dataBaseGroup.GetDataBase<PlatformVisualDataTableSO>()).ExportServices(builder);
 
             var inputSettingsTable = new InputSettingsTable(
                 dataBaseGroup.GetDataBase<InputSettingsDataTableSO>());

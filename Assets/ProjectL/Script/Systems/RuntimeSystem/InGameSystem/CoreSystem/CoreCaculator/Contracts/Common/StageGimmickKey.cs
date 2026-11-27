@@ -12,5 +12,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         Tornado = 40,
         Meteor = 50,
         LavaChain = 60,
+        LavaEruption = 70,
+        WhiteFlame = 80,
     }
 }

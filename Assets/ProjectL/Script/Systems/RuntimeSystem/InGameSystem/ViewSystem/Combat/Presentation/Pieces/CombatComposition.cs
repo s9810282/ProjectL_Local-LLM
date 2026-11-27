@@ -40,7 +40,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>실행이 무엇을 막는지입니다(조각·조립 설계 BP4).</summary>
     internal enum CombatPieceScope
     {
-        /// <summary>행동 실행: 진행 중 모든 사건을 막고, 출처가 겹침을 허용할 때만 엽니다. 포효·소환·클립/코드 모션 공격·낙석 충돌·하붑·위치 교환·진입 등장 등이 씁니다.</summary>
+        /// <summary>행동 실행: 진행 중 모든 사건을 막고, 출처가 겹침을 허용할 때만 엽니다. 포효·소환·클립 공격·낙석 충돌·하붑·위치 교환·진입 등장 등이 씁니다.</summary>
         Action = 1,
 
         /// <summary>유닛 실행(피격·사망): 주체 유닛의 사건, 주체 없는 사건, 행동 사건을 막습니다.</summary>

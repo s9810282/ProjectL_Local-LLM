@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.DataBaseSystem.Data.Common;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.LoadingSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Entry;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.Completion;
-using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap.TraitGrowth;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionInput;
 using UnityEngine;
 
@@ -61,8 +61,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             _reader = new StageMapViewReader(services.Current, services.Stages);
             _selection = new StageMapSelectionPresentation(services.UI, root.UI.Screens, root.UI.Selection,
                 () => IsCurrent, _canWork, IsMapIdle);
-            _restore = new StageMapViewNoncombatRestore(services.Current, services.RunProgress, services.RecoveryState,
-                popups, faults, _canWork, () => IsMapIdle() && _selection.CanOpenScreens);
+            _restore = new StageMapViewNoncombatRestore(services.Current, services.Stages, services.RunProgress, services.RecoveryState,
+                popups, services.Notice, faults, _canWork, () => IsMapIdle() && _selection.CanOpenScreens);
             _entry = new StageMapViewEntry(services.Entry, _reader, _selection, _canWork, cameraFocus,
                 CaptureMovementContext, IsMovementContextCurrent);
             _input = new StageMapViewInput(services.Input, () => IsCurrent, faults);
@@ -81,6 +81,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>개발 도구(맵 다시 그리기 등)를 써도 되는지입니다. 맵이 한가할 때만입니다.</summary>
         internal bool CanUseDevelopmentTools => IsMapIdle();
+
+        internal bool CanGrantDevelopmentGold => (IsMapIdle() && !_restore.IsPending) ||
+            (_input.IsPopupLayer && HasStableMapContext && IsMapInteractive &&
+                (_popups.Shop?.CanGrantDevelopmentGold == true || _popups.Training?.CanGrantDevelopmentGold == true));
 #endif
 
         /// <summary>연결이 일하고 팝업까지 준비됐습니다. 아래 판정은 모두 이것부터 봅니다.</summary>
@@ -112,7 +116,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             if (!CanWork) return;
             _scene.AdoptCameraDrag(drag);
             _cameraFocus.Bind(drag);
-            _input.Create(_scene, BlocksEntryForGrowth, CanEnterNode, IsMapIdle, InterceptEntry);
+            _input.Create(_scene, BlocksEntryForReward, CanEnterNode, CanBrowseMap, InterceptEntry);
             _input.ClearPointer();
             if (!_input.Connect(_canWork)) return;
             var popupInput = new PopupInputSession(new ViewAttachmentInputLayers(_services.Layers, () => IsCurrent),
@@ -171,13 +175,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
             if (!CanWork || !IsPreparedContext) return;
             _restore.Tick();
             if (!CanWork) return;
-            OpenTraitGrowthWhenIdle();
+            OpenPendingRewardWhenIdle();
             if (!CanWork) return;
             CancelReturnWhileBusy();
             _selection.Tick();
             if (!CanWork) return;
             _input.ReleaseHoverOutsideSelection();
-            _input.TickHover(IsMapIdle(), Time.unscaledDeltaTime, IsHeldByIntro);
+            _input.TickHover(CanBrowseMap(), Time.unscaledDeltaTime, IsHeldByIntro);
         }
 
         internal void RequestMapRedraw()
@@ -254,17 +258,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         /// 아무것도 움직이거나 기다리지 않고 맵 선택 입력이 살아 있는지입니다. 준비가 끝난 맵이 보이고, 노드 이동·출전·처리 전 노드 요청이 없고,
         /// 팝업이 모두 닫혀 결과를 기다리지 않고, 입력 Layer가 맵 선택입니다. 인트로·로딩은 보지 않습니다.
         /// </summary>
-        private bool IsMapQuiet => IsReady && IsPreparedContext && !_entry.IsPresenting && !IsDepartureBusy &&
-            !HasPendingRequest && !_popups.IsAnyOpen && !_popups.IsAnyWaiting && _input.IsSelectionLayer;
+        private bool IsMapQuiet => HasStableMapContext && !_popups.IsAnyOpen && !_popups.IsAnyWaiting &&
+            _input.IsSelectionLayer;
+
+        private bool HasStableMapContext => IsReady && IsPreparedContext && !_entry.IsPresenting && !IsDepartureBusy &&
+            !HasPendingRequest;
 
         /// <summary>인트로 준비가 끝났고 인트로 차단 정책이 맵을 붙잡지 않습니다. 차단 정책은 인트로 설계대로 바꿔 끼울 수 있는 임시 정책입니다.</summary>
         private bool IsIntroInteractive => _intro.IsPrepared && !_introPolicy.BlocksInteraction;
 
         /// <summary>
-        /// 맵 한가함입니다. 선택 화면 표시·노드 호버·끌기·휠·덱 열기·증강 열기·개발 도구·비전투 복원이 모두 이것만 봅니다(설계 §2.6).
+        /// 맵 한가함입니다. 선택 화면 표시·덱 열기·증강 열기·개발 도구·비전투 복원이 모두 이것만 봅니다(설계 §2.6).
+        /// 노드 호버·끌기·휠은 이것에 접힌 팝업을 더한 <see cref="CanBrowseMap"/>을 봅니다.
         /// </summary>
-        private bool IsMapIdle() => IsMapQuiet && IsIntroInteractive && !_services.Loading.IsLoading &&
-            !_completion.BlocksMapInput;
+        private bool IsMapIdle() => IsMapQuiet && IsMapInteractive;
+
+        private bool IsMapInteractive => IsIntroInteractive && !_services.Loading.IsLoading && !_completion.BlocksMapInput;
+
+        /// <summary>
+        /// 노드 호버·노드 설명·배경 끌기·휠로 맵을 둘러봐도 되는지입니다. 맵이 한가하거나, 비전투 팝업 하나를 접어 두고(다른 열린 팝업·결과 대기 없음)
+        /// 입력 Layer가 접힌 팝업 Layer일 때입니다. 노드 진입은 이 판정이 아니라 <see cref="CanEnterNode"/>를 봐서 접힌 동안에도 막힙니다
+        /// (비전투 팝업 접기 설계 MN3·D2). 덱·증강 열기·개발 도구·비전투 복원은 계속 <see cref="IsMapIdle"/>을 봅니다.
+        /// </summary>
+        private bool CanBrowseMap() => IsMapIdle() || (HasStableMapContext && _popups.IsOnlyMinimizedOpen &&
+            !_popups.IsAnyWaiting && _input.IsMinimizedPopupLayer && IsMapInteractive);
 
         /// <summary>완료 연출 자신의 입력 차단을 제외한 시작/진행 조건입니다. 인트로는 완전히 끝나야 합니다.</summary>
         private bool CanPresentCompletion() => IsMapQuiet && _intro.IsPrepared && !_intro.IsPending &&
@@ -306,35 +323,51 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         }
 
         /// <summary>
-        /// 맵이 한가하면 증강 선택 화면을 엽니다(강화 View 설계 §14 TG2, StageSelect 임시 자리). 보일 것이 있는지는 증강 컨트롤러가 봅니다.
-        /// 상점 안에서 생긴 제안도 상점이 닫힌 뒤 열립니다. 맵 한가함의 Layer 조건은 설정 창이 입력을 덮어쓴 동안
-        /// 팝업 입력 세션이 Layer를 잡지 못해 멈추는 것을 막습니다(검토 H1).
+        /// 노드 낙하와 플레이어에게 돌아오는 카메라 연출이 모두 끝난 뒤에만 보상을 엽니다.
+        /// 둘 다 남은 경우 Core의 노드 진입 판정과 같은 순서로 레벨업 증강을 먼저 처리합니다.
         /// </summary>
-        private void OpenTraitGrowthWhenIdle()
+        private void OpenPendingRewardWhenIdle()
         {
-            if (IsMapIdle()) _popups.TraitGrowth.TryOpen();
+            if (!IsMapIdle() || _intro.IsPending || Time.timeScale <= 0f) return;
+            if (_popups.TraitGrowth.IsPending)
+                _popups.TraitGrowth.TryOpen();
+            else
+                _popups.PlayerSkillUpgrade.TryOpen();
         }
 
         /// <summary>
-        /// 노드를 눌렀을 때 맵 진입을 막을지입니다(계획 P-TG1, 공통 레이아웃 설계 SO8). 증강이 남아 있으면 참입니다.
+        /// 노드를 눌렀을 때 증강 또는 액티브 스킬 강화를 먼저 선택해야 하는지 확인합니다.
         /// 맵 입력은 팝업보다 먼저 만들어지므로 팝업이 아직 없으면 거짓이고, 그때 들어간 요청은 Core가 거절합니다.
         /// </summary>
-        private bool BlocksEntryForGrowth()
+        private bool BlocksEntryForReward()
         {
-            TraitGrowthPopupController growth = _popups.TraitGrowth;
-            if (!CanWork || growth == null) return false;
-            // 진행 읽기는 Core까지 닿아 예외를 던질 수 있습니다. 입력 콜백 경로에서만 불리고, 그 경로는 입력 감싸개가 오류 경계로 보냅니다.
-            return growth.IsPending;
+            return CanWork && (_popups.TraitGrowth?.IsPending == true || _popups.PlayerSkillUpgrade?.IsPending == true);
         }
 
         private bool InterceptEntry(int chapter, int node)
         {
             if (!CanEnterNode()) return true;
+            if (_popups.Training == null && RequiresTrainingScreen(chapter, node))
+            {
+                _services.Notice.Show(StageMapEntryText.TrainingUnavailable);
+                return true;
+            }
             // 입력 콜백 경로에서만 불립니다. 예외는 입력 감싸개가 오류 경계로 보냅니다.
             StageCombatDeparture.StartResult result = _departure.TryBegin(chapter, node);
             // 연결 밖 전투 노드는 출전이 말을 움직이지 않고 삼킵니다. Core 거절과 같은 문구로 알립니다(평가 C-16).
             if (result == StageCombatDeparture.StartResult.NotConnected) _services.Notice.Show(StageMapEntryText.NotConnected);
             return result != StageCombatDeparture.StartResult.NotIntercepted;
+        }
+
+        private bool RequiresTrainingScreen(int chapter, int node)
+        {
+            foreach (var stage in _services.Stages.GetStages(chapter))
+            {
+                if (stage.NodeId == node)
+                    return !stage.IsStart && !stage.IsClear && stage.StageType == StageType.Shop &&
+                        _services.Popups.OfferTexts.UsesTrainingScreen(stage.StageKey);
+            }
+            return false;
         }
 
         /// <summary>처음 표시면 배경·노드·카메라 범위를 그리고, 이미 표시 중이면 현재 위치만 맞춥니다.</summary>

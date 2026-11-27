@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Tutorial.Item;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial;
 using ProjectL.Systems.RuntimeSystem.ErrorHandling;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input;
 using UnityEngine;
@@ -19,10 +22,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
     /// 보일 대상의 위치는 <see cref="TutorialViewFocusLocator"/>가 구합니다. 표시 요청은 즉시 완료하며 실습 점멸의 수명과 분리합니다.
     /// 화면·대상 배치 갱신은 표시 완료와 별개로 처리해 단계 진행에 영향을 주지 않습니다.
     /// </remarks>
-    internal sealed class TutorialViewUIDisplay : ITutorialViewDisplay
+    internal sealed class TutorialViewUIDisplay : ITutorialViewDisplay, ITutorialPracticeView
     {
         private readonly ICharacterBufferReadSink _characters;
         private readonly ICombatStateBufferReadSink _combat;
+        private readonly ICombatResultHistoryReadSink _combatResults;
+        private readonly ICombatViewBufferReadSink _combatView;
         private readonly ITutorialStateBufferReadSink _tutorial;
         private readonly Func<CombatInputWindow> _readInputWindow;
         private readonly TutorialFocusFrame _frame = new();
@@ -33,12 +38,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         private TutorialStepData _explanation;
         private TutorialStepData _practice;
         private TutorialSessionSnapshot _practiceSession;
+        private EntityId _lastPracticeMover;
+        private string _practiceGuide;
+        private int _rightClickBaseline;
+        private bool _ownsMainCardInfo;
+        private string _skillSwitchNotice;
+        private int _skillSwitchBaseline;
 
         internal TutorialViewUIDisplay(ICharacterBufferReadSink characters, ICombatStateBufferReadSink combat,
+            ICombatResultHistoryReadSink combatResults, ICombatViewBufferReadSink combatView,
             ITutorialStateBufferReadSink tutorial, Func<CombatInputWindow> readInputWindow)
         {
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _combatResults = combatResults ?? throw new ArgumentNullException(nameof(combatResults));
+            _combatView = combatView ?? throw new ArgumentNullException(nameof(combatView));
             _tutorial = tutorial ?? throw new ArgumentNullException(nameof(tutorial));
             _readInputWindow = readInputWindow ?? throw new ArgumentNullException(nameof(readInputWindow));
         }
@@ -77,6 +91,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
 
             TutorialViewUI ui = RequireUI();
             TutorialStepData step = FindStep(request.Definition, request.StepKey);
+            if (request.Kind == TutorialViewPresentationKind.Transition)
+            {
+                if (_practice?.PracticeGoal == TutorialPracticeGoal.OpenMainCardInfo)
+                    _ownsMainCardInfo = _locator.IsMainCardInfoOpen;
+                if (_practice?.PracticeGoal == TutorialPracticeGoal.MoveAtLeastOneCell)
+                    _lastPracticeMover = ReadPracticeMover(_practiceSession);
+                if (_explanation?.ExplanationAnchor == TutorialFocusTarget.MainCardInfoPanel)
+                    CloseMainCardInfo();
+            }
             _practice = null;
             _practiceSession = null;
             switch (request.Kind)
@@ -84,7 +107,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 case TutorialViewPresentationKind.Explanation:
                     _explanation = step;
                     _frame.Clear();
-                    ui.ShowExplanation(step.ExplanationText, _frame.Holes, request.Definition.OverlayColor);
+                    Canvas cardInfoCanvas = step.ExplanationAnchor == TutorialFocusTarget.MainCardInfoPanel
+                        ? _locator.ReadMainCardInfoCanvas()
+                        : null;
+                    ui.ShowExplanation(step.ExplanationText, _frame.Holes, request.Definition.OverlayColor,
+                        step.FirstExampleSprite, step.SecondExampleSprite, cardInfoCanvas);
+                    if (!string.IsNullOrEmpty(step.SkillSwitchNoticeText))
+                    {
+                        _skillSwitchNotice = step.SkillSwitchNoticeText;
+                        _skillSwitchBaseline = _readInputWindow().SkillActorSwitches;
+                    }
                     // 본문을 연 첫 프레임의 Canvas 레이아웃을 완료한 뒤 표시 완료를 알립니다.
                     Canvas.ForceUpdateCanvases();
                     RefreshLayout();
@@ -98,7 +130,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                         throw new InvalidOperationException("[TutorialViewUIDisplay] 실습 표시 요청과 현재 세션의 단계가 일치하지 않습니다.");
                     _practice = step;
                     _practiceSession = session;
-                    ui.ShowPractice(step.PracticeGuideText);
+                    _practiceGuide = CardText(step, step.PracticeGuideText);
+                    CombatInputWindow window = _readInputWindow();
+                    _rightClickBaseline = window.RightClickAttackCancels;
+                    ui.ShowPractice(PracticeText(step, window));
                     break;
                 case TutorialViewPresentationKind.Transition:
                     // 설명을 닫는 전환이거나, 실습을 통과해 안내를 닫는 전환이다. 덮개·막은 다음 표시가 정한다.
@@ -133,7 +168,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 if (_explanation == null || !_ui.IsExplanationShown) return;
                 TutorialHighlightStyle style = _ui.HighlightStyle;
                 style.Validate();
-                _locator.Locate(_explanation, _frame);
+                _locator.Locate(_explanation, _frame, _lastPracticeMover);
                 _locator.LocateObstacles(_obstacles);
                 _ui.RefreshExplanationLayout(_frame, _explanation.ExplanationPlacement, _obstacles);
                 _models.Sync(_frame.Models, style);
@@ -165,8 +200,68 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 _ui.ClearHighlights();
                 return;
             }
+            _ui.UpdatePracticeText(PracticeText(_practice, window));
+            if (!string.IsNullOrEmpty(_skillSwitchNotice) && window.SkillActorSwitches > _skillSwitchBaseline)
+            {
+                _ui.ShowBlockedNotice(_skillSwitchNotice);
+                _skillSwitchNotice = null;
+            }
             _locator.LocatePractice(_practice, window.StagePhase, _frame);
             _ui.RefreshPracticeHighlights(_frame);
+        }
+
+        private EntityId ReadPracticeMover(TutorialSessionSnapshot session)
+        {
+            int presentedSequence = _combatView.PresentedResultSequence;
+            IReadOnlyList<CombatResult> results = _combatResults.Results;
+            for (int index = results.Count - 1; index >= 0; index--)
+            {
+                CombatResult result = results[index];
+                if (result.Sequence <= session.PracticeResultSequence)
+                    break;
+                if (result.Sequence <= presentedSequence && result.BattleInstanceId == session.BattleInstanceId
+                    && result.Kind == CombatProcessingKind.Command && result.Accepted
+                    && result.CommandKind == CombatCommandKind.Move && result.PathMovement?.EnteredCells.Count > 0)
+                    return result.ActorId;
+            }
+
+            return EntityId.Empty;
+        }
+
+        private string PracticeText(TutorialStepData step, in CombatInputWindow window)
+        {
+            bool showFollowup = step.PracticeGoal switch
+            {
+                TutorialPracticeGoal.ConfirmGhostMove => window.IsGhostReady,
+                TutorialPracticeGoal.CancelAttackWithRightClick => window.IsAttackModeActive,
+                _ => false
+            };
+            return showFollowup ? step.PracticeFollowupText : _practiceGuide;
+        }
+
+        bool ITutorialPracticeView.HasMetViewGoal(TutorialSessionSnapshot session, TutorialPracticeGoal goal)
+        {
+            if (_practiceSession == null || _practiceSession.SessionId != session.SessionId
+                || _practiceSession.StepRevision != session.StepRevision)
+                return false;
+
+            CombatInputWindow window = _readInputWindow();
+            if (window.BattleInstanceId != session.BattleInstanceId)
+                return false;
+            return goal switch
+            {
+                TutorialPracticeGoal.OpenMainCardInfo => _locator.IsMainCardInfoOpen,
+                TutorialPracticeGoal.CancelAttackWithRightClick => !window.IsAttackModeActive
+                    && window.RightClickAttackCancels > _rightClickBaseline,
+                _ => false
+            };
+        }
+
+        private void CloseMainCardInfo()
+        {
+            if (!_ownsMainCardInfo) return;
+            _ownsMainCardInfo = false;
+            _locator.CloseMainCardInfo();
         }
 
         private TutorialSessionSnapshot ReadActiveSession()
@@ -183,7 +278,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             if (definition == null)
                 throw new ArgumentNullException(nameof(definition));
 
-            RequireUI().ShowBlockedNotice(FindStep(definition, stepKey).BlockedInputText);
+            TutorialStepData step = FindStep(definition, stepKey);
+            RequireUI().ShowBlockedNotice(CardText(step, step.BlockedInputText));
+        }
+
+        private string CardText(TutorialStepData step, string text)
+        {
+            if (step.PracticeGoal != TutorialPracticeGoal.OpenMainCardInfo || !text.Contains("{MainCharacter}"))
+                return text;
+            string name = _locator.MainCardName;
+            return text.Replace("{MainCharacter}", string.IsNullOrWhiteSpace(name) ? "메인 캐릭터" : name);
         }
 
         public void Close()
@@ -191,9 +295,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             _explanation = null;
             _practice = null;
             _practiceSession = null;
+            _lastPracticeMover = EntityId.Empty;
+            _skillSwitchNotice = null;
             _frame.Clear();
             _obstacles.Clear();
             List<Exception> errors = null;
+            CleanupErrors.Try(CloseMainCardInfo, ref errors);
             CleanupErrors.Try(ClearModelHighlights, ref errors);
             if (_ui != null)
                 CleanupErrors.Try(_ui.CloseAll, ref errors);

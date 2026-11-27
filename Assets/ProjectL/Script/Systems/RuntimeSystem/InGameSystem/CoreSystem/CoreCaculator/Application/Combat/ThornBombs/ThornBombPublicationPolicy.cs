@@ -22,6 +22,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var bomb in final.ThornBombs.Bombs)
                 ValidateBomb(bomb, requireSource: false, requireLivingTarget: !transition.Outcome.IsStageEnded);
 
+            var pattern = input.State.TailBossPattern;
+            // 고정 본체의 배치는 사망 뒤에도 폭발 직전의 위치 근거로 쓴다.
+            var boss = pattern == null ? null : input.Characters.FirstOrDefault(c => c.EntityId == pattern.BossId);
             long sequence = input.State.Turn.ControllerTurnSequence;
             foreach (var fact in transition.Events)
             {
@@ -30,7 +33,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     started.Final.ControllerTurnSequence == final.Turn.ControllerTurnSequence)
                     sequence = started.Final.ControllerTurnSequence;
 
+                if (fact is CombatTailBossPatternStateEvent stateChange) pattern = stateChange.Final;
+                if (fact is CombatThornBombDetonatedEvent detonation && detonation.Bomb.TailExposureSequence.HasValue &&
+                    (boss == null || boss.EntityId != detonation.Bomb.TargetId ||
+                     ThornBombResolution.TailAttachmentCell(pattern, boss, detonation.Bomb) != detonation.Center))
+                    throw new InvalidOperationException("가시 폭탄 폭심지가 부착 당시 꼬리의 수명과 다릅니다.");
                 if (fact is not CombatThornBombAttachedEvent attached) continue;
+                if (attached.Bomb.TailExposureSequence.HasValue &&
+                    (pattern?.BossId != attached.Bomb.TargetId || attached.Bomb.TailExposureSequence != pattern.ExposureSequence))
+                    throw new InvalidOperationException("가시 폭탄 부착이 현재 노출된 꼬리와 다릅니다.");
                 if (sequence < 1 || attached.Bomb.DueControllerTurnSequence != ThornBombRules.CalculateDueSequence(sequence))
                     throw new InvalidOperationException("가시 폭탄 만료 순번이 부착 시점과 다릅니다.");
 
@@ -41,7 +52,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             void ValidateBomb(ThornBombSnapshot bomb, bool requireSource, bool requireLivingTarget)
             {
                 var target = characters.FirstOrDefault(c => c.EntityId == bomb.TargetId);
-                if (target == null || (requireLivingTarget && (target.Health.IsDead || target.Area != CharacterRuntimeArea.Field)) ||
+                if (bomb.TailExposureSequence.HasValue && bomb.TargetId != input.State.TailBossPattern?.BossId ||
+                    target == null || (requireLivingTarget && (target.Health.IsDead || target.Area != CharacterRuntimeArea.Field)) ||
                     CombatCommandCalculator.RequiredProfile(input, target).Definition.FootprintLocalCells.Span
                         .IndexOf(bomb.AttachmentLocalCell) < 0)
                     throw new InvalidOperationException("가시 폭탄 대상 또는 부착 로컬 칸이 잘못되었습니다.");

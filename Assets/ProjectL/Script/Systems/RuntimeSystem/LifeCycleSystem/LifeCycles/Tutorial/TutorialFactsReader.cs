@@ -34,6 +34,8 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
             bool presentedEnemyAttack = false;
             bool presentedPlayerTurnEnd = false;
             bool hasCleanupResult = false;
+            bool presentedUndo = false;
+            bool metViewGoal = false;
             TutorialViewPresentationKind completedPresentation = TutorialViewPresentationKind.None;
             ITutorialViewExecution execution = sources.Execution;
 
@@ -47,10 +49,20 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
                         goal = sources.Store.GetRules(session.TutorialKey).Find(session.CurrentStepKey).PracticeGoal;
                         // 종료 뒤에도 결과 이력은 남지만 대상 기록은 정리됩니다. 조회보다 수명 검사를 먼저 합니다.
                         if (sameBattle && hasBattle && combat.Current != null && combat.Completion == null
+                            && combat.PendingDefeat == null
                             && sources.Progress.IsAttached && session.WaitReason == TutorialWaitReason.PracticeGoal)
-                            ReadPracticeResults(sources.CombatResults.Results, session, goal, presented,
-                                sources.Characters, combat.Current.Structures,
-                                out enteredCombat, out presentedMove, out presentedEnemyAttack, out presentedPlayerTurnEnd);
+                        {
+                            if (goal == TutorialPracticeGoal.OpenMainCardInfo || goal == TutorialPracticeGoal.CancelAttackWithRightClick)
+                            {
+                                metViewGoal = execution is ITutorialPracticeView view && view.HasMetViewGoal(session, goal);
+                            }
+                            else
+                            {
+                                ReadPracticeResults(sources.CombatResults.Results, session, goal, presented,
+                                    sources.Characters, combat.Current.Structures, out enteredCombat, out presentedMove,
+                                    out presentedEnemyAttack, out presentedPlayerTurnEnd, out presentedUndo);
+                            }
+                        }
                     }
 
                     if (!execution.TryGetCompletedPresentation(session.SessionId, session.StepRevision,
@@ -73,7 +85,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
                 combat.LatestResultSequence,
                 presented,
                 hasUnhandledCommand,
-                combat.Completion != null,
+                combat.Completion != null || combat.PendingDefeat != null,
                 enteredCombat,
                 presentedMove,
                 execution.IsInputMonopolized,
@@ -84,7 +96,9 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
                 completedPresentation,
                 hasCleanupResult,
                 presentedEnemyAttack,
-                presentedPlayerTurnEnd);
+                presentedPlayerTurnEnd,
+                presentedUndo,
+                metViewGoal);
         }
 
         /// <summary>활성 세션입니다. 없으면 null입니다. 활성 번호가 가리키는 세션이 없거나 끝났으면 상태 Store 불변식 위반이라 예외입니다.</summary>
@@ -102,15 +116,20 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
         private static void ReadPracticeResults(IReadOnlyList<CombatResult> results, TutorialSessionSnapshot session,
             TutorialPracticeGoal goal, int presentedSequence, ICharacterBufferReadSink characters,
             IReadOnlyList<StructureCombatFacts> structures, out bool enteredCombat, out bool presentedMove,
-            out bool presentedEnemyAttack, out bool presentedPlayerTurnEnd)
+            out bool presentedEnemyAttack, out bool presentedPlayerTurnEnd, out bool presentedUndo)
         {
             enteredCombat = false;
             presentedMove = false;
             presentedEnemyAttack = false;
             presentedPlayerTurnEnd = false;
+            presentedUndo = false;
             int baseline = goal == TutorialPracticeGoal.EnterCombat
                 ? session.StartResultSequence
                 : session.PracticeResultSequence;
+
+            CombatResult undone = goal == TutorialPracticeGoal.ConfirmGhostMove
+                ? FindPriorCommand(results, session, baseline, CombatCommandKind.UndoMove)
+                : null;
 
             for (int i = results.Count - 1; i >= 0; i--)
             {
@@ -131,12 +150,38 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Tutorial
                 if (goal == TutorialPracticeGoal.MoveAtLeastOneCell && result.CommandKind == CombatCommandKind.Move
                     && result.PathMovement != null && result.PathMovement.EnteredCells.Count >= 1)
                     presentedMove = true;
+                if (goal == TutorialPracticeGoal.ConfirmGhostMove && result.CommandKind == CombatCommandKind.Move
+                    && undone != null && undone.ActorId == result.ActorId
+                    && result.PathMovement != null && result.PathMovement.EnteredCells.Count >= 1)
+                    presentedMove = true;
+                if (goal == TutorialPracticeGoal.UndoPracticeMove && result.CommandKind == CombatCommandKind.UndoMove)
+                {
+                    CombatResult move = FindPriorCommand(results, session, result.Sequence - 1, CombatCommandKind.Move);
+                    if (move != null && result.UndoMovement?.MoveCommandNumber == move.CommandNumber)
+                        presentedUndo = true;
+                }
                 if (goal == TutorialPracticeGoal.AttackEnemyOnce && result.CommandKind == CombatCommandKind.Attack
                     && result.Attack.HasValue && result.Attack.Value.Succeeded)
                     presentedEnemyAttack |= HasEnemyHit(result, characters, structures);
                 if (goal == TutorialPracticeGoal.EndPlayerTurnOnce && result.CommandKind == CombatCommandKind.EndPlayerTurn)
                     presentedPlayerTurnEnd |= HasPlayerTurnEnded(result.Events);
             }
+        }
+
+        private static CombatResult FindPriorCommand(IReadOnlyList<CombatResult> results,
+            TutorialSessionSnapshot session, int baseline, CombatCommandKind kind)
+        {
+            for (int i = results.Count - 1; i >= 0; i--)
+            {
+                CombatResult result = results[i];
+                if (result.Sequence <= session.StartResultSequence)
+                    break;
+                if (result.Sequence <= baseline && result.BattleInstanceId == session.BattleInstanceId
+                    && result.Kind == CombatProcessingKind.Command && result.Accepted && result.CommandKind == kind)
+                    return result;
+            }
+
+            return null;
         }
 
         private static bool HasEnemyHit(CombatResult result, ICharacterBufferReadSink characters,

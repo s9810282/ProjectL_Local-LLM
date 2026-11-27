@@ -7,6 +7,7 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.CameraGroup.
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.ColorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.MeshSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.PlayerDirectorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.AreaOutlineSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display;
 
@@ -34,7 +35,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             IAudioSystemService audio,
             IUISystemService ui,
             ICameraEffectService cameraEffects,
-            ICameraCatalogService cameraCatalog)
+            ICameraCatalogService cameraCatalog, IPlayerDirectorSystemService directors)
         {
             Colors = colors ?? throw new ArgumentNullException(nameof(colors));
             // GridOutline 표시 모드가 칸 테두리를 그릴 때 쓴다. CellPrefab 모드에서도 같은 조립 경로라 필수로 받는다.
@@ -46,6 +47,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
             UI = ui ?? throw new ArgumentNullException(nameof(ui));
             CameraEffects = cameraEffects ?? throw new ArgumentNullException(nameof(cameraEffects));
             CameraCatalog = cameraCatalog ?? throw new ArgumentNullException(nameof(cameraCatalog));
+            Directors = directors ?? throw new ArgumentNullException(nameof(directors));
         }
 
         /// <summary>
@@ -66,7 +68,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
                 global.AudioServiceCommand,
                 global.UIServiceCommand,
                 render.CoreGroup.CameraGroup.CameraEffectSystem,
-                render.CoreGroup.CameraGroup.CameraCatalogSystem);
+                render.CoreGroup.CameraGroup.CameraCatalogSystem,
+                render.CoreGroup.PlayerDirectorSystemServices);
         }
 
         internal IColorSystemService Colors { get; }
@@ -87,5 +90,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat
 
         /// <summary>공용 전투 시점의 선택·복원에 사용하는 기존 카탈로그입니다.</summary>
         internal ICameraCatalogService CameraCatalog { get; }
+
+        internal IPlayerDirectorSystemService Directors { get; }
     }
 }

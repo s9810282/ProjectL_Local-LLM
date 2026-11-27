@@ -21,6 +21,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal IReadOnlyDictionary<EntityId, StructureCombatFacts> Structures => StructureFacts;
         /// <summary>사건 직전의 기믹 상태다. 점유(<see cref="StageGimmickState.BlockingCells"/>)를 읽는 검증이 쓴다.</summary>
         internal StageGimmickStateSet Gimmicks => _gimmicks;
+        internal long NextSourceId { get; private set; }
         internal MovementEnvironmentFacts Environment => _environment ??= new MovementEnvironmentFacts(_tiles.Values.ToArray());
         internal EnvironmentSemanticBindings Bindings => _bindings ??= new EnvironmentSemanticBindings(
             _terrain.ToArray(), _source.EnvironmentBindings.ObjectSourceIds, _source.EnvironmentBindings.ObstacleEntityIds);
@@ -38,6 +39,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             _environment = source.State.Environment;
             _bindings = source.EnvironmentBindings;
             _gimmicks = source.State.Gimmicks;
+            NextSourceId = source.State.EnvironmentProgress.NextSourceId;
         }
 
         internal CombatCommandInput CreateInput(CombatCommandState state) => _source.WithWorld(
@@ -49,11 +51,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             switch (occurrence)
             {
+                case CombatStage1StompEvent stomp:
+                    foreach (var piece in stomp.Created) StructureFacts.Add(piece.EntityId, piece);
+                    break;
+                case CombatStage1DebrisRemovedEvent broken:
+                    foreach (var piece in broken.Removed) StructureFacts.Remove(piece.EntityId);
+                    break;
                 case CombatCharacterEvent change:
                     _characters[change.Final.EntityId] = change.Final;
                     break;
                 case CombatTraitStateEvent change:
                     _characters[change.Final.EntityId] = change.Final;
+                    break;
+                case CombatSoulEvent soul when soul.Characters != null:
+                    foreach (var change in soul.Characters.Characters)
+                        _characters[change.Final.EntityId] = change.Final;
                     break;
                 case CombatSummonEvent change:
                     _characters[change.Created.EntityId] = change.Created;
@@ -68,21 +80,39 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     StructureFacts[change.Final.EntityId] = change.Final;
                     break;
                 case CombatMovementSourceEvent change:
-                    TileFacts[change.Final.Id] = change.Final;
-                    _environment = null;
+                    SetSource(change.Final);
+                    break;
+                case CombatObjectCreatedEvent change:
+                    SetSource(change.Source);
                     break;
                 case CombatPillarTerrainEvent change:
-                    TileFacts[change.Final.Id] = change.Final;
-                    _terrain ??= _source.EnvironmentBindings.TerrainSourceIds.ToHashSet();
-                    _terrain.Add(change.Final.Id);
-                    _environment = null;
-                    _bindings = null;
+                    SetTerrain(change.Final);
+                    for (int i = 0; i < change.CoveredFumaroles.Count; i++)
+                        SetSource(change.CoveredFumaroles[i]);
+                    break;
+                case CombatTerrainShatterCliffEvent change:
+                    SetTerrain(change.Final);
                     break;
                 case IStageGimmickStateChange change:
                     // 기믹 상태를 선언하는 사건만 반영한다. 점유가 있는 새 기믹은 사건에 이 인터페이스만 붙인다.
                     _gimmicks = _gimmicks.Replace(change.FinalGimmick);
                     break;
             }
+        }
+
+        private void SetTerrain(StaticTerrainFact terrain)
+        {
+            SetSource(terrain);
+            _terrain ??= _source.EnvironmentBindings.TerrainSourceIds.ToHashSet();
+            _terrain.Add(terrain.Id);
+            _bindings = null;
+        }
+
+        private void SetSource(MovementTileFact source)
+        {
+            TileFacts[source.Id] = source;
+            if (source.Id >= NextSourceId) NextSourceId = checked(source.Id + 1);
+            _environment = null;
         }
     }
 }

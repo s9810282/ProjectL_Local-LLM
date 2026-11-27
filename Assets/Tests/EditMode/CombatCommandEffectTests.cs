@@ -70,7 +70,7 @@ namespace ProjectL.Tests.Core
             var result = CombatCommandCalculator.Calculate(CombatCommandTestData.With(input, chars, state, artifacts: loadout, main: persistent), System.Array.Empty<IMovementTileRule>());
             Assert.That(result.Outcome.Outcome, Is.EqualTo(StageOutcome.Victory));
             Assert.That(result.Characters.Main.Final.CurrentHealth, Is.EqualTo(73));
-            Assert.That(result.Field.Final.Entries, Is.Empty);
+            Assert.That(result.Field.Final.Entries.Single().Cell, Is.EqualTo(new CellCoord(5, 3)));
             Assert.That(result.Characters.Characters.Single(c => c.Final.EntityId == chars[1].EntityId).Final.Health.CurrentHealth, Is.EqualTo(73));
             var completed = result.WithCompletion(new BattleCompletionChanges(new SoulActionChanges(result.Characters,
                 result.Field, result.ConsumedSoulIds), result.Outcome,
@@ -219,7 +219,7 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void NightForcedDeath_SpawnsAtDestinationAfterCollectionAndDoesNotCountDown()
+        public void CombatForcedDeath_SpawnsAtDestinationAfterCollectionAndDoesNotCountDown()
         {
             var input = ActorEffect(new KnockbackTraitSpec(1), new KnockbackTraitStatusSnapshot(1));
             var chars = input.Characters.ToArray(); chars[2] = CombatCommandTestData.With(chars[2], hp: 25);
@@ -227,7 +227,9 @@ namespace ProjectL.Tests.Core
             var state = EnvironmentDamageTests.WithDamageObjects(new CombatCommandState(8,8,input.State.Phase,                input.State.Structures,turn: input.State.Turn), (new CellCoord(5, 3), 7));
             var loadout = new ArtifactLoadoutSnapshot(0, new[] { new ArtifactPlacedEffectSnapshot(11, 4, ArtifactSoulSchemaTests.SoulEffect()) });
             var result = CombatCommandCalculator.Calculate(CombatCommandTestData.With(input, chars, state, artifacts: loadout), EnvironmentDamageTests.DamageRules);
-            Assert.That(result.Field.Final.Entries, Is.Empty);
+            Assert.That(result.Field.Final.Entries.Select(s => s.Cell),
+                Is.EqualTo(new[] { new CellCoord(5, 3), new CellCoord(5, 3) }));
+            Assert.That(result.Field.Final.Entries.Select(s => s.RemainingFactionTurns), Is.All.EqualTo(4));
             Assert.That(EnvironmentDamageTests.ActiveDamageTiles(result.FinalState), Is.Empty);
             var arrivalDeath = result.Events.OfType<CombatCharacterEvent>().Single(e =>
                 e.Kind == CombatEventKind.Died && e.Final.EntityId == new EntityId(2));

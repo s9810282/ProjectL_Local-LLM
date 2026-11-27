@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Cinemachine;
 using ProjectL.Framework.DataBase;
+using ProjectL.Systems.DataBaseSystem.Data.Render.Table.Effect.Enum;
 using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using UnityEngine;
 
@@ -80,7 +81,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         [Tooltip("적 턴 사이 간격입니다(초).")]
         [SerializeField, Min(0f)]
         private float enemyTurnGapSeconds = .4f;
-        [Header("보스 능력 연출 (보스 활성화 설계 D6b)")]
+        // 포효의 커짐·작아짐 값(옛 roarDelaySeconds·roarPulseSeconds·roarPeakScale)은 걷었다. 포효는 보스 공격 클립으로 칩니다(포효 설계 RA1·RA5).
+        [Header("보스 소환 연출 (보스 활성화 설계 D6b)")]
         [Tooltip("소환 칸을 강조한 뒤 유닛이 바닥 아래에서 올라오기 시작할 때까지의 시간입니다(초).")]
         [SerializeField, Min(0f)]
         private float summonRiseDelaySeconds = .3f;
@@ -93,15 +95,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         [Tooltip("올라오는 동안 Y축으로 도는 바퀴 수입니다.")]
         [SerializeField, Min(0f)]
         private float summonRiseTurns = 1f;
-        [Tooltip("포효 칸을 강조한 뒤 보스가 커지기 시작할 때까지의 시간입니다(초).")]
-        [SerializeField, Min(0f)]
-        private float roarDelaySeconds = .2f;
-        [Tooltip("포효 때 커지기와 작아지기에 걸리는 전체 시간입니다(초, 각각 절반). 공격 모션은 커진 채로 그 사이에 재생합니다.")]
-        [SerializeField, Min(0f)]
-        private float roarPulseSeconds = 1f;
-        [Tooltip("포효 때 가장 커지는 크기입니다. 현재 크기에 곱합니다(보스 프리팹 크기 2 기준 1.25 = 2.5, 1.5 = 3).")]
-        [SerializeField, Min(.01f)]
-        private float roarPeakScale = 1.25f;
+        [Tooltip("챕터(맵 키)마다 소환 이펙트입니다. 보스 소환·Nexus 증원·전투 진입 때 적 등장이 바닥에서 올라오기 시작할 때 그 칸 바닥에 냅니다. 줄이 없는 챕터는 이펙트 없이 등장합니다. 같은 맵 키는 한 줄만 둡니다.")]
+        [SerializeField]
+        private List<CombatChapterSpawnEffect> chapterSpawnEffects = new();
         [Header("낭떠러지 추락 연출 (임시)")]
         [Tooltip("낭떠러지에 떨어진 유닛이 구멍 아래로 떨어지는 전체 시간입니다(초). 끝나면 모델을 내려놓습니다.")]
         [SerializeField, Min(0f)]
@@ -115,6 +111,38 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         [Tooltip("전체 추락 시간 가운데 작아지기 시작하는 지점입니다(0 = 처음부터, 0.5 = 절반부터). 그 뒤 끝까지 끝 크기로 작아집니다. 0 이상 1 미만입니다.")]
         [SerializeField, Range(0f, .99f)]
         private float fallShrinkStart = .5f;
+        [Tooltip("유닛·구조물(장애물)이 낭떠러지로 떨어지기 시작하는 순간의 이펙트·흔들림입니다. 시점은 Start(사건 순간)만, 이펙트 자리는 떨어진 칸(EventCell)만 됩니다. " + "지연을 주어도 다음 사건은 기다리지 않지만, 기차 사건과 결과 끝은 그만큼 기다립니다. 소리는 유닛만 위 추락 프리셋이 냅니다.")]
+        [SerializeField]
+        private CombatVisualCueInput fallCues = new();
+        [Header("기둥 파괴 연출 (기둥·플랫폼 View 설계 PP3)")]
+        [Tooltip("기둥이 무너질 때 기둥 모델(UnitVisual 기둥 프리팹) 사본에 재생하는 붕괴 클립입니다(2026-11-21 사용자 \"StonePillar_Collapse 애니메이션\"). " +
+            "클립은 모델의 앞(+Z) 쪽으로 무너지게 만들어져 있어, 재생 직전에 사본을 Core 낙하 방향으로 돌립니다. 아래 닿는 시각에 깔린 유닛 사망·잔해 벽·메운 바닥이 시작하고, 아래 잔해로 바꾸는 시각에 사본이 사라지며 잔해가 나타납니다. " +
+            "비우면 옛 방식(모델이 바로 사라지고 아래 이펙트가 끝날 때까지 기다림)입니다.")]
+        [SerializeField] private AnimationClip pillarCollapseClip;
+        [Tooltip("붕괴 클립에서 기둥이 땅에 닿는 시각입니다(초). 이 순간 기둥 파괴 사건이 끝나 깔린 유닛 사망·잔해 벽·메운 바닥이 시작하고, 클립은 아래 잔해로 바꾸는 시각까지 모델이 이어서 재생합니다. " +
+            "아래 최대 시간보다 길면 최대 시간에 끝납니다. 0 이상이어야 합니다.")]
+        [SerializeField, Min(0f)]
+        private float pillarCollapseImpactSeconds = 1f;
+        [Tooltip("붕괴 클립에서 모델을 지우고 잔해로 바꾸는 시각입니다(초, 2026-11-22 사용자 \"바닥에 닿을 때 연기로 가리고 바꿈\"). 클립은 이 시각에서 끊기고, 조각은 이때 잔해 칸 위에 눕도록 맞춰집니다. " +
+            "아래 '땅에 닿는 순간 큐'(연기 등)가 덮고 있을 때로 두세요(보통 닿는 시각보다 조금 뒤). 위 닿는 시각보다 이르면 닿는 시각에 바꾸고, 클립 길이보다 길면 클립 끝입니다. 0 이상이어야 합니다.")]
+        [SerializeField, Min(0f)]
+        private float pillarDebrisSwapSeconds = 1.2f;
+        [Tooltip("기둥이 무너질 때 기둥 칸에 내는 이펙트입니다. 붕괴 클립이 있으면 클립 시작과 함께 내고 기다리지 않습니다. 클립이 없으면 모델이 바로 사라지고 이 이펙트가 끝날 때까지 기다립니다. " +
+            "Render DB 이펙트 표에 등록돼 있어야 합니다. Empty면 이펙트가 없습니다.")]
+        [SerializeField] private EffectType pillarBreakEffect = EffectType.Boom;
+        [Tooltip("기둥 붕괴 클립(또는 클립이 없을 때 파괴 이펙트)이 끝나기를 기다리는 최대 시간입니다(초). 더 길면 이 시간에 다음으로 넘어갑니다. 0보다 커야 합니다.")]
+        [SerializeField, Min(0.01f)]
+        private float pillarBreakMaxSeconds = 2f;
+        [Tooltip("기둥이 무너진 뒤 생기는 잔해(새 벽, 그리고 낭떠러지를 메운 칸)의 전용 외형입니다(2026-11-22 사용자). 기둥에서 가까운 칸부터 하단·중단·상단 프리팹과 위치 보정을 쓰고, 놓을 때 Y 각도를 범위 안에서 무작위로 고릅니다. " +
+            "자리마다 프리팹을 비우면 그 자리 잔해는 일반 외형(새 벽 = TerrainVisual 벽, 메운 낭떠러지 = 바닥 타일)입니다.")]
+        [SerializeField] private CombatPillarDebrisSettings pillarDebris = new();
+        [Tooltip("기둥에 깔려 죽는 유닛(아군·적)에 덧붙이는 이펙트·흔들림입니다(기둥·플랫폼 View 설계 PP3 보충). 그 유닛의 사망 칸 큐와 함께 나고, 시점은 Start(사망 반응 시작)·End(사망 반응 끝), 이펙트 자리는 깔린 유닛 몸(SubjectBody)만 됩니다. " + "깔린 유닛 사망은 기둥 파괴 이펙트가 끝난 뒤 시작합니다. 사망 반응 설정이 없는 유닛에는 나지 않습니다.")]
+        [SerializeField]
+        private CombatVisualCueInput pillarCrushCues = new();
+        [Tooltip("무너진 기둥이 땅에 닿는 순간 낙하 영향 칸마다 내는 이펙트·흔들림입니다(2026-11-21 사용자). 시점은 Start(닿는 순간 = 위 닿는 시각)만, 이펙트 자리는 사건 칸(EventCell)만이며 " +
+            "EventCell은 영향 칸 하나하나입니다(보통 기둥 높이만큼 3칸, 판 끝에서는 줄어듦). 이펙트는 칸마다 나고 흔들림은 한 번만 납니다. 다음 사건은 기다리지 않습니다.")]
+        [SerializeField]
+        private CombatVisualCueInput pillarImpactCues = new();
         [Header("약한 지반 붕괴 연출 (타일 교체 설계 TR8)")]
         [Tooltip("약한 지반이 무너질 때 그 칸 외형(바뀐 바닥 타일)이 떨리는 시간입니다(초). 이 동안 다음 사건(그 칸 유닛 추락)은 기다립니다. 0이면 떨지 않고 바로 가라앉습니다.")]
         [SerializeField, Min(0f)]
@@ -134,11 +162,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         [Tooltip("약한 지반을 밟을 때 붕괴 연출의 떨림 시간·강도와 하강 시간에 곱합니다. 0이면 즉시 내려갑니다.")]
         [SerializeField, Min(0f)]
         private float weakGroundEntryScale = .5f;
+        [Tooltip("약한 지반이 무너져 낭떠러지가 되는 순간의 이펙트·흔들림입니다. 시점은 Start(사건 순간)만, 이펙트 자리는 무너진 칸(EventCell)만 됩니다. " + "지연을 주어도 다음 사건은 기다리지 않지만, 기차 사건과 결과 끝은 그만큼 기다립니다. 소리는 위 붕괴 프리셋이 냅니다.")]
+        [SerializeField]
+        private CombatVisualCueInput weakGroundCollapseCues = new();
         [Header("카메라 연출 (카메라 연출 조각 설계 K5)")]
-        [Tooltip("포효 때 맵 카메라 줌 배율입니다. 기준 렌즈값에 곱하며 작을수록 확대입니다. 1이면 줌하지 않습니다. 커짐·작아짐과 같은 시간(맥박 절반)에 들어가고 돌아옵니다.")]
+        [Tooltip("포효 때 맵 카메라 줌 배율입니다. 기준 렌즈값에 곱하며 작을수록 확대입니다. 1이면 줌하지 않습니다. 보스 공격 클립이 시작할 때 들어가고 클립이 끝나면 돌아옵니다.")]
         [SerializeField, Min(.01f)]
         private float roarZoomRatio = .85f;
-        [Tooltip("포효 박치기가 맞는 순간의 카메라 흔들림 세기입니다(아래 방향 속도 크기). 0이면 흔들지 않습니다. 맵 카메라에 흔들림 수신기(Listener)가 있어야 보입니다.")]
+        [Tooltip("포효 줌이 들어가는 시간이자 돌아오는 시간입니다(초, 각각). 0이면 바로 바뀝니다.")]
+        [SerializeField, Min(0f)]
+        private float roarZoomSeconds = .5f;
+        [Tooltip("포효 공격이 맞는 순간의 카메라 흔들림 세기입니다(아래 방향 속도 크기). 0이면 흔들지 않습니다. 맵 카메라에 흔들림 수신기(Listener)가 있어야 보입니다.")]
         [SerializeField, Min(0f)]
         private float roarShakeStrength = .4f;
         [Tooltip("포효 흔들림 시간입니다(초). 양수여야 하며, 값 검사는 카메라 효과가 보낼 때 합니다(설계 K5 결정 A).")]
@@ -189,13 +223,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         [Tooltip("유닛이 낭떠러지로 떨어지기 시작할 때의 효과음 프리셋입니다. -1이면 프리셋을 지정하지 않고 냅니다(Boot Fall 칸에는 지금 프리셋이 없어 기본 소리). " + "0 이상을 쓰려면 Boot Fall 칸에 그 프리셋을 먼저 더해야 하며, 없으면 재생 때 오류입니다. 유닛의 이어지는 사망 소리는 따로 납니다.")]
         [SerializeField, Min(-1)]
         private int fallSoundPreset = -1;
-        [Header("전투 연출 큐 (이펙트 창구 확장 설계 EC5)")]
-        [Tooltip("유닛·구조물(장애물)이 낭떠러지로 떨어지기 시작하는 순간의 이펙트·흔들림입니다. 시점은 Start(사건 순간)만, 이펙트 자리는 떨어진 칸(EventCell)만 됩니다. " + "지연을 주어도 다음 사건은 기다리지 않지만, 기차 사건과 결과 끝은 그만큼 기다립니다. 소리는 유닛만 위 추락 프리셋이 냅니다.")]
-        [SerializeField]
-        private CombatVisualCueInput fallCues = new();
-        [Tooltip("약한 지반이 무너져 낭떠러지가 되는 순간의 이펙트·흔들림입니다. 시점은 Start(사건 순간)만, 이펙트 자리는 무너진 칸(EventCell)만 됩니다. " + "지연을 주어도 다음 사건은 기다리지 않지만, 기차 사건과 결과 끝은 그만큼 기다립니다. 소리는 위 붕괴 프리셋이 냅니다.")]
-        [SerializeField]
-        private CombatVisualCueInput weakGroundCollapseCues = new();
         public float MovementStepSeconds => movementStepSeconds;
         public float MovementTurnSeconds => movementTurnSeconds;
         public float StepClimbHop => stepClimbHop;
@@ -217,14 +244,25 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         public float SummonRiseSeconds => summonRiseSeconds;
         public float SummonRiseDepth => summonRiseDepth;
         public float SummonRiseTurns => summonRiseTurns;
-        public float RoarDelaySeconds => roarDelaySeconds;
-        public float RoarPulseSeconds => roarPulseSeconds;
-        public float RoarPeakScale => roarPeakScale;
+        /// <summary>챕터별 소환 이펙트 줄입니다. 읽기만 합니다.</summary>
+        internal IReadOnlyList<CombatChapterSpawnEffect> ChapterSpawnEffects => chapterSpawnEffects;
         public float FallSeconds => fallSeconds;
         public float FallDepth => fallDepth;
         public float FallEndScale => fallEndScale;
         /// <summary>전체 추락 시간 가운데 작아지기 시작하는 지점입니다(0 이상 1 미만).</summary>
         public float FallShrinkStart => fallShrinkStart;
+        /// <summary>기둥 모델 사본에 재생하는 붕괴 클립입니다. null이면 옛 이펙트 대기 방식입니다(2026-11-21 사용자).</summary>
+        public AnimationClip PillarCollapseClip => pillarCollapseClip;
+        /// <summary>붕괴 클립에서 기둥이 땅에 닿는 시각입니다(초). 기둥 파괴 사건이 이때 끝납니다.</summary>
+        public float PillarCollapseImpactSeconds => pillarCollapseImpactSeconds;
+        /// <summary>붕괴 클립에서 모델을 지우고 잔해로 바꾸는 시각입니다(초). 클립 길이보다 길면 클립 끝입니다.</summary>
+        public float PillarDebrisSwapSeconds => pillarDebrisSwapSeconds;
+        /// <summary>부서진 기둥 칸에 낼 이펙트입니다. Empty면 없음입니다(기둥·플랫폼 View 설계 PP3).</summary>
+        public EffectType PillarBreakEffect => pillarBreakEffect;
+        /// <summary>기둥 파괴 이펙트 끝을 기다리는 최대 시간입니다(초).</summary>
+        public float PillarBreakMaxSeconds => pillarBreakMaxSeconds;
+        /// <summary>기둥 잔해 벽 전용 외형(하단·중단·상단 프리팹·보정·무작위 Y 각도)입니다(2026-11-22 사용자).</summary>
+        internal CombatPillarDebrisSettings PillarDebris => pillarDebris;
         /// <summary>바닥 교체 외형이 사건 시점에 빠질 때 떨리는 시간입니다(초, 타일 교체 설계 TR8).</summary>
         public float TileCollapseShakeSeconds => tileCollapseShakeSeconds;
         /// <summary>떨림 세기입니다(월드 단위).</summary>
@@ -238,6 +276,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
 
         public float WeakGroundEntryScale => weakGroundEntryScale;
         public float RoarZoomRatio => roarZoomRatio;
+        /// <summary>포효 줌이 들어가는 시간이자 돌아오는 시간입니다(초, 포효 설계 RA2, 계획 TP-6).</summary>
+        public float RoarZoomSeconds => roarZoomSeconds;
         public float RoarShakeStrength => roarShakeStrength;
         public float RoarShakeSeconds => roarShakeSeconds;
         public CinemachineImpulseDefinition.ImpulseShapes RoarShakeShape => roarShakeShape;
@@ -265,6 +305,25 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         internal CombatEventCues FallCues => ReadCues(fallCues, nameof(fallCues));
         /// <summary>약한 지반 붕괴 순간 큐입니다. 읽을 때마다 새 값을 만들고, 보관은 쓰는 쪽이 합니다(이펙트 창구 확장 계획 P6).</summary>
         internal CombatEventCues WeakGroundCollapseCues => ReadCues(weakGroundCollapseCues, nameof(weakGroundCollapseCues));
+        /// <summary>기둥에 깔린 유닛의 사망에 덧붙이는 큐입니다. 사망 칸과 같은 규칙(Start·End, 주체 몸)입니다.</summary>
+        internal CombatEventCues PillarCrushCues => ReadCues(pillarCrushCues, nameof(pillarCrushCues));
+        /// <summary>무너진 기둥이 땅에 닿는 순간 영향 칸마다 내는 큐입니다. 읽을 때마다 새 값을 만들고, 보관은 쓰는 쪽이 합니다.</summary>
+        internal CombatEventCues PillarImpactCues => ReadCues(pillarImpactCues, nameof(pillarImpactCues));
+
+        /// <summary>챕터별 소환 이펙트 줄마다 값 조건을 보고, 같은 맵 키가 두 줄이면 거절합니다.</summary>
+        private void ValidateChapterSpawnEffects()
+        {
+            if (chapterSpawnEffects == null) throw new InvalidOperationException("[CombatPresentationSettingsData] 챕터별 소환 이펙트 목록이 필요합니다.");
+            var keys = new HashSet<int>();
+            for (int i = 0; i < chapterSpawnEffects.Count; i++)
+            {
+                CombatChapterSpawnEffect row = chapterSpawnEffects[i]
+                    ?? throw new InvalidOperationException($"[CombatPresentationSettingsData] 챕터별 소환 이펙트 {i}번 줄이 비어 있습니다.");
+                row.Validate($"{nameof(chapterSpawnEffects)}[{i}]");
+                if (!keys.Add(row.MapKey))
+                    throw new InvalidOperationException($"[CombatPresentationSettingsData] 챕터별 소환 이펙트에 같은 맵 키가 두 줄 있습니다: {row.MapKey}");
+            }
+        }
 
         /// <summary>모든 값을 조건 함수로 검사합니다. 표가 만들 때와 전투 표시 조립 맨 앞에서 부릅니다.</summary>
         internal void Validate()
@@ -275,6 +334,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
             railwayDrop.Validate();
             if (nexusDrop == null) throw new InvalidOperationException("[CombatPresentationSettingsData] Nexus 낙하 설정이 필요합니다.");
             nexusDrop.Validate();
+            if (pillarDebris == null) throw new InvalidOperationException("[CombatPresentationSettingsData] 기둥 잔해 설정이 필요합니다.");
+            pillarDebris.Validate();
             ValidateSeconds(enemyEntryRowGapSeconds, nameof(enemyEntryRowGapSeconds));
             CombatPresentationValueRules.RequireNonNegative(bodyTextStackGap, nameof(bodyTextStackGap));
             // 순서는 옛 씬 검사·능력 동작 생성자와 같습니다. 여러 값이 함께 잘못됐을 때 먼저 알리는 값이 같습니다.
@@ -284,13 +345,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
             ValidateSeconds(movementTurnSeconds, nameof(movementTurnSeconds));
             ValidateSeconds(summonRiseDelaySeconds, nameof(summonRiseDelaySeconds));
             ValidateSeconds(summonRiseSeconds, nameof(summonRiseSeconds));
-            ValidateSeconds(roarDelaySeconds, nameof(roarDelaySeconds));
-            ValidateSeconds(roarPulseSeconds, nameof(roarPulseSeconds));
             ValidateRiseDepth(summonRiseDepth, nameof(summonRiseDepth));
             ValidateRiseTurns(summonRiseTurns, nameof(summonRiseTurns));
-            ValidatePeakScale(roarPeakScale, nameof(roarPeakScale));
-            // 카메라 값은 우리 개념(배율·세기)만 검사합니다. 흔들림 시간·모양의 조건 원본은 카메라 효과입니다(카메라 연출 조각 설계 K5 결정 A).
+            ValidateChapterSpawnEffects();
+            // 카메라 값은 우리 개념(배율·세기·줌 시간)만 검사합니다. 흔들림 시간·모양의 조건 원본은 카메라 효과입니다(카메라 연출 조각 설계 K5 결정 A).
             ValidateZoomRatio(roarZoomRatio, nameof(roarZoomRatio));
+            ValidateSeconds(roarZoomSeconds, nameof(roarZoomSeconds));
             ValidateShakeStrength(roarShakeStrength, nameof(roarShakeStrength));
             ValidateShakeStrength(trainShakeStrength, nameof(trainShakeStrength));
             ValidateZoomRatio(trainZoomRatio, nameof(trainZoomRatio));
@@ -305,6 +365,12 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
             ValidateSeconds(fallSeconds, nameof(fallSeconds));
             ValidateFallDepth(fallDepth, nameof(fallDepth));
             ValidateFallEndScale(fallEndScale, nameof(fallEndScale));
+            ValidateStepSeconds(pillarBreakMaxSeconds, nameof(pillarBreakMaxSeconds));
+            // 0 이상 조건 원본은 수 규칙 한 곳입니다(2026-11-22 검토 L5).
+            CombatPresentationValueRules.RequireNonNegative(pillarCollapseImpactSeconds, nameof(pillarCollapseImpactSeconds));
+            CombatPresentationValueRules.RequireNonNegative(pillarDebrisSwapSeconds, nameof(pillarDebrisSwapSeconds));
+            if (pillarBreakEffect != EffectType.Empty && !CombatPresentationEffectRules.IsPlayable(pillarBreakEffect))
+                throw new ArgumentOutOfRangeException(nameof(pillarBreakEffect), pillarBreakEffect, CombatPresentationEffectRules.PlayableRule);
             // 2차 소리 프리셋도 맨 뒤에 둡니다(같은 까닭).
             ValidateSoundPreset(fallSoundPreset, nameof(fallSoundPreset));
             ValidateSoundPreset(weakGroundCollapseSoundPreset, nameof(weakGroundCollapseSoundPreset));
@@ -321,6 +387,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
             // 사실 사건 큐도 맨 뒤에 둡니다(같은 까닭). 칸 규칙의 원본은 큐 규칙입니다(이펙트 창구 확장 설계 EC3).
             CombatPresentationCueRules.Require(FallCues, CombatCueEvent.Fall, $"[CombatPresentationSettingsData] {nameof(fallCues)}");
             CombatPresentationCueRules.Require(WeakGroundCollapseCues, CombatCueEvent.WeakGroundCollapse, $"[CombatPresentationSettingsData] {nameof(weakGroundCollapseCues)}");
+            CombatPresentationCueRules.Require(PillarCrushCues, CombatCueEvent.Death, $"[CombatPresentationSettingsData] {nameof(pillarCrushCues)}");
+            CombatPresentationCueRules.Require(PillarImpactCues, CombatCueEvent.PillarImpact, $"[CombatPresentationSettingsData] {nameof(pillarImpactCues)}");
             // 약한 지반 붕괴 연출 값도 맨 뒤에 둡니다(같은 까닭, 타일 교체 설계 TR8).
             ValidateSeconds(tileCollapseShakeSeconds, nameof(tileCollapseShakeSeconds));
             ValidateTileCollapseAmount(tileCollapseShakeStrength, nameof(tileCollapseShakeStrength));
@@ -398,13 +466,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSett
         {
             if (!CombatPresentationValueRules.IsNonNegative(turns))
                 throw new ArgumentOutOfRangeException(name, "소환 등장 회전 바퀴 수는 유한한 0 이상의 값이어야 합니다.");
-        }
-
-        /// <summary>포효 커지기 배율 조건입니다(유한한 양수).</summary>
-        internal static void ValidatePeakScale(float scale, string name)
-        {
-            if (!CombatPresentationValueRules.IsPositive(scale))
-                throw new ArgumentOutOfRangeException(name, "포효 커지기 배율은 유한한 양수여야 합니다.");
         }
 
         /// <summary>낭떠러지 추락 깊이 조건입니다(유한한 0 이상).</summary>

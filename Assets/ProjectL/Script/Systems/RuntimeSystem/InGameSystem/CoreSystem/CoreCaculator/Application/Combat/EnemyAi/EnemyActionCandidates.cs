@@ -37,6 +37,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private MovementPath _pursuitPath;
         private HashSet<CellCoord> _arrivalCells;
         private HashSet<CellCoord> _collapseLandings;
+        private HazardExposure? _holdExposure;
         private bool _disposed;
         private bool _faulted;
 
@@ -55,6 +56,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>이 행위자의 교전 필드다. 이동할 수 없거나 대상이 없으면 없다.</summary>
         internal EnemyEngagementField Field => Completed(_field);
         internal CharacterCombatFacts Actor => _actor;
+        internal EnemySelfDestructPosition BlastPosition { get; private set; }
         /// <summary>공격 후보가 끝나 행위자 순서를 정할 수 있다(교전 필드와 이동 후보 탐색 전). 끝났으면 늘 참이다.</summary>
         internal bool OrderReady { get; private set; }
         /// <summary>
@@ -85,7 +87,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 위험 종류를 고르지 않고 소유자 사실(예보 노출·약한 지반 착지)만 읽는다. 후보 탐색과 결정 세션이 함께 부른다.
         /// </summary>
         internal static bool IsCertainLethal(int health, in HazardExposure arrival, bool collapseLanding) =>
-            collapseLanding || arrival.KnownHpLoss >= health;
+            collapseLanding || (arrival.KnownHpLoss >= health && !arrival.SurvivesLethalLoss);
 
         /// <summary>
         /// 모두 치명일 때 덜 치명적인 쪽을 고르는 순위다(계획 R-3 규칙 4-4). 기존 위험 순위(<see cref="HazardRank"/>)이고,
@@ -94,9 +96,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static (bool terminal, int possible, int known, int bind) LethalRank(int health, in HazardExposure arrival,
             bool collapseLanding)
         {
-            if (collapseLanding) return (true, health, health, arrival.PossibleBindEndCount);
-            var rank = HazardRank(arrival, health);
-            return (IsCertainLethal(health, arrival, false), rank.possible, rank.known, rank.bind);
+            if (collapseLanding) return (true, health, health, 0);
+            return HazardRank(arrival, health);
         }
         /// <summary>
         /// 접근 진척입니다(교전 필드의 남은 비용 감소). 필드가 칸 상한에 걸려 버려졌으면 대표 추격 경로의 끝 칸에만 그 걸음 수를 줍니다.
@@ -108,6 +109,42 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             return _pursuitPath?.Endpoint == move.Path.Endpoint ? _pursuitPath.StepCount : 0;
         }
         internal bool CollapsesOnLanding(CellCoord cell) => _collapseLandings?.Contains(cell) == true;
+
+        // 다음 진입에 무너질 착지 칸이다. 도발 경로 판단(Build)과 이동 탐색(MoveSteps)이 같은 집합을 쓰도록 후보 계산 앞에서 한 번 모은다.
+        private void CollectCollapseLandings(MovementEnvironmentFacts environment)
+        {
+            foreach (var tile in environment.Tiles)
+                if (tile.Active && !tile.IsMine && WeakGroundCalculator.CollapsesOnNextEntry(tile, _input.EnvironmentBindings))
+                    (_collapseLandings ??= new HashSet<CellCoord>()).Add(tile.Cell);
+        }
+
+        // 제자리의 위험이다. 자폭 보유자는 주변 점유를 함께 잡는다. 도발 경로 판단과 이동 탐색이 같은 값을 쓴다.
+        private HazardExposure HoldExposure()
+        {
+            if (_holdExposure is HazardExposure cached) return cached;
+            bool holder = EnemySelfDestructPosition.IsHolder(_actor);
+            var exposure = _hazards.Evaluate(_actor, Array.Empty<CellCoord>(), _actor.Anchor.Value,
+                projectedWorld: holder ? _input : null, captureOccupants: holder, landings: _context.Landings);
+            _holdExposure = exposure;
+            return exposure;
+        }
+
+        // 빔 칸 하나의 착지 위험이다. 인자는 _beamCell로 받고 결과는 _beamExposure에 둔다(돌려 보기가 같은 대리자를 다시 부를 수 있게).
+        private (IReadOnlyList<CellCoord> Path, CellCoord Cell, CombatAssessmentGap Gaps) _beamCell;
+        private HazardExposure _beamExposure;
+        private Action _evaluateBeamCell;
+
+        private void EvaluateBeamCell() => _beamExposure = _hazards.Evaluate(_actor, _beamCell.Path, _beamCell.Cell, _beamCell.Gaps,
+            projectedWorld: BlastPosition?.World, captureOccupants: BlastPosition != null, landings: _context.Landings);
+
+        // 대표 경로(도발·추격)의 착지가 확실히 치명이라 거를 경로인지다(계획 R-3 규칙 2·4-3). 제자리도 확실히 치명이면 거르지 않는다(규칙 4-4).
+        private bool IsLethalLanding(MovementPath path)
+        {
+            int health = _actor.Health.CurrentHealth;
+            if (path == null || IsCertainLethal(health, HoldExposure(), false)) return false;
+            var arrival = _hazards.Evaluate(_actor, path.Cells, path.Endpoint, landings: _context.Landings);
+            return IsCertainLethal(health, arrival, CollapsesOnLanding(path.Endpoint));
+        }
 
         internal EnemyActionCandidates(EnemyDecisionContext context, CharacterCombatFacts actor, StageHazardForecast hazards,
             bool followupOnly = false)
@@ -180,6 +217,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             EnemyDecisionContext.ObservedGeometry geometry = null;
             foreach (var _ in _context.GeometrySteps(value => geometry = value)) yield return 0;
             var environment = geometry.Environment;
+            CollectCollapseLandings(environment);
             Target pursuit = null;
             IReadOnlyCollection<CharacterCombatFacts> taunters = null;
             foreach (var _ in TauntTargeting.SourceSteps(_input, _actor, value => taunters = value)) yield return 0;
@@ -210,6 +248,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 foreach (var source in taunters)
                 {
                     foreach (var _ in PursuitSteps(source.EntityId, value => tauntRoute = value)) yield return 0;
+                    // 착지가 확실히 치명인 도발 경로는 닿을 수 없는 경로와 같게 본다. 그래야 경로가 없을 때처럼
+                    // 다른 대상 공격·추격이 남는다(전에는 의무만 남고 경로가 걸러져 이동·공격 후보 없이 대기했다).
+                    bool lethalLanding = false;
+                    foreach (var _ in HazardLandingMemo.ProbeSteps(_context.Landings, () => lethalLanding = IsLethalLanding(tauntRoute)))
+                        yield return 0;
+                    if (lethalLanding)
+                    {
+                        LethalLandingsDropped++;
+                        tauntRoute = null;
+                    }
                     if (tauntRoute == null) continue;
                     RequiredTauntSource = source.EntityId;
                     pursuit = targets[(0, source.EntityId.Value)];
@@ -335,8 +383,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (tile.Active)
                 {
                     if (tile.IsMine) mines.Add(tile.Cell);
-                    else if (WeakGroundCalculator.CollapsesOnNextEntry(tile, _input.EnvironmentBindings))
-                        (_collapseLandings ??= new HashSet<CellCoord>()).Add(tile.Cell);
+                    // 붕괴 착지 칸은 Build가 CollectCollapseLandings로 이미 모았다. 도착 규칙 칸으로는 세지 않는다.
+                    else if (WeakGroundCalculator.CollapsesOnNextEntry(tile, _input.EnvironmentBindings)) { }
                     else if (tile.TriggersArrivalRule)
                     {
                         _arrivalCells.Add(tile.Cell);
@@ -352,7 +400,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var destinations = new List<Destination>();
             int health = _actor.Health.CurrentHealth;
             int maxHealth = _actor.Health.MaxHealth;
-            var holdExposure = _hazards.Evaluate(_actor, Array.Empty<CellCoord>(), origin.Cell);
+            bool holder = EnemySelfDestructPosition.IsHolder(_actor);
+            HazardExposure holdExposure = default;
+            foreach (var _ in HazardLandingMemo.ProbeSteps(_context.Landings, () => holdExposure = HoldExposure())) yield return 0;
             var currentRisk = HazardRank(holdExposure, health);
             // 제자리도 확실히 치명이면 치명 착지도 남겨 덜 치명적인 쪽을 고를 수 있게 한다(계획 R-3 규칙 4-4).
             bool holdLethal = IsCertainLethal(health, holdExposure, false);
@@ -381,16 +431,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     if (canTraverse) frontier.Enqueue(next);
                     if (!canLand) continue;
 
-                    var exposure = _hazards.Evaluate(_actor, Array.Empty<CellCoord>(), cell, next.Risk.Gaps);
+                    // 진입 날림은 날림 칸에서 착지 분포로 평가한다(토네이도 착지 예보 계획 TP-4). 종점과 상관없이 같은 기억 값을 쓴다.
+                    // 칸마다 불리므로 토네이도가 없으면 바로 평가하고, 돌려 보기는 한 번 만든 대리자로 한다(칸마다 할당하지 않게).
+                    _beamCell = (next.Risk.ThrowPath, cell, next.Risk.Gaps);
+                    if (_hazards.HasRelocation)
+                        foreach (var _ in HazardLandingMemo.ProbeSteps(_context.Landings, _evaluateBeamCell ??= EvaluateBeamCell)) yield return 0;
+                    else EvaluateBeamCell();
+                    var exposure = _beamExposure;
                     bool collapse = CollapsesOnLanding(cell);
                     if (!holdLethal && IsCertainLethal(health, exposure, collapse))
                     {
                         LethalLandingsDropped++;
                         continue;
                     }
-                    var hazard = collapse
-                        ? (true, health, health, exposure.PossibleBindEndCount)
-                        : HazardRank(exposure, health);
+                    var hazard = LethalRank(health, exposure, collapse);
                     long score = CheapScore(cell, exposure, collapse, true);
                     destinations.Add(new Destination(next, hazard, score, complete && _field.IsAttackPosition(cell),
                         complete ? _field.Progress(cell) : 0));
@@ -403,15 +457,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             // 공격 위치이면 그 칸 최선 대상의 값(후속 공격의 대리값)을 센다. 제자리는 진척·후속 공격 없이 같은 식이다.
             long CheapScore(CellCoord cell, HazardExposure exposure, bool collapse, bool moving)
             {
-                var threatAt = threat.Evaluate(_actor, cell);
+                var threatAt = threat.AtFirstPlacement(_actor, cell, exposure.FirstPlacement, out var placements);
+                var blastPlacements = holder ? threat.ForBlastOccupants(exposure, placements) : null;
+                if (!moving && holder) BlastPosition = EnemySelfDestructPosition.FromHold(_input, _actor, exposure, threatAt, blastPlacements);
                 long followup = moving && complete && _field.IsAttackPosition(cell) && _field.TryGetBestTarget(cell, out var best)
                     ? _field.TargetValue(best) : 0;
-                var facts = new EnemyScoreFacts(CombatAssessmentGap.None,
-                    actorHazardLoss: EnemyUtilityScorer.LossPermille(collapse ? health : exposure.PossibleHpLoss, health, maxHealth),
+                var facts = new EnemyScoreFacts(exposure.Gaps | threatAt.Gaps,
+                    actorHazardLoss: collapse ? EnemyUtilityScorer.LossPermille(health, health, maxHealth)
+                        : EnemyUtilityScorer.LossPermille(exposure.ScoredHpLoss, health, maxHealth),
                     playerThreat: threatAt.EstimatedLossPermille, playerThreatLethal: threatAt.IsLethal,
                     engagementProgress: moving && complete ? _field.Progress(cell) : 0, subsequentAttackBenefit: followup,
-                    nextTurnStrike: NextTurnStrike(_field, _actor, cell, _targets, _hazards),
-                    additionalForecastBind: exposure.AdditionalBindAtNextOpportunity);
+                    nextTurnStrike: exposure.AllowsNextStrikeEstimate ? NextTurnStrike(_field, _actor, cell, _targets, _hazards) : 0,
+                    additionalForecastBind: exposure.AdditionalBindAtNextOpportunity, placementThreats: placements,
+                    selfDestructPosition: moving ? BlastPosition?.MoveDelta(_input, _actor, cell, exposure, threatAt, blastPlacements, collapse, false) ?? 0 : 0);
                 return EnemyUtilityScorer.Score(facts, weights);
             }
 
@@ -422,8 +480,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             _pursuitPath = tauntRoute ?? fallback;
             // 대표 경로(도발·추격)의 착지가 확실히 치명이면 후보에서 뺀다.
             bool obligation = tauntRoute != null;
-            tauntRoute = SafeRoute(tauntRoute);
-            fallback = SafeRoute(fallback);
+            foreach (var _ in HazardLandingMemo.ProbeSteps(_context.Landings, () => tauntRoute = SafeRoute(tauntRoute))) yield return 0;
+            foreach (var _ in HazardLandingMemo.ProbeSteps(_context.Landings, () => fallback = SafeRoute(fallback))) yield return 0;
 
             var beam = SelectBeam(destinations, currentRisk, obligation, tauntRoute, fallback);
             var built = new List<(EnemyDecision move, (long score, int steps, int y, int x) rank)>(beam.Count);
@@ -446,9 +504,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
             MovementPath SafeRoute(MovementPath path)
             {
-                if (path == null || holdLethal) return path;
-                var arrival = _hazards.Evaluate(_actor, Array.Empty<CellCoord>(), path.Endpoint);
-                if (!IsCertainLethal(health, arrival, CollapsesOnLanding(path.Endpoint))) return path;
+                if (!IsLethalLanding(path)) return path;
                 LethalLandingsDropped++;
                 return null;
             }
@@ -595,9 +651,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             var gaps = _hazards.EntryGaps(_actor, cell);
             bool throws = (gaps & CombatAssessmentGap.UnknownPosition) != 0;
+            // 토네이도 진입 날림은 위치 모름이 아니라 그 칸에서의 착지 분포다(계획 TP-4): 칸을 들고 가고 위치 모름은 빼서 넘긴다.
+            bool relocates = throws && _hazards.EntryRelocates(_actor, cell);
+            if (relocates) gaps &= ~CombatAssessmentGap.UnknownPosition;
             bool other = _arrivalCells.Contains(cell);
             if (other) gaps |= CombatAssessmentGap.UnsupportedEffect;
-            return new EntryRisk(throws ? 1 : 0, throws || other ? 1 : 0, gaps);
+            return new EntryRisk(throws ? 1 : 0, throws || other ? 1 : 0, gaps, relocates ? cell : (CellCoord?)null);
         }
 
         /// <summary>
@@ -655,27 +714,46 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         internal static (bool terminal, int possible, int known, int bind) HazardRank(HazardExposure exposure, int health) =>
-            (exposure.KnownHpLoss >= health, exposure.PossibleHpLoss, exposure.KnownHpLoss, exposure.PossibleBindEndCount);
+            (IsCertainLethal(health, exposure, false), exposure.PossibleHpLoss, exposure.KnownHpLoss,
+                exposure.AdditionalBindAtNextOpportunity ? exposure.PossibleBindEndCount : 0);
 
         private static long Distance(CellCoord first, CellCoord second) =>
             Math.Abs((long)first.X - second.X) + Math.Abs((long)first.Y - second.Y);
 
         private readonly struct EntryRisk
         {
+            private static readonly CellCoord[] NoPath = Array.Empty<CellCoord>();
+            private readonly CellCoord[] _throwPath;
             internal int Throws { get; }
             internal int Contacts { get; }
             internal CombatAssessmentGap Gaps { get; }
+            /// <summary>경로에서 처음 날린 칸이다(토네이도 진입). 그 뒤 칸은 런타임에서 밟지 않는다.</summary>
+            internal CellCoord? ThrowCell { get; }
+            /// <summary>예보 평가에 넘길 경로다: 날린 칸 하나, 없으면 빈 경로.</summary>
+            internal IReadOnlyList<CellCoord> ThrowPath => _throwPath ?? NoPath;
             internal (int throws, int contacts) Rank => (Throws, Contacts);
 
-            internal EntryRisk(int throws, int contacts, CombatAssessmentGap gaps)
+            internal EntryRisk(int throws, int contacts, CombatAssessmentGap gaps, CellCoord? throwCell = null)
             {
                 Throws = throws;
                 Contacts = contacts;
                 Gaps = gaps;
+                ThrowCell = throwCell;
+                _throwPath = throwCell.HasValue ? new[] { throwCell.Value } : null;
             }
 
-            internal EntryRisk Add(EntryRisk next) => new EntryRisk(checked(Throws + next.Throws),
-                checked(Contacts + next.Contacts), Gaps | next.Gaps);
+            private EntryRisk(int throws, int contacts, CombatAssessmentGap gaps, CellCoord? throwCell, CellCoord[] throwPath)
+            {
+                Throws = throws;
+                Contacts = contacts;
+                Gaps = gaps;
+                ThrowCell = throwCell;
+                _throwPath = throwPath;
+            }
+
+            internal EntryRisk Add(EntryRisk next) => ThrowCell.HasValue
+                ? new EntryRisk(checked(Throws + next.Throws), checked(Contacts + next.Contacts), Gaps | next.Gaps, ThrowCell, _throwPath)
+                : new EntryRisk(checked(Throws + next.Throws), checked(Contacts + next.Contacts), Gaps | next.Gaps, next.ThrowCell, next._throwPath);
         }
 
         private sealed class Node

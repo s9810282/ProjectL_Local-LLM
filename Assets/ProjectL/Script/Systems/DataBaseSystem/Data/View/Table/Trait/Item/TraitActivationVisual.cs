@@ -17,8 +17,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
     /// </para>
     /// <para>
     /// 추가 공격 시작 발동(Core 사실에 추가 공격 결과가 있음)은 줄이 있든 없든 발동 유닛이 공격 연출로 칩니다(특성 시스템 View 결정 Q-TS1 A).
-    /// 이 줄의 공격 표시(<see cref = "AttackPresentation"/>)는 그때의 덮어쓰기이고, 비우면 그 유닛의 일반 공격 표시를 씁니다(Q-TA3 B, 계획 P8).
-    /// 어느 발동 종류가 추가 공격을 내는지는 Core가 정하므로 이 줄은 종류로 막지 않습니다(결정 Q-TS2 A). 공격을 내지 않는 발동 줄의 덮어쓰기는 쓰이지 않을 뿐입니다.
+    /// 공격 동작·투사체는 그 유닛 자신의 공격 표시·공격 클립입니다. 줄의 공격 표시 덮어쓰기는 쓰는 곳이 없어 걷었습니다(포효 설계 RA7, 옛 Q-TA3 B를 대신함).
+    /// 어느 발동 종류가 추가 공격을 내는지는 Core가 정하므로 이 줄은 종류로 막지 않습니다(결정 Q-TS2 A).
     /// </para>
     /// <para>
     /// 유닛 행동(<see cref = "UnitActions"/>)은 서로 다른 유닛에게 동시에 시키는 행동 목록입니다. Core 위치는 바꾸지 않습니다.
@@ -47,9 +47,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
         [Tooltip("선택한 Cue Timing의 이펙트·흔들림입니다. Anchor는 Start만 됩니다. 이펙트 자리는 ActorBody(발동 유닛)·SubjectBody(대상마다)·EventCell(영향 칸마다)·SelectedCell(선택 칸 하나, 자폭은 사망 칸)입니다(StateApplied는 몸만). " + "지연을 주어도 다음 사건은 기다리지 않습니다.")]
         [SerializeField]
         private CombatVisualCueInput cues = new();
-        [Tooltip("이 발동이 추가 공격(난사·2연발·연쇄 폭발·행운의 탄환 등)을 낼 때의 공격 동작·투사체입니다. 비우면 그 유닛의 일반 공격 표시를 씁니다. " + "추가 공격을 내지 않는 발동 줄에서는 쓰이지 않습니다. 이펙트 큐가 이펙트 지점·발사 지점 자리를 쓰면 DB 생성이 멈춥니다(어느 유닛이 쓸지 모름). " + "공격 클립이 있는 유닛은 그 계열(근접/원거리)과 같을 때만 쓰고, 다르면 경고 뒤 그 유닛의 공격 표시를 씁니다.")]
-        [SerializeField]
-        private CombatAttackPresentationSO attackPresentation;
         [Tooltip("이 발동이 유닛에게 동시에 시키는 화면 동작 목록입니다. 같은 활성 Actor 역할은 한 번만 지정합니다. None 항목은 행동이 없습니다. " + "언제 시작해서 얼마나 머무는지는 발동이 온 자리가 정합니다: 사건 순간 발동은 그 순간에 시작해 머무는 시간만큼, " + "대신 맞기(가로채기)는 공격보다 먼저 나가 맞고 그 유닛의 피격·사망 연출이 끝나면 돌아옵니다. Core 위치는 바뀌지 않습니다.")]
         [SerializeField]
         private List<CombatUnitActionInput> unitActions = new();
@@ -83,8 +80,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
         /// <summary>발동 순간의 큐입니다. 읽을 때마다 직렬화 칸에서 새로 만듭니다(쓰는 쪽이 보관).</summary>
         /// <exception cref = "ArgumentException">큐 값이 맞지 않을 때입니다.</exception>
         internal CombatEventCues Cues => (cues ?? throw new InvalidOperationException($"[TraitActivationVisual] 큐 칸이 없습니다. Kind: {kind}")).ToCues();
-        /// <summary>추가 공격을 낼 때의 공격 표시 덮어쓰기입니다. 비어 있으면 null이고, 그 유닛의 일반 공격 표시를 씁니다.</summary>
-        internal CombatAttackPresentationData AttackPresentation => attackPresentation != null ? attackPresentation.CreateData() : null;
 
         /// <summary>유닛 행동 값 목록입니다. None 항목은 제외하고, 읽을 때마다 값 사본을 만듭니다.</summary>
         /// <exception cref = "ArgumentOutOfRangeException">행동 값이 범위 밖일 때입니다.</exception>
@@ -114,7 +109,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
         /// <summary>DB 생성 때 줄 하나를 검사합니다. 같은 종류 겹침은 표 줄(<see cref = "TraitVisualData"/>)이 봅니다.</summary>
         /// <param name = "owner">이 줄을 가진 특성 키입니다(문구용).</param>
         /// <exception cref = "InvalidOperationException">
-        /// 발동 종류가 비었거나 정의되지 않았거나, 유닛 행동 값이 범위 밖이거나, 공격 표시의 이펙트 큐가 행위자 지점 자리를 쓸 때입니다.
+        /// 발동 종류가 비었거나 정의되지 않았거나, 유닛 행동 값이 범위 밖일 때입니다.
         /// </exception>
         /// <exception cref = "ArgumentException">큐가 큐 칸 규칙에 맞지 않을 때입니다.</exception>
         internal void Validate(TraitKey owner)
@@ -135,8 +130,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
                 throw new InvalidOperationException($"{context}: 이동 칸 수는 가속 AttackGranted에서만 표시합니다.");
             if (cueTiming == CombatActivationCueTiming.StateApplied)
             {
-                if (!profile.SupportsStateApplied || UnitActions.Count != 0 || attackPresentation != null)
-                    throw new InvalidOperationException($"{context}: 이 줄의 StateApplied 근거가 없거나 행동/추가 공격을 함께 지정했습니다.");
+                if (!profile.SupportsStateApplied || UnitActions.Count != 0)
+                    throw new InvalidOperationException($"{context}: 이 줄의 StateApplied 근거가 없거나 유닛 행동을 함께 지정했습니다.");
                 foreach (CombatEffectCue effect in Cues.Effects)
                     if (effect.Point != CombatCuePoint.ActorBody && effect.Point != CombatCuePoint.SubjectBody)
                         throw new InvalidOperationException($"{context}: StateApplied 효과는 ActorBody/SubjectBody만 지원합니다.");
@@ -163,17 +158,6 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
                 if (kind == TraitActivationKind.DamageRedirected)
                     throw new InvalidOperationException($"{context}: 대신 맞기(DamageRedirected) 줄은 공격 조립 안에서 행동하므로 끝 UnitAction(행동 끝) 큐를 쓸 수 없습니다. Natural·Seconds를 고르세요.");
             }
-
-            if (attackPresentation == null)
-                return;
-            // 공격 표시 값은 만들 때 스스로 검사합니다.
-            CombatAttackPresentationData presentation = attackPresentation.CreateData();
-            if (CombatPresentationCueRules.UsesAdditionalEvents(presentation.Cues))
-                throw new InvalidOperationException($"{context}: 공격 표시 덮어쓰기는 선택 이벤트 시점(Cue2 이상)을 쓸 수 없습니다. 어느 유닛의 공격 클립을 쓸지 모르기 때문입니다.");
-            // 행위자 지점 자리는 유닛마다 다른 조건(공격 클립·프리팹 지점)인데, 이 줄은 그 특성을 가진 어느 유닛이 쓸지 모릅니다. 그래서 여기서 막습니다
-            // (묶음 끝 검토 M2). 유닛 자신의 공격 표시는 외형 표 검사가 그 유닛 기준으로 봅니다.
-            if (CombatPresentationCueRules.UsesActorPoint(presentation.Cues))
-                throw new InvalidOperationException($"{context}: 공격 표시 덮어쓰기의 이펙트 큐는 이벤트 지점 자리(ActorEventPoint)를 쓸 수 없습니다. 어느 유닛이 쓸지 모르기 때문입니다. " + "ActorBody 등 다른 자리를 고르거나 덮어쓰기를 비우세요(비우면 그 유닛의 공격 표시를 씁니다).");
         }
 
         // 깜빡임 값은 만들 때 스스로 검사합니다. 어느 특성 줄인지 알 수 있게 감싸고, 허용 줄(AllowsDeathBlink)이 아니면 막습니다.
@@ -206,8 +190,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.Trait.Item
             if (swap == null)
                 return null;
             if (owner != TraitKey.PositionSwap || kind != TraitActivationKind.MovementChanged ||
-                cueTiming != CombatActivationCueTiming.ActivationStart || actions.Count != 0 || attackPresentation != null)
-                throw new InvalidOperationException($"{context}: 위치 교환 시간 연출은 PositionSwap/MovementChanged의 ActivationStart에서 유닛 행동·추가 공격 없이 사용합니다.");
+                cueTiming != CombatActivationCueTiming.ActivationStart || actions.Count != 0)
+                throw new InvalidOperationException($"{context}: 위치 교환 시간 연출은 PositionSwap/MovementChanged의 ActivationStart에서 유닛 행동 없이 사용합니다.");
             foreach (CombatEffectCue effect in Cues.Effects)
                 if (effect.Delay != 0f || effect.End != CombatEffectEnd.UnitAction)
                     throw new InvalidOperationException($"{context}: 위치 교환 이펙트는 지연 0·끝 UnitAction으로 두고 교환 대기시간 하나를 사용합니다.");

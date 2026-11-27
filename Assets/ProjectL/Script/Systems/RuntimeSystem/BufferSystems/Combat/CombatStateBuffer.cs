@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.StageGimmicks;
@@ -37,6 +38,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
         CombatFlowPhase Phase { get; }
         SoulFieldSnapshot SoulField { get; }
         BattleCompletionChanges Completion { get; }
+        PendingBattleDefeat PendingDefeat { get; }
         int LatestResultSequence { get; }
         int HandledCommandNumber { get; }
         int AnsweredPreviewNumber { get; }
@@ -47,9 +49,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
     {
         PreparedCombatState PrepareBattle(BattlePreparation preparation);
         void InstallBattle(PreparedCombatState prepared);
-        SoulFieldSnapshot PrepareSoulField(SoulFieldChange change);
+        PreparedCombatState PrepareRestart(CombatStateData opening);
+        void InstallRestart(PreparedCombatState prepared, SoulFieldSnapshot openingField, int handledThrough, int answeredThrough);
+        SoulFieldSnapshot PrepareSoulField(SoulFieldChange change, MovementUndoResult undo = null);
         void InstallSoulField(SoulFieldSnapshot field);
         void InstallCompletion(BattleCompletionChanges completion);
+        void InstallPendingDefeat(PendingBattleDefeat pending);
         /// <summary>새 회차 초기화 때만 완료 기록을 비운다. 일반 전투 정리는 기록을 보존한다.</summary>
         void ClearCompletion();
         PreparedCombatCommand PrepareCommand(CombatCommandTransition transition, IReadOnlyList<CharacterCombatFacts> characters);
@@ -89,6 +94,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
         public CombatFlowPhase Phase => _current?.Phase ?? CombatFlowPhase.None;
         public SoulFieldSnapshot SoulField { get; private set; } = SoulFieldSnapshot.Empty;
         public BattleCompletionChanges Completion { get; private set; }
+        public PendingBattleDefeat PendingDefeat { get; private set; }
         public int LatestResultSequence { get; private set; }
         public int HandledCommandNumber { get; private set; }
         public int AnsweredPreviewNumber { get; private set; }
@@ -131,6 +137,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
 
             preparation.CommandState.Gimmicks.ValidateDefinitions(preparation.Combat.StageGimmicks,
                 preparation.Combat.BoardWidth, preparation.Combat.BoardHeight);
+            BattlePreparationCalculator.ValidateInitialWhiteFlame(preparation);
+            if (preparation.CommandState.Structures.Any(s => s.IsStage1Debris))
+                throw new InvalidOperationException("잔해는 보스의 발구르기 뒤에만 생성됩니다.");
+            if (preparation.CommandState.SoundWave.IsActive || preparation.CommandState.Stage1Pattern != Stage1PatternState.Empty)
+                throw new InvalidOperationException("새 전투의 음파 예고는 비어 있어야 합니다.");
             if (!preparation.CommandState.TraitTurn.SameValues(TraitTurnFacts.Empty))
                 throw new InvalidOperationException("새 전투는 특성 행동 횟수 없이 시작해야 합니다.");
             if (!preparation.CommandState.MovementUndo.SameValues(MovementUndoState.Empty))
@@ -156,6 +167,26 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             if (_current != null)
                 throw new InvalidOperationException("이미 준비된 전투가 있습니다.");
 
+            InstallOpening(prepared);
+        }
+
+        PreparedCombatState ICombatStateBufferStore.PrepareRestart(CombatStateData opening) =>
+            new PreparedCombatState(opening, checked(BattleInstanceId + 1));
+
+        void ICombatStateBufferStore.InstallRestart(PreparedCombatState prepared, SoulFieldSnapshot openingField,
+            int handledThrough, int answeredThrough)
+        {
+            InstallOpening(prepared);
+            SoulField = openingField;
+            _latestResult = null;
+            PendingDefeat = null;
+            HandledCommandNumber = handledThrough;
+            AnsweredPreviewNumber = answeredThrough;
+            // 결과 순번은 연출 확인 커서와 같은 수명이므로 시도가 바뀌어도 계속 증가한다.
+        }
+
+        private void InstallOpening(PreparedCombatState prepared)
+        {
             _current = prepared.State;
             BattleInstanceId = prepared.BattleInstanceId;
             QueryRevision = 1;
@@ -164,7 +195,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             _latestPreview = null;
         }
 
-        SoulFieldSnapshot ICombatStateBufferStore.PrepareSoulField(SoulFieldChange change)
+        SoulFieldSnapshot ICombatStateBufferStore.PrepareSoulField(SoulFieldChange change, MovementUndoResult undo)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
             if (_current == null || !SoulField.SameValues(change.Expected))
@@ -178,9 +209,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                 SoulFieldFacts original = null;
                 foreach (SoulFieldFacts previous in SoulField.Entries)
                     if (previous.Id == entry.Id) { original = previous; break; }
+                if (original == null && undo != null && undo.Moves.SelectMany(m => m.RemovedEffects)
+                    .OfType<MovementRecoveryReceipt>().Any(r => r.Souls.Any(entry.SameValues))) continue;
                 if (original == null || !original.Origin.Equals(entry.Origin) ||
                     !original.Cell.Equals(entry.Cell) || original.HealAmount != entry.HealAmount ||
-                    entry.RemainingUnitTurns > original.RemainingUnitTurns)
+                    entry.RemainingFactionTurns > original.RemainingFactionTurns)
                     throw new InvalidOperationException("기존 영혼을 재생성하거나 원본을 바꿀 수 없습니다.");
             }
             return change.Final;
@@ -200,9 +233,19 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             _latestPreview = null;
         }
 
-        void ICombatStateBufferStore.InstallCompletion(BattleCompletionChanges completion) => Completion = completion;
+        void ICombatStateBufferStore.InstallPendingDefeat(PendingBattleDefeat pending) => PendingDefeat = pending;
 
-        void ICombatStateBufferStore.ClearCompletion() => Completion = null;
+        void ICombatStateBufferStore.InstallCompletion(BattleCompletionChanges completion)
+        {
+            Completion = completion;
+            PendingDefeat = null;
+        }
+
+        void ICombatStateBufferStore.ClearCompletion()
+        {
+            Completion = null;
+            PendingDefeat = null;
+        }
 
         void ICombatStateBufferStore.ValidateQueryRevision(long expected)
         {
@@ -220,8 +263,27 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                 changes.Souls.Any(c => c.ExpectedCount != c.FinalCount);
             var undo = completion ? MovementUndoState.Empty :
                 _current.CommandState.MovementUndo.WithoutAffected(actors).WithoutAffected(souls);
-            var state = ReferenceEquals(undo, _current.CommandState.MovementUndo) ? _current :
-                new CombatStateData(_current, _current.CommandState.With(movementUndo: undo));
+            var pattern = completion ? _current.TailBossPattern?.Finish() : _current.TailBossPattern;
+            var wave = _current.SoundWave;
+            var stage1 = _current.Stage1Pattern;
+            bool cancelStage1 = completion || (wave.IsActive || stage1 != Stage1PatternState.Empty) &&
+                !after.Any(c => c.EntityId == _current.CommandState.Objective.TargetEntityId &&
+                    c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead);
+            if (cancelStage1)
+            {
+                wave = SoundWaveReservation.Empty;
+                stage1 = Stage1PatternState.Empty;
+            }
+            else
+            {
+                stage1 = Stage1BossSchedule.AfterDirectHealthChange(_current.CommandState, actors.CharacterChanges, _current.TraitSettings);
+            }
+            var state = ReferenceEquals(undo, _current.CommandState.MovementUndo) &&
+                ReferenceEquals(pattern, _current.TailBossPattern) && ReferenceEquals(wave, _current.SoundWave) &&
+                ReferenceEquals(stage1, _current.Stage1Pattern) ? _current :
+                new CombatStateData(_current, _current.CommandState.With(movementUndo: undo, tailBossPattern: pattern,
+                    soundWave: wave, stage1Pattern: stage1, phase: completion && (pattern != null || _current.SoundWave.IsActive ||
+                        _current.Stage1Pattern != Stage1PatternState.Empty) ? CombatFlowPhase.Finished : null));
             return (state, QueryRevision, changed ? checked(QueryRevision + 1) : QueryRevision);
         }
 
@@ -237,23 +299,35 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             // 모든 전투는 1 이상의 진입 식별자를 가진다. 0을 포함해 다른 식별자의 명령은 이전 전투의 결과로 보고 거절한다.
             if (_current == null || transition.Input.BattleInstanceId != BattleInstanceId ||
                 !_current.CommandState.SameValues(transition.Input.State) ||
+                !ReferenceEquals(_current.TailBossPatternSpec, transition.Input.Battle?.TailBossPatternSpec) ||
                 !_current.EnvironmentBindings.SameValues(transition.Input.EnvironmentBindings) ||
                 !ObstacleContentProfile.SameValues(_current.ObstacleContents, transition.Input.ObstacleContents))
                 throw new InvalidOperationException("명령의 전투 원본이 다릅니다.");
             var before = _current.CommandState;
             var final = transition.FinalState;
             CombatChangeEvidenceReader.ValidateGimmickChanges(transition);
-            MeteorGimmickEvidenceValidator.Validate(transition);
-            LavaChainGimmickEvidenceValidator.Validate(transition);
+            // 어떤 기믹이 근거 검증기를 가지는지는 기믹 규칙이 선언한다(설계 B3). 새 기믹은 이 줄을 고치지 않는다.
+            StageGimmickPublication.Validate(transition, characters);
+            FumarolePublication.Validate(transition, characters);
+            QuicksandPublication.Validate(transition, characters);
             CellEnvironmentQuery.ValidateGimmickOccupancy(transition, characters);
+            CellEnvironmentQuery.ValidateTailOccupancy(transition, characters);
             if (!before.Objective.SameValues(final.Objective))
                 throw new InvalidOperationException("전투 중 승리 목표를 바꿀 수 없습니다.");
-            if (before.BoardWidth != final.BoardWidth || before.BoardHeight != final.BoardHeight ||
-                before.Structures.Count != final.Structures.Count)
-                throw new InvalidOperationException("공격으로 보드와 구조물 식별자를 바꿀 수 없습니다.");
-            for (int i = 0; i < before.Structures.Count; i++)
+            Stage1DebrisPublication.Validate(transition, _current.RailCells);
+            var previousStructures = before.Structures;
+            var nextStructures = final.Structures;
+            if (previousStructures.Any(s => s.IsStage1Debris) || nextStructures.Any(s => s.IsStage1Debris))
             {
-                var a = before.Structures[i]; var b = final.Structures[i];
+                previousStructures = previousStructures.Where(s => !s.IsStage1Debris).ToArray();
+                nextStructures = nextStructures.Where(s => !s.IsStage1Debris).ToArray();
+            }
+            if (before.BoardWidth != final.BoardWidth || before.BoardHeight != final.BoardHeight ||
+                previousStructures.Count != nextStructures.Count)
+                throw new InvalidOperationException("공격으로 보드와 구조물 식별자를 바꿀 수 없습니다.");
+            for (int i = 0; i < previousStructures.Count; i++)
+            {
+                var a = previousStructures[i]; var b = nextStructures[i];
                 if (a.EntityId != b.EntityId || a.Definition != b.Definition || a.Owner != b.Owner ||
                     a.Rotation != b.Rotation || a.Health.MaxHealth != b.Health.MaxHealth ||
                     !PreservesStructurePosition(a, b, transition.Input.EnvironmentBindings))
@@ -262,7 +336,13 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             ValidateRewards(transition);
             ValidatePlayerSkillState(transition);
             MovementUndoPolicy.ValidatePublication(transition, characters);
+            // 수신 자격 등 기존 근거를 확인한 뒤, 임계값 분모를 레벨·임시 보정 전의 진입 정의와 대조한다.
+            if (transition.Accepted && _current.TailBossDefinition is { } bossDefinition &&
+                transition.Input.Profiles.SingleOrDefault(p => !p.OwnedId.HasValue && p.Definition.Key == bossDefinition.Key)
+                    ?.Definition.MaxHealth != bossDefinition.MaxHealth)
+                throw new InvalidOperationException("꼬리 보스의 설정 최대 체력이 전투 준비 때와 다릅니다.");
             ValidateActionState(transition, characters);
+            SoundWavePublicationPolicy.Validate(transition, characters, _current.TraitSettings);
             ThornBombPublicationPolicy.ValidatePlacement(transition, characters);
             ValidatePlacement(final, characters, _current.ReserveCapacity);
             var validatedBindings = ValidateEnvironmentChange(transition);
@@ -328,7 +408,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                     transition.Characters.Created.Count != 0 || transition.Characters.Owned.Count != 0 ||
                     transition.Characters.Souls.Count != 0 || transition.Characters.Main != null ||
                     !transition.Field.Expected.SameValues(transition.Field.Final) || settlement != null ||
-                    transition.Events.Any(e => e is CombatObstacleDurabilityEvent or CombatObstacleReactionEvent))
+                    transition.Events.Any(e => e is CombatObstacleDurabilityEvent or CombatObstacleReactionEvent or CombatTailBossPatternStateEvent))
                     throw new InvalidOperationException("거절된 명령은 게임 사실이나 행동 정산을 바꿀 수 없습니다.");
                 return;
             }
@@ -402,6 +482,14 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             {
                 var after = finalById[character.EntityId];
                 if (settlement != null && character.EntityId == settlement.ActorId) continue;
+                var refund = transition.UndoMovement?.Moves.FirstOrDefault(move => move.ActorId == character.EntityId);
+                if (refund != null)
+                {
+                    if (character.Owner != Owner.Player || character.ActionUse != refund.ActionUseSettlement.BeforeActionUse ||
+                        after.ActionUse != refund.ActionUseSettlement.FinalActionUse)
+                        throw new InvalidOperationException("의존 이동의 원본·최종 행동 상태가 해당 환급 정산과 다릅니다.");
+                    continue;
+                }
                 bool reset = sideStart && character.Owner == nextTurn.Controller &&
                     !character.Health.IsDead && character.Area == CharacterRuntimeArea.Field;
                 bool deploymentChange = final.Turn.StagePhase == StagePhase.Deployment &&
@@ -468,19 +556,29 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                 throw new InvalidOperationException("전투 중 정적 벽 원본을 변경할 수 없습니다.");
             PlatformMotionEvidenceValidator.Validate(transition);
             PillarTerrainEvidenceValidator.Validate(transition);
+            TerrainShatterEvidenceValidator.Validate(transition);
+            TailSweepEvidenceValidator.Validate(transition);
             ValidateGroundChange(transition);
             ValidateTraitTrailEvents(transition);
             var expected = transition.Input.EnvironmentBindings;
             var bindings = transition.EnvironmentBindings?.Final ?? expected;
             var previous = before.Environment.Tiles.ToDictionary(t => t.Id);
+            if (!ReferenceEquals(before.Environment, final.Environment))
+            {
+                var prepared = previous.Values.OfType<StaticTerrainFact>().Where(t => t.IsTurnEndPlacement()).Select(t => t.Id).ToHashSet();
+                if (!prepared.SetEquals(final.Environment.Tiles.OfType<StaticTerrainFact>().Where(t => t.IsTurnEndPlacement()).Select(t => t.Id)))
+                    throw new InvalidOperationException("전투 준비 후 턴 종료 지형을 추가하거나 제거할 수 없습니다.");
+            }
             var allAdded = final.Environment.Tiles.Where(t => !previous.ContainsKey(t.Id)).ToArray();
             var added = allAdded.OfType<ObjectSourceFact>().OrderBy(t => t.Id).ToArray();
-            var newWalls = allAdded.OfType<StaticTerrainFact>().Where(t => t.Kind == StaticTerrainKind.Wall).ToArray();
+            var newTerrain = allAdded.OfType<StaticTerrainFact>()
+                .Where(t => t.Kind is StaticTerrainKind.Wall or StaticTerrainKind.Cliff).ToArray();
             var generated = allAdded.Where(t => t is ObjectSourceFact || t is TraitTrailFact ||
-                t is StaticTerrainFact terrain && terrain.Kind == StaticTerrainKind.Wall).OrderBy(t => t.Id).ToArray();
+                t is StaticTerrainFact terrain && terrain.Kind is StaticTerrainKind.Wall or StaticTerrainKind.Cliff)
+                .OrderBy(t => t.Id).ToArray();
 
-            // 기존 분류는 유지한다. 기둥 근거를 검증한 새 벽과 새 Object만 각 분류에 추가한다.
-            if (!new HashSet<long>(expected.TerrainSourceIds.Concat(newWalls.Select(t => t.Id))).SetEquals(bindings.TerrainSourceIds) ||
+            // 기존 분류는 유지한다. 근거를 검증한 새 환경 원본을 해당 분류에 추가한다.
+            if (!new HashSet<long>(expected.TerrainSourceIds.Concat(newTerrain.Select(t => t.Id))).SetEquals(bindings.TerrainSourceIds) ||
                 !new HashSet<EntityId>(expected.ObstacleEntityIds).SetEquals(bindings.ObstacleEntityIds) ||
                 expected.ObjectSourceIds.Except(bindings.ObjectSourceIds).Any() ||
                 !bindings.ObjectSourceIds.Except(expected.ObjectSourceIds).OrderBy(id => id)
@@ -511,12 +609,29 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                 // 종류별로 바뀌면 안 되는 값(형식·토네이도 간격·Object 내용·재활성화)은 계약이 정한다.
                 var failure = old.SuccessorFailure(source);
                 if (failure != null)
+                {
+                    // 기둥 근거 검사가 이 ID의 현재 원본·잔해 위치·최종 상태를 대조한 경우만 허용한다.
+                    if (old is StaticTerrainFact { Kind: StaticTerrainKind.Fumarole, Active: true } &&
+                        source is StaticTerrainFact { Kind: StaticTerrainKind.Fumarole, Active: false } &&
+                        HasPillarCoverEvidence(transition, source.Id)) continue;
                     throw new InvalidOperationException(failure);
+                }
             }
             if (final.Environment.Tiles.OfType<ObjectSourceFact>().Where(t => t.Active).GroupBy(t => t.Cell)
                 .Any(g => g.Select(t => t.EntryOrdinal).Distinct().Count() != g.Count()))
                 throw new InvalidOperationException("활성 Object 진입 순서가 중복됩니다.");
             return bindings;
+        }
+
+        private static bool HasPillarCoverEvidence(CombatCommandTransition transition, long sourceId)
+        {
+            foreach (var occurrence in transition.Events)
+            {
+                if (occurrence is not CombatPillarTerrainEvent change) continue;
+                for (int i = 0; i < change.CoveredFumaroles.Count; i++)
+                    if (change.CoveredFumaroles[i].Id == sourceId) return true;
+            }
+            return false;
         }
 
         /// <summary>약한 지반의 누적값과 단방향 붕괴, 사건에 기록된 원본 연결을 검증한다.</summary>
@@ -526,14 +641,21 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                 .Where(IsGround).ToDictionary(t => t.Id);
             var final = transition.FinalState.Environment.Tiles.OfType<StaticTerrainFact>()
                 .Where(IsGround).ToDictionary(t => t.Id);
-            if (before.Count != final.Count || before.Keys.Except(final.Keys).Any())
-                throw new InvalidOperationException("전투 중 약한 지반·낭떠러지·메워진 낭떠러지 원본을 추가하거나 제거할 수 없습니다.");
-
             // 한 명령의 마지막 진입과 붕괴가 연이어 일어나면 중간 예정 상태는 사건에 남는다.
             var recorded = new Dictionary<long, StaticTerrainFact>(before);
             var changed = new HashSet<long>();
             foreach (var occurrence in transition.Events)
             {
+                if (occurrence is CombatTerrainShatterCliffEvent cliff)
+                {
+                    bool exists = recorded.TryGetValue(cliff.Final.Id, out var ground);
+                    if (cliff.Expected == null ? exists :
+                        !exists || !ground.SameValues(cliff.Expected))
+                        throw new InvalidOperationException("지형 분쇄의 기대 지형이 현재 원본과 다릅니다.");
+                    recorded[cliff.Final.Id] = cliff.Final;
+                    changed.Add(cliff.Final.Id);
+                    continue;
+                }
                 if (occurrence is CombatPillarTerrainEvent pillar)
                 {
                     if (pillar.Expected == null) continue;
@@ -550,19 +672,30 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
                     !(source.Final is StaticTerrainFact terrain && IsGround(terrain))) continue;
                 if (!(source.Expected is StaticTerrainFact expected) || !(source.Final is StaticTerrainFact next) ||
                     !recorded.TryGetValue(expected.Id, out var current) || !current.SameValues(expected) ||
-                    !expected.IsGroundSuccessor(next, singleEntry: true))
+                    !(transition.Input.Kind == CombatCommandKind.UndoMove
+                        ? transition.UndoMovement != null && transition.UndoMovement.Moves.SelectMany(m => m.RemovedEffects)
+                            .OfType<MovementWeakGroundReceipt>().Any(receipt => receipt.Proves(expected, next))
+                        : expected.IsGroundSuccessor(next, singleEntry: true)))
                     throw new InvalidOperationException("지형 사건의 기대값 또는 다음 누적·붕괴 상태가 원본과 다릅니다.");
                 recorded[expected.Id] = next;
                 changed.Add(expected.Id);
             }
+            if (recorded.Count != final.Count || recorded.Keys.Except(final.Keys).Any())
+                throw new InvalidOperationException("지형 원본의 추가 또는 제거에 맞는 근거가 없습니다.");
+            // 이동 취소와 꼬리 보스 패턴은 모든 지형 변경에 원본 사건이 있어야 한다.
+            bool requiresEvents = transition.Input.Kind == CombatCommandKind.UndoMove ||
+                transition.Events.Any(occurrence => occurrence is CombatTailBossPatternStateEvent);
             foreach (var ground in before.Values)
             {
                 var next = final[ground.Id];
                 if (!transition.Input.EnvironmentBindings.TerrainSourceIds.Contains(ground.Id) ||
-                    (changed.Contains(ground.Id) ? !recorded[ground.Id].SameValues(next) :
+                    (requiresEvents || changed.Contains(ground.Id) ? !recorded[ground.Id].SameValues(next) :
                         !ground.SameValues(next) && !ground.IsGroundSuccessor(next, singleEntry: false)))
                     throw new InvalidOperationException("지형 최종값은 기존 식별·설정과 누적 진행 또는 예정된 붕괴를 유지해야 합니다.");
             }
+            foreach (var id in recorded.Keys.Except(before.Keys))
+                if (!recorded[id].SameValues(final[id]))
+                    throw new InvalidOperationException("새 낭떠러지의 최종값이 근거와 다릅니다.");
         }
 
         private static void ValidateTraitTrailEvents(CombatCommandTransition transition)
@@ -595,14 +728,15 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             var before = transition.Input.State;
             var final = transition.FinalState;
             var created = transition.Characters.Created;
-            int count = created.Count;
+            var debris = transition.Events.OfType<CombatStage1StompEvent>().SelectMany(s => s.Created).ToArray();
+            int count = checked(created.Count + debris.Length);
             if (count != 0 && !before.Allocation.IsAvailable)
                 throw new InvalidOperationException("할당 원본이 없는 전투에서는 개체를 만들 수 없습니다.");
             // 난수 상태는 생성 없이도(다음 밤 복귀 추첨) 바뀔 수 있으므로 소비 규칙은 Core에 맡긴다.
             if (before.Allocation.IsAvailable != final.Allocation.IsAvailable ||
                 before.Allocation.IsAvailable && final.Allocation.NextEntityId != checked(before.Allocation.NextEntityId + count))
                 throw new InvalidOperationException("개체 할당 진행값이 생성한 개체 수와 다릅니다.");
-            var ids = created.Select(c => c.EntityId.Value).OrderBy(id => id).ToArray();
+            var ids = created.Select(c => c.EntityId.Value).Concat(debris.Select(s => s.EntityId.Value)).OrderBy(id => id).ToArray();
             for (int i = 0; i < ids.Length; i++)
                 if (ids[i] != checked(before.Allocation.NextEntityId + i))
                     throw new InvalidOperationException("할당 범위를 벗어난 개체 생성입니다.");
@@ -614,7 +748,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
             var added = next.Skip(previous.Count).ToArray();
             var reinforced = ValidateReinforcementCreation(transition, spec);
             var recorded = new HashSet<EntityId>(added.Select(r => r.SummonedId));
-            if (reinforced.Any(record => !recorded.Add(record.EntityId)) || recorded.Count != count ||
+            if (reinforced.Any(record => !recorded.Add(record.EntityId)) || recorded.Count != created.Count ||
                 !recorded.SetEquals(created.Select(c => c.EntityId)))
                 throw new InvalidOperationException("소환·증원 기록과 생성한 개체가 일치하지 않습니다.");
             foreach (var record in added)
@@ -660,13 +794,11 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Combat
 
             if (spec == null || !previous.IsEnabled || !transition.Accepted ||
                 input.Kind != CombatCommandKind.StartControllerTurn || input.ProcessingKind != CombatProcessingKind.Advance ||
-                before.Objective.Kind != BattleObjectiveKind.EnemyHeadquartersDestroyed ||
                 before.Phase != CombatFlowPhase.Automatic || before.Turn.StagePhase != StagePhase.Combat ||
                 before.Turn.ControllerPhase != CombatControllerPhase.StartingEnemy ||
                 final.Turn.StagePhase != StagePhase.Combat || final.Turn.ControllerPhase != CombatControllerPhase.Enemy ||
-                !before.Structures.Any(s => s.EntityId == previous.NexusId && s.Owner == Owner.Enemy &&
-                    s.Definition.Key == EntityKey.Structure_Headquarters && !s.Health.IsDead))
-                throw new InvalidOperationException("살아 있는 적 본부의 증원은 적 진영 시작에서만 설치할 수 있습니다.");
+                NexusReinforcementGeometry.SourceCells(before, input.Characters).Count == 0)
+                throw new InvalidOperationException("증원에는 살아 있는 원본과 적 진영 시작 사건이 필요합니다.");
 
             _ = next.RemainingTotal(spec);
             var start = transition.Events.TakeWhile(e => e.Kind != CombatEventKind.Reinforced)

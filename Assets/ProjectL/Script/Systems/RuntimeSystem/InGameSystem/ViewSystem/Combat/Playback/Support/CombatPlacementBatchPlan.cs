@@ -59,18 +59,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 plan.Add(first, partner);
                 i++;
             }
-            if (result.UndoMovement?.Participants.Count == 2)
+            if (result.UndoMovement != null)
             {
-                var returns = result.Events.OfType<CombatCharacterEvent>().Where(e => e.Kind == CombatEventKind.Returned).ToArray();
-                if (returns.Length != 2)
-                    throw new InvalidOperationException("[CombatPlacementBatch] 쌍 복원에는 두 Returned가 필요합니다.");
-                int index = -1;
-                for (int i = 0; i < result.Events.Count; i++)
-                    if (ReferenceEquals(result.Events[i], returns[0])) index = i;
-                if (index < 0 || index + 1 >= result.Events.Count ||
-                    !ReferenceEquals(result.Events[index + 1], returns[1]))
-                    throw new InvalidOperationException("[CombatPlacementBatch] 쌍 복원의 두 Returned가 연속이어야 합니다.");
-                plan.Add(returns[0], returns[1]);
+                foreach (var move in result.UndoMovement.Moves.Where(m => m.Participants.Count == 2))
+                {
+                    int index = move.FirstReturnEventIndex;
+                    plan.Add((CombatCharacterEvent)result.Events[index], (CombatCharacterEvent)result.Events[index + 1]);
+                }
             }
             return plan;
         }

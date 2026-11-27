@@ -15,7 +15,7 @@ MonoBehaviour:
   unitStatusVisualData:
     effectKey: 13
     displayName: "\uC57D\uC810 \uB178\uCD9C"
-    icon: {fileID: 0}
+    icon: {fileID: -1342691876, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
     descriptionTemplate: "\uBC1B\uB294 \uD53C\uD574 {0}% \uC99D\uAC00"
     whileEffect:
       effect: 12
@@ -23,3 +23,4 @@ MonoBehaviour:
       riderYOffset: 0
       rotationOffset: {x: 0, y: 0, z: 0}
     restartOn: 
+    whileAppearance: {fileID: 0}

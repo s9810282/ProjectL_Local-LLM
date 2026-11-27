@@ -14,7 +14,6 @@ namespace ProjectL.Tool.Editor
         [System.NonSerialized] private CombatStageSoDocument _soShapeDocument;
         private bool _soRockfallDetails = true, _soHaboobDetails = true;
         private bool _soRockfallCoordinates, _soHaboobCoordinates;
-        private int _soGimmickJump;
 
         private void EnsureSoGimmickShapes()
         {
@@ -73,7 +72,7 @@ namespace ProjectL.Tool.Editor
             if (Event.current.type == EventType.Used || editor.IsInteracting) Repaint();
             using (new EditorGUI.DisabledScope(!enabled))
             {
-                if (GUILayout.Button("기본 모양"))
+                if (GUILayout.Button("기본 모양", CombatStageSoTheme.Button))
                 {
                     var defaults = haboob ? new HaboobGimmickSpec().FootprintOffsets : new RockfallGimmickSpec().FootprintOffsets;
                     ApplySoGimmickShape(haboob, defaults.Select(c => new Vector2Int(c.X, c.Y)).ToList(), name + " 기본 모양 복원");
@@ -100,43 +99,35 @@ namespace ProjectL.Tool.Editor
         private void DrawSoGimmickLinks()
         {
             GUILayout.Space(6);
-            // 기믹 배치 항목입니다(설계 §26.6). 누르면 그 도구가 되고, 정의 목록처럼 맵으로 끌어 놓을 수 있습니다.
-            EditorGUILayout.LabelField("기믹 배치", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("누르면 그 도구가 되고, 맵으로 끌어 놓아도 됩니다.", EditorStyles.miniLabel);
-            using (new EditorGUI.DisabledScope(!soDocument.IsOpen))
-            {
-                DrawSoGimmickPaletteItem("하붑 시작 위치", SoTool.HaboobStart, SoHaboobPaletteKey);
-                DrawSoGimmickPaletteItem("낙석 켜기", SoTool.Rockfall, SoRockfallPaletteKey);
-            }
-            GUILayout.Space(4);
-            EditorGUILayout.LabelField("기믹 설정", EditorStyles.boldLabel);
-            using (new EditorGUI.DisabledScope(!soDocument.IsOpen))
-            {
-                if (GUILayout.Button("낙석 모양·설정")) OpenSoGimmick(false);
-                if (GUILayout.Button("하붑 모양·설정")) OpenSoGimmick(true);
-            }
+            DrawSoGimmickGroups(compact: true);
         }
 
         // 끌기 입력을 가리는 열쇠입니다. 정의 GUID와 겹치지 않는 글자입니다.
         private const string SoHaboobPaletteKey = "gimmick:haboob", SoRockfallPaletteKey = "gimmick:rockfall";
 
-        private static bool IsSoGimmickTool(SoTool tool) => tool == SoTool.HaboobStart || tool == SoTool.Rockfall;
+        private static bool IsSoGimmickTool(SoTool tool) => tool == SoTool.HaboobStart || tool == SoTool.Rockfall || tool == SoTool.Platform;
 
         // 정의 목록 항목과 같은 모양·입력입니다(DrawSoPalette). 끌기는 HandleSoPaletteDrag → DropSoPalette → HandleSoCell 한 길입니다.
-        private void DrawSoGimmickPaletteItem(string label, SoTool tool, string key)
+        private void DrawSoGimmickPaletteEntry(SoGimmickEntry entry)
         {
-            Color previous = GUI.backgroundColor;
-            if (soTool == tool) GUI.backgroundColor = SelectedButton;
-            var content = new GUIContent(label);
-            Rect rect = GUILayoutUtility.GetRect(content, EditorStyles.miniButton);
-            // 버튼이 끌기 입력을 삼키므로 버튼보다 먼저 봅니다. 비활성(스테이지 없음)이면 끌기를 시작하지 않습니다.
-            if (GUI.enabled) HandleSoPaletteDrag(rect, tool, key, label);
-            bool clicked = GUI.Button(rect, content, EditorStyles.miniButton);
-            GUI.backgroundColor = previous;
-            if (!clicked) return;
-            EndStroke();
-            soTool = tool;
-            ShowSoPlacementProperties();
+            bool selected = _soStartPlacement == null ? SoGimmickToolSelected(entry)
+                : entry == (_soStartPlacement.WhiteFlame ? SoWhiteFlameEntry : SoLavaChainEntry);
+            GUIStyle style = selected
+                ? CombatStageSoTheme.SelectedCompactButton : CombatStageSoTheme.CompactButton;
+            using (new EditorGUI.DisabledScope(entry == SoPlatformEntry && soDocument.platforms == null))
+            {
+                Rect rect = GUILayoutUtility.GetRect(GUIContent.none, style, SoPaletteRowWidth);
+                string label = entry.ActionLabel;
+                _soPaletteLabel.text = label;
+                _soPaletteLabel.tooltip = entry.DragKey == null ? label : label + " · 클릭하거나 지도 칸으로 끌어 놓으세요.";
+                // 버튼보다 먼저 드래그를 처리해 기존 끌어놓기와 클릭을 한 행에서 구분합니다.
+                if (GUI.enabled && entry.DragKey != null && entry.Tool.HasValue)
+                    HandleSoPaletteDrag(rect, entry.Tool.Value, entry.DragKey, label);
+                if (GUI.Button(rect, _soPaletteLabel, style)) RunSoGimmickAction(entry);
+            }
+            if ((entry == SoRockfallEntry || entry == SoHaboobEntry) &&
+                GUILayout.Button(entry.Name + " 모양·설정", CombatStageSoTheme.CompactButton))
+                OpenSoGimmickSettings(entry);
         }
 
         // 낙석 도구입니다(설계 §26 GP4, Q-GP4 A). 위치는 Core가 무작위로 고르므로 누른 칸과 상관없이 켜기만 합니다.
@@ -158,26 +149,11 @@ namespace ProjectL.Tool.Editor
             {
                 GUILayout.Label($"낙석: {(enabled ? "켜짐" : "꺼짐")}", EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
                 using (new EditorGUI.DisabledScope(!enabled))
-                    if (GUILayout.Button("낙석 끄기", EditorStyles.miniButton, GUILayout.ExpandWidth(false))) SoChange("낙석 끄기", () => soDocument.rockfall.enabled = false);
-                if (GUILayout.Button("모양·세부 설정", EditorStyles.miniButton, GUILayout.ExpandWidth(false))) OpenSoGimmick(false);
+                    if (GUILayout.Button("낙석 끄기", CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) SoChange("낙석 끄기", () => soDocument.rockfall.enabled = false);
+                if (GUILayout.Button("모양·세부 설정", CombatStageSoTheme.CompactButton, GUILayout.ExpandWidth(false))) OpenSoGimmickSettings(SoRockfallEntry);
                 GUILayout.FlexibleSpace();
             }
         }
 
-        private void OpenSoGimmick(bool haboob)
-        {
-            OpenSoInspector(SoInspectorSection.Gimmicks);
-            _soGimmickJump = haboob ? 2 : 1;
-            GUIUtility.ExitGUI();
-        }
-
-        private void DrawSoGimmickHeading(string label, bool haboob)
-        {
-            EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
-            if (_soGimmickJump != (haboob ? 2 : 1) || Event.current.type != EventType.Repaint) return;
-            soDetailsScroll.y = Mathf.Max(0, GUILayoutUtility.GetLastRect().y - 4);
-            _soGimmickJump = 0;
-            Repaint();
-        }
     }
 }

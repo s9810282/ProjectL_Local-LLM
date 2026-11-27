@@ -24,6 +24,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         {
             if (actor == null) throw new ArgumentNullException(nameof(actor));
             if (target == null) throw new ArgumentNullException(nameof(target));
+            if (target.IsStage1Debris) return actor.Owner == Owner.Player && !target.IsDestroyed;
             return !target.Health.IsDead && (isAttackableObstacle || AllowsOwner(actor.Owner, target.Owner, policy));
         }
 

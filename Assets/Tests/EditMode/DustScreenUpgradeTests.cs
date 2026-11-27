@@ -190,7 +190,7 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void ExemptRangeDoesNotCreateUndoConsumption()
+        public void AlliedAttackCommitsMoveWithoutConsumingExemptRange()
         {
             var move = MoveAcrossAlly();
             var current = MovementUndoTestData.After(move);
@@ -200,13 +200,13 @@ namespace ProjectL.Tests.Core
 
             Assert.That(attack.Accepted, Is.True, attack.Reason);
             Assert.That(attack.MovementEffectUses, Is.Empty);
-            Assert.That(attack.FinalState.MovementUndo.TryGet(move.Input.ActorId, out _), Is.True);
+            Assert.That(attack.FinalState.MovementUndo.TryGet(move.Input.ActorId, out _), Is.False);
             var undo = MovementUndoTestData.Run(MovementUndoTestData.Command(MovementUndoTestData.After(attack),
                 CombatCommandKind.UndoMove, move.Input.Number, actor: move.Input.ActorId));
-            Assert.That(undo.Accepted, Is.True, undo.Reason);
-            var removed = undo.FinalState.Environment.Tiles.OfType<TraitTrailFact>().Single();
-            Assert.That(removed.Active, Is.False);
-            Assert.That(removed.ExemptsAlliedAttackRangePenalty, Is.True);
+            Assert.That(undo.Accepted, Is.False);
+            var retained = undo.FinalState.Environment.Tiles.OfType<TraitTrailFact>().Single();
+            Assert.That(retained.Active, Is.True);
+            Assert.That(retained.ExemptsAlliedAttackRangePenalty, Is.True);
         }
 
         [Test]

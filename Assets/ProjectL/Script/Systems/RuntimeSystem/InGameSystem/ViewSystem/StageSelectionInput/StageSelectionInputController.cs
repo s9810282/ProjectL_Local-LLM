@@ -1,4 +1,7 @@
 using System;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Configuration;
+#endif
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Data;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using InputState = UnityEngine.InputSystem.LowLevel.InputState;
@@ -30,6 +33,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionI
             input.Raw(StageSelectionInputNames.CameraScroll, InputValueKind.Vector2, OnCameraScroll);
             input.Press(StageSelectionInputNames.Cancel, _receiver.CancelRequested);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal static DevelopmentShortcut CreateRunGoldShortcut(StageSelectionReceiverSlot slot) =>
+            new(StageSelectionInputNames.CommonMap, "DevelopmentGrantRunGold", settings => settings.DevelopmentGrantRunGoldKey,
+                slot.DevelopmentGrantRunGoldRequested);
+
+        internal static DevelopmentShortcut CreateNextChapterShortcut(StageSelectionReceiverSlot slot) =>
+            new(StageSelectionInputNames.Map, "DevelopmentNextChapter", settings => settings.DevelopmentNextChapterKey,
+                slot.DevelopmentNextChapterRequested);
+
+        // 챕터 보스 바로 진입(개발 보스 진입 설계 DB2). 다음 챕터 이동과 같은 맵이라 StageSelect에서만 받습니다.
+        internal static DevelopmentShortcut CreateChapter1BossShortcut(StageSelectionReceiverSlot slot) =>
+            new(StageSelectionInputNames.Map, "DevelopmentChapter1Boss", settings => settings.DevelopmentChapter1BossKey,
+                () => slot.DevelopmentBossEntryRequested(1));
+
+        internal static DevelopmentShortcut CreateChapter2BossShortcut(StageSelectionReceiverSlot slot) =>
+            new(StageSelectionInputNames.Map, "DevelopmentChapter2Boss", settings => settings.DevelopmentChapter2BossKey,
+                () => slot.DevelopmentBossEntryRequested(2));
+#endif
 
         private void OnCameraScroll(InputSnapshot snapshot)
         {

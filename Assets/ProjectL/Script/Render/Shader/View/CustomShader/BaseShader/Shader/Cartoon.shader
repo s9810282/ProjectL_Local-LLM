@@ -85,6 +85,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedOutlineVert
             #pragma fragment ProjectLStylizedOutlineFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             #pragma multi_compile_fog
             ENDHLSL
         }
@@ -99,6 +100,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedVert
             #pragma fragment ProjectLStylizedForwardFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -140,6 +142,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedVert
             #pragma fragment ProjectLStylizedDepthFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             ENDHLSL
         }
         Pass
@@ -152,6 +155,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedVert
             #pragma fragment ProjectLStylizedDepthNormalsFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             ENDHLSL
@@ -166,6 +170,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedVert
             #pragma fragment ProjectLStylizedNormalFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             ENDHLSL
         }
         Pass
@@ -179,6 +184,7 @@ Shader "ProjectL/BaseShader/Cartoon"
             #pragma multi_compile_instancing
             #pragma vertex ProjectLStylizedVert
             #pragma fragment ProjectLCartoonEffectOcclusionFrag
+            #pragma multi_compile_local_fragment _ PROJECTL_COMBAT_BOARD_CUTOUT
             #include "Assets/ProjectL/Script/Render/RendererFeatures/Systems/EffectOcclusionOutline/CartoonEffectOcclusion.hlsl"
             ENDHLSL
         }

@@ -14,6 +14,12 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
         PlayerSkillVisualLook Get(PlayerSkillKey skill, PlayerSkillUpgradeKey upgrade);
 
         bool TryGet(PlayerSkillKey skill, PlayerSkillUpgradeKey upgrade, out PlayerSkillVisualLook look);
+
+        /// <summary>
+        /// 그 스킬의 외형 전부입니다(강화 없음 + 강화 줄마다, 이 순서). 스킬 줄이 없으면 빈 목록입니다. 조립 때 그 스킬이 쓸 수 있는 공격 표시를 모두 검사할 때 씁니다
+        /// (특수 공격 동작 계획 TP-6 — 어느 강화가 그 스킬 것인지는 Core 지식이라 줄이 있는 강화를 모두 봄).
+        /// </summary>
+        IReadOnlyList<PlayerSkillVisualLook> LooksOf(PlayerSkillKey skill);
     }
 
     /// <summary>플레이어 액티브 스킬 외형을 스킬 키 기준으로 제공합니다(전투 스킬 View 설계 SK5). 강화 덮어쓰기는 줄 값이 고릅니다.</summary>
@@ -55,6 +61,9 @@ namespace ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable
             look = default;
             return false;
         }
+
+        public IReadOnlyList<PlayerSkillVisualLook> LooksOf(PlayerSkillKey skill) =>
+            _dataByKey.TryGetValue(skill, out PlayerSkillVisualData data) ? data.Looks() : Array.Empty<PlayerSkillVisualLook>();
 
         public void ExportServices(ISystemWriteSink sink)
         {

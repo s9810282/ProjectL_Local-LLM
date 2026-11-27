@@ -22,6 +22,15 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.StageOfferText.Item
         TrainingEffectEnabled = 16,
         TrainingEffectDisabled = 17,
         UnitLevel = 18,
-        UnitOwnedCount = 19
+        UnitOwnedCount = 19,
+        TrainingRosterHeader = 20,
+        TrainingSelectTraitHeader = 21,
+        TrainingCurrentHeader = 22,
+        TrainingNextHeader = 23,
+        TrainingUpgradeLabel = 24,
+        TrainingEmptySlot = 25,
+        TrainingChooseTrait = 26,
+        TrainingMaxRank = 27,
+        TrainingPrompt = 28
     }
 }

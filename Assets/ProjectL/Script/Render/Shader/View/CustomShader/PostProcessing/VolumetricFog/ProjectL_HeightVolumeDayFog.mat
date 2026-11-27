@@ -34,7 +34,7 @@ Material:
     - _Density: 12
     - _DepthBias: 0.1
     - _EdgeFade: 0.091
-    - _HeightOffset: 0.277
+    - _HeightOffset: 1
     - _HeightScale: 0.89
     - _HeightSoftness: 0.06
     - _Jitter: 0.75
@@ -43,7 +43,7 @@ Material:
     - _StepCount: 64
     m_Colors:
     - _CenterMaskCenter: {r: 0.5, g: 0.5, b: 0, a: 0}
-    - _FogColor: {r: 0.74213827, g: 0.27853665, b: 0.18436757, a: 1}
-    - _FogTopColor: {r: 0.7924528, g: 0.24670693, b: 0.30268073, a: 0}
+    - _FogColor: {r: 0.3679245, g: 0.13609073, b: 0.08156817, a: 1}
+    - _FogTopColor: {r: 0.3962264, g: 0.024296913, b: 0.039321277, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

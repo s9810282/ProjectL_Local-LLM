@@ -29,7 +29,7 @@ namespace ProjectL.Tests.Core
             Assert.That(directory, Is.Not.Null.And.Not.Empty);
             using var records = File.CreateText(Path.Combine(directory, "first-decision-records.tsv"));
             using var parity = File.CreateText(Path.Combine(directory, "schedule-parity.tsv"));
-            records.WriteLine("fixture\tseed\tactor\trow\tholdReason\taction\ttier\tlethal\tprecise\tattack\thazard\tplayerRisk\tprogress\tfollowup\tnextTurn\tbind\ttotal");
+            records.WriteLine("fixture\tseed\tactor\trow\tholdReason\taction\ttier\tlethal\tprecise\tattack\thazard\tplayerRisk\tprogress\tfollowup\tnextTurn\tbind\tselfDestructPosition\ttotal");
             parity.WriteLine("fixture\tseed\tsidePublications\ttraceHash\tfirstKind\tpreviews\twork\tgeneratedAttacks\tgeneratedMoves\tcapHits");
             foreach (string fixture in EnemyAiBenchmarkFixtures.Ids)
             foreach (int seed in EnemyAiBenchmarkFixtures.Seeds)
@@ -130,6 +130,6 @@ namespace ProjectL.Tests.Core
         }
 
         private static string Terms(EnemyScoreTerms terms) => string.Join("\t", terms.Attack, terms.Hazard, terms.PlayerRisk,
-            terms.Progress, terms.Followup, terms.NextTurn, terms.Bind, terms.Total);
+            terms.Progress, terms.Followup, terms.NextTurn, terms.Bind, terms.SelfDestructPosition, terms.Total);
     }
 }

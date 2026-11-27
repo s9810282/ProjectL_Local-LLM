@@ -27,7 +27,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// <remarks>
         /// <c>Finished</c> 국면은 따로 보지 않습니다. Core는 받아들인 명령의 "끝났음"과 <c>Finished</c>를 같게 강제하고(CombatCommandTransition),
         /// 끝난 명령은 완료 제안 없이 게시하지 않으며 완료와 같은 거래로 설치합니다(BattleTransactions.Apply). 포기는 국면을 두고 완료만 남깁니다.
-        /// 그래서 <c>Finished</c>면 언제나 완료가 있습니다.
+        /// 패배 선택 대기도 완료와 같은 입력 종료 구간입니다.
         /// </remarks>
         internal static bool IsTerminal(in CombatInputFacts facts)
         {
@@ -94,9 +94,42 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 || CombatProgressFacts.IsUnpresented(facts.PresentedResultSequence, facts.LatestResultSequence))
                 return false;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (kind == CombatViewCommandKind.DevelopmentVictory)
+                return facts.IsInputAvailable && !IsInputBlocked(facts) &&
+                    !facts.HasUnhandledCommand && !facts.HasUnansweredPreview && facts.ParticipantsCaptured &&
+                    facts.BattleInstanceId > 0 && facts.ControllerTurnSequence > 0;
+#endif
             return kind != CombatViewCommandKind.EndPlayerTurn
                 || !facts.HasUnhandledCommand;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>
+        /// 개발 즉시 승리(F1)를 <see cref="CanSubmit"/>가 막은 첫 조건의 이름입니다. 콘솔 안내용이며 판단은 하지 않습니다
+        /// (조건 순서·내용은 <see cref="CanSubmit"/>·<see cref="PassesCommon"/>과 같아야 합니다).
+        /// </summary>
+        internal static string DevelopmentVictoryBlock(in CombatInputFacts facts, bool hasPendingCommand)
+        {
+            if (!facts.IsBattleDisplayed || !facts.HasBattle) return "전투 표시 없음";
+            if (IsTerminal(facts)) return "전투 끝남";
+            if (IsInputClosed(facts)) return "입력 닫힘(포기·제출 정지)";
+            if (facts.IsEntryPresentationPending) return "진입 연출 중";
+            if (hasPendingCommand) return "앞 명령 처리 대기";
+            if (facts.IsFinalizing) return "결과 정리 중";
+            if (facts.StagePhase != StagePhase.Combat) return $"배치 단계({facts.StagePhase}) — 전투 시작 뒤에만 됩니다";
+            if (facts.CurrentLayer != LayerOf(StagePhase.Combat)) return "입력 Layer가 전투가 아님";
+            if (facts.Phase != CombatFlowPhase.PlayerInput) return $"플레이어 입력 차례 아님({facts.Phase})";
+            if (CombatProgressFacts.IsUnpresented(facts.PresentedResultSequence, facts.LatestResultSequence)) return "결과 연출 재생 중";
+            if (!facts.IsInputAvailable) return "입력 불가 상태";
+            if (IsInputBlocked(facts)) return "확인창·진입 연출이 열려 있음";
+            if (facts.HasUnhandledCommand) return "처리 안 된 명령 있음";
+            if (facts.HasUnansweredPreview) return "답 안 온 미리보기 있음(배경 조회 대기)";
+            if (!facts.ParticipantsCaptured) return "참가자 기록 전";
+            if (facts.BattleInstanceId <= 0 || facts.ControllerTurnSequence <= 0) return "전투·턴 번호 없음";
+            return "알 수 없음";
+        }
+#endif
 
         /// <summary>
         /// 새 미리보기 요청이나 미리보기를 만드는 모드 선택을 해도 되는지입니다(설계 §5.4·§7.1).
@@ -142,8 +175,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 && !facts.IsPresenting && !facts.HasUnhandledCommand;
         }
 
-        /// <summary>플레이어 전투 턴의 안정된 선택 구간에만 조작 유닛을 순환합니다.</summary>
-        internal static bool CanCycleUnitCategory(in CombatInputFacts facts) =>
+        /// <summary>플레이어 전투 턴의 안정된 선택 구간에만 조작 유닛을 전환합니다.</summary>
+        internal static bool CanSwitchPlayerActor(in CombatInputFacts facts) =>
             facts.StagePhase == StagePhase.Combat && facts.Phase == CombatFlowPhase.PlayerInput && CanSelectUnit(facts);
 
         /// <summary>선택 가용성을 조회할 수 있는 안정 상태입니다. 실행 허가나 비용 판정은 하지 않습니다.</summary>
@@ -157,11 +190,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         internal static bool CanQueryRoarForecast(in CombatInputFacts facts) =>
             CanQueryInStableState(facts, CombatViewPreviewKind.RoarForecast);
 
-        /// <summary>플레이어 스킬 가용성을 배경으로 물어도 되는지입니다(전투 스킬 View 설계 SK4). 행동 가능 여부 조회와 같은 안정 상태입니다.</summary>
-        internal static bool CanQuerySkillAvailability(in CombatInputFacts facts) =>
-            CanQueryInStableState(facts, CombatViewPreviewKind.SkillAvailability);
+        /// <summary>
+        /// 플랫폼 예보를 새로 물어도 되는지의 유일한 식입니다(기둥·플랫폼 View 계획 d.1). 포효 예고와 같은 안정 상태라 적 턴·재생 중에는 묻지 않습니다.
+        /// </summary>
+        internal static bool CanQueryPlatformForecast(in CombatInputFacts facts) =>
+            CanQueryInStableState(facts, CombatViewPreviewKind.PlatformForecast);
 
-        // 사용자 조작 없이 내는 배경 조회가 물어도 되는 안정 상태입니다. 행동 가능 여부·포효 예고·스킬 가용성이 같이 씁니다.
+        /// <summary>
+        /// 1장 보스 패턴 예보를 새로 물어도 되는지의 유일한 식입니다(음파 예고 끊기 계획 Tc.1). 포효 예고와 같은 안정 상태라 적 턴·재생 중에는 묻지 않습니다.
+        /// 이미 보이는 닿는 범위는 지우지 않습니다(설계 Q-WB3 A — 지우기 여부는 조회 객체가 아니라 경고 표시의 수명).
+        /// </summary>
+        internal static bool CanQueryStage1BossForecast(in CombatInputFacts facts) =>
+            CanQueryInStableState(facts, CombatViewPreviewKind.Stage1BossForecast);
+
+        /// <summary>플레이어 스킬 선택을 시작할 수 있는 안정 상태입니다.</summary>
+        internal static bool CanQuerySkillSelection(in CombatInputFacts facts) =>
+            CanQueryInStableState(facts, CombatViewPreviewKind.SkillSelection);
+
+        // 결과 재생과 명령 처리가 끝난 안정된 입력에서만 허용하는 조회에 적용합니다.
         private static bool CanQueryInStableState(in CombatInputFacts facts, CombatViewPreviewKind kind) =>
             facts.IsInputAvailable && !IsInputBlocked(facts) && !facts.IsPresenting && !facts.HasUnhandledCommand
                 && CanPreview(facts, facts.HasPendingCommand, kind);
@@ -169,6 +215,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         /// <summary>튜토리얼 제한에 따른 명령 허용의 원본입니다. 기존 전투 자격 검사는 별도로 유지합니다.</summary>
         internal static bool AllowsTutorialCommand(in CombatInputFacts facts, CombatViewCommandKind kind)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // 개발 즉시 승리(F1)는 튜토리얼 제한·연습 목표와 상관없이 낸다(2026-11-26 사용자 "F1 허용으로 바꿔").
+            // 튜토리얼 세션은 전투가 도중에 끝나면 BattleEnded로 끝낸다(TutorialPlan). 나머지 자격은 CanSubmit의 F1 갈래가 본다.
+            if (kind == CombatViewCommandKind.DevelopmentVictory)
+                return true;
+#endif
             if (facts.CombatInputRestriction == TutorialCombatInputRestriction.None)
                 return true;
             // 안내 표시 전·통과 뒤 설명 대기에는 새 제출만 닫습니다. 전투 진행과 취소는 이 허용표를 쓰지 않습니다.
@@ -189,6 +241,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                     || kind == CombatViewCommandKind.Attack || kind == CombatViewCommandKind.UndoMove
                     || kind == CombatViewCommandKind.EndPlayerTurn,
                 TutorialCombatInputRestriction.EndTurnOnly => kind == CombatViewCommandKind.EndPlayerTurn,
+                TutorialCombatInputRestriction.DragMove or TutorialCombatInputRestriction.GhostConfirm
+                    => kind == CombatViewCommandKind.Move,
+                // 되돌릴 수 없는 경로를 골랐다면 짧은 드래그 이동을 다시 해 실습을 이어갑니다.
+                TutorialCombatInputRestriction.UndoMove => kind == CombatViewCommandKind.UndoMove
+                    || kind == CombatViewCommandKind.Move,
                 _ => false
             };
         }
@@ -210,10 +267,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             {
                 TutorialCombatInputRestriction.MoveOnly => kind == CombatViewPreviewKind.Move
                     || kind == CombatViewPreviewKind.MoveRange || kind == CombatViewPreviewKind.ActionAvailability,
+                // 이동 연습(MoveOnly)에는 이동 뒤 공격 조회를 넣지 않는다 — 그 단계는 클릭 이동만 한다(고스트 공격 계획 TP-1·TP-8).
                 TutorialCombatInputRestriction.AttackPractice => kind == CombatViewPreviewKind.Move
                     || kind == CombatViewPreviewKind.MoveRange || kind == CombatViewPreviewKind.AttackRange
                     || kind == CombatViewPreviewKind.Attack || kind == CombatViewPreviewKind.UnitAttackRange
+                    || kind == CombatViewPreviewKind.MoveAttackRange || kind == CombatViewPreviewKind.MoveAttack
                     || kind == CombatViewPreviewKind.ActionAvailability,
+                TutorialCombatInputRestriction.DragMove or TutorialCombatInputRestriction.UndoMove =>
+                    kind == CombatViewPreviewKind.Move || kind == CombatViewPreviewKind.MoveRange
+                    || kind == CombatViewPreviewKind.ActionAvailability,
+                TutorialCombatInputRestriction.GhostConfirm =>
+                    kind == CombatViewPreviewKind.Move || kind == CombatViewPreviewKind.MoveRange
+                    || kind == CombatViewPreviewKind.MoveAttackRange || kind == CombatViewPreviewKind.MoveAttack
+                    || kind == CombatViewPreviewKind.AttackRange || kind == CombatViewPreviewKind.Attack
+                    || kind == CombatViewPreviewKind.ActionAvailability,
+                TutorialCombatInputRestriction.AttackCancel => kind == CombatViewPreviewKind.AttackRange
+                    || kind == CombatViewPreviewKind.Attack || kind == CombatViewPreviewKind.ActionAvailability,
                 _ => false
             };
         }
@@ -312,6 +381,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 case CombatViewCommandKind.EndPlayerTurn:
                 // 플레이어 액티브 스킬은 전투 국면 명령이다(Core 인계 §2, 스킬 View 설계 SK1).
                 case CombatViewCommandKind.UsePlayerSkill:
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                case CombatViewCommandKind.DevelopmentVictory:
+#endif
                     return StagePhase.Combat;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "단계가 없는 명령 종류입니다.");
@@ -335,7 +407,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 case CombatViewPreviewKind.Move:
                 case CombatViewPreviewKind.AttackRange:
                 case CombatViewPreviewKind.Attack:
+                // 이동 뒤 공격 범위·예상은 전투 국면 조회다(고스트 공격 계획 b.1). 빠지면 요청 순간 예외다.
+                case CombatViewPreviewKind.MoveAttackRange:
+                case CombatViewPreviewKind.MoveAttack:
                 case CombatViewPreviewKind.RoarForecast:
+                // 플랫폼 예보는 전투 국면의 배경 조회다(기둥·플랫폼 View 계획 d.1). 빠지면 요청 순간 예외다.
+                case CombatViewPreviewKind.PlatformForecast:
+                // 1장 보스 패턴 예보도 전투 국면의 배경 조회다(음파 예고 끊기 계획 Tc.1). 빠지면 요청 순간 예외다.
+                case CombatViewPreviewKind.Stage1BossForecast:
                 // 스킬 가용성·점 선택·예보는 전투 국면 조회다(스킬 View 설계 SK1).
                 case CombatViewPreviewKind.SkillAvailability:
                 case CombatViewPreviewKind.SkillSelection:

@@ -6,6 +6,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Appli
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Experience;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyAi;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.Items;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
@@ -29,7 +30,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     {
         /// <summary>명령 하나를 계산한다. 원래 명령 정산 뒤 대기 포효를 반응 단계로 붙인다(T5.2). 미리보기는 반응을 건너뛴다(G13).</summary>
         public static CombatCommandTransition Calculate(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
-            => MovementUndoPolicy.Reconcile(BossRoarCalculator.ApplyPendingReactions(Calculate(input, rules, out _), rules));
+            => FinishTransition(Calculate(input, rules, out _), rules);
+
+        /// <summary>적 행동은 원래 자동 진행 입력으로 합친 뒤 반응과 패턴을 한 번만 정산한다.</summary>
+        internal static CombatCommandTransition CalculateEnemyAction(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
+            => Calculate(input, rules, out _);
 
         public static AttackRangeResult GetAttackRange(CombatCommandInput input) => CombatAttackQueries.Range(input);
 
@@ -46,6 +51,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>보스(입력의 행동자)가 지금 포효하면 어떻게 되는지의 예고다. 실제 포효와 같은 계산, 플레이어 시점 공개 미리보기다(포효 예고 설계 RF2).</summary>
         public static RoarForecastResult GetRoarForecast(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
             => BossRoarCalculator.Forecast(input, rules);
+
+        /// <summary>
+        /// 지금 예약된 1장 보스 패턴(음파·포효)이 지금 상태에서 어디까지 닿는지의 예보다(음파 예고 끊기 설계 WB2·WR3). 실제 충격과 같은 훑기이고 행동자는 보지 않는다.
+        /// </summary>
+        /// <param name="queryRevision">계산에 쓴 조회 원본 판이다(답 도장).</param>
+        public static Stage1BossForecastResult GetStage1BossForecast(CombatCommandInput input, long queryRevision)
+            => Stage1PatternShadow.Forecast(input, queryRevision);
 
         public static CombatCommandTransition Advance(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
             => Advance(input, rules, null);
@@ -75,7 +87,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var transition = input.State.Turn.ControllerPhase == CombatControllerPhase.Enemy
                 ? EnemyAi.EnemyAiTurnService.Calculate(input, rules, diagnostics, immediateCompatibility, sideCache)
                 : AdvanceStartingSide(input, rules);
-            return FinishAdvance(transition, rules);
+            return FinishTransition(transition, rules);
         }
 
         /// <summary>진영 시작이나 대기 포효를 처리할 때는 적 행동 선택이 필요하지 않다.</summary>
@@ -93,12 +105,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             MovementEnvironmentCalculator.RequireRules(rules);
             RequireAdvance(input);
             if (input.State.Turn.ControllerPhase != CombatControllerPhase.Enemy)
-                return FinishAdvance(AdvanceStartingSide(input, rules), rules);
+                return FinishTransition(AdvanceStartingSide(input, rules), rules);
             var pending = BossRoarCalculator.PendingBosses(input);
             if (pending.Count > 0)
-                return FinishAdvance(BossRoarCalculator.TryRoar(input, pending[0], rules), rules);
+                return FinishTransition(BossRoarCalculator.TryRoar(input, pending[0], rules), rules);
             if (decision == null) throw new ArgumentNullException(nameof(decision));
-            return FinishAdvance(EnemyAi.EnemyAiTurnService.Execute(input, decision, rules), rules);
+            return FinishTransition(EnemyAi.EnemyAiTurnService.Execute(input, decision, rules), rules);
         }
 
         private static CombatCommandTransition AdvanceStartingSide(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules) =>
@@ -116,12 +128,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 throw new InvalidOperationException("자동 진행 가능한 진영 단계가 아닙니다.");
         }
 
-        // 자동 진행 끝도 반응 경계다. 이미 정산한 포효는 카운터와 사건 순서로 구분한다.
-        private static CombatCommandTransition FinishAdvance(CombatCommandTransition transition, IReadOnlyList<IMovementTileRule> rules) =>
-            MovementUndoPolicy.Reconcile(BossRoarCalculator.ApplyPendingReactions(transition, rules));
+        // 기존 반응과 진영 시작 증원이 정산된 뒤에만 꼬리 패턴이 현재 체력과 턴을 관찰한다.
+        internal static CombatCommandTransition FinishTransition(CombatCommandTransition transition, IReadOnlyList<IMovementTileRule> rules)
+        {
+            var reacted = BossRoarCalculator.ApplyPendingReactions(transition, rules);
+            var settled = TailBossPatternCalculator.AfterTurnStart(reacted, rules);
+            // 시작 효과로 예약된 반응까지 끝난 위치와 체력으로 플레이어 입력 전에 예고한다.
+            return MovementUndoPolicy.Reconcile(Stage1BossSchedule.AfterCommand(Stage1Debris.RemoveDestroyed(settled)));
+        }
 
         internal static CombatAttackCalculation BeginPreview(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
             => new CombatAttackCalculation(input, rules);
+
+        internal static CombatAttackCalculation BeginPreview(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
+            Action<Items.RopeTieAssessment> assessRopeTie)
+            => new CombatAttackCalculation(input, rules, assessRopeTie: assessRopeTie);
 
         public static AttackPreview Preview(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
             => Preview(input, rules, out _);
@@ -152,8 +173,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (input.Kind == CombatCommandKind.Attack) return CombatAttackCalculator.Calculate(input, rules, publicPreview, out preview);
             if (!publicPreview && input.Kind == CombatCommandKind.UsePlayerSkill)
                 return PlayerSkillCalculator.CalculateCast(input, rules);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!publicPreview && input.Kind == CombatCommandKind.DevelopmentVictory)
+                return CalculateDevelopmentVictory(input);
+#endif
             return Reject(input, "UnsupportedCommand");
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private static CombatCommandTransition CalculateDevelopmentVictory(CombatCommandInput input)
+        {
+            string rejection = DevelopmentVictoryCommand.Rejection(input);
+            if (rejection != null) return Reject(input, rejection);
+
+            return Finish(input, input.Characters.ToDictionary(c => c.EntityId),
+                input.SoulCounts.ToDictionary(p => p.Key, p => p.Value), input.Souls,
+                input.State.Structures.ToArray(), new List<long>(), new Dictionary<EntityId, CellCoord>(),
+                new SoulEffectCalculator(input.Artifacts), null);
+        }
+#endif
 
         internal static CombatCommandTransition Finish(CombatCommandInput input,
             Dictionary<EntityId, CharacterCombatFacts> projected, Dictionary<CharacterInstanceId, int> counts,
@@ -211,7 +249,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 ref environment, ref environmentBindings, ref progress, events, fallen);
             yield return 0;
             var outcome = BattleOutcomeCalculator.Resolve(projected.Values.ToArray(), structures, input.State.Objective);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // 기존 종료 판정이 먼저이며 개발 명령은 진행 중 결과만 승리로 바꾼다.
+            if (!outcome.IsStageEnded && input.Kind == CombatCommandKind.DevelopmentVictory)
+                outcome = new StageOutcomeSnapshot(StageOutcome.Victory, StageOutcomeReason.DevelopmentVictory);
+#endif
             yield return 0;
+            // 소지 슬롯과 이번 행동으로 확정한 처치 골드를 종료 정리 전에 함께 읽는다.
+            var kills = ConfirmedKillCalculator.Collect(input, projected, events, sourceState);
+            yield return 0;
+            int gold = 0;
+            foreach (var kill in kills)
+            {
+                gold = checked(gold + kill.Gold);
+                yield return 0;
+            }
+            int totalKillGold = checked(sourceState.Rewards.KillGoldEarned + gold);
+            int itemBonus = CombatItemResolver.PayVictoryBonus(input, outcome, projected, events, totalKillGold);
             foreach (var character in projected.Values.ToArray())
             {
                 yield return 0;
@@ -237,24 +291,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     yield return 0;
                 }
             }
-            // 이 단계의 처치 경험치를 쌓고, 승리 단계면 보유 기록에 반영한다(경험치·레벨업 설계 §4.4).
-            var kills = ConfirmedKillCalculator.Collect(input, projected, events, sourceState);
-            yield return 0;
             // 이 단계의 피해·이동·처치를 보유 아군의 스테이지 기록에 더한다. 승리 정산의 영수증이 이 값을 복사하므로 그 앞이다.
             CombatStageRecordSettlement.Record(input, projected, events, kills, stageTally);
             yield return 0;
-            int gold = 0;
-            foreach (var kill in kills)
-            {
-                gold = checked(gold + kill.Gold);
-                yield return 0;
-            }
             var rewards = sourceState.Rewards;
             CombatRewardChange rewardChange = null;
             var clear = outcome.Outcome == StageOutcome.Victory ? input.Battle?.ClearRewards : null;
             if (gold != 0)
                 rewards = new CombatRewardFacts(rewards.ParticipantsCaptured, rewards.ClearParticipantIds,
-                    checked(rewards.KillGoldEarned + gold));
+                    totalKillGold);
             var experience = CombatExperienceSettlement.Settle(ownedInput, projected, events, outcome, kills, rewards, clear);
             var growthOccurrence = experience.GrowthOccurrence;
             yield return 0;
@@ -293,7 +338,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 CombatHealthRecording.Add(healthExecutions, growth.Final.EntityId, growth.Expected.Health, growth.Final.Health,
                     new CombatHealthSource(CombatHealthOperationKind.Growth, contextEvent: growthOccurrence), growth);
             var rewardSettlement = new CombatRewardSettlement(kills.Count, gold, clear?.Gold ?? 0, clear?.Fame ?? 0,
-                clear != null, experience.Characters);
+                clear != null, experience.Characters, itemBonus);
             int totalGold = rewardSettlement.GoldAwarded;
             int fame = rewardSettlement.ClearFame;
             if (totalGold != 0 || fame != 0)
@@ -476,7 +521,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 events.Add(evidence);
                 if (healthAfterEachSoul != null)
                 {
-                    var source = new CombatHealthSource(CombatHealthOperationKind.Growth, contextEvent: evidence);
+                    CombatEvent contact = input.Kind == CombatCommandKind.Move ?
+                        CombatCharacterEvent.LatestArrival(events, actor.EntityId) : null;
+                    var source = new CombatHealthSource(CombatHealthOperationKind.Growth, contextEvent: contact ?? evidence);
                     var steps = new CombatHealthStep[healthAfterEachSoul.Count];
                     var before = actor.Health;
                     for (int i = 0; i < steps.Length; i++)
@@ -502,41 +549,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static int SubBaseMaxHealth(CharacterCombatFacts actor) => SoulGrowthMath.BaseMaxHealth(actor.Health,
             actor.Stats.SoulMaxHealthBonus, actor.TemporaryMaxHealthBonus, actor.PositionModifier.MaxHealthBonus);
 
-        internal static CombatAttackProfile RequiredProfile(CombatCommandInput input, CharacterCombatFacts character)
-        {
-            var profiles = input.Profiles;
-            if (character.OwnedId.HasValue)
-            {
-                CombatAttackProfile exact = null;
-                for (int i = 0; i < profiles.Count; i++)
-                {
-                    var p = profiles[i];
-                    if (p.OwnedId != character.OwnedId || p.Definition.Key != character.CharacterKey) continue;
-                    if (exact != null) throw new InvalidOperationException("Sequence contains more than one matching element");
-                    exact = p;
-                }
-                if (exact != null) return exact;
-                var owned = input.Owned;
-                OwnedCharacterRecord record = null;
-                for (int i = 0; i < owned.Count; i++)
-                {
-                    if (owned[i].Id != character.OwnedId.Value) continue;
-                    if (record != null) throw new InvalidOperationException("Sequence contains more than one matching element");
-                    record = owned[i];
-                }
-                if (record?.Growth.IsEmpty == false)
-                    throw new InvalidOperationException("특성이 성장한 개체의 전용 프로필이 없습니다.");
-            }
-            CombatAttackProfile shared = null;
-            for (int i = 0; i < profiles.Count; i++)
-            {
-                var p = profiles[i];
-                if (p.OwnedId.HasValue || p.Definition.Key != character.CharacterKey) continue;
-                if (shared != null) throw new InvalidOperationException("Sequence contains more than one matching element");
-                shared = p;
-            }
-            return shared ?? throw new InvalidOperationException("명시적으로 연결한 지정 방식과 유닛 정의가 필요합니다.");
-        }
+        internal static CombatAttackProfile RequiredProfile(CombatCommandInput input, CharacterCombatFacts character) =>
+            input.RequiredProfile(character);
 
         internal static CombatAttackProfile RequiredProfile(CombatCommandInput input, CharacterCombatFacts character,
             CombatProfileReadSet profileReads)
@@ -557,6 +571,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             UnitStatsSnapshot stats, CellCoord? anchor = null)
         {
             bool dead = health.IsDead;
+            if (!dead && !anchor.HasValue)
+                return CharacterSettlementCalculator.Copy(c, health, stats);
+
             var position = anchor ?? c.Anchor;
             // 사망하면 위치를 비우고 제외 영역으로 옮기는 규칙은 여기(Core 계산)가 소유한다. 필드 나열은 계약 사본이 맡는다.
             return RampageApplication.ReconcileChange(c, c.WithPlacement(

@@ -18,6 +18,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public AttackFailureReason FailureReason { get; }
         public EntityId AttackerId { get; }
         public EntityId PrimaryTargetId { get; }
+        public AttackContactPart OriginalPrimaryPart { get; }
         public PiercingShotDelivery PiercingShot { get; }
         public AttackPullSnapshot Pull { get; }
         public AttackSweepSnapshot Sweep { get; }
@@ -69,7 +70,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             PiercingShotDelivery piercingShot = null, AttackPullSnapshot pull = null,
             IReadOnlyList<AttackKnockbackSnapshot> knockbacks = null, AttackSweepSnapshot sweep = null,
             IReadOnlyList<PillarFallPreview> pillarFalls = null, IReadOnlyList<ThornBombExplosionPreview> thornBombExplosions = null,
-            ThornBombStateSet projectedThornBombs = null, IReadOnlyDictionary<EntityId, ThornBombHealthPreview> thornBombFinalHealth = null)
+            ThornBombStateSet projectedThornBombs = null, IReadOnlyDictionary<EntityId, ThornBombHealthPreview> thornBombFinalHealth = null, AttackContactPart primaryPart = AttackContactPart.Body)
         {
             CellCoord[] copiedCells = (CellCoord[])affectedCells.Clone();
             AttackTargetPreview[] copiedTargets = (AttackTargetPreview[])targets.Clone();
@@ -88,7 +89,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             CanAttack = canAttack;
             FailureReason = failureReason;
             AttackerId = attackerId;
+            if (!Enum.IsDefined(typeof(AttackContactPart), primaryPart) || primaryTargetId.IsEmpty && primaryPart != AttackContactPart.Body)
+                throw new ArgumentOutOfRangeException(nameof(primaryPart));
             PrimaryTargetId = primaryTargetId;
+            OriginalPrimaryPart = primaryPart;
             PiercingShot = piercingShot;
             Pull = pull;
             sweep?.ValidateActor(attackerId);
@@ -122,6 +126,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             FailureReason = source.FailureReason;
             AttackerId = source.AttackerId;
             PrimaryTargetId = source.PrimaryTargetId;
+            OriginalPrimaryPart = source.OriginalPrimaryPart;
             PiercingShot = source.PiercingShot;
             Pull = source.Pull;
             Sweep = source.Sweep;
@@ -166,15 +171,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         {
             if (result.FailureReason != AttackFailureReason.None)
                 return Failure(result.FailureReason, result.AttackerId, result.PrimaryTargetId, result.BlockedContacts);
+            var primaryPart = result.OriginalPrimaryPart;
             CellCoord[] affectedCells = result.AffectedCells.ToArray();
             ValidateSuccess(result.AttackerId, result.AttackDirection, result.ActionUseSettlement,
                 affectedCells, targets, traits, category);
             PiercingShotDelivery.ValidateCorrespondence(result.PiercingShot, result.AttackerId, result.PrimaryTargetId,
                 result.PrimaryCell, result.AdditionalCells, affectedCells, targets,
-                target => target.TargetId, target => target.Role, target => target.Contacts);
+                target => target.TargetId, target => target.Role, target => target.Contacts, primaryPart, target => target.TargetKilled);
             if (result.PiercingShot == null)
                 AttackTargetRoleValidation.ValidateOrdinary(result.PrimaryCell, result.PrimaryTargetId, targets,
-                    target => target.TargetId, target => target.Role, nameof(targets), target => target.Contacts);
+                    target => target.TargetId, target => target.Role, nameof(targets), target => target.Contacts, primaryPart);
             // 미리보기 대상은 결과와 따로 받으므로 넉백 대상이 그 안에 있는지 확인합니다. 경로·중복은 결과가 검사했습니다.
             foreach (var knockback in result.Knockbacks)
                 if (!Array.Exists(targets, target => target.TargetId == knockback.TargetId))
@@ -183,7 +189,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 result.PrimaryCell, result.AttackDirection, result.ActionUseSettlement, affectedCells,
                 targets, traits, category, new AttackCellSelection(result.PrimaryCell,
                     result.DesignatedCells.ToArray(), result.AdditionalCells.ToArray()), result.BlockedContacts, result.PiercingShot, result.Pull,
-                result.Knockbacks, result.Sweep, pillarFalls);
+                result.Knockbacks, result.Sweep, pillarFalls, primaryPart: primaryPart);
         }
 
         public static AttackPreview Success(
@@ -196,14 +202,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             TraitStatusSnapshot[] projectedTraitStatuses,
             CategorySnapshot projectedCategory,
             AttackCellSelection cellSelection = null, IReadOnlyList<AttackBlockedContact> blockedContacts = null,
-            PiercingShotDelivery piercingShot = null, AttackSweepSnapshot sweep = null)
+            PiercingShotDelivery piercingShot = null, AttackSweepSnapshot sweep = null, AttackContactPart primaryPart = AttackContactPart.Body)
         {
             ValidateSuccess(
                 attackerId, attackDirection, actionCostSettlement, affectedCells,
                 targets, projectedTraitStatuses, projectedCategory);
             PiercingShotDelivery.ValidateCorrespondence(piercingShot, attackerId, primaryTargetId,
                 cellSelection?.PrimaryCell, cellSelection?.AdditionalCells ?? ReadOnlyMemory<CellCoord>.Empty,
-                affectedCells, targets, target => target.TargetId, target => target.Role, target => target.Contacts);
+                affectedCells, targets, target => target.TargetId, target => target.Role, target => target.Contacts, primaryPart, target => target.TargetKilled);
             if (cellSelection == null && primaryTargetId.IsEmpty)
                 throw new ArgumentException("주요 대상의 아이디는 Empty일 수 없습니다.", nameof(primaryTargetId));
             if (cellSelection != null)
@@ -212,13 +218,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                     throw new ArgumentException("방향 공격에는 주 대상 ID를 만들 수 없습니다.", nameof(primaryTargetId));
                 if (piercingShot == null)
                     AttackTargetRoleValidation.ValidateOrdinary(cellSelection.PrimaryCell, primaryTargetId, targets,
-                        target => target.TargetId, target => target.Role, nameof(targets), target => target.Contacts);
+                        target => target.TargetId, target => target.Role, nameof(targets), target => target.Contacts, primaryPart);
             }
 
             return new AttackPreview(
                 true, AttackFailureReason.None, attackerId, primaryTargetId, cellSelection?.PrimaryCell,
                 attackDirection, actionCostSettlement, affectedCells, targets,
-                projectedTraitStatuses, projectedCategory, cellSelection, blockedContacts, piercingShot, sweep: sweep);
+                projectedTraitStatuses, projectedCategory, cellSelection, blockedContacts, piercingShot, sweep: sweep, primaryPart: primaryPart);
         }
 
         public static AttackPreview SuccessForCell(
@@ -230,20 +236,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             AttackTargetPreview[] targets,
             TraitStatusSnapshot[] projectedTraitStatuses,
             CategorySnapshot projectedCategory, IReadOnlyList<AttackBlockedContact> blockedContacts = null,
-            PiercingShotDelivery piercingShot = null, AttackSweepSnapshot sweep = null)
+            PiercingShotDelivery piercingShot = null, AttackSweepSnapshot sweep = null, AttackContactPart primaryPart = AttackContactPart.Body)
         {
             ValidateSuccess(
                 attackerId, attackDirection, actionCostSettlement, affectedCells,
                 targets, projectedTraitStatuses, projectedCategory);
             PiercingShotDelivery.ValidateCorrespondence(piercingShot, attackerId, EntityId.Empty,
-                targetCell, ReadOnlyMemory<CellCoord>.Empty, affectedCells, targets, target => target.TargetId, target => target.Role, target => target.Contacts);
+                targetCell, ReadOnlyMemory<CellCoord>.Empty, affectedCells, targets, target => target.TargetId, target => target.Role, target => target.Contacts, primaryPart, target => target.TargetKilled);
             var selection = piercingShot == null ? null :
                 new AttackCellSelection(targetCell, new[] { targetCell }, Array.Empty<CellCoord>());
 
             return new AttackPreview(
                 true, AttackFailureReason.None, attackerId, EntityId.Empty, targetCell,
                 attackDirection, actionCostSettlement, affectedCells, targets,
-                projectedTraitStatuses, projectedCategory, selection, blockedContacts, piercingShot, sweep: sweep);
+                projectedTraitStatuses, projectedCategory, selection, blockedContacts, piercingShot, sweep: sweep, primaryPart: primaryPart);
         }
 
         public static AttackPreview Failure(

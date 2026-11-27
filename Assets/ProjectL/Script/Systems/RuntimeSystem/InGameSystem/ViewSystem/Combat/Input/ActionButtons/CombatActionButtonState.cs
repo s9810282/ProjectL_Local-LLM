@@ -28,7 +28,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Ac
         /// <summary>공격 모드인지입니다.</summary>
         internal bool IsAttackActive { get; }
 
-        /// <summary>이동 되돌리기를 요청할 수 있는지입니다.</summary>
+        /// <summary>고스트 조준을 취소하거나 확정한 이동을 되돌릴 수 있는지입니다.</summary>
         internal bool CanUseReturn { get; }
 
         /// <summary>선택 아군의 Core 가용성 답입니다. 입력이 닫혔거나 아직 답이 없으면 null입니다.</summary>

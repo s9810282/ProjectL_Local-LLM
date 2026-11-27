@@ -21,12 +21,9 @@ MonoBehaviour:
     rid: 1100
   rank3:
     rid: 1200
+  allowUnchangedRankValues: 0
   displayName: "\uC120\uBD09\uC7A5"
-  description: "\uC544\uAD70\uC758 \uCCAB \uACF5\uACA9\uC744 \uD558\uBA74 \uB2E4\uB978
-    \uBC30\uCE58\uB41C \uC544\uAD70\uC758 \uACF5\uACA9\uB825\uC744 \uC774\uBC88 \uD134
-    \uB3D9\uC548 2 \uC62C\uB9BD\uB2C8\uB2E4."
   enhancedName: 
-  enhancedDescription: 
   references:
     version: 2
     RefIds:
@@ -40,8 +37,8 @@ MonoBehaviour:
     - rid: 1100
       type: {class: VanguardRankAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item, asm: ProjectL.Systems}
       data:
-        attackBonus: 4
+        attackBonus: 3
     - rid: 1200
       type: {class: VanguardRankAuthoring, ns: ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth.Item, asm: ProjectL.Systems}
       data:
-        attackBonus: 7
+        attackBonus: 4

@@ -258,100 +258,140 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     (IntimidationTraitDefinition)definition,
                     intimidationRule));
 
+            var soundWaveRule = new SoundWaveTraitRule();
+
+            var vanguardRule = new VanguardTraitRule();
+            var cleanSweepRule = new CleanSweepTraitRule();
+            var callOfBloodRule = new CallOfBloodTraitRule();
+            var moraleBoostRule = new MoraleBoostTraitRule();
+            var disarmRule = new DisarmTraitRule();
+            var ankleBreakerRule = new AnkleBreakerTraitRule();
+            var rampageRule = new RampageTraitRule();
+            var bleedingRule = new BleedingTraitRule();
+            var fearRule = new FearTraitRule();
+            var selfDestructRule = new SelfDestructTraitRule();
+            var reconstructionRule = new ReconstructionTraitRule();
+            var lavaCannonRule = new LavaCannonTraitRule();
+            var soloActionRule = new SoloActionTraitRule();
+            var cohesionRule = new CohesionTraitRule();
+            var entrenchmentRule = new EntrenchmentTraitRule();
+            var sacrificeRule = new SacrificeTraitRule();
+            var tauntRule = new TauntTraitRule();
+            var steadfastWillRule = new SteadfastWillTraitRule();
+            var groundCompactionRule = new GroundCompactionTraitRule();
+            var reconSquadRule = new ReconSquadTraitRule();
+            var dustScreenRule = new DustScreenTraitRule();
+            var positionSwapRule = new PositionSwapTraitRule();
+            var leapRule = new LeapTraitRule();
+            var accelerationRule = new AccelerationTraitRule();
+            var stationaryFireRule = new StationaryFireTraitRule();
+            var armorBreakerRule = new ArmorBreakerTraitRule();
+            var finishingShotRule = new FinishingShotTraitRule();
+            var trackingShotRule = new TrackingShotTraitRule();
+            var focusedBombardmentRule = new FocusedBombardmentTraitRule();
+            var hunterRule = new HunterTraitRule();
+            var impactBoltRule = new ImpactBoltTraitRule();
+            var crashImpactRule = new CrashImpactTraitRule();
+            var pullRule = new PullTraitRule();
+            var huntersMarkRule = new HuntersMarkTraitRule();
+
             TraitRegistration[] traitRegistrations =
             {
                 new TraitRegistration(TraitKey.Vanguard, typeof(VanguardTraitSpec), typeof(VanguardTraitDefinition),
                     typeof(VanguardRuntimeState), new VanguardTraitDefinitionFactory(), new VanguardRuntimeStateFactory(),
-                    new VanguardTraitRule(), definition => new VanguardEffectRule((VanguardTraitDefinition)definition, new VanguardTraitRule())),
+                    vanguardRule, definition => new VanguardEffectRule((VanguardTraitDefinition)definition, vanguardRule)),
                 new TraitRegistration(TraitKey.CleanSweep, typeof(CleanSweepTraitSpec), typeof(CleanSweepTraitDefinition),
                     typeof(CleanSweepRuntimeState), new CleanSweepTraitDefinitionFactory(), new CleanSweepRuntimeStateFactory(),
-                    new CleanSweepTraitRule(), definition => new CleanSweepEffectRule((CleanSweepTraitDefinition)definition, new CleanSweepTraitRule())),
+                    cleanSweepRule, definition => new CleanSweepEffectRule((CleanSweepTraitDefinition)definition, cleanSweepRule)),
                 new TraitRegistration(TraitKey.CallOfBlood, typeof(CallOfBloodTraitSpec), typeof(CallOfBloodTraitDefinition),
                     typeof(CallOfBloodRuntimeState), new CallOfBloodTraitDefinitionFactory(), new CallOfBloodRuntimeStateFactory(),
-                    new CallOfBloodTraitRule(), definition => new CallOfBloodEffectRule((CallOfBloodTraitDefinition)definition, new CallOfBloodTraitRule())),
+                    callOfBloodRule, definition => new CallOfBloodEffectRule((CallOfBloodTraitDefinition)definition, callOfBloodRule)),
                 new TraitRegistration(TraitKey.MoraleBoost, typeof(MoraleBoostTraitSpec), typeof(MoraleBoostTraitDefinition),
                     typeof(MoraleBoostRuntimeState), new MoraleBoostTraitDefinitionFactory(), new MoraleBoostRuntimeStateFactory(),
-                    new MoraleBoostTraitRule(), definition => new MoraleBoostEffectRule((MoraleBoostTraitDefinition)definition, new MoraleBoostTraitRule())),
+                    moraleBoostRule, definition => new MoraleBoostEffectRule((MoraleBoostTraitDefinition)definition, moraleBoostRule)),
                 new TraitRegistration(TraitKey.Disarm, typeof(DisarmTraitSpec), typeof(DisarmTraitDefinition),
                     typeof(DisarmRuntimeState), new DisarmTraitDefinitionFactory(), new DisarmRuntimeStateFactory(),
-                    new DisarmTraitRule(), definition => new DisarmEffectRule((DisarmTraitDefinition)definition, new DisarmTraitRule())),
+                    disarmRule, definition => new DisarmEffectRule((DisarmTraitDefinition)definition, disarmRule)),
                 new TraitRegistration(TraitKey.AnkleBreaker, typeof(AnkleBreakerTraitSpec), typeof(AnkleBreakerTraitDefinition),
                     typeof(AnkleBreakerRuntimeState), new AnkleBreakerTraitDefinitionFactory(), new AnkleBreakerRuntimeStateFactory(),
-                    new AnkleBreakerTraitRule(), definition => new AnkleBreakerEffectRule((AnkleBreakerTraitDefinition)definition, new AnkleBreakerTraitRule())),
+                    ankleBreakerRule, definition => new AnkleBreakerEffectRule((AnkleBreakerTraitDefinition)definition, ankleBreakerRule)),
                 new TraitRegistration(TraitKey.Rampage, typeof(RampageTraitSpec), typeof(RampageTraitDefinition),
                     typeof(RampageRuntimeState), new RampageTraitDefinitionFactory(), new RampageRuntimeStateFactory(),
-                    new RampageTraitRule(), definition => new RampageEffectRule((RampageTraitDefinition)definition, new RampageTraitRule())),
+                    rampageRule, definition => new RampageEffectRule((RampageTraitDefinition)definition, rampageRule)),
                 new TraitRegistration(TraitKey.Bleeding, typeof(BleedingTraitSpec), typeof(BleedingTraitDefinition),
                     typeof(BleedingRuntimeState), new BleedingTraitDefinitionFactory(), new BleedingRuntimeStateFactory(),
-                    new BleedingTraitRule(), definition => new BleedingEffectRule((BleedingTraitDefinition)definition, new BleedingTraitRule())),
+                    bleedingRule, definition => new BleedingEffectRule((BleedingTraitDefinition)definition, bleedingRule)),
                 new TraitRegistration(TraitKey.Fear, typeof(FearTraitSpec), typeof(FearTraitDefinition),
                     typeof(FearRuntimeState), new FearTraitDefinitionFactory(), new FearRuntimeStateFactory(),
-                    new FearTraitRule(), definition => new FearEffectRule((FearTraitDefinition)definition, new FearTraitRule())),
+                    fearRule, definition => new FearEffectRule((FearTraitDefinition)definition, fearRule)),
                 new TraitRegistration(TraitKey.SelfDestruct, typeof(SelfDestructTraitSpec), typeof(SelfDestructTraitDefinition),
                     typeof(SelfDestructRuntimeState), new SelfDestructTraitDefinitionFactory(), new SelfDestructRuntimeStateFactory(),
-                    new SelfDestructTraitRule(),
-                    definition => new SelfDestructEffectRule((SelfDestructTraitDefinition)definition, new SelfDestructTraitRule())),
+                    selfDestructRule,
+                    definition => new SelfDestructEffectRule((SelfDestructTraitDefinition)definition, selfDestructRule)),
                 new TraitRegistration(TraitKey.Reconstruction, typeof(ReconstructionTraitSpec), typeof(ReconstructionTraitDefinition),
                     typeof(ReconstructionRuntimeState), new ReconstructionTraitDefinitionFactory(), new ReconstructionRuntimeStateFactory(),
-                    new ReconstructionTraitRule(),
-                    definition => new ReconstructionEffectRule((ReconstructionTraitDefinition)definition, new ReconstructionTraitRule())),
+                    reconstructionRule,
+                    definition => new ReconstructionEffectRule((ReconstructionTraitDefinition)definition, reconstructionRule)),
                 new TraitRegistration(TraitKey.LavaCannon, typeof(LavaCannonTraitSpec), typeof(LavaCannonTraitDefinition),
                     typeof(LavaCannonRuntimeState), new LavaCannonTraitDefinitionFactory(), new LavaCannonRuntimeStateFactory(),
-                    new LavaCannonTraitRule(), definition => new LavaCannonEffectRule((LavaCannonTraitDefinition)definition, new LavaCannonTraitRule())),
+                    lavaCannonRule, definition => new LavaCannonEffectRule((LavaCannonTraitDefinition)definition, lavaCannonRule)),
                 new TraitRegistration(TraitKey.SoloAction, typeof(SoloActionTraitSpec), typeof(SoloActionTraitDefinition),
                     typeof(SoloActionRuntimeState), new SoloActionTraitDefinitionFactory(), new SoloActionRuntimeStateFactory(),
-                    new SoloActionTraitRule(), definition => new SoloActionEffectRule((SoloActionTraitDefinition)definition, new SoloActionTraitRule())),
+                    soloActionRule, definition => new SoloActionEffectRule((SoloActionTraitDefinition)definition, soloActionRule)),
                 new TraitRegistration(TraitKey.Cohesion, typeof(CohesionTraitSpec), typeof(CohesionTraitDefinition),
                     typeof(CohesionRuntimeState), new CohesionTraitDefinitionFactory(), new CohesionRuntimeStateFactory(),
-                    new CohesionTraitRule(), definition => new CohesionEffectRule((CohesionTraitDefinition)definition, new CohesionTraitRule())),
+                    cohesionRule, definition => new CohesionEffectRule((CohesionTraitDefinition)definition, cohesionRule)),
                 new TraitRegistration(TraitKey.Entrenchment, typeof(EntrenchmentTraitSpec), typeof(EntrenchmentTraitDefinition),
                     typeof(EntrenchmentRuntimeState), new EntrenchmentTraitDefinitionFactory(), new EntrenchmentRuntimeStateFactory(),
-                    new EntrenchmentTraitRule(), definition => new EntrenchmentEffectRule((EntrenchmentTraitDefinition)definition, new EntrenchmentTraitRule())),
+                    entrenchmentRule, definition => new EntrenchmentEffectRule((EntrenchmentTraitDefinition)definition, entrenchmentRule)),
                 new TraitRegistration(TraitKey.Sacrifice, typeof(SacrificeTraitSpec), typeof(SacrificeTraitDefinition),
                     typeof(SacrificeRuntimeState), new SacrificeTraitDefinitionFactory(), new SacrificeRuntimeStateFactory(),
-                    new SacrificeTraitRule(), definition => new SacrificeEffectRule((SacrificeTraitDefinition)definition, new SacrificeTraitRule())),
+                    sacrificeRule, definition => new SacrificeEffectRule((SacrificeTraitDefinition)definition, sacrificeRule)),
                 new TraitRegistration(TraitKey.Taunt, typeof(TauntTraitSpec), typeof(TauntTraitDefinition),
                     typeof(TauntRuntimeState), new TauntTraitDefinitionFactory(), new TauntRuntimeStateFactory(),
-                    new TauntTraitRule(), definition => new TauntEffectRule((TauntTraitDefinition)definition, new TauntTraitRule())),
+                    tauntRule, definition => new TauntEffectRule((TauntTraitDefinition)definition, tauntRule)),
                 new TraitRegistration(TraitKey.SteadfastWill, typeof(SteadfastWillTraitSpec), typeof(SteadfastWillTraitDefinition),
                     typeof(SteadfastWillRuntimeState), new SteadfastWillTraitDefinitionFactory(), new SteadfastWillRuntimeStateFactory(),
-                    new SteadfastWillTraitRule(), definition => new SteadfastWillEffectRule((SteadfastWillTraitDefinition)definition, new SteadfastWillTraitRule())),
+                    steadfastWillRule, definition => new SteadfastWillEffectRule((SteadfastWillTraitDefinition)definition, steadfastWillRule)),
                 new TraitRegistration(TraitKey.GroundCompaction, typeof(GroundCompactionTraitSpec), typeof(GroundCompactionTraitDefinition),
                     typeof(GroundCompactionRuntimeState), new GroundCompactionTraitDefinitionFactory(), new GroundCompactionRuntimeStateFactory(),
-                    new GroundCompactionTraitRule(), definition => new GroundCompactionEffectRule((GroundCompactionTraitDefinition)definition, new GroundCompactionTraitRule())),
+                    groundCompactionRule, definition => new GroundCompactionEffectRule((GroundCompactionTraitDefinition)definition, groundCompactionRule)),
                 new TraitRegistration(TraitKey.ReconSquad, typeof(ReconSquadTraitSpec), typeof(ReconSquadTraitDefinition),
                     typeof(ReconSquadRuntimeState), new ReconSquadTraitDefinitionFactory(), new ReconSquadRuntimeStateFactory(),
-                    new ReconSquadTraitRule(), definition => new ReconSquadEffectRule((ReconSquadTraitDefinition)definition, new ReconSquadTraitRule())),
+                    reconSquadRule, definition => new ReconSquadEffectRule((ReconSquadTraitDefinition)definition, reconSquadRule)),
                 new TraitRegistration(TraitKey.DustScreen, typeof(DustScreenTraitSpec), typeof(DustScreenTraitDefinition),
                     typeof(DustScreenRuntimeState), new DustScreenTraitDefinitionFactory(), new DustScreenRuntimeStateFactory(),
-                    new DustScreenTraitRule(), definition => new DustScreenEffectRule((DustScreenTraitDefinition)definition, new DustScreenTraitRule())),
+                    dustScreenRule, definition => new DustScreenEffectRule((DustScreenTraitDefinition)definition, dustScreenRule)),
                 new TraitRegistration(TraitKey.PositionSwap, typeof(PositionSwapTraitSpec), typeof(PositionSwapTraitDefinition),
                     typeof(PositionSwapRuntimeState), new PositionSwapTraitDefinitionFactory(), new PositionSwapRuntimeStateFactory(),
-                    new PositionSwapTraitRule(), definition => new PositionSwapEffectRule((PositionSwapTraitDefinition)definition, new PositionSwapTraitRule())),
+                    positionSwapRule, definition => new PositionSwapEffectRule((PositionSwapTraitDefinition)definition, positionSwapRule)),
                 new TraitRegistration(TraitKey.Leap, typeof(LeapTraitSpec), typeof(LeapTraitDefinition),
                     typeof(LeapRuntimeState), new LeapTraitDefinitionFactory(), new LeapRuntimeStateFactory(),
-                    new LeapTraitRule(), definition => new LeapEffectRule((LeapTraitDefinition)definition, new LeapTraitRule())),
+                    leapRule, definition => new LeapEffectRule((LeapTraitDefinition)definition, leapRule)),
                 new TraitRegistration(TraitKey.Acceleration, typeof(AccelerationTraitSpec), typeof(AccelerationTraitDefinition),
                     typeof(AccelerationRuntimeState), new AccelerationTraitDefinitionFactory(), new AccelerationRuntimeStateFactory(),
-                    new AccelerationTraitRule(), definition => new AccelerationEffectRule((AccelerationTraitDefinition)definition, new AccelerationTraitRule())),
+                    accelerationRule, definition => new AccelerationEffectRule((AccelerationTraitDefinition)definition, accelerationRule)),
                 new TraitRegistration(TraitKey.StationaryFire, typeof(StationaryFireTraitSpec), typeof(StationaryFireTraitDefinition),
                     typeof(StationaryFireRuntimeState), new StationaryFireTraitDefinitionFactory(), new StationaryFireRuntimeStateFactory(),
-                    new StationaryFireTraitRule(), definition => new StationaryFireEffectRule((StationaryFireTraitDefinition)definition, new StationaryFireTraitRule())),
+                    stationaryFireRule, definition => new StationaryFireEffectRule((StationaryFireTraitDefinition)definition, stationaryFireRule)),
                 new TraitRegistration(TraitKey.ArmorBreaker, typeof(ArmorBreakerTraitSpec), typeof(ArmorBreakerTraitDefinition),
                     typeof(ArmorBreakerRuntimeState), new ArmorBreakerTraitDefinitionFactory(), new ArmorBreakerRuntimeStateFactory(),
-                    new ArmorBreakerTraitRule(), definition => new ArmorBreakerEffectRule((ArmorBreakerTraitDefinition)definition, new ArmorBreakerTraitRule())),
+                    armorBreakerRule, definition => new ArmorBreakerEffectRule((ArmorBreakerTraitDefinition)definition, armorBreakerRule)),
                 new TraitRegistration(TraitKey.FinishingShot, typeof(FinishingShotTraitSpec), typeof(FinishingShotTraitDefinition),
                     typeof(FinishingShotRuntimeState), new FinishingShotTraitDefinitionFactory(), new FinishingShotRuntimeStateFactory(),
-                    new FinishingShotTraitRule(), definition => new FinishingShotEffectRule((FinishingShotTraitDefinition)definition, new FinishingShotTraitRule())),
+                    finishingShotRule, definition => new FinishingShotEffectRule((FinishingShotTraitDefinition)definition, finishingShotRule)),
                 new TraitRegistration(TraitKey.TrackingShot, typeof(TrackingShotTraitSpec), typeof(TrackingShotTraitDefinition),
                     typeof(TrackingShotRuntimeState), new TrackingShotTraitDefinitionFactory(), new TrackingShotRuntimeStateFactory(),
-                    new TrackingShotTraitRule(), definition => new TrackingShotEffectRule((TrackingShotTraitDefinition)definition, new TrackingShotTraitRule())),
+                    trackingShotRule, definition => new TrackingShotEffectRule((TrackingShotTraitDefinition)definition, trackingShotRule)),
                 new TraitRegistration(TraitKey.FocusedBombardment, typeof(FocusedBombardmentTraitSpec), typeof(FocusedBombardmentTraitDefinition),
                     typeof(FocusedBombardmentRuntimeState), new FocusedBombardmentTraitDefinitionFactory(), new FocusedBombardmentRuntimeStateFactory(),
-                    new FocusedBombardmentTraitRule(), definition => new FocusedBombardmentEffectRule((FocusedBombardmentTraitDefinition)definition, new FocusedBombardmentTraitRule())),
+                    focusedBombardmentRule, definition => new FocusedBombardmentEffectRule((FocusedBombardmentTraitDefinition)definition, focusedBombardmentRule)),
                 new TraitRegistration(TraitKey.Hunter, typeof(HunterTraitSpec), typeof(HunterTraitDefinition),
                     typeof(HunterRuntimeState), new HunterTraitDefinitionFactory(), new HunterRuntimeStateFactory(),
-                    new HunterTraitRule(), definition => new HunterEffectRule((HunterTraitDefinition)definition, new HunterTraitRule())),
+                    hunterRule, definition => new HunterEffectRule((HunterTraitDefinition)definition, hunterRule)),
+                new TraitRegistration(TraitKey.SoundWave, typeof(SoundWaveTraitSpec), typeof(SoundWaveTraitDefinition),
+                    typeof(SoundWaveRuntimeState), new SoundWaveTraitDefinitionFactory(), new SoundWaveRuntimeStateFactory(),
+                    soundWaveRule, _ => soundWaveRule),
                 focusRegistration,
                 piercingFalloffRegistration,
                 knockbackRegistration,
@@ -363,10 +403,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 intimidationRegistration,
                 new TraitRegistration(TraitKey.ImpactBolt, typeof(ImpactBoltTraitSpec), typeof(ImpactBoltTraitDefinition),
                     typeof(ImpactBoltRuntimeState), new ImpactBoltTraitDefinitionFactory(), new ImpactBoltRuntimeStateFactory(),
-                    new ImpactBoltTraitRule(), definition => new ImpactBoltEffectRule((ImpactBoltTraitDefinition)definition, new ImpactBoltTraitRule())),
+                    impactBoltRule, definition => new ImpactBoltEffectRule((ImpactBoltTraitDefinition)definition, impactBoltRule)),
                 new TraitRegistration(TraitKey.CrashImpact, typeof(CrashImpactTraitSpec), typeof(CrashImpactTraitDefinition),
                     typeof(CrashImpactRuntimeState), new CrashImpactTraitDefinitionFactory(), new CrashImpactRuntimeStateFactory(),
-                    new CrashImpactTraitRule(), definition => new CrashImpactEffectRule((CrashImpactTraitDefinition)definition, new CrashImpactTraitRule())),
+                    crashImpactRule, definition => new CrashImpactEffectRule((CrashImpactTraitDefinition)definition, crashImpactRule)),
                 new TraitRegistration(TraitKey.DeadHand, typeof(DeadHandTraitSpec), typeof(DeadHandTraitDefinition),
                     typeof(DeadHandRuntimeState), new DeadHandTraitDefinitionFactory(), new DeadHandRuntimeStateFactory(),
                     new DeadHandTraitRule(), definition => new DeadHandEffectRule((DeadHandTraitDefinition)definition)),
@@ -375,11 +415,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     new ThornBombRules(), definition => new ThornBombEffectRule((ThornBombTraitDefinition)definition)),
                 new TraitRegistration(TraitKey.Pull, typeof(PullTraitSpec), typeof(PullTraitDefinition),
                     typeof(PullRuntimeState), new PullTraitDefinitionFactory(), new PullRuntimeStateFactory(),
-                    new PullTraitRule(), definition => new PullEffectRule((PullTraitDefinition)definition, new PullTraitRule())),
+                    pullRule, definition => new PullEffectRule((PullTraitDefinition)definition, pullRule)),
                 new TraitRegistration(TraitKey.HuntersMark, typeof(HuntersMarkTraitSpec), typeof(HuntersMarkTraitDefinition),
                     typeof(HuntersMarkRuntimeState), new HuntersMarkTraitDefinitionFactory(), new HuntersMarkRuntimeStateFactory(),
-                    new HuntersMarkTraitRule(), definition => new HuntersMarkEffectRule((HuntersMarkTraitDefinition)definition,
-                        new HuntersMarkTraitRule())),
+                    huntersMarkRule, definition => new HuntersMarkEffectRule((HuntersMarkTraitDefinition)definition,
+                        huntersMarkRule)),
             };
 
             return new TraitRegistry(traitRegistrations);

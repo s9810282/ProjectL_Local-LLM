@@ -26,7 +26,7 @@ RosterAcquireResult StartNewRun(int loadoutKey, EntityKey mainCharacterKey);
 
 The query and both start overloads are available after Core DB initialization and service binding. Consumers can read the options before a Run exists. The Core plan records the query, start, rejection, and battle evidence.
 
-`RunStartMainOptions` contains `LoadoutKey`, `DefaultMainCharacterKey`, and immutable `CandidateKeys` only. View resolves names and icons from ViewGroup by key. Do not read InGameGroup, modify Unit/Loadout SOs, or derive player-main eligibility in the screen.
+`RunStartMainOptions` contains `LoadoutKey`, `DefaultMainCharacterKey`, and immutable `CandidateKeys`. Since 2026-11-21 the query also returns the same ordered candidates with starting range, traits, and base active skill. View resolves names and icons from ViewGroup by key. See [boundary handoff §5.105](2026-09-24-view-core-data-boundary-handoff.md#5105-starting-details-for-lobby-main-candidates-2026-11-21).
 
 Candidate lookup has no Run mutation. It is definition eligibility, not a departure preflight. The default comes from the loadout; never assume the first card is the default. Invalid read configuration throws and should reach the existing fault boundary.
 

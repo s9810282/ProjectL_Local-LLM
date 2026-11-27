@@ -1,4 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,6 +19,7 @@ namespace ProjectL.Tool.Editor
         [NonSerialized] private bool _soDraftKnown, _soDraftInvalidDocument;
         [SerializeField] private string soProtectedMemoryHash;
         [NonSerialized] private string _soValidatedActiveRaw;
+        [NonSerialized] private (string Raw, string Problem) _soCheckedGimmickDraft;
         // 복원 경계를 Undo해 같은 Root의 다른 작업본으로 돌아간 경우도 구분합니다.
         [SerializeField] private string soDraftRestoreBoundary = "";
         [NonSerialized] private string _soObservedRestoreBoundary = "";
@@ -61,16 +68,65 @@ namespace ProjectL.Tool.Editor
             soDraftClearPending = _soStorageFailure.Clear; soDraftClearRaw = _soStorageFailure.ClearRaw;
         }
 
-        private static bool TryReadSoDraft(string raw, out CombatStageSoDocument candidate, out string reason)
+        private bool TryReadSoDraft(string raw, out CombatStageSoDocument candidate, out string reason)
         {
             candidate = null;
             try
             {
                 if (string.IsNullOrWhiteSpace(raw)) { reason = "빈 문자열 초안입니다."; return false; }
                 candidate = JsonUtility.FromJson<CombatStageSoDocument>(raw);
-                return IsSoDraftEditable(candidate, out reason);
+                if (!IsSoDraftEditable(candidate, out reason)) return false;
+                // 보호본 복원 가능 여부는 패널을 다시 그릴 때도 조회합니다. 원문 구조는 같은 문자열에서 한 번만 대조합니다.
+                if (_soCheckedGimmickDraft.Raw != raw)
+                    _soCheckedGimmickDraft = (raw, ChapterGimmickDraftProblem(raw, candidate));
+                reason = _soCheckedGimmickDraft.Problem;
+                return reason == null;
             }
             catch (Exception exception) { reason = "JSON을 읽지 못했습니다: " + exception.Message; return false; }
+        }
+
+        // JsonUtility는 생략된 값도 0/false 등으로 복원합니다. v9의 네 블록은 원문에서 필드와 값을 확인합니다.
+        private static string ChapterGimmickDraftProblem(string raw, CombatStageSoDocument candidate)
+        {
+            var blocks = new Dictionary<string, object>
+            {
+                { nameof(candidate.meteor), candidate.meteor },
+                { nameof(candidate.lavaChain), candidate.lavaChain },
+                { nameof(candidate.lavaEruption), candidate.lavaEruption },
+                { nameof(candidate.whiteFlame), candidate.whiteFlame }
+            };
+            var found = new HashSet<string>();
+            using var reader = OpenDraftJson(raw);
+            reader.MoveToContent();
+            reader.ReadStartElement();
+            while (reader.MoveToContent() == XmlNodeType.Element)
+            {
+                string name = reader.LocalName;
+                if (!blocks.TryGetValue(name, out object value)) { reader.Skip(); continue; }
+                if (!found.Add(name)) return $"초안에 기믹 '{name}' 설정이 중복되어 있습니다.";
+                var original = (XElement)XNode.ReadFrom(reader);
+                using var fieldReader = OpenDraftJson(JsonUtility.ToJson(value));
+                if (!SameDraftFields(original, XElement.Load(fieldReader)))
+                    return $"초안 기믹 '{name}'의 필드나 값이 누락 또는 손상되었습니다.";
+            }
+            return found.Count == blocks.Count ? null : $"초안에 필수 기믹 설정이 없습니다: {string.Join(", ", blocks.Keys.Except(found))}";
+        }
+
+        private static XmlDictionaryReader OpenDraftJson(string raw) =>
+            JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(raw), XmlDictionaryReaderQuotas.Max);
+
+        // 객체는 필드명으로, 배열은 순서대로 확인합니다. Unity의 좌표 직렬화 필드명도 같은 방식으로 확인합니다.
+        private static bool SameDraftFields(XElement original, XElement typed)
+        {
+            string type = (string)typed.Attribute("type");
+            if (original == null || (string)original.Attribute("type") != type) return false;
+            if (type == "object")
+                return original.Elements().Count() == typed.Elements().Count()
+                    && typed.Elements().All(field => SameDraftFields(original.Element(field.Name), field));
+            if (type == "array")
+                return original.Elements().Count() == typed.Elements().Count()
+                    && original.Elements().Zip(typed.Elements(), SameDraftFields).All(matches => matches);
+            return original.Value == typed.Value;
         }
 
         private static bool IsSoDraftEditable(CombatStageSoDocument candidate, out string reason)
@@ -79,7 +135,9 @@ namespace ProjectL.Tool.Editor
             else if (candidate.format != CombatStageSoDocument.CurrentFormat)
                 reason = $"초안 형식 {candidate.format}은 현재 형식 {CombatStageSoDocument.CurrentFormat}과 다릅니다. 자동 변환하지 않습니다.";
             else if (CombatStageSoAssets.Load(candidate.rootGuid) == null) reason = "초안의 Stage Root 에셋을 찾을 수 없습니다: " + candidate.rootGuid;
-            else if (candidate.view == null || candidate.rockfall == null || candidate.haboob == null
+            else if (candidate.view == null || candidate.rockfall == null || candidate.haboob == null || candidate.platforms == null
+                || candidate.meteor == null || candidate.lavaChain == null || candidate.lavaEruption == null
+                || candidate.whiteFlame == null || candidate.whiteFlame.startingCells == null
                 || candidate.sharedEdits == null || candidate.enemyUnits == null || candidate.structures == null
                 || candidate.terrains == null || candidate.obstacles == null || candidate.objects == null
                 || candidate.railCells == null || candidate.playerDeploymentCells == null || candidate.structureCatalog == null
@@ -180,7 +238,7 @@ namespace ProjectL.Tool.Editor
             string raw;
             try { raw = JsonUtility.ToJson(soDocument); }
             catch (Exception exception) { _soDraftError = "작업본 직렬화 실패: " + exception.Message; return; }
-            ReplaceSoActiveDraft(raw);
+            if (ReplaceSoActiveDraft(raw)) _soValidatedActiveRaw = raw;
         }
 
         private bool ReplaceSoActiveDraft(string raw)
@@ -218,6 +276,7 @@ namespace ProjectL.Tool.Editor
 
         private void ResetSoDraftDocumentView()
         {
+            _soPaletteChapterOverride = -1;
             CancelSoWorkspaceInput();
             _soInspectedPlacement = null;
             ClearSharedCopies(); soFieldColumns = 0; soField = null; soZone = null; soOccupants = null;
@@ -277,7 +336,7 @@ namespace ProjectL.Tool.Editor
                 {
                     EditorGUILayout.HelpBox("초안 보관 실패/충돌: " + (_soDraftError ?? "이전 원문 복구 또는 활성 초안 정리가 필요합니다.")
                         + "\n원문을 덮는 편집·열기·저장·등록·복제는 해결 전까지 막습니다. 내보내기만으로 원문은 삭제되지 않습니다.", MessageType.Error);
-                    if (GUILayout.Button("보관 상태 재확인 / 실패 작업 재시도")) { RetrySoDraftStorage(); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("보관 상태 재확인 / 실패 작업 재시도", CombatStageSoTheme.CompactButton)) { RetrySoDraftStorage(); GUIUtility.ExitGUI(); }
                 }
                 if (_soDraftInvalidDocument)
                     EditorGUILayout.HelpBox("열린 작업본은 복원 불가: " + _soInvalidDraftReason + "\n보호 원문을 남기고 에셋을 다시 열거나 다른 스테이지를 고르세요.", MessageType.Warning);
@@ -290,11 +349,11 @@ namespace ProjectL.Tool.Editor
                         : "보호 봉투를 읽을 수 없습니다. 원문을 그대로 내보내거나 명시적으로 폐기할 수 있습니다.", MessageType.Warning);
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        if (GUILayout.Button("보호 원문 내보내기")) ExportSoDraftRaw(readable ? envelope.raw : protectedRead.Raw, "보호 초안");
+                        if (GUILayout.Button("보호 원문 내보내기", CombatStageSoTheme.CompactButton)) ExportSoDraftRaw(readable ? envelope.raw : protectedRead.Raw, "보호 초안");
                         bool canRestore = readable && TryReadSoDraft(envelope.raw, out _, out _);
                         using (new EditorGUI.DisabledScope(!canRestore || SoDraftBlocked))
-                            if (GUILayout.Button("보호 초안 복원")) { RestoreSoProtectedDraft(protectedRead.Raw, envelope.raw); GUIUtility.ExitGUI(); }
-                        if (GUILayout.Button("보호본만 폐기")) { DiscardSoDraftRaw(SoRecoveryKey, protectedRead.Raw, readable ? "보호본 · " + envelope.storedUtc : "손상된 보호 봉투"); GUIUtility.ExitGUI(); }
+                            if (GUILayout.Button("보호 초안 복원", CombatStageSoTheme.CompactButton)) { RestoreSoProtectedDraft(protectedRead.Raw, envelope.raw); GUIUtility.ExitGUI(); }
+                        if (GUILayout.Button("보호본만 폐기", CombatStageSoTheme.CompactButton)) { DiscardSoDraftRaw(SoRecoveryKey, protectedRead.Raw, readable ? "보호본 · " + envelope.storedUtc : "손상된 보호 봉투"); GUIUtility.ExitGUI(); }
                     }
                 }
                 if (SoDraftBlocked)
@@ -304,17 +363,17 @@ namespace ProjectL.Tool.Editor
                     {
                         using (new EditorGUILayout.HorizontalScope())
                         {
-                            if (GUILayout.Button("활성 원문 내보내기")) ExportSoDraftRaw(active.Raw, "활성 초안");
-                            if (GUILayout.Button("활성 원문만 폐기")) { DiscardSoDraftRaw(SoDraftKey, active.Raw, "충돌 중인 활성 원문(현재 메모리 작업본은 유지)"); GUIUtility.ExitGUI(); }
+                            if (GUILayout.Button("활성 원문 내보내기", CombatStageSoTheme.CompactButton)) ExportSoDraftRaw(active.Raw, "활성 초안");
+                            if (GUILayout.Button("활성 원문만 폐기", CombatStageSoTheme.CompactButton)) { DiscardSoDraftRaw(SoDraftKey, active.Raw, "충돌 중인 활성 원문(현재 메모리 작업본은 유지)"); GUIUtility.ExitGUI(); }
                         }
                     }
-                    if (soDraftRollbackPending && !soDraftRollbackMissing && GUILayout.Button("복구 실패 전 원문 내보내기"))
+                    if (soDraftRollbackPending && !soDraftRollbackMissing && GUILayout.Button("복구 실패 전 원문 내보내기", CombatStageSoTheme.CompactButton))
                         ExportSoDraftRaw(soDraftRollbackRaw, "복구 실패 전 원문");
-                    if (soDocument.IsOpen && GUILayout.Button("현재 메모리 작업본 사본 내보내기"))
+                    if (soDocument.IsOpen && GUILayout.Button("현재 메모리 작업본 사본 내보내기", CombatStageSoTheme.CompactButton))
                         ExportSoDraftRaw(JsonUtility.ToJson(soDocument), "현재 메모리 사본");
                 }
                 using (new EditorGUI.DisabledScope(SoDraftBlocked || string.IsNullOrEmpty(reopenRoot)))
-                    if (GUILayout.Button("보호본을 유지하고 에셋에서 다시 열기")) { ReloadSoFromAssets(reopenRoot); GUIUtility.ExitGUI(); }
+                    if (GUILayout.Button("보호본을 유지하고 에셋에서 다시 열기", CombatStageSoTheme.CompactButton)) { ReloadSoFromAssets(reopenRoot); GUIUtility.ExitGUI(); }
             }
         }
 

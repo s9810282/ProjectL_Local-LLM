@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Support
 {
@@ -50,6 +51,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 for (int i = 0; i < events.Count; i++)
                 {
                     if (version != _generation()) return;
+                    if (events[i] is CombatCharacterEvent character)
+                        _character(character, version);
+                    else if (events[i] is CombatStructureEvent structure)
+                        _structure(structure);
+                }
+            };
+        }
+
+        /// <summary>
+        /// 범위 부채꼴(대상마다 닿는 시각이 다름)의 접촉 피격 입구입니다(특수 공격 동작 계획 TP-12). 인자는 탄이 닿은 대상이고 그 대상의 피격만 냅니다.
+        /// 어느 접촉에 부를지(그 대상을 푸는 접촉은 부르지 않음 — Core 피해 사건이 피격을 냄)는 접촉 집계의 해제 규칙이 정합니다(검토 L1). 한 발이거나 맞힌 사건이 없으면 null입니다.
+        /// </summary>
+        internal Action<EntityId> ContactHitsFor(CombatEvent source, int count, int version)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
+            if (count == 1) return null;
+            IReadOnlyList<CombatEvent> events = _index.ContactEventsOf(source);
+            if (events.Count == 0) return null;
+            return target =>
+            {
+                for (int i = 0; i < events.Count; i++)
+                {
+                    if (version != _generation()) return;
+                    if (CombatVolleyDamageNumbers.TargetOf(events[i]) != target) continue;
                     if (events[i] is CombatCharacterEvent character)
                         _character(character, version);
                     else if (events[i] is CombatStructureEvent structure)

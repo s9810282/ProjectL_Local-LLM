@@ -11,14 +11,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
     {
         public TraitKey Key => TraitKey.GroundCompaction;
         internal static IReadOnlyList<TraitTrailFact> SourcesAt(CellCoord cell, MovementEnvironmentFacts environment)
-        {
-            var sources = environment.Tiles.OfType<TraitTrailFact>().Where(t => t.Active && t.Key == TraitKey.GroundCompaction &&
-                t.Cell == cell && t.MovementRangeBonus > 0).ToArray();
-            int maximum = sources.Select(t => t.MovementRangeBonus).DefaultIfEmpty(0).Max();
-            return sources.Where(t => t.MovementRangeBonus == maximum).OrderBy(t => t.Id).ToArray();
-        }
+            => environment.Tiles.OfType<TraitTrailFact>().Where(t => t.Active && t.Key == TraitKey.GroundCompaction &&
+                t.Cell == cell && t.MovementRangeBonus > 0).OrderBy(t => t.Id).ToArray();
+
+        internal static int MovementBonus(IEnumerable<int> bonuses) => bonuses.DefaultIfEmpty(0).Max();
+
         internal static int MovementBonusAt(CellCoord cell, MovementEnvironmentFacts environment) =>
-            SourcesAt(cell, environment).FirstOrDefault()?.MovementRangeBonus ?? 0;
+            MovementBonus(SourcesAt(cell, environment).Select(t => t.MovementRangeBonus));
 
         internal TraitTrailFact Create(GroundCompactionTraitDefinition definition, EffectOriginKey origin, Owner side, CellCoord cell,
             long id, long turnSequence) => new(id, cell, origin, side, definition.MovementRangeBonus, 0, 0,

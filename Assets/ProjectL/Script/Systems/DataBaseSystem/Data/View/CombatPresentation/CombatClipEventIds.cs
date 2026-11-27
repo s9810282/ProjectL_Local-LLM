@@ -36,6 +36,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             new Row(CombatClipEventId.Event1, nameof(CombatAnimationEvents.ClipEvent), CombatCueAnchor.Event1),
             new Row(CombatClipEventId.Event2, nameof(CombatAnimationEvents.ClipEvent2), CombatCueAnchor.Event2),
             new Row(CombatClipEventId.Event3, nameof(CombatAnimationEvents.ClipEvent3), CombatCueAnchor.Event3),
+            new Row(CombatClipEventId.Event4, nameof(CombatAnimationEvents.ClipEvent4), CombatCueAnchor.Event4),
+            new Row(CombatClipEventId.Event5, nameof(CombatAnimationEvents.ClipEvent5), CombatCueAnchor.Event5),
         };
 
         // 명시적 정적 생성자입니다. 표를 처음 쓸 때 한 번 검사합니다(설계 P4, 계획 TP-7).
@@ -91,7 +93,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             return false;
         }
 
-        /// <summary>그 큐 시점이 클립 이벤트 시점(Event1~3)인지입니다.</summary>
+        /// <summary>그 큐 시점이 클립 이벤트 시점(Event1~5)인지입니다.</summary>
         internal static bool IsEventAnchor(CombatCueAnchor anchor)
         {
             for (int i = 0; i < Rows.Length; i++)

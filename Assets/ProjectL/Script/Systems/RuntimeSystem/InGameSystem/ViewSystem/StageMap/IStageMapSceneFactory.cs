@@ -13,8 +13,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
     internal interface IStageMapSceneFactory
     {
         /// <param name="output">화면을 그리는 출력 카메라입니다(Boot의 Main Camera).</param>
-        StageMapViewScope Create(StageMapSceneRoot root, Camera output, StageMapViewServices services,
-            RuntimeFaultBoundary faults);
+        StageMapViewScope Create(StageMapSceneRoot root, Camera output, StageMapViewServices services, RuntimeFaultBoundary faults);
 
         ILodingPreparation CreatePreparation(StageMapViewScope scope, RuntimeFaultBoundary faults);
 

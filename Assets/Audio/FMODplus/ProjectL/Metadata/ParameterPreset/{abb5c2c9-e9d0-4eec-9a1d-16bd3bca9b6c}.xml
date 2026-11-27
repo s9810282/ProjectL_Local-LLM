@@ -16,10 +16,9 @@
 			<value>2</value>
 		</property>
 		<property name="maximum">
-			<value>4</value>
+			<value>3</value>
 		</property>
 		<property name="enumerationLabels">
-			<value>Title</value>
 			<value>StageSelect</value>
 			<value>Day</value>
 			<value>Night</value>

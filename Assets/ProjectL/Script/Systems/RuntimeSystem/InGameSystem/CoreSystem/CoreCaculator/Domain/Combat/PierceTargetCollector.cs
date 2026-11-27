@@ -36,11 +36,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             IReadOnlyList<CellCoord> actorCells, int width, int height,
             IReadOnlyList<CharacterCombatFacts> eligibleCharacters, IReadOnlyList<StructureCombatFacts> eligibleStructures,
             IReadOnlyList<StructureCombatFacts> physicalStructures, AttackTargetingPolicy policy, WallGeometry walls,
-            AttackElevation elevation, AttackOcclusionSpec occlusion)
+            AttackElevation elevation, AttackOcclusionSpec occlusion, TailBossPatternState pattern = null)
         {
             PiercingShotTrace trace = null;
             foreach (var _ in CollectSingleSteps(origin, aim, actorCells, width, height, eligibleCharacters, eligibleStructures,
-                physicalStructures, policy, walls, elevation, occlusion, value => trace = value)) { }
+                physicalStructures, policy, walls, elevation, occlusion, value => trace = value, pattern)) { }
             return trace;
         }
 
@@ -48,7 +48,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             IReadOnlyList<CellCoord> actorCells, int width, int height,
             IReadOnlyList<CharacterCombatFacts> eligibleCharacters, IReadOnlyList<StructureCombatFacts> eligibleStructures,
             IReadOnlyList<StructureCombatFacts> physicalStructures, AttackTargetingPolicy policy, WallGeometry walls,
-            AttackElevation elevation, AttackOcclusionSpec occlusion, Action<PiercingShotTrace> completed)
+            AttackElevation elevation, AttackOcclusionSpec occlusion, Action<PiercingShotTrace> completed, TailBossPatternState pattern = null)
         {
             if (actorCells == null) throw new ArgumentNullException(nameof(actorCells));
             if (actorCells.Count == 0) throw new ArgumentException("공격자의 점유 셀이 필요합니다.", nameof(actorCells));
@@ -68,9 +68,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             if (!TryResolveStep(origin, aim, out var step))
                 throw new ArgumentException("조준 셀은 출발점과 가로, 세로 또는 대각선으로 정렬되어야 합니다.", nameof(aim));
             var traveled = new List<CellCoord>();
-            var encounters = new List<(EntityId Id, int Encounter, CellCoord Cell)>();
+            var encounters = new List<(AttackTargetContact Contact, int Encounter, CellCoord Cell)>();
+            var contacts = AttackTargetContact.Enumerate(eligibleCharacters.Where(c => !c.Health.IsDead).ToArray(),
+                eligibleStructures.Where(s => !s.Health.IsDead).ToArray(), pattern).ToArray();
             var blocked = new List<AttackBlockedContact>();
-            var encounteredIds = new HashSet<EntityId>();
+            var encountered = new HashSet<(EntityId, AttackContactPart)>();
             var endpoint = origin;
             var stopReason = PiercingShotStopReason.BoardEdge;
             AttackBlockedContact blocker = null;
@@ -101,12 +103,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
 
                 if (!walls.Occupies(cell))
                 {
-                    var character = eligibleCharacters.SingleOrDefault(c => !c.Health.IsDead && c.OccupiedCells.Contains(cell));
-                    var structure = eligibleStructures.SingleOrDefault(s => !s.Health.IsDead && s.OccupiedCells.Contains(cell));
-                    EntityId id = character?.EntityId ?? structure?.EntityId ?? EntityId.Empty;
-                    if (!id.IsEmpty && encounteredIds.Add(id))
+                    foreach (var contact in contacts)
                     {
-                        if (blocker == null) encounters.Add((id, encounters.Count, cell));
+                        if (!contact.OccupiedCells.Contains(cell) || !encountered.Add((contact.Key, contact.Part))) continue;
+                        if (blocker == null) encounters.Add((contact, encounters.Count, cell));
                         else blocked.Add(new AttackBlockedContact(origin, cell, AttackOcclusionPhase.Direct,
                             blocker.WallSourceIds, blocker.WallCells));
                     }

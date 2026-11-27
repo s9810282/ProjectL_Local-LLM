@@ -10,6 +10,7 @@ using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Item;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Shop;
 using ProjectL.Systems.DataBaseSystem;
 using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase;
+using ProjectL.Systems.DataBaseSystem.Queries.InGameDataBase.InGameTable;
 using ProjectL.Framework.Composition;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
@@ -67,38 +68,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem
 
             StageMapData map = _inGameQuery.StageMapTableQuery.GetStageMap(mapKey);
             IReadOnlyList<StageRootData> stages = _inGameQuery.StageTableQuery.GetStages(mapKey);
-            var regularByKind = new Dictionary<ChapterStageKind, List<int>>();
-            int boss = 0;
             var stagesByKey = new Dictionary<int, StageRootData>();
-            foreach (StageRootData stage in stages)
-            {
-                stagesByKey[stage.StageKey] = stage;
-                if (stage.MapRole == StageMapRole.Regular)
-                {
-                    ChapterStageKind kind = KindOf(stage, mapKey);
-                    if (!regularByKind.TryGetValue(kind, out List<int> keys)) regularByKind[kind] = keys = new List<int>();
-                    keys.Add(stage.StageKey);
-                }
-                else if (boss == 0) boss = stage.StageKey;
-                else throw new InvalidOperationException($"Map {mapKey} has multiple boss stages.");
-            }
-            if (boss == 0)
-                throw new InvalidOperationException($"Map {mapKey} requires one boss stage.");
+            foreach (StageRootData stage in stages) stagesByKey[stage.StageKey] = stage;
 
+            // 매 Run 시드를 바꾸는 설정은 여기서 시드로 확정한다. 생성기는 받은 시드만 쓴다.
+            ChapterGraphSpec spec = BuildSpec(map, stages, pin, map.RandomizeSeedEachRun ? Environment.TickCount : map.Seed);
             IReadOnlyList<ChapterGraphNode> nodes;
             try
             {
-                // 매 Run 시드를 바꾸는 설정은 여기서 시드로 확정한다. 생성기는 받은 시드만 쓴다.
-                var spec = new ChapterGraphSpec(map.DepthCount, map.WidthMax, map.WidthMin, map.SingleFirstLayer,
-                    map.RandomizeSeedEachRun ? Environment.TickCount : map.Seed, ToConnection(map.ConnectionAlgorithm),
-                    map.NearestConnectionWeight, map.OtherConnectionWeight, map.AdditionalConnectionChance,
-                    BuildPools(map, regularByKind), boss, pin, map.FirstStageKey, map.MinimumBranchCount);
                 nodes = ChapterGraphGenerator.Generate(spec);
             }
             catch (ArgumentException exception)
             {
-                // 출현 설정·후보·고정 입력이 맞지 않는 경우다. 어느 맵인지 덧붙이고 원래 예외는 안쪽에 둔다.
-                throw new InvalidOperationException($"Map {mapKey} cannot generate its chapter graph: {exception.Message}", exception);
+                throw GraphError(map.MapKey, exception);
             }
 
             var result = new List<StageProgressData>();
@@ -112,6 +94,62 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem
             EnsureRunInProgress();
             return result.AsReadOnly();
         }
+
+        /// <summary>
+        /// 등록된 맵마다 생성과 같은 입력 변환·검사를 돌린다. DB 조립(InGameDataBaseFactory)이 부트 때 한 번 부른다.
+        /// 맵 SO 검사는 스테이지 표를 모르므로, 첫 층 스테이지 종류·종류별 후보·보스 종류처럼 두 표를 함께 봐야 하는 규칙은 여기서 거른다.
+        /// 시드는 검사에 쓰이지 않는다(그래프 입력 검사는 생성자에서 끝난다).
+        /// </summary>
+        internal static void ValidateMaps(IStageMapTableQuery maps, IStageTableQuery stages)
+        {
+            if (maps == null) throw new ArgumentNullException(nameof(maps));
+            if (stages == null) throw new ArgumentNullException(nameof(stages));
+            foreach (StageMapData map in maps.GetAllStageMaps())
+                BuildSpec(map, stages.GetStages(map.MapKey), null, map.Seed);
+        }
+
+        // 생성(PrepareGraph)과 부트 검사(ValidateMaps)가 함께 쓰는 유일한 입력 변환이다. 실패는 어느 맵인지 붙여 InvalidOperationException으로 낸다.
+        private static ChapterGraphSpec BuildSpec(StageMapData map, IReadOnlyList<StageRootData> stages, ChapterStagePin pin, int seed)
+        {
+            int mapKey = map.MapKey;
+            var regularByKind = new Dictionary<ChapterStageKind, List<int>>();
+            StageRootData boss = null;
+            foreach (StageRootData stage in stages)
+            {
+                if (stage.MapRole == StageMapRole.Regular)
+                {
+                    ChapterStageKind kind = KindOf(stage, mapKey);
+                    // 새 방문을 열 수 없는 스테이지는 후보에서 뺀다. 진입이 늘 거절하므로 그 노드가 유일한 다음 노드면 Run이 막힌다.
+                    if (stage.StageData is EnhancementStageDetail { OpensTraining: false }) continue;
+                    if (!regularByKind.TryGetValue(kind, out List<int> keys)) regularByKind[kind] = keys = new List<int>();
+                    keys.Add(stage.StageKey);
+                }
+                else if (boss == null) boss = stage;
+                else throw new InvalidOperationException($"Map {mapKey} has multiple boss stages.");
+            }
+            if (boss == null)
+                throw new InvalidOperationException($"Map {mapKey} requires one boss stage.");
+            // 보스 노드는 전투로만 진입한다. 비전투 보스는 마지막 노드에서 Run을 막는다(챕터 이어가기 검사와 같은 규칙).
+            if (boss.StageData is not CombatStageDetail)
+                throw new InvalidOperationException(
+                    $"Map {mapKey} boss stage {boss.StageKey} must be a combat stage, but has {boss.StageData?.GetType().Name ?? "null"}.");
+
+            try
+            {
+                return new ChapterGraphSpec(map.DepthCount, map.WidthMax, map.WidthMin, map.SingleFirstLayer,
+                    seed, ToConnection(map.ConnectionAlgorithm),
+                    map.NearestConnectionWeight, map.OtherConnectionWeight, map.AdditionalConnectionChance,
+                    BuildPools(map, regularByKind), boss.StageKey, pin, map.FirstStageKey, map.MinimumBranchCount);
+            }
+            catch (ArgumentException exception)
+            {
+                throw GraphError(mapKey, exception);
+            }
+        }
+
+        // 출현 설정·후보·고정 입력이 맞지 않는 경우다. 어느 맵인지 덧붙이고 원래 예외는 안쪽에 둔다.
+        private static InvalidOperationException GraphError(int mapKey, ArgumentException exception) =>
+            new($"Map {mapKey} cannot generate its chapter graph: {exception.Message}", exception);
 
         // 상세 형식이 생성 종류의 유일한 근거다. 훈련도 기존 강화 출현 설정을 사용하며 일반 상점과 구분한다.
         private static ChapterStageKind KindOf(StageRootData stage, int mapKey)

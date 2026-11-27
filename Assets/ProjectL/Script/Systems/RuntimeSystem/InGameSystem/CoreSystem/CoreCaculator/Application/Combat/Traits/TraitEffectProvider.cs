@@ -98,6 +98,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 {
                     statuses.Add(new CrashImpactTraitStatusSnapshot(crash.DistanceCells, crash.WallDamagePercent, crash.UnitDamagePercent));
                 }
+                else if (state is SoundWaveRuntimeState && traitDefinition is SoundWaveTraitDefinition)
+                {
+                    statuses.Add(new SoundWaveTraitStatusSnapshot());
+                }
                 else if (state is DeadHandRuntimeState && traitDefinition is DeadHandTraitDefinition)
                 {
                     statuses.Add(new DeadHandTraitStatusSnapshot());

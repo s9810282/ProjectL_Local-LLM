@@ -133,7 +133,7 @@
 	</object>
 	<object class="TransitionDestinationSound" id="{2a958056-8be8-4763-8534-950c41096ee0}">
 		<property name="start">
-			<value>5.8000000000000007</value>
+			<value>4.4000000000000004</value>
 		</property>
 		<property name="length">
 			<value>0</value>
@@ -168,10 +168,10 @@
 	</object>
 	<object class="TransitionDestinationSound" id="{cafcbdf2-f1ed-4e5a-8631-17b5a0ba6b69}">
 		<property name="start">
-			<value>3</value>
+			<value>1.4000000000000004</value>
 		</property>
 		<property name="length">
-			<value>2.7999999999999998</value>
+			<value>2.9999999999999982</value>
 		</property>
 		<relationship name="fadeInCurve">
 			<destination>{c1d39648-d313-4ff2-8408-88d82ad989d5}</destination>
@@ -249,7 +249,7 @@
 	</object>
 	<object class="TransitionDestinationSound" id="{8354f9cf-3d84-4107-9ac2-79b19a12c92c}">
 		<property name="start">
-			<value>5.8000000000000007</value>
+			<value>4.4000000000000004</value>
 		</property>
 		<property name="length">
 			<value>0</value>
@@ -634,7 +634,7 @@
 	<object class="MixerBusPanner" id="{1cfa74d0-b83d-4e3b-8fd3-677d9d36a190}" />
 	<object class="TransitionTimeline" id="{cf8e34f5-d041-44c8-97b4-b8bea4c38666}">
 		<property name="length">
-			<value>5.8000000000000007</value>
+			<value>4.4000000000000004</value>
 		</property>
 		<relationship name="modules">
 			<destination>{7a83868a-ea7f-4a7c-8b1f-fef848223606}</destination>
@@ -647,10 +647,10 @@
 	</object>
 	<object class="ParameterCondition" id="{6cfff126-ea60-476e-a7a6-e4ae48e604f5}">
 		<property name="minimum">
-			<value>3</value>
+			<value>2</value>
 		</property>
 		<property name="maximum">
-			<value>3</value>
+			<value>2</value>
 		</property>
 		<relationship name="parameter">
 			<destination>{c4b19b54-7687-496e-a850-8b0fd2426391}</destination>
@@ -671,10 +671,10 @@
 	</object>
 	<object class="ParameterCondition" id="{ad051a09-99a2-45ec-bf20-de1861658f86}">
 		<property name="minimum">
-			<value>2</value>
+			<value>1</value>
 		</property>
 		<property name="maximum">
-			<value>2</value>
+			<value>1</value>
 		</property>
 		<relationship name="parameter">
 			<destination>{c4b19b54-7687-496e-a850-8b0fd2426391}</destination>
@@ -702,7 +702,7 @@
 	</object>
 	<object class="AutomationPoint" id="{196c5fcc-9029-44f8-8735-d4a1018d5712}">
 		<property name="position">
-			<value>3</value>
+			<value>1.4000000000000004</value>
 		</property>
 		<property name="value">
 			<value>0</value>
@@ -713,7 +713,7 @@
 	</object>
 	<object class="AutomationPoint" id="{3553d820-3e9e-4287-9321-24178deb606a}">
 		<property name="position">
-			<value>4.8764313353830744</value>
+			<value>4.3999999999999986</value>
 		</property>
 		<property name="value">
 			<value>1</value>

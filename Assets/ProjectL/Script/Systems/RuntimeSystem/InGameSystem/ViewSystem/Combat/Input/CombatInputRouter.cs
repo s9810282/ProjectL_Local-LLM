@@ -1,8 +1,10 @@
 using System;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Tutorial;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.Data;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Assist;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Contracts;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.Interaction;
@@ -37,17 +39,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             Cancel,
             EnterCombat,
             EndTurn,
+            /// <summary>
+            /// 이동↔공격 전환 키(기본 G)입니다. 공격 모드면 끝내 이동 모드로 돌아가고, 아니면 공격 모드에 들어갑니다 — 공격 버튼(<see cref="AttackToggle"/>)과 같은 갈래입니다
+            /// (2026-11-23 사용자 "공격 모드에서도 입력 시 이동 모드", 그 전에는 키는 진입만 했음).
+            /// </summary>
             AttackMode,
             FocusLost,
             Return,
-            /// <summary>공격 버튼 전용(행동 버튼 설계 A2): 공격 모드면 끝내고, 아니면 <see cref="AttackMode"/>와 같습니다.</summary>
+            /// <summary>공격 버튼의 입구입니다(행동 버튼 설계 A2): 공격 모드면 끝내고, 아니면 들어갑니다. 전환 키(<see cref="AttackMode"/>)와 같은 갈래를 탑니다.</summary>
             AttackToggle,
             /// <summary>카메라 이동 키 방향(x·y)입니다. 이 Router가 아니라 카메라 입력이 받습니다(<see cref="IsCameraRequest"/>).</summary>
             CameraPan,
             /// <summary>휠 값(x)입니다. 이 Router가 아니라 카메라 입력이 받습니다(<see cref="IsCameraRequest"/>).</summary>
             CameraZoom,
             /// <summary>
-            /// 회전 키 값(x, −1 = Z·+1 = C)입니다. 이 Router가 아니라 카메라 입력이 받습니다(<see cref="IsCameraRequest"/>, 카메라 회전 설계 CR5).
+            /// 회전 키 값(x, −1 = Q·+1 = E)입니다. 이 Router가 아니라 카메라 입력이 받습니다(<see cref="IsCameraRequest"/>, 카메라 회전 설계 CR5).
             /// 기존 값의 번호가 바뀌지 않게 맨 끝에 둡니다(회전 계획 TP-10).
             /// </summary>
             CameraRotate,
@@ -58,11 +64,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             CameraRotateDrag,
             /// <summary>병종 순환은 유닛 선택을 소유한 씬 입력 분배에서 처리합니다.</summary>
             CycleUnitCategory,
-            /// <summary>
-            /// 플레이어 액티브 스킬 모드 진입·끝입니다(R 키·행동 패널 스킬 버튼, 스킬 View 설계 SK1·SK6). 키와 버튼이 같은 입구 하나입니다.
-            /// 기존 값의 번호가 바뀌지 않게 맨 끝에 둡니다.
-            /// </summary>
-            Skill
+            /// <summary>스킬 단축키와 메인 캐릭터 선택을 끝낸 버튼이 사용하는 스킬 모드 전환입니다.</summary>
+            Skill,
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DevelopmentVictory,
+#endif
+            /// <summary>스킬 버튼 입력입니다. 씬 입력 분배가 메인 캐릭터를 선택한 뒤 Skill로 넘깁니다.</summary>
+            SkillButton,
         }
 
         /// <summary>
@@ -177,12 +185,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                     return;
                 }
                 case Request.Return:
-                    if (!RejectTutorialCommand(CombatViewCommandKind.UndoMove, includeUnhandledCommand: true))
-                        _movementUndo.Request();
+                    // 고스트 조준에서는 아직 이동하기 전이므로 후보와 조준만 취소합니다.
+                    if (_interaction.IsGhostAttackActive)
+                    {
+                        _interaction.CancelDragOrAttack(characters);
+                        return;
+                    }
+                    if (!RejectTutorialCommand(CombatViewCommandKind.UndoMove, includeUnhandledCommand: true)
+                        && _movementUndo.Request() && _interaction.IsAttackActive)
+                        _interaction.CancelDragOrAttack(characters);
                     return;
                 case Request.Skill:
-                    // R·스킬 버튼: 스킬 모드면 끝내고, 아니면 최신 사실로 진입을 시도한다(전투 스킬 View 설계 SK1·SK6).
-                    // 경로 취소는 들어갈 수 있을 때만 한다 — 메인을 고르지 않은 R(흔한 진입 실패)이 다른 유닛의 경로 초안을 지우지 않게(계획 §6.6, 묶음 끝 검토 L1).
                     if (_interaction.IsSkillActive)
                     {
                         _interaction.CancelSkill(characters);
@@ -190,9 +203,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                     }
                     if (RejectTutorialSkillMode())
                         return;
-                    if (_interaction.CanEnterSkill(_readFacts(false)))
+                    if (_interaction.CanEnterSkill(_readFacts(true)))
                         _interaction.LeaveMoveMode();
-                    _interaction.SkillModeRequested(_readFacts(false));
+                    _interaction.SkillModeRequested(_readFacts(true));
                     return;
                 case Request.EnterCombat:
                     if (RejectTutorialCommand(CombatViewCommandKind.EnterCombat))
@@ -211,18 +224,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                         endFacts.BattleInstanceId, endFacts.ControllerTurnSequence)))
                         _interaction.CancelPresentation();
                     return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                case Request.DevelopmentVictory:
+                    var victoryFacts = _readFacts(true);
+                    if (!CombatInputPolicy.CanSubmit(victoryFacts, _gate.HasPending, CombatViewCommandKind.DevelopmentVictory))
+                    {
+                        // 개발 단축키는 거절돼도 화면에 아무것도 안 나와, 막은 조건을 콘솔에 남긴다.
+                        UnityEngine.Debug.LogWarning("[개발 F1] 즉시 승리 거절: " +
+                            CombatInputPolicy.DevelopmentVictoryBlock(victoryFacts, _gate.HasPending));
+                        return;
+                    }
+                    if (_gate.SubmitPending(victoryFacts, CombatViewCommandData.DevelopmentVictory(
+                        victoryFacts.BattleInstanceId, victoryFacts.ControllerTurnSequence)))
+                        _interaction.CancelPresentation();
+                    return;
+#endif
                 case Request.AttackToggle:
-                    // 공격 버튼: 공격 모드 중이면 모드만 끝낸다(공격 모드 중에는 경로가 없으므로 경로는 건드리지 않는다).
+                case Request.AttackMode:
+                    // 고스트 조준 중에는 버튼과 G 키 모두 이동을 확정하고 도착 후 공격 조준을 이어갑니다.
+                    if (_interaction.IsGhostAttackActive)
+                    {
+                        if (_readFacts(false).CombatInputRestriction == TutorialCombatInputRestriction.GhostConfirm)
+                        {
+                            _reportBlockedInput();
+                            return;
+                        }
+                        if (!RejectTutorialAttackMode() && !RejectTutorialCommand(CombatViewCommandKind.Move))
+                            _interaction.ConfirmGhostMove(_readFacts(true));
+                        return;
+                    }
                     if (_interaction.IsAttackActive)
                     {
                         _interaction.CancelDragOrAttack(characters);
                         return;
                     }
-                    if (RejectTutorialAttackMode())
-                        return;
-                    EnterAttackMode();
-                    return;
-                case Request.AttackMode:
                     if (RejectTutorialAttackMode())
                         return;
                     EnterAttackMode();
@@ -282,18 +317,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         // 튜토리얼 허용표에는 스킬 조회가 없어 제한 중에는 스킬 모드가 막힌다(전투 스킬 View 설계 P9).
         private bool RejectTutorialSkillMode()
         {
-            if (CombatInputPolicy.AllowsTutorialPreview(_readFacts(false), CombatViewPreviewKind.SkillAvailability))
+            if (CombatInputPolicy.AllowsTutorialPreview(_readFacts(false), CombatViewPreviewKind.SkillSelection))
                 return false;
 
             _reportBlockedInput();
             return true;
         }
 
-        private void EnterAttackMode()
+        internal void EnterAttackMode((CombatInputFacts Facts, CombatPreviewResult Range)? enemyClick = null)
         {
-            // E: 경로를 취소한 뒤 최신 사실로 공격 모드 진입을 시도한다.
+            // 경로를 취소한 뒤 최신 사실로 공격 모드 진입을 시도한다.
             _interaction.LeaveMoveMode();
-            _interaction.AttackModeRequested(_readFacts(false));
+            CombatInputFacts facts = _readFacts(enemyClick.HasValue);
+            if (enemyClick is { Facts: var checkedFacts }
+                && (facts.BattleInstanceId != checkedFacts.BattleInstanceId || facts.QueryRevision != checkedFacts.QueryRevision
+                    || facts.SelectedActorId != checkedFacts.SelectedActorId || facts.PointerTarget != PointerTarget.Path
+                    || !CombatInputPolicy.CanSwitchPlayerActor(facts)))
+                return;
+
+            _interaction.AttackModeRequested(facts, enemyClick?.Range);
         }
 
         // 취소 입력에는 좌표가 없어 배치 입력이 기억한 마지막 포인터로 봅니다. 포인터를 받은 적이 없으면 false입니다.
@@ -309,9 +351,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
             // 버튼을 누른 같은 마우스 떼기가 버튼 뒤 칸의 공격으로 쓰이지 않게 한다(B5).
             // 버튼 클릭과 Select 액션의 처리 순서는 정해져 있지 않으므로 공격 모드 여부와 관계없이 막는다. 경로 대상은 보지 않는다.
             bool blockedByUi = _occlusion.IsPointerOverUi(screenX, screenY);
-            // 이미 켜진 공격 모드의 실제 클릭도 안내한다. 호버와 이동 Drag 승격은 기존 기능이 처리한다.
-            // helper보다 먼저 반환해 막힌 release가 제스처·모드를 정리하지 않게 한다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var blockingUi = _occlusion.LastBlockingUi;
+#endif
+            // 고스트 실습의 클릭은 조준 입력으로 들어옵니다. 고스트 입력이 칸을 판별해 이동을 확정하거나 공격을 막습니다.
+            bool isTutorialGhostClick = facts.CombatInputRestriction == TutorialCombatInputRestriction.GhostConfirm
+                && _interaction.IsGhostAttackActive;
+            // 실제 공격 클릭은 제스처 처리 전에 막아 현재 조준을 유지합니다.
             if (target == PointerTarget.Attack && request == Request.SelectReleased && !blockedByUi
+                && !isTutorialGhostClick
                 && !CombatInputPolicy.AllowsTutorialCommand(facts, CombatViewCommandKind.Attack))
             {
                 _reportBlockedInput();
@@ -327,7 +375,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
                 return;
             if ((target == PointerTarget.Attack || target == PointerTarget.Placement || target == PointerTarget.Item || target == PointerTarget.Skill)
                 && request != Request.PointerMoved && blockedByUi)
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (target == PointerTarget.Attack && request == Request.SelectReleased)
+                {
+                    string path = blockingUi != null ? blockingUi.name : "(객체 없음)";
+                    for (var parent = blockingUi != null ? blockingUi.transform.parent : null; parent != null; parent = parent.parent)
+                        path = parent.name + "/" + path;
+                    UnityEngine.Debug.Log($"[CombatAttackBlockedByUI] screen=({screenX:0.##}, {screenY:0.##}) ui={path}", blockingUi);
+                }
+#endif
                 return;
+            }
 
             if (request == Request.PointerMoved)
                 _interaction.PointerMoved(target, facts, characters, screenX, screenY);

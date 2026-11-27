@@ -15,9 +15,29 @@ MonoBehaviour:
   traitVisualData:
     key: 250
     displayName: "\uD53C\uC758 \uBD80\uB984"
+    growthName: "\uD53C\uC758 \uBD80\uB984"
+    growthDescription: "\uC801\uC744 \uCC98\uCE58\uD558\uBA74 \uCC98\uCE58\uD55C
+      \uC801 \uCD5C\uB300 \uCCB4\uB825\uC758 {\uD68C\uBCF5\uB960}%\uB9CC\uD07C \n\uC790\uC2E0\uC758
+      \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4."
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 4cce7c0489711c04ab29c043417951c4, type: 3}
-    description: "적을 처치하면 처치한 적 최대 체력의 {회복률}%만큼 \n자신의 체력을 회복합니다."
-    rankValueFormat: "체력 회복 {0}% → {2}% (+{1}%)"
+    description: "\uC801\uC744 \uCC98\uCE58\uD558\uBA74 \uCC98\uCE58\uD55C \uC801
+      \uCD5C\uB300 \uCCB4\uB825\uC758 {\uD68C\uBCF5\uB960}%\uB9CC\uD07C \n\uC790\uC2E0\uC758
+      \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: "\uCCB4\uB825 \uD68C\uBCF5 {0}% \u2192 {2}% (+{1}%)"
+    rankDescriptionFormat: "\uC801\uC744 \uCC98\uCE58\uD558\uBA74 \uCC98\uCE58\uD55C
+      \uC801 \uCD5C\uB300 \uCCB4\uB825\uC758 {0}%\uB9CC\uD07C \uC790\uC2E0\uC758
+      \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4."
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations:
     - kind: 100
       direction: 0
@@ -38,17 +58,55 @@ MonoBehaviour:
         effects:
         - effect: 5
           anchor: 1
+          contactFilter: 1
           delay: 0
           point: 3
-          actorPoint: 0
+          eventPoint: 0
+          eventPointRotation: 0
           stayInPlace: 0
+          attachToEventPoint: 0
           positionOffset: {x: 0, y: 0, z: 0}
+          riderYOffset: 0
           rotationOffset: {x: 0, y: 0, z: 0}
           end: 0
           endSeconds: 0
         shakes: []
-      attackPresentation: {fileID: 0}
       unitActions: []
+      positionSwap:
+        enabled: 0
+        waitSeconds: 0.5
+      deathBlink:
+        enabled: 0
+        color: {r: 1, g: 0, b: 0, a: 1}
+        pulses: 3
+        seconds: 0.9
+        peakStrength: 1
+        lastPulseRatio: 1
+        pulseCurve:
+          serializedVersion: 2
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+            value: 1
+            inSlope: 0
+            outSlope: -1
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          - serializedVersion: 3
+            time: 1
+            value: 0
+            inSlope: -1
+            outSlope: 0
+            tangentMode: 0
+            weightedMode: 0
+            inWeight: 0
+            outWeight: 0
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
     alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

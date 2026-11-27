@@ -15,13 +15,13 @@ MonoBehaviour:
   active: 1
   lift:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.9860026, z: 0.99839705, w: 0}
+    m_Value: {x: 0.9804367, y: 0.98901516, z: 1, w: 0}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.9735894, z: 0.9876774, w: 0.06281407}
+    m_Value: {x: 0.99300814, y: 0.9808168, z: 1, w: 0}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: 0}
+    m_Value: {x: 1, y: 0.91271347, z: 0.8058586, w: 0}
 --- !u!114 &-8270506406425502121
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -37,10 +37,10 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+    m_Value: {r: 0.5566038, g: 0.5408509, b: 0.5408509, a: 1}
   highlights:
     m_OverrideState: 1
-    m_Value: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    m_Value: {r: 0.6415094, g: 0.6056073, b: 0.48718402, a: 1}
   balance:
     m_OverrideState: 0
     m_Value: 0
@@ -161,13 +161,13 @@ MonoBehaviour:
   active: 1
   postExposure:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 0.74
   contrast:
     m_OverrideState: 1
-    m_Value: -18.7
+    m_Value: -4
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.92156863, g: 0.9009804, b: 0.8862745, a: 1}
+    m_Value: {r: 1, g: 0.89928037, b: 0.7688679, a: 1}
   hueShift:
     m_OverrideState: 1
     m_Value: -1
@@ -363,10 +363,10 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 0.74
+    m_Value: 0.7
   intensity:
     m_OverrideState: 1
-    m_Value: 3.98
+    m_Value: 1
   scatter:
     m_OverrideState: 1
     m_Value: 0.739
@@ -787,7 +787,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c01700fd266d6914ababb731e09af2eb, type: 3}
   m_Name: DepthOfField
   m_EditorClassIdentifier: 
-  active: 1
+  active: 0
   mode:
     m_OverrideState: 1
     m_Value: 1
@@ -878,19 +878,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 899c54efeace73346a0a16faa3afe726, type: 3}
   m_Name: Vignette
   m_EditorClassIdentifier: 
-  active: 1
+  active: 0
   color:
     m_OverrideState: 1
-    m_Value: {r: 0.3584906, g: 0.3189851, b: 0.2823959, a: 1}
+    m_Value: {r: 0.35506573, g: 0.23480327, b: 0.8160377, a: 1}
   center:
     m_OverrideState: 0
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.625
+    m_Value: 0.52
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.257
+    m_Value: 0.465
   rounded:
     m_OverrideState: 1
     m_Value: 1

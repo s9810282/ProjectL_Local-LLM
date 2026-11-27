@@ -23,9 +23,7 @@ MonoBehaviour:
     rid: 1200
   allowUnchangedRankValues: 1
   displayName: "\uC8FD\uC74C\uC758 \uC190"
-  description:
   enhancedName:
-  enhancedDescription:
   references:
     version: 2
     RefIds:

@@ -56,10 +56,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 Summons.Any(s => EnemyOrigins.Any(o => o.EntityId == s.SummonedId)))
                 throw new ArgumentException("적 원본·소환 기록이 중복되었거나 겹칩니다.");
         }
-        public bool SameValues(CombatTurnFacts other) => other != null && StagePhase == other.StagePhase &&
+        // 같은 턴 안에서도 증원·소환 이력은 늘어날 수 있다.
+        internal bool SameTurnProgress(CombatTurnFacts other) => other != null && StagePhase == other.StagePhase &&
             ControllerPhase == other.ControllerPhase && ControllerTurnSequence == other.ControllerTurnSequence &&
             CompletedPlayerTurnCount == other.CompletedPlayerTurnCount &&
-            CompletedControllerTurnCount == other.CompletedControllerTurnCount &&
+            CompletedControllerTurnCount == other.CompletedControllerTurnCount;
+
+        public bool SameValues(CombatTurnFacts other) => SameTurnProgress(other) &&
             EnemyOrigins.SequenceEqual(other.EnemyOrigins) && Summons.SequenceEqual(other.Summons);
     }
 }

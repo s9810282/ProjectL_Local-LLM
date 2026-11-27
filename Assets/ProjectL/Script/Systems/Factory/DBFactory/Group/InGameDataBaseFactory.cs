@@ -21,6 +21,7 @@ using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Recovery;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.TraitGrowth;
 using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.PlayerSkill;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.StageSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
@@ -49,6 +50,9 @@ namespace ProjectL.Systems.Factory.DBFactory.Group
             var stageTable = new StageTable(
                 dataBaseGroup.GetDataBase<StageRootDataTableSO>());
             stageTable.ExportServices(builder);
+            // 맵 SO 검사는 스테이지 표를 모른다. 두 표를 함께 봐야 하는 생성 규칙(첫 층 종류·종류별 후보·보스 종류)은
+            // 생성기와 같은 변환으로 여기서 한 번 거른다. 통과한 맵은 Run 중 그래프 입력에서 실패하지 않는다.
+            StageGeneratorSystem.ValidateMaps(stageMapTable, stageTable);
 
             var fieldTable = new FieldTable(dataBaseGroup.GetDataBase<FieldDataTableSO>());
             fieldTable.ExportServices(builder);

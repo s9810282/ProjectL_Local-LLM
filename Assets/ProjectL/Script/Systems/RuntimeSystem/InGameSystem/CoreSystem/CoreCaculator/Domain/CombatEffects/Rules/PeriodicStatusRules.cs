@@ -22,8 +22,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             if (current == null) throw new ArgumentNullException(nameof(current));
             var incoming = new FireStatus(origin, remainingAffectedSideStarts);
             var prior = current.Entries.OfType<FireStatus>().SingleOrDefault();
-            return prior != null && prior.RemainingAffectedSideStarts > incoming.RemainingAffectedSideStarts
-                ? current : Replace(current, incoming);
+            return incoming.CanReplace(prior) ? Replace(current, incoming) : current;
         }
 
         public static StatusEffectSet ApplySlow(StatusEffectSet current, EffectOriginKey origin, Owner affectedSide, CombatTurnFacts turn)

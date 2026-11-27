@@ -34,17 +34,26 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Core
         internal void EnsureActiveBattle()
         {
             EnsureRunInProgress();
+            EnsureNoPendingDefeat();
             if (!_combat.HasBattle || _combat.Completion != null)
                 throw new System.InvalidOperationException("처리할 활성 전투가 없습니다.");
         }
 
+        internal void EnsureNoPendingDefeat()
+        {
+            if (_combat.PendingDefeat != null)
+                throw new System.InvalidOperationException("일반 패배의 재시작 또는 Run 종료 선택을 기다리고 있습니다.");
+        }
+
         internal void ValidateSelection(int mapKey, StageNodeId nodeId, StageKey stageKey)
         {
-            if (!_current.HasSelection || _current.CurrentMapKey != mapKey ||
-                _current.CurrentStage.NodeId != nodeId.Value ||
-                _current.CurrentStage.StageKey != stageKey.Value)
+            if (!MatchesSelection(mapKey, nodeId, stageKey))
                 throw new System.InvalidOperationException("제안이 현재 선택한 스테이지와 다릅니다.");
         }
+
+        internal bool MatchesSelection(int mapKey, StageNodeId nodeId, StageKey stageKey) =>
+            _current.HasSelection && _current.CurrentMapKey == mapKey &&
+            _current.CurrentStage.NodeId == nodeId.Value && _current.CurrentStage.StageKey == stageKey.Value;
 
         /// <summary>대상 챕터가 미완료이고, 대상 노드가 Core 판정 때와 같은 종류·역할의 미완료 노드인지 본다.</summary>
         internal static bool IsOpenTarget(IMapProgressBufferReadSink map, IStageProgressBufferReadSink stages,

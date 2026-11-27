@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.CombatView;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
@@ -20,6 +21,255 @@ namespace ProjectL.Tests.CoreIntegration
     {
         private static ConfiguredMovementBattle Battle() => new(ConfiguredMovementBattle.Config,
             new ConfiguredMovementBattle.EncounterSource());
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PublicUndoAcrossSharedCollapseRetainsTheOtherToken(bool cancelEarlierFirst)
+        {
+            var cell = new CellCoord(1, 1);
+            var ground = new StaticTerrainFact(71, cell, StaticTerrainKind.WeakGround, true, new[] { Owner.Player, Owner.Enemy }, 3, 1);
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
+                new ConfiguredMovementBattle.EncounterSource(terrain: new[] { ground }));
+            var actor = battle.Actor;
+            var sniper = battle.Character(EntityKey.Unit_Sniper);
+            var start = new CellCoord(1, 0);
+            Apply(battle, sniper, sniper.WithPlacement(sniper.Area, null, start, sniper.Rotation, new[] { start }));
+            sniper = battle.Character(EntityKey.Unit_Sniper);
+            var store = battle.Buffers.CombatStateReadSink;
+            battle.Submit(battle.PreviewMove(actor, actor.Anchor.Value, cell, new CellCoord(2, 1)));
+            var earlyToken = Query(battle, actor).MovementUndo.MoveCommandNumber;
+            battle.Submit(battle.PreviewMove(sniper, start, cell, new CellCoord(1, 2)));
+            var lateToken = Query(battle, sniper).MovementUndo.MoveCommandNumber;
+            Assert.That(((StaticTerrainFact)store.Current.CommandState.Environment.Tiles.Single()).Kind, Is.EqualTo(StaticTerrainKind.Cliff));
+            var first = cancelEarlierFirst ? actor : sniper;
+            var last = cancelEarlierFirst ? sniper : actor;
+            var revision = store.QueryRevision;
+            battle.Submit(PublicUndo(battle, cancelEarlierFirst ? earlyToken : lateToken, first));
+            var remainingGround = (StaticTerrainFact)store.Current.CommandState.Environment.Tiles.Single();
+            Assert.That(remainingGround.Kind, Is.EqualTo(StaticTerrainKind.WeakGround));
+            Assert.That(remainingGround.EntryCount, Is.EqualTo(2));
+            var remaining = Query(battle, last).MovementUndo;
+            Assert.That(remaining.CanUndo, Is.True);
+            Assert.That(remaining.MoveCommandNumber, Is.EqualTo(cancelEarlierFirst ? lateToken : earlyToken));
+            battle.Submit(PublicUndo(battle, remaining.MoveCommandNumber, last));
+            Assert.That(store.QueryRevision, Is.EqualTo(revision + 2));
+            Assert.That(store.Current.CommandState.Environment.Tiles.Single().SameValues(ground), Is.True);
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_Sniper).SameValues(sniper), Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EmptyCliffUndoRejectsForgedTerrainAndPublishesOnce(bool forgeThreshold)
+        {
+            var cell = new CellCoord(1, 1);
+            var ground = new StaticTerrainFact(71, cell, StaticTerrainKind.WeakGround, true, new[] { Owner.Player, Owner.Enemy }, 3, 2);
+            var other = new StaticTerrainFact(72, new CellCoord(2, 1), StaticTerrainKind.WeakGround, true, ground.KnownTo, 1);
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
+                new ConfiguredMovementBattle.EncounterSource(terrain: new[] { ground, other }));
+            var actor = battle.Actor;
+            var independent = battle.Character(EntityKey.Unit_Sniper);
+            battle.Submit(battle.PreviewMove(actor, actor.Anchor.Value, cell, other.Cell, new CellCoord(3, 1)));
+            var store = battle.Buffers.CombatStateReadSink;
+            Assert.That(store.Current.CommandState.Environment.Tiles.OfType<StaticTerrainFact>().All(t => t.Kind == StaticTerrainKind.Cliff), Is.True);
+            var undo = Undo(battle);
+            Assert.That(undo.Accepted, Is.True, undo.Reason);
+            var forgedGround = new StaticTerrainFact(ground.Id, cell, StaticTerrainKind.WeakGround, true, ground.KnownTo,
+                forgeThreshold ? 4 : 3, forgeThreshold ? 2 : 1);
+            var corrupted = undo.WithFinalState(undo.FinalState.With(environment: new MovementEnvironmentFacts(
+                undo.FinalState.Environment.Tiles.Select(t => t.Id == ground.Id ? forgedGround : t).ToArray())));
+            var stores = battle.CaptureStores();
+            Assert.Throws<InvalidOperationException>(() => battle.Buffers.BattleWriteSink.Apply(corrupted));
+            Assert.That(battle.CaptureStores(), Is.EqualTo(stores));
+            var revision = store.QueryRevision;
+            battle.Buffers.BattleWriteSink.Apply(undo);
+            Assert.That(store.QueryRevision, Is.EqualTo(revision + 1));
+            Assert.That(store.Current.CommandState.Environment.SameValues(new MovementEnvironmentFacts(new[] { ground, other })), Is.True);
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_Sniper).SameValues(independent), Is.True);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PublicUndoRestoresSoulUnderLaterOccupantOrOnTheirReturnCell(bool endsOnSoul)
+        {
+            using var battle = Battle();
+            var b = battle.Buffers;
+            var cell = new CellCoord(1, 1);
+            var soul = Soul(1, cell);
+            var seeded = new SoulFieldSnapshot(2, new[] { soul });
+            b.BattleWriteSink.Apply(new SoulActionChanges(EmptyChanges(),
+                new SoulFieldChange(b.CombatStateReadSink.SoulField, seeded), Array.Empty<long>()));
+            var actor = battle.Actor;
+            battle.Submit(battle.PreviewMove(actor, actor.Anchor.Value, cell, new CellCoord(2, 1)));
+            var token = Query(battle).MovementUndo.MoveCommandNumber;
+            var main = battle.Main;
+            if (endsOnSoul)
+                battle.Submit(battle.PreviewMove(main, main.Anchor.Value, new CellCoord(1, 0), cell));
+            else
+            {
+                Apply(battle, main, main.WithPlacement(main.Area, null, cell, main.Rotation, new[] { cell }));
+                main = battle.Main;
+                battle.Move(main, new CellCoord(1, 2));
+            }
+            var later = battle.Main;
+            var otherToken = Query(battle, later).MovementUndo.MoveCommandNumber;
+            battle.Submit(PublicUndo(battle, token));
+            Assert.That(b.CombatStateReadSink.SoulField.SameValues(seeded), Is.True);
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
+            Assert.That(battle.Main.SameValues(later), Is.True);
+            Assert.That(Query(battle, later).MovementUndo.CanUndo, Is.True);
+            battle.Submit(CombatViewCommandData.UndoMove(later.EntityId, b.CombatStateReadSink.BattleInstanceId,
+                b.CombatStateReadSink.Current.CommandState.Turn.ControllerTurnSequence, otherToken));
+            Assert.That(battle.Main.SameValues(main), Is.True);
+            Assert.That(b.CombatStateReadSink.SoulField.SameValues(seeded), Is.True);
+        }
+
+        [TestCase(0)]
+        [TestCase(8)]
+        public void PublicUndoMainSoulRestoresActualRecoveryAndPersistentHealth(int heal)
+        {
+            using var battle = Battle();
+            var b = battle.Buffers;
+            var main = battle.Main;
+            var id = main.OwnedId.Value;
+            Assert.That(b.CharacterReadSink.TryGetMainState(id, out var persistent), Is.True);
+            b.BattleWriteSink.Apply(new CharacterChanges(Array.Empty<CharacterStateChange>(), Array.Empty<SoulCountChange>(),
+                new MainCharacterPersistentChange(id, persistent, persistent.WithCurrentHealth(persistent.CurrentHealth - 2))));
+            main = battle.Main;
+            var cell = new CellCoord(1, 0);
+            var soul = new SoulFieldFacts(1, Soul(1, cell).Origin, cell, 4, heal);
+            var seeded = new SoulFieldSnapshot(2, new[] { soul });
+            b.BattleWriteSink.Apply(new SoulActionChanges(EmptyChanges(),
+                new SoulFieldChange(b.CombatStateReadSink.SoulField, seeded), Array.Empty<long>()));
+            battle.Move(main, cell);
+            int actual = heal == 0 ? 0 : 3;
+            Assert.That(battle.Main.Health.MaxHealth, Is.EqualTo(main.Health.MaxHealth + 1));
+            Assert.That(battle.Main.StageRecord.MovementRecoveryReceived, Is.EqualTo(main.StageRecord.MovementRecoveryReceived + actual));
+            Assert.That(b.CharacterReadSink.TryGetMainState(id, out var healed), Is.True);
+            Assert.That(healed.CurrentHealth, Is.EqualTo(main.Health.CurrentHealth + actual));
+            var query = Query(battle, battle.Main);
+            Assert.That(query.MovementUndo.CanUndo, Is.True);
+            battle.Submit(CombatViewCommandData.UndoMove(main.EntityId, query.BattleInstanceId,
+                query.ControllerTurnSequence, query.MovementUndo.MoveCommandNumber));
+            Assert.That(b.CharacterReadSink.TryGetMainState(id, out var restored), Is.True);
+            Assert.That(restored.CurrentHealth, Is.EqualTo(main.Health.CurrentHealth));
+            Assert.That(battle.Main.SameValues(main), Is.True);
+            Assert.That(b.CombatStateReadSink.SoulField.SameValues(seeded), Is.True);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PublicUndoReturnsDependentAndPairsOnlyTheSwap(bool selectedSwap)
+        {
+            var source = new HuntersMarkBattleSource(new GroundCompactionTraitSpec(1, 1),
+                new LeapTraitSpec(), new PositionSwapTraitSpec())
+            {
+                SniperTraits = new TraitSpec[] { new PositionSwapTraitSpec() },
+                Terrain = selectedSwap ? null : new StaticTerrainFact(17, new CellCoord(3, 1),
+                    StaticTerrainKind.WeakGround, true, new[] { Owner.Player, Owner.Enemy }, 1)
+            };
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config, source);
+            var actor = battle.Actor;
+            var sniper = battle.Character(EntityKey.Unit_Sniper);
+            var hammer = battle.Character(EntityKey.Unit_DynamiteHammer);
+            var start = new CellCoord(1, 1);
+            Apply(battle, sniper, sniper.WithPlacement(sniper.Area, null, start, sniper.Rotation, new[] { start }));
+            var end = new CellCoord(4, 1);
+            var field = battle.Buffers.CombatStateReadSink.SoulField;
+            if (!selectedSwap)
+            {
+                Apply(battle, hammer, hammer.WithPlacement(hammer.Area, null, end, hammer.Rotation, new[] { end }));
+                var seeded = new SoulFieldSnapshot(2, new[] { Soul(1, source.Terrain.Cell) });
+                battle.Buffers.BattleWriteSink.Apply(new SoulActionChanges(EmptyChanges(),
+                    new SoulFieldChange(field, seeded), Array.Empty<long>()));
+                field = seeded;
+            }
+            hammer = battle.Character(EntityKey.Unit_DynamiteHammer);
+            sniper = battle.Character(EntityKey.Unit_Sniper);
+            battle.Submit(battle.PreviewMove(actor, actor.Anchor.Value, start, new CellCoord(2, 1),
+                selectedSwap ? hammer.Anchor.Value : new CellCoord(2, 2)));
+            var token = Query(battle).MovementUndo.MoveCommandNumber;
+            battle.Submit(battle.PreviewMove(sniper, start, new CellCoord(2, 1), new CellCoord(3, 1), end));
+            if (!selectedSwap)
+            {
+                Assert.That(battle.Buffers.CombatStateReadSink.SoulField.Entries, Is.Empty);
+                var collapsed = (StaticTerrainFact)battle.Buffers.CombatStateReadSink.Current.CommandState.Environment.Tiles.Single(t => t.Id == 17);
+                Assert.That(collapsed.Kind, Is.EqualTo(StaticTerrainKind.Cliff));
+            }
+            var main = battle.Main;
+            var blockedCell = selectedSwap ? start : end;
+            // 교환으로 원래 칸을 아직 점유 중인 승객은 묶음 안에서 비운다.
+            if (selectedSwap)
+            {
+                Apply(battle, main, main.WithPlacement(main.Area, null, blockedCell, main.Rotation, new[] { blockedCell }));
+                var revision = battle.Buffers.CombatStateReadSink.QueryRevision;
+                Assert.That(Query(battle).MovementUndo.CanUndo, Is.False);
+                battle.Buffers.CombatViewWriteSink.Submit(PublicUndo(battle, token));
+                Assert.That(battle.Core.CombatCommands.ProcessNextCommand(), Is.True);
+                Assert.That(battle.Buffers.CombatResultReadSink.TryGetLatest(out var rejection), Is.True);
+                Assert.That(rejection.Accepted, Is.False);
+                Assert.That(battle.Buffers.CombatStateReadSink.QueryRevision, Is.EqualTo(revision));
+                Apply(battle, battle.Main, main);
+            }
+            Assert.That(Query(battle).MovementUndo.CanUndo, Is.True);
+            battle.Submit(PublicUndo(battle, token));
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_Sniper).SameValues(sniper), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_DynamiteHammer).SameValues(hammer), Is.True);
+            Assert.That(battle.Buffers.CombatStateReadSink.SoulField.SameValues(field), Is.True);
+            if (!selectedSwap)
+                Assert.That(battle.Buffers.CombatStateReadSink.Current.CommandState.Environment.Tiles.Any(source.Terrain.SameValues), Is.True);
+            Assert.That(battle.Buffers.CombatResultReadSink.TryGetLatest(out var result), Is.True);
+            var returns = result.Events.OfType<CombatCharacterEvent>().Where(e => e.Kind == CombatEventKind.Returned);
+            Assert.That(result.UndoMovement.Moves.Select(m => m.ActorId), Is.EqualTo(new[] { sniper.EntityId, actor.EntityId }));
+            foreach (var move in result.UndoMovement.Moves)
+                Assert.That(result.Events.Skip(move.FirstReturnEventIndex).Take(move.Participants.Count)
+                    .Cast<CombatCharacterEvent>().Select(e => e.Final.EntityId), Is.EqualTo(move.Participants.Select(p => p.EntityId)));
+            Assert.That(returns.Select(e => e.Final.EntityId), Is.EqualTo(selectedSwap
+                ? new[] { sniper.EntityId, actor.EntityId, hammer.EntityId }
+                : new[] { sniper.EntityId, hammer.EntityId, actor.EntityId }));
+        }
+
+        [Test]
+        public void OnePublicUndoRefundsTwoDependentMoversAndPreservesIndependentToken()
+        {
+            using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
+                new HuntersMarkBattleSource(new GroundCompactionTraitSpec(1, 1), new LeapTraitSpec()));
+            var actor = battle.Actor;
+            var sniper = battle.Character(EntityKey.Unit_Sniper);
+            var main = battle.Main;
+            var b = new CellCoord(1, 1);
+            var c = new CellCoord(2, 1);
+            Apply(battle, sniper, sniper.WithPlacement(sniper.Area, null, b, sniper.Rotation, new[] { b }));
+            Apply(battle, main, main.WithPlacement(main.Area, null, c, main.Rotation, new[] { c }));
+            sniper = battle.Character(EntityKey.Unit_Sniper);
+            main = battle.Main;
+            battle.Submit(battle.PreviewMove(actor, actor.Anchor.Value, b, c, new CellCoord(3, 1)));
+            int token = Query(battle).MovementUndo.MoveCommandNumber;
+            battle.Submit(battle.PreviewMove(sniper, b, new CellCoord(1, 2), new CellCoord(1, 3), new CellCoord(1, 4)));
+            battle.Submit(battle.PreviewMove(main, c, new CellCoord(2, 2), new CellCoord(3, 2), new CellCoord(4, 2), new CellCoord(5, 2)));
+            battle.Move(battle.Character(EntityKey.Unit_DynamiteHammer), new CellCoord(3, 0));
+            var independent = battle.Character(EntityKey.Unit_DynamiteHammer);
+            var state = battle.Buffers.CombatStateReadSink;
+            Assert.That(state.Current.CommandState.MovementUndo.TryGet(independent.EntityId, out var saved), Is.True);
+            long revision = state.QueryRevision;
+            battle.Submit(PublicUndo(battle, token));
+            Assert.That(state.QueryRevision, Is.EqualTo(revision + 1));
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_Sniper).SameValues(sniper), Is.True);
+            Assert.That(battle.Main.SameValues(main), Is.True);
+            Assert.That(battle.Character(EntityKey.Unit_DynamiteHammer).SameValues(independent), Is.True);
+            Assert.That(state.Current.CommandState.MovementUndo.Checkpoints.Single().SameValues(saved), Is.True);
+            Assert.That(battle.Buffers.CombatResultReadSink.TryGetLatest(out var result), Is.True);
+            Assert.That(result.UndoMovement.Moves.Select(m => m.ActorId), Is.EqualTo(new[] { main.EntityId, sniper.EntityId, actor.EntityId }));
+            Assert.That(result.UndoMovement.Moves.Select(m => m.DistanceReverted), Is.EqualTo(new[] { 4, 3, 3 }));
+            battle.Buffers.CombatViewWriteSink.Submit(PublicUndo(battle, token));
+            Assert.That(battle.Core.CombatCommands.ProcessNextCommand(), Is.True);
+            Assert.That(battle.Buffers.CombatResultReadSink.TryGetLatest(out var duplicate), Is.True);
+            Assert.That(duplicate.Accepted, Is.False);
+            Assert.That(state.QueryRevision, Is.EqualTo(revision + 1));
+        }
 
         [Test]
         public void PublicQueryAndUndo_ForwardIdentityAndRejectConsumedToken()
@@ -203,7 +453,7 @@ namespace ProjectL.Tests.CoreIntegration
 
         [TestCase(false)]
         [TestCase(true)]
-        public void PublicAttackOrRemoteKill_CommitsOnlyItsActorAndPreservesOtherUndo(bool kill)
+        public void PublicAttackCommitsAllEarlierMovesAndRejectsSavedToken(bool kill)
         {
             using var battle = new ConfiguredMovementBattle(ConfiguredMovementBattle.Config,
                 new ConfiguredMovementBattle.EncounterSource(new CellCoord(2, 3)));
@@ -214,19 +464,23 @@ namespace ProjectL.Tests.CoreIntegration
             var otherBefore = battle.Main;
             battle.Move(otherBefore, new CellCoord(1, 0));
             var otherToken = Query(battle, battle.Main);
+            Assert.That(otherToken.MovementUndo.CanUndo, Is.True);
             battle.Move(battle.Actor, new CellCoord(1, 1));
             battle.Submit(battle.Attack(battle.Actor, enemy.Anchor.Value));
             Assert.That(battle.Actor.ActionUse, Is.EqualTo(UnitActionUse.Attacked));
             Assert.That(Query(battle).MovementUndo.Failure, Is.EqualTo(MovementUndoFailureReason.NoCheckpoint));
             var refreshed = Query(battle, battle.Main);
-            Assert.That(refreshed.MovementUndo.CanUndo, Is.True);
-            Assert.That(refreshed.MovementUndo.MoveCommandNumber, Is.EqualTo(otherToken.MovementUndo.MoveCommandNumber));
+            Assert.That(refreshed.MovementUndo.Failure, Is.EqualTo(MovementUndoFailureReason.NoCheckpoint));
             Assert.That(refreshed.SourceRevision, Is.GreaterThan(otherToken.SourceRevision));
             var attackingActor = battle.Actor;
             Assert.That(battle.Character(EntityKey.Unit_Demon).Health.IsDead, Is.EqualTo(kill));
-            battle.Submit(CombatViewCommandData.UndoMove(refreshed.ActorId, refreshed.BattleInstanceId,
-                refreshed.ControllerTurnSequence, refreshed.MovementUndo.MoveCommandNumber));
-            Assert.That(battle.Main.SameValues(otherBefore), Is.True);
+            var mainAfterAttack = battle.Main;
+            b.CombatViewWriteSink.Submit(CombatViewCommandData.UndoMove(otherToken.ActorId, otherToken.BattleInstanceId,
+                otherToken.ControllerTurnSequence, otherToken.MovementUndo.MoveCommandNumber));
+            Assert.That(battle.Core.CombatCommands.ProcessNextCommand(), Is.True);
+            Assert.That(b.CombatResultReadSink.TryGetLatest(out var rejected), Is.True);
+            Assert.That(rejected.Accepted, Is.False);
+            Assert.That(battle.Main.SameValues(mainAfterAttack), Is.True);
             Assert.That(battle.Actor.SameValues(attackingActor), Is.True);
             Assert.That(battle.Character(EntityKey.Unit_Demon).Health.IsDead, Is.EqualTo(kill));
         }
@@ -260,9 +514,9 @@ namespace ProjectL.Tests.CoreIntegration
             return preview.ActionAvailability;
         }
 
-        private static CombatViewCommandData PublicUndo(ConfiguredMovementBattle battle, int token)
+        private static CombatViewCommandData PublicUndo(ConfiguredMovementBattle battle, int token, CharacterCombatFacts actor = null)
         {
-            return CombatViewCommandData.UndoMove(battle.Actor.EntityId,
+            return CombatViewCommandData.UndoMove((actor ?? battle.Actor).EntityId,
                 battle.Buffers.CombatStateReadSink.BattleInstanceId,
                 battle.Buffers.CombatStateReadSink.Current.CommandState.Turn.ControllerTurnSequence, token);
         }
@@ -488,6 +742,49 @@ namespace ProjectL.Tests.CoreIntegration
             var stores = battle.CaptureStores();
             Assert.Throws<InvalidOperationException>(() => battle.Buffers.BattleWriteSink.Apply(forged));
             Assert.That(battle.CaptureStores(), Is.EqualTo(stores));
+        }
+
+        [TestCase("id")]
+        [TestCase("lifetime")]
+        [TestCase("recovery")]
+        [TestCase("late-state")]
+        public void ForgedCollectionUndoLeavesEveryStoreAndRevisionUnchanged(string defect)
+        {
+            using var battle = Battle();
+            var b = battle.Buffers;
+            var actor = battle.Actor;
+            var cell = new CellCoord(1, 1);
+            var soul = Soul(1, cell);
+            var seeded = new SoulFieldSnapshot(3, new[] { soul });
+            b.BattleWriteSink.Apply(new SoulActionChanges(EmptyChanges(),
+                new SoulFieldChange(b.CombatStateReadSink.SoulField, seeded), Array.Empty<long>()));
+            battle.Move(actor, cell);
+            var valid = Undo(battle);
+            var proposal = valid.Characters;
+            var field = valid.Field;
+            var state = valid.FinalState;
+            if (defect == "id" || defect == "lifetime")
+            {
+                var replacement = new SoulFieldFacts(defect == "id" ? 2 : 1, soul.Origin, soul.Cell,
+                    soul.RemainingFactionTurns + (defect == "lifetime" ? 1 : 0), soul.HealAmount);
+                field = new SoulFieldChange(field.Expected, new SoulFieldSnapshot(seeded.NextSoulId, new[] { replacement }));
+            }
+            else if (defect == "recovery")
+            {
+                var change = proposal.Characters.Single(c => c.Final.EntityId == actor.EntityId);
+                proposal = new CharacterChanges(new[] { new CharacterStateChange(change.Expected,
+                    change.Final.With(stageRecord: change.Final.StageRecord.Add(0, 0, 0, 0, movementRecoveryReceived: 1))) }, proposal.Souls);
+            }
+            else state = state.With(itemRandomState: state.ItemRandomState + 1);
+            var stores = battle.CaptureStores();
+            var revision = b.CombatStateReadSink.QueryRevision;
+            Assert.Catch(() => b.BattleWriteSink.Apply(new CombatCommandTransition(valid.Input, true, "", proposal, field, state,
+                valid.Outcome, events: valid.Events, actionUseSettlement: valid.ActionUseSettlement, undoMovement: valid.UndoMovement)));
+            Assert.That(battle.CaptureStores(), Is.EqualTo(stores));
+            Assert.That(b.CombatStateReadSink.QueryRevision, Is.EqualTo(revision));
+            b.BattleWriteSink.Apply(valid);
+            Assert.That(b.CombatStateReadSink.SoulField.SameValues(seeded), Is.True);
+            Assert.That(battle.Actor.SameValues(actor), Is.True);
         }
 
         [TestCase("distance")]

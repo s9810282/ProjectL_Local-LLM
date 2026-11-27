@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.AudioSystem;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Railway.Item;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageField.Item;
 using ProjectL.Systems.DataBaseSystem.Data.Render.Table.Effect.Enum;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.MeshSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.StageGimmicks;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Railway;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 using UnityEngine;
@@ -30,10 +34,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private readonly Transform _cellsRoot;
         private readonly RailwayVisualData _config;
+        private readonly IAudioSystemService _audio;
+        private bool _trainSoundPlaying;
         private readonly IEffectSystemServices _effects;
         private readonly List<TrackVisual> _trains = new();
         private readonly List<IReadOnlyList<RailwaySegmentVisual>> _segmentTracks = new();
         private readonly HashSet<CellCoord> _railCells = new();
+        private readonly IMeshSystemService _meshes;
+        private readonly StageFieldViewData _fieldStyle;
+        private readonly List<RailwayWarningStrip> _warnings = new();
+        private FieldGridMapper _installedMapper;
         private EffectScope _effectScope;
         private Action _completed;
         private Action<float, float> _advanced;
@@ -54,11 +64,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>직선별 첫 외부 끝부터 정렬한 표시 조각입니다. 설치·해제를 반영하는 읽기 전용 목록입니다.</summary>
         internal IReadOnlyList<IReadOnlyList<RailwaySegmentVisual>> SegmentTracks { get; }
 
-        internal FieldRailwayPresenter(Transform cellsRoot, RailwayVisualData config, IEffectSystemServices effects)
+        internal FieldRailwayPresenter(Transform cellsRoot, RailwayVisualData config, IEffectSystemServices effects, IAudioSystemService audio,
+            IMeshSystemService meshes, StageFieldViewData fieldStyle)
         {
+            _audio = audio ?? throw new ArgumentNullException(nameof(audio));
             _cellsRoot = cellsRoot != null ? cellsRoot : throw new ArgumentNullException(nameof(cellsRoot));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            _meshes = meshes ?? throw new ArgumentNullException(nameof(meshes));
+            _fieldStyle = fieldStyle ?? throw new ArgumentNullException(nameof(fieldStyle));
             SegmentTracks = _segmentTracks.AsReadOnly();
         }
 
@@ -79,6 +93,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             try
             {
                 // 설치가 끝날 때까지 숨긴다. 부분 설치 실패도 이 루트 하나를 정리하면 제거된다.
+                _installedMapper = mapper;
                 _installation = new GameObject("FieldRailway");
                 _installation.SetActive(false);
                 _installation.transform.SetParent(_cellsRoot, false);
@@ -97,8 +112,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                     // 표시 연장 개수만 사용합니다. 열차의 바깥 이동 여유는 AddTrain이 따로 사용합니다.
                     for (int extra = _config.RailExtensionCells; extra > 0; extra--)
                         segments.Add(AddSegment(mapper, first - step * extra, rotation));
+                    // 같은 직선은 같은 프리팹·방향·높이입니다. 설치가 끝난 자리에서 한 조각만 잽니다.
+                    float? trackTop = null;
                     foreach (CellCoord cell in track.Cells)
-                        segments.Add(AddSegment(mapper, mapper.CellCenterToLocal(cell), rotation));
+                    {
+                        var segment = AddSegment(mapper, mapper.CellCenterToLocal(cell), rotation);
+                        segments.Add(segment);
+                        trackTop ??= Mathf.Max(TopOf(segment.Rail, mapper), TopOf(segment.Tile, mapper));
+                        mapper.SetRailTop(cell, trackTop.Value);
+                    }
                     for (int extra = 1; extra <= _config.RailExtensionCells; extra++)
                         segments.Add(AddSegment(mapper, last + step * extra, rotation));
 
@@ -118,6 +140,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
+        internal void RenderWarning(CombatStateData state, FieldGridMapper mapper)
+        {
+            if (!state.ReadRailwayWarningBoundary().HasValue)
+            {
+                HideWarnings();
+                return;
+            }
+
+            for (int i = 0; i < Paths.Count; i++)
+            {
+                if (i == _warnings.Count)
+                    _warnings.Add(new RailwayWarningStrip(_installation.transform, Paths[i].Cells, mapper, _config, _fieldStyle, _meshes));
+                _warnings[i].Show(mapper);
+            }
+        }
+
+        private void HideWarnings()
+        {
+            foreach (RailwayWarningStrip warning in _warnings)
+                warning.Hide();
+        }
+
         /// <summary>진입 때 설치 표시만 억제합니다. 경로 준비와 열차의 개별 활성 상태는 유지합니다.</summary>
         internal void SetEntryVisible(bool visible)
         {
@@ -132,6 +176,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 : null;
             Transform rail = AddStatic(_config.RailPrefab, "Rail", mapper, center, rotation, _config.RailYOffset);
             return new RailwaySegmentVisual(tile, rail);
+        }
+
+        private static float TopOf(Transform part, FieldGridMapper mapper)
+        {
+            float top = 0f;
+            if (part == null) return top;
+            foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds bounds = renderer.localBounds;
+                Vector3 min = bounds.min;
+                Vector3 max = bounds.max;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? min.x : max.x,
+                        (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z);
+                    top = Mathf.Max(top, mapper.WorldToLocal(renderer.transform.TransformPoint(corner)).y);
+                }
+            }
+            return top;
         }
 
         private Transform AddStatic(GameObject prefab, string name, FieldGridMapper mapper, Vector3 center,
@@ -201,6 +264,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (!cells.SetEquals(_railCells))
                 throw new InvalidOperationException("[FieldRailwayPresenter] 발동 칸 집합이 설치한 레일과 다릅니다.");
 
+            HideWarnings();
             _elapsed = 0f;
             _version++;
             int version = _version;
@@ -217,8 +281,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 {
                     if (_version != version) break;
                     train.Begin(_config);
-                    if (_version == version)
-                        _effectScope?.Play(new EffectScopeRequest(_config.Effect, train.Movement, Vector3.zero, Quaternion.identity));
+                    if (_version != version) break;
+                    _audio.Play(SfxEvent.TrainCall, train.Movement.gameObject);
+                    _trainSoundPlaying = true;
+                    _effectScope?.Play(new EffectScopeRequest(_config.Effect, train.Movement, Vector3.zero, Quaternion.identity));
                 }
                 // 시작부터 겹친 대상도 같은 재생 시계의 0초로 전달합니다.
                 if (_version == version) _advanced?.Invoke(0f, 0f);
@@ -306,6 +372,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             List<Exception> errors = null;
             try
             {
+                if (_trainSoundPlaying)
+                {
+                    _trainSoundPlaying = false;
+                    try { _audio.Stop(SfxEvent.TrainCall); }
+                    catch (Exception error) { (errors ??= new List<Exception>()).Add(error); }
+                }
                 try { scope?.StopAll(); }
                 catch (Exception error)
                 {
@@ -468,6 +540,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 _segmentTracks.Clear();
                 Paths = Array.Empty<RailwayTravelPath>();
                 _railCells.Clear();
+                foreach (RailwayWarningStrip warning in _warnings)
+                {
+                    try { warning.Dispose(); }
+                    catch (Exception error) { cleanup = cleanup == null ? error : new AggregateException(cleanup, error); }
+                }
+                _warnings.Clear();
+                _installedMapper?.ClearRailTops();
+                _installedMapper = null;
                 if (installation != null)
                 {
                     installation.SetActive(false);

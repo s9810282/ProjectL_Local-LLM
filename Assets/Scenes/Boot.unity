@@ -240,6 +240,127 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
+--- !u!1 &581802685
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 581802686}
+  - component: {fileID: 581802689}
+  - component: {fileID: 581802688}
+  - component: {fileID: 581802687}
+  m_Layer: 5
+  m_Name: OptionButton
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &581802686
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581802685}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1887148439}
+  m_Father: {fileID: 654743873}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -317}
+  m_SizeDelta: {x: 350, y: 90}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &581802687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581802685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.90504503, b: 0.4575472, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_PressedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_SelectedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 581802688}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &581802688
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581802685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: -504679414, guid: 6424316ce7223e4498d422263a4fd182, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 30
+--- !u!222 &581802689
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581802685}
+  m_CullTransparentMesh: 1
 --- !u!1 &594652442
 GameObject:
   m_ObjectHideFlags: 0
@@ -255,6 +376,8 @@ GameObject:
   - component: {fileID: 594652447}
   - component: {fileID: 594652448}
   - component: {fileID: 594652449}
+  - component: {fileID: 594652450}
+  - component: {fileID: 594652451}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -285,6 +408,10 @@ MonoBehaviour:
     displayName: UnitAttack
   - key: de18f2546c2c497b9a7e3345f35f3fd1
     displayName: UI
+  - key: 8f7c8e222b374a2b8e6da3f94670dd0b
+    displayName: Effect
+  - key: ead5a428bb234eff83e5e64f0adb1720
+    displayName: Ability
   busCatalogs:
   - {fileID: 11400000, guid: 45f7866c81c923f4c958d1538e3e0881, type: 2}
   busPauseSettings:
@@ -357,13 +484,13 @@ MonoBehaviour:
   stopAllSlotsOnDestroy: 1
   eventSlots:
   - slotName: BGM
-    displayName: Stage
-    selectedEventPath: event:/BGM/Stage
+    displayName: Stage1
+    selectedEventPath: event:/BGM/Stage1
     selectedEventGuid: '{318bbf6d-cc75-4308-8a7c-be29047a9ab1}'
     playbackMode: 0
-    playOnStart: 1
+    playOnStart: 0
     attachToGameObject: 1
-    stopMode: 1
+    stopMode: 0
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
@@ -375,12 +502,11 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 3
+      max: 2
       defaultValue: 0
       useOverride: 0
       value: 0
       labels:
-      - Title
       - StageSelect
       - Day
       - Night
@@ -399,8 +525,8 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 0
       minValue: 0
-      maxValue: 3
-      labelValue: Title
+      maxValue: 2
+      labelValue: StageSelect
       labelIndex: 0
     - presetId: cd877ea412aa471aa2abc5cdc1a460a9
       targetParameterName: BGM
@@ -413,12 +539,28 @@ MonoBehaviour:
       applyToPlayingInstances: 1
       randomizeStart: 0
       curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 2
+      labelValue: StageSelect
+      labelIndex: 0
+    - presetId: e5fb9a07df1e4a07bc056e437df1121e
+      targetParameterName: BGM
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 3
-      labelValue: StageSelect
+      maxValue: 2
+      labelValue: Day
       labelIndex: 1
-    - presetId: e5fb9a07df1e4a07bc056e437df1121e
+    - presetId: d4c99b1d998a4917b96d1b06991d9112
       targetParameterName: BGM
       enabled: 1
       applyMode: 0
@@ -431,11 +573,40 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 3
-      labelValue: Day
+      maxValue: 2
+      labelValue: Night
       labelIndex: 2
-    - presetId: d4c99b1d998a4917b96d1b06991d9112
-      targetParameterName: BGM
+    currentPresetIndex: -1
+  - slotName: AMB
+    displayName: SelectScreen
+    selectedEventPath: event:/PostFX/AMB/SelectScreen
+    selectedEventGuid: '{f4efb598-b2ab-4063-8964-65e8640c54bb}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 0
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides:
+    - name: Chapter
+      idString: 307006325:2143718224
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - Stage1
+      - Stage2
+    parameterAutomations: []
+    parameterPresets:
+    - presetId: 7136c32cf34944cfb413b6a221ef72f7
+      targetParameterName: Chapter
       enabled: 1
       applyMode: 0
       durationSeconds: 1
@@ -445,152 +616,33 @@ MonoBehaviour:
       applyToPlayingInstances: 1
       randomizeStart: 0
       curveMode: 0
-      oneShotValue: 3
+      oneShotValue: 0
       minValue: 0
-      maxValue: 3
-      labelValue: Night
-      labelIndex: 3
-    currentPresetIndex: -1
-  - slotName: AMB
-    displayName: SelectScreen
-    selectedEventPath: event:/PostFX/AMB/SelectScreen
-    selectedEventGuid: '{f4efb598-b2ab-4063-8964-65e8640c54bb}'
-    playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: UIClick
-    displayName: Click
-    selectedEventPath: event:/UI/Click
-    selectedEventGuid: '{00398ca5-04ca-42df-8808-dc189076138d}'
-    playbackMode: 1
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 2
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: UIHover
-    displayName: Hover
-    selectedEventPath: event:/UI/Hover
-    selectedEventGuid: '{e01c7449-0944-4f71-8f9b-89524c6ef26c}'
-    playbackMode: 1
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 2
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: UIReward
-    displayName: Reward
-    selectedEventPath: event:/UI/Combat/Reward
-    selectedEventGuid: '{13b3f167-90d5-4460-a177-13b035d4fcf6}'
-    playbackMode: 1
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 2
-    stealOldestInstance: 0
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: GameStart
-    displayName: GameStart
-    selectedEventPath: event:/UI/GameStart
-    selectedEventGuid: '{e9cddcbb-1fb5-408a-a208-932cc0972233}'
-    playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: MarkDebuff
-    displayName: Mark
-    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Mark
-    selectedEventGuid: '{9a325c61-c937-464a-90ad-273a1a8a9778}'
-    playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
+      maxValue: 1
+      labelValue: Stage1
+      labelIndex: 0
+    - presetId: f20cd1938a92423395a94949300e4868
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage2
+      labelIndex: 1
     currentPresetIndex: -1
   - slotName: StageChanger
     displayName: StageChanger
     selectedEventPath: event:/BGM/StageChanger
     selectedEventGuid: '{78889dcf-03c6-429c-a0af-ba176c09efa3}'
     playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: RunStart
-    displayName: RunStart
-    selectedEventPath: event:/UI/RunStart
-    selectedEventGuid: '{b3fe8b08-4ed9-4b03-b445-451d9a3bde36}'
-    playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: UseMoney
-    displayName: UseMoney
-    selectedEventPath: event:/UI/UseMoney
-    selectedEventGuid: '{148cac4e-8097-4f5c-9568-636be163dd2c}'
-    playbackMode: 0
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides: []
-    parameterAutomations: []
-    parameterPresets: []
-    currentPresetIndex: -1
-  - slotName: CardShuffle
-    displayName: CardShuffle
-    selectedEventPath: event:/UI/Combat/CardShuffle
-    selectedEventGuid: '{9e9bd4c4-ecae-47f2-958c-9df6b418b416}'
-    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -616,14 +668,14 @@ MonoBehaviour:
     parameterAutomations: []
     parameterPresets: []
     currentPresetIndex: -1
-  - slotName: LoadScreen
-    displayName: Loading
-    selectedEventPath: event:/PostFX/AMB/Loading
-    selectedEventGuid: '{4b22cfce-d931-4964-93c7-cb4735e90beb}'
+  - slotName: Event Slot 4
+    displayName: Title
+    selectedEventPath: event:/BGM/Title
+    selectedEventGuid: '{7299b3b8-4a2d-4efe-bf02-734a4d1eabdf}'
     playbackMode: 0
     playOnStart: 0
     attachToGameObject: 1
-    stopMode: 1
+    stopMode: 0
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
@@ -631,29 +683,108 @@ MonoBehaviour:
     parameterAutomations: []
     parameterPresets: []
     currentPresetIndex: -1
-  - slotName: Event Slot 13
-    displayName: Enter
-    selectedEventPath: event:/PostFX/SFX/Artifact/Enter
-    selectedEventGuid: '{84e4aa9c-1836-43bf-9fb7-006f70a9c639}'
+  - slotName: Event Slot 5
+    displayName: Stage2
+    selectedEventPath: event:/BGM/Stage2
+    selectedEventGuid: '{2d544dd6-6fe4-4c0d-ab79-2e97f777076f}'
     playbackMode: 0
     playOnStart: 0
     attachToGameObject: 1
-    stopMode: 1
+    stopMode: 0
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
-    parameterOverrides: []
+    parameterOverrides:
+    - name: BGM
+      idString: 3971289681:440833136
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 2
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - StageSelect
+      - Day
+      - Night
     parameterAutomations: []
-    parameterPresets: []
+    parameterPresets:
+    - presetId: c267c5799521410e93e48d4b9566a3dd
+      targetParameterName: BGM
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 2
+      labelValue: StageSelect
+      labelIndex: 0
+    - presetId: 3563a1c55ac9472087f2dfa8ade1ed65
+      targetParameterName: BGM
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 2
+      labelValue: StageSelect
+      labelIndex: 0
+    - presetId: eafbb43ac7e944e5bb3d223b4b784132
+      targetParameterName: BGM
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 2
+      labelValue: Day
+      labelIndex: 1
+    - presetId: 86587e4c0601423f84497fcca016205d
+      targetParameterName: BGM
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 2
+      minValue: 0
+      maxValue: 2
+      labelValue: Night
+      labelIndex: 2
     currentPresetIndex: -1
-  - slotName: Event Slot 14
-    displayName: LobbyWalk
-    selectedEventPath: event:/PostFX/SFX/Unit/LobbyWalk
-    selectedEventGuid: '{3859d59c-f139-46b3-be2c-2658c4b693df}'
+  - slotName: Event Slot 6
+    displayName: Stage1_AMB
+    selectedEventPath: event:/PostFX/AMB/Stage1_AMB
+    selectedEventGuid: '{e8cc5a4c-275f-4e1d-afa8-03ad5ab83959}'
     playbackMode: 0
     playOnStart: 0
     attachToGameObject: 1
-    stopMode: 1
+    stopMode: 0
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
@@ -701,7 +832,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 0
       value: 1
@@ -712,6 +843,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     parameterAutomations: []
     parameterPresets:
     - presetId: 3a392ac2da244830810e6c2fbc3947f7
@@ -727,7 +859,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 366aecbb8e1d412d91fe0f80a505d9a3
@@ -743,7 +875,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: b642d961a8014f4cb019ae6ee7bdb040
@@ -759,7 +891,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Rider
       labelIndex: 2
     - presetId: a83b94f1bcbb44f383f9a26c59191069
@@ -775,7 +907,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 3
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Heavy
       labelIndex: 3
     - presetId: 738c273b4fd3491db29c45a1292824c2
@@ -791,7 +923,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 4
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Cannon
       labelIndex: 4
     - presetId: 8816cd63f01e4fca83fc35e94a1e583e
@@ -807,9 +939,25 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 5
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Enemy
       labelIndex: 5
+    - presetId: b8ecf6d944ee471c8c50822e34dea71b
+      targetParameterName: Category
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 6
+      minValue: 0
+      maxValue: 6
+      labelValue: Enemy_Demon
+      labelIndex: 6
     currentPresetIndex: -1
   - slotName: UnitCancel
     displayName: Cancel
@@ -830,7 +978,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 0
       value: 1
@@ -841,6 +989,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     parameterAutomations: []
     parameterPresets:
     - presetId: 4a6b554bfa8e4a8fa190ef7fcd4b74d6
@@ -856,7 +1005,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 28ab89b8707e4be9b5923851fa8fb766
@@ -872,7 +1021,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 041016ca1df24596b5672ff48dfc48c8
@@ -888,7 +1037,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Rider
       labelIndex: 2
     - presetId: e29dbb47259947c8b8cfdc0bfc8e78a0
@@ -904,7 +1053,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 3
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Heavy
       labelIndex: 3
     - presetId: 569eeb4ecf9844ef8ef73a8f63ddc075
@@ -920,9 +1069,25 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 4
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Cannon
       labelIndex: 4
+    - presetId: 91f39aead6514868802a4a08a7f92bbc
+      targetParameterName: Category
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 6
+      minValue: 0
+      maxValue: 6
+      labelValue: Enemy_Demon
+      labelIndex: 6
     currentPresetIndex: -1
   - slotName: UnitMovement
     displayName: Movement
@@ -943,7 +1108,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 0
       value: 1
@@ -954,6 +1119,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     - name: MoveAmount
       idString: 811032282:2644107401
       kind: 2
@@ -983,7 +1149,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: fa6a8943087c419cb3c6378e7ad71f40
@@ -999,7 +1165,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 3dd92f7a41a8415dad5cc5d29d33017d
@@ -1015,7 +1181,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Rider
       labelIndex: 2
     - presetId: 36385d1353244b3aab65288b3ac62a08
@@ -1031,7 +1197,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 3
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Heavy
       labelIndex: 3
     - presetId: 1ebca798258d486ba0939b3ad7419365
@@ -1047,7 +1213,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 4
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Cannon
       labelIndex: 4
     - presetId: a7746198582449ab84b26774e7429dea
@@ -1063,10 +1229,26 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 5
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Enemy
       labelIndex: 5
     - presetId: 9908669ddea74a989e88e7f204436237
+      targetParameterName: Category
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 6
+      minValue: 0
+      maxValue: 6
+      labelValue: Enemy_Demon
+      labelIndex: 6
+    - presetId: c7e41121c2fc438fa6aef11ec68e376b
       targetParameterName: MoveAmount
       enabled: 1
       applyMode: 0
@@ -1082,7 +1264,7 @@ MonoBehaviour:
       maxValue: 1
       labelValue: One
       labelIndex: 0
-    - presetId: c7e41121c2fc438fa6aef11ec68e376b
+    - presetId: 75a4caaa1d6040e1a6087aa66609cbc1
       targetParameterName: MoveAmount
       enabled: 1
       applyMode: 0
@@ -1118,7 +1300,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 0
       value: 1
@@ -1129,6 +1311,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     parameterAutomations: []
     parameterPresets:
     - presetId: 62eccae7abde4036948288339321d887
@@ -1142,11 +1325,11 @@ MonoBehaviour:
       applyToPlayingInstances: 0
       randomizeStart: 0
       curveMode: 0
-      oneShotValue: 1
+      oneShotValue: 0
       minValue: 0
-      maxValue: 5
-      labelValue: Base
-      labelIndex: 1
+      maxValue: 6
+      labelValue: None
+      labelIndex: 0
     - presetId: 4a24529b3b9943bf963fe421bde7959f
       targetParameterName: Category
       enabled: 1
@@ -1160,7 +1343,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 80e57e94d75b4a90b001dfb1a2a5fba2
@@ -1176,7 +1359,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Rider
       labelIndex: 2
     - presetId: 0d27fe51da554ae5b9944f00ec9fc836
@@ -1192,7 +1375,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 3
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Heavy
       labelIndex: 3
     - presetId: d2acfd148a73464cb7594a57ee45bd5f
@@ -1208,7 +1391,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 4
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Cannon
       labelIndex: 4
     - presetId: bfc01b4713e04151b704364f5bf4b0e1
@@ -1224,9 +1407,25 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 5
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Enemy
       labelIndex: 5
+    - presetId: dea11c234ce246ccb03a317ea7ddbf08
+      targetParameterName: Category
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 6
+      minValue: 0
+      maxValue: 6
+      labelValue: Enemy_Demon
+      labelIndex: 6
     currentPresetIndex: -1
   - slotName: ObsDamaged
     displayName: Damaged
@@ -1262,7 +1461,7 @@ MonoBehaviour:
     displayName: Cancel
     selectedEventPath: event:/PostFX/SFX/Artifact/Cancel
     selectedEventGuid: '{b072ac55-0f24-43d7-85e8-5ca246281b1b}'
-    playbackMode: 0
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -1292,7 +1491,7 @@ MonoBehaviour:
     displayName: Placement
     selectedEventPath: event:/PostFX/SFX/Artifact/Placement
     selectedEventGuid: '{b22130ac-625b-410d-94ed-f73b380f1f79}'
-    playbackMode: 0
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -1352,7 +1551,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 0
       value: 1
@@ -1363,6 +1562,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     parameterAutomations: []
     parameterPresets:
     - presetId: d265cac97e1941b3be70dc89ad8d2645
@@ -1378,7 +1578,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 0
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: None
       labelIndex: 0
     - presetId: 4f2c68669fd04448abc2bc82370e3526
@@ -1394,7 +1594,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 1
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Base
       labelIndex: 1
     - presetId: 4049149f34794a8887ef5a5acfccabd5
@@ -1410,7 +1610,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 2
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Rider
       labelIndex: 2
     - presetId: 0bae306a4e42421f8bfcbf76f46a834d
@@ -1426,7 +1626,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 3
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Heavy
       labelIndex: 3
     - presetId: a6ed507aa0a8466c895407b2668ac531
@@ -1442,7 +1642,7 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 4
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Cannon
       labelIndex: 4
     - presetId: 9636f0c99b0c42828c75915d1e3c4404
@@ -1458,41 +1658,11 @@ MonoBehaviour:
       curveMode: 0
       oneShotValue: 5
       minValue: 0
-      maxValue: 5
+      maxValue: 6
       labelValue: Enemy
       labelIndex: 5
-    currentPresetIndex: -1
-  - slotName: BulletFall
-    displayName: Bullets
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/Bullets
-    selectedEventGuid: '{016f6625-aa8d-4f57-98b3-2d42e2d9a2ce}'
-    playbackMode: 1
-    playOnStart: 0
-    attachToGameObject: 1
-    stopMode: 1
-    restartIfAlreadyPlaying: 1
-    maxInstances: 8
-    stealOldestInstance: 1
-    parameterOverrides:
-    - name: Parameter 1
-      idString: 4264485949:2808170142
-      kind: 2
-      scope: 0
-      isReadOnly: 0
-      isAutomatic: 0
-      min: 0
-      max: 2
-      defaultValue: 0
-      useOverride: 0
-      value: 0
-      labels:
-      - Bullet
-      - Arrow
-      - Bomb
-    parameterAutomations: []
-    parameterPresets:
-    - presetId: 5e1ad0f621a04deba68f4725cec32399
-      targetParameterName: Parameter 1
+    - presetId: 91b924336a264ac2a18c8299fd578214
+      targetParameterName: Category
       enabled: 1
       applyMode: 0
       durationSeconds: 1
@@ -1502,27 +1672,11 @@ MonoBehaviour:
       applyToPlayingInstances: 0
       randomizeStart: 0
       curveMode: 0
-      oneShotValue: 1
+      oneShotValue: 6
       minValue: 0
-      maxValue: 2
-      labelValue: Arrow
-      labelIndex: 1
-    - presetId: 9f375784f7d54918b4fe4a99bd3531d0
-      targetParameterName: Parameter 1
-      enabled: 1
-      applyMode: 0
-      durationSeconds: 1
-      updateInterval: 0.05
-      loop: 0
-      onlyWhenPlaying: 1
-      applyToPlayingInstances: 0
-      randomizeStart: 0
-      curveMode: 0
-      oneShotValue: 2
-      minValue: 0
-      maxValue: 2
-      labelValue: Bomb
-      labelIndex: 2
+      maxValue: 6
+      labelValue: Enemy_Demon
+      labelIndex: 6
     currentPresetIndex: -1
   - slotName: Event Slot 12
     displayName: Fall
@@ -1543,7 +1697,7 @@ MonoBehaviour:
     displayName: Movement
     selectedEventPath: event:/PostFX/SFX/Unit/Movement
     selectedEventGuid: '{c4efcc2a-bb89-4444-b7e0-abbe804c9a33}'
-    playbackMode: 0
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -1558,7 +1712,7 @@ MonoBehaviour:
       isReadOnly: 0
       isAutomatic: 0
       min: 0
-      max: 5
+      max: 6
       defaultValue: 1
       useOverride: 1
       value: 0
@@ -1569,6 +1723,7 @@ MonoBehaviour:
       - Heavy
       - Cannon
       - Enemy
+      - Enemy_Demon
     - name: MoveAmount
       idString: 811032282:2644107401
       kind: 2
@@ -1585,6 +1740,112 @@ MonoBehaviour:
       - OverTow
     parameterAutomations: []
     parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 13
+    displayName: Special_Akimbo
+    selectedEventPath: event:/PostFX/SFX/Unit/Special_Akimbo
+    selectedEventGuid: '{c51287bc-c6d0-4c05-8f48-cf1ff017d55f}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 14
+    displayName: Special_Sniper
+    selectedEventPath: event:/PostFX/SFX/Unit/Special_Sniper
+    selectedEventGuid: '{cfc38b5f-be35-447a-9e7e-bfa8a8bd8792}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 15
+    displayName: Sniper_BulletRoll
+    selectedEventPath: event:/PostFX/SFX/Unit/Sniper_BulletRoll
+    selectedEventGuid: '{02527165-3a3f-4a9b-9efb-252a0495d819}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 16
+    displayName: EnemyAppear
+    selectedEventPath: event:/PostFX/SFX/Unit/EnemyAppear
+    selectedEventGuid: '{2f8b10cb-e593-46ef-869a-df7665d58c93}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 0
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides:
+    - name: Chapter
+      idString: 307006325:2143718224
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - Stage1
+      - Stage2
+    parameterAutomations: []
+    parameterPresets:
+    - presetId: a8fd84b4dae240ec8610a29f470c9be0
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage1
+      labelIndex: 0
+    - presetId: 1518f71faea84086a2fc7b944588671c
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage2
+      labelIndex: 1
     currentPresetIndex: -1
   playerKey:
     key: a1ee485028f04a57b7b693d1f72be58f
@@ -1609,7 +1870,7 @@ MonoBehaviour:
   eventSlots:
   - slotName: Event Slot 0
     displayName: Tornado
-    selectedEventPath: event:/PostFX/SFX/Terrain/Tornado
+    selectedEventPath: event:/PostFX/SFX/Event/Tornado
     selectedEventGuid: '{d1ad7667-196d-44fa-8d6b-28f3b9db738f}'
     playbackMode: 0
     playOnStart: 0
@@ -1624,7 +1885,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 1
     displayName: Tornado_Ended
-    selectedEventPath: event:/PostFX/SFX/Terrain/Tornado_Ended
+    selectedEventPath: event:/PostFX/SFX/Event/Tornado_Ended
     selectedEventGuid: '{fe7f879f-7dc9-40dc-b70c-17069d2f0417}'
     playbackMode: 1
     playOnStart: 0
@@ -1639,7 +1900,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 3
     displayName: MineExplosion
-    selectedEventPath: event:/PostFX/SFX/Terrain/MineExplosion
+    selectedEventPath: event:/PostFX/SFX/Event/MineExplosion
     selectedEventGuid: '{6a9321da-5ccc-4e21-bb87-a094ea87d8e0}'
     playbackMode: 0
     playOnStart: 0
@@ -1654,12 +1915,12 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 2
     displayName: FallStone
-    selectedEventPath: event:/PostFX/SFX/Terrain/FallStone
+    selectedEventPath: event:/PostFX/SFX/Event/FallStone
     selectedEventGuid: '{39c7cb60-b3a4-446c-9ddb-98b65c4e5b53}'
-    playbackMode: 0
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
-    stopMode: 1
+    stopMode: 0
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
@@ -1669,7 +1930,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 4
     displayName: Haboob
-    selectedEventPath: event:/PostFX/SFX/Terrain/Haboob
+    selectedEventPath: event:/PostFX/SFX/Event/Haboob
     selectedEventGuid: '{579d063a-4ad6-4fae-aa36-c6c84763c47c}'
     playbackMode: 0
     playOnStart: 0
@@ -1684,9 +1945,9 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 5
     displayName: WeakTerrian
-    selectedEventPath: event:/PostFX/SFX/Terrain/WeakTerrian
+    selectedEventPath: event:/PostFX/SFX/Event/WeakTerrian
     selectedEventGuid: '{b1e9cf3a-7379-4c4e-8218-e10d0cda52c3}'
-    playbackMode: 0
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -1761,10 +2022,10 @@ MonoBehaviour:
       labelIndex: 2
     currentPresetIndex: -1
   - slotName: Event Slot 6
-    displayName: Mark
-    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Mark
-    selectedEventGuid: '{9a325c61-c937-464a-90ad-273a1a8a9778}'
-    playbackMode: 0
+    displayName: Flame
+    selectedEventPath: event:/PostFX/SFX/Event/Flame
+    selectedEventGuid: '{2c56cb92-b6d0-4f14-bf9c-7ab5fc673417}'
+    playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
     stopMode: 1
@@ -1786,7 +2047,19 @@ MonoBehaviour:
     restartIfAlreadyPlaying: 1
     maxInstances: 8
     stealOldestInstance: 1
-    parameterOverrides: []
+    parameterOverrides:
+    - name: Direction
+      idString: 1175463481:215751133
+      kind: 0
+      scope: 0
+      isReadOnly: 1
+      isAutomatic: 1
+      min: -180
+      max: 180
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels: []
     parameterAutomations: []
     parameterPresets: []
     currentPresetIndex: -1
@@ -1807,7 +2080,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 9
     displayName: StageDeploy
-    selectedEventPath: event:/PostFX/SFX/Terrain/StageDeploy
+    selectedEventPath: event:/PostFX/SFX/Event/StageDeploy
     selectedEventGuid: '{0fe60e5a-8fd2-47b0-a85c-eb8c41309300}'
     playbackMode: 1
     playOnStart: 0
@@ -1839,6 +2112,187 @@ MonoBehaviour:
     displayName: RailDeploy
     selectedEventPath: event:/PostFX/SFX/Tile/RailDeploy
     selectedEventGuid: '{d07c5128-8d2e-4e1b-b42f-da2ae28935f8}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 12
+    displayName: LobbyWalk
+    selectedEventPath: event:/PostFX/SFX/Unit/LobbyWalk
+    selectedEventGuid: '{3859d59c-f139-46b3-be2c-2658c4b693df}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 13
+    displayName: Fumarole
+    selectedEventPath: event:/PostFX/SFX/Event/Fumarole
+    selectedEventGuid: '{418374ad-c194-4b2a-b459-06590836e7e5}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 14
+    displayName: LarvaErouption
+    selectedEventPath: event:/PostFX/SFX/Event/LarvaErouption
+    selectedEventGuid: '{b241e176-a2dc-4de2-9d88-f0eb10f36d8f}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 15
+    displayName: Meteo
+    selectedEventPath: event:/PostFX/SFX/Event/Meteo
+    selectedEventGuid: '{d96560fb-bd4f-4b6e-b429-ada14855fb90}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 16
+    displayName: SandHell
+    selectedEventPath: event:/PostFX/SFX/Event/SandHell
+    selectedEventGuid: '{3813695f-3c47-4d17-91fe-65178f7a9719}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 17
+    displayName: PillarBroken
+    selectedEventPath: event:/PostFX/SFX/Event/PillarBroken
+    selectedEventGuid: '{b9bf532d-26dd-49f9-8588-882ae95acec6}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 18
+    displayName: Cinematic
+    selectedEventPath: event:/PostFX/SFX/Unit/Cinematic
+    selectedEventGuid: '{14081558-6910-4d91-8038-db9bb8e7915f}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides:
+    - name: Chapter
+      idString: 307006325:2143718224
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - Stage1
+      - Stage2
+    parameterAutomations: []
+    parameterPresets:
+    - presetId: 1c69585abda346f284408b61e283d227
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage1
+      labelIndex: 0
+    - presetId: 3c334c280b8f4120a719d9d1d3f719c1
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage2
+      labelIndex: 1
+    currentPresetIndex: -1
+  - slotName: Event Slot 19
+    displayName: MegaPhone
+    selectedEventPath: event:/PostFX/SFX/Unit/MegaPhone
+    selectedEventGuid: '{8d736f2a-56d2-4d39-8244-a667717e7570}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 20
+    displayName: VolcanoChain
+    selectedEventPath: event:/PostFX/SFX/Event/VolcanoChain
+    selectedEventGuid: '{317698d9-fff7-4e01-9ce9-c2e078d6c5d9}'
     playbackMode: 1
     playOnStart: 0
     attachToGameObject: 1
@@ -1993,7 +2447,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 8
     displayName: E_Cannon
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/E_Cannon
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/E_Cannon
     selectedEventGuid: '{43902a02-959d-4afe-81ee-3c5992c1b5eb}'
     playbackMode: 0
     playOnStart: 0
@@ -2008,7 +2462,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 9
     displayName: Pickel
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Pickel
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Pickel
     selectedEventGuid: '{dd14c6d9-800c-4db2-8c43-25eda82f05c3}'
     playbackMode: 0
     playOnStart: 0
@@ -2023,7 +2477,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 10
     displayName: Sheld
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Sheld
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Sheld
     selectedEventGuid: '{030c8968-fc72-4911-845a-259ec89fe005}'
     playbackMode: 0
     playOnStart: 0
@@ -2038,7 +2492,7 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 11
     displayName: Shovel
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Shovel
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Shovel
     selectedEventGuid: '{3fd76325-9d49-4e0d-8253-d579e8ca1e1c}'
     playbackMode: 0
     playOnStart: 0
@@ -2053,8 +2507,128 @@ MonoBehaviour:
     currentPresetIndex: -1
   - slotName: Event Slot 12
     displayName: Boss_Stage1
-    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy/Boss_Stage1
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Stage1
     selectedEventGuid: '{f66c4deb-54c2-4f6e-9ca9-1481ed792460}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 13
+    displayName: Demon_Axe
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Axe
+    selectedEventGuid: '{43c64002-96ab-4a47-b75e-f4b33f401e3f}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 14
+    displayName: Demon_Cannon
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Cannon
+    selectedEventGuid: '{74aa3b03-f955-41cf-bed4-5ac836fd44b9}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 15
+    displayName: Demon_Gauntlit
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Gauntlit
+    selectedEventGuid: '{a98ca7c0-d86c-446d-897d-facf461aed5a}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 16
+    displayName: Demon_Side
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Demon_Side
+    selectedEventGuid: '{9c5e5557-fbc1-4bfb-8226-591805b5a0f5}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 17
+    displayName: Boss_Crime
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage1/Boss_Crime
+    selectedEventGuid: '{09008936-d759-4bcc-958a-d499b9da8316}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 18
+    displayName: Stage2_Boss_Swip
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Swip
+    selectedEventGuid: '{0df1e97d-ccdf-443f-88f2-6f31b40d4f09}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 19
+    displayName: Stage2_Boss_Tail
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_Tail
+    selectedEventGuid: '{31922078-7598-45d4-b80b-c75db332569e}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 20
+    displayName: Stage2_Boss_ReturnTail
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/EachUnit/Enemy_Stage2/Stage2_Boss_ReturnTail
+    selectedEventGuid: '{6c60bfa4-4579-4beb-a04e-a3ce4969c47b}'
     playbackMode: 0
     playOnStart: 0
     attachToGameObject: 1
@@ -2147,6 +2721,36 @@ MonoBehaviour:
       maxValue: 1
       labelValue: Enemy
       labelIndex: 1
+    currentPresetIndex: -1
+  - slotName: Event Slot 7
+    displayName: Click
+    selectedEventPath: event:/UI/Click
+    selectedEventGuid: '{00398ca5-04ca-42df-8808-dc189076138d}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 8
+    displayName: Hover
+    selectedEventPath: event:/UI/Hover
+    selectedEventGuid: '{e01c7449-0944-4f71-8f9b-89524c6ef26c}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
     currentPresetIndex: -1
   - slotName: Event Slot 1
     displayName: Heal
@@ -2252,8 +2856,490 @@ MonoBehaviour:
     parameterAutomations: []
     parameterPresets: []
     currentPresetIndex: -1
+  - slotName: Event Slot 9
+    displayName: GameStart
+    selectedEventPath: event:/UI/GameStart
+    selectedEventGuid: '{e9cddcbb-1fb5-408a-a208-932cc0972233}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 14
+    displayName: Enter
+    selectedEventPath: event:/PostFX/SFX/Artifact/Enter
+    selectedEventGuid: '{84e4aa9c-1836-43bf-9fb7-006f70a9c639}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 11
+    displayName: RunStart
+    selectedEventPath: event:/UI/RunStart
+    selectedEventGuid: '{b3fe8b08-4ed9-4b03-b445-451d9a3bde36}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 13
+    displayName: Loading
+    selectedEventPath: event:/PostFX/SFX/Loading
+    selectedEventGuid: '{4b22cfce-d931-4964-93c7-cb4735e90beb}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides:
+    - name: Chapter
+      idString: 307006325:2143718224
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 1
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - Stage1
+      - Stage2
+    parameterAutomations: []
+    parameterPresets:
+    - presetId: ca9c43fa2e694676a800b6d82da9e35a
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage1
+      labelIndex: 0
+    - presetId: e3e37e9d2d5c446ebbbf98d11699a554
+      targetParameterName: Chapter
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 1
+      applyToPlayingInstances: 0
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 1
+      labelValue: Stage2
+      labelIndex: 1
+    currentPresetIndex: -1
+  - slotName: Event Slot 16
+    displayName: NodeDeploy
+    selectedEventPath: event:/UI/NodeDeploy
+    selectedEventGuid: '{147315bc-c315-491c-a4bf-a670ed871aea}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 10
+    displayName: Reward
+    selectedEventPath: event:/UI/Combat/Reward
+    selectedEventGuid: '{13b3f167-90d5-4460-a177-13b035d4fcf6}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 12
+    displayName: UseMoney
+    selectedEventPath: event:/UI/UseMoney
+    selectedEventGuid: '{148cac4e-8097-4f5c-9568-636be163dd2c}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 15
+    displayName: CardShuffle
+    selectedEventPath: event:/UI/Combat/CardShuffle
+    selectedEventGuid: '{9e9bd4c4-ecae-47f2-958c-9df6b418b416}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 17
+    displayName: Pick
+    selectedEventPath: event:/PostFX/SFX/Artifact/Pick
+    selectedEventGuid: '{a6f0ccf8-18c4-4126-9084-b80f61bcd1d0}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 18
+    displayName: Placement
+    selectedEventPath: event:/PostFX/SFX/Artifact/Placement
+    selectedEventGuid: '{b22130ac-625b-410d-94ed-f73b380f1f79}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 19
+    displayName: Cancel
+    selectedEventPath: event:/PostFX/SFX/Artifact/Cancel
+    selectedEventGuid: '{b072ac55-0f24-43d7-85e8-5ca246281b1b}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
   playerKey:
     key: de18f2546c2c497b9a7e3345f35f3fd1
+  legacyPlayerId: 
+--- !u!114 &594652450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594652442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6a887f0024e57f4da1a7e26fdcf51c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  catalog: {fileID: 11400000, guid: 45f7866c81c923f4c958d1538e3e0881, type: 2}
+  loadCatalogBanksOnEnable: 1
+  unloadCatalogBanksOnDisable: 1
+  stopAllSlotsOnDisable: 1
+  stopAllSlotsOnDestroy: 1
+  eventSlots:
+  - slotName: Event Slot 0
+    displayName: Bullets
+    selectedEventPath: event:/PostFX/SFX/Unit/AttackEvents/Bullets
+    selectedEventGuid: '{016f6625-aa8d-4f57-98b3-2d42e2d9a2ce}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 0
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides:
+    - name: Bullet
+      idString: 4264485949:2808170142
+      kind: 2
+      scope: 0
+      isReadOnly: 0
+      isAutomatic: 0
+      min: 0
+      max: 3
+      defaultValue: 0
+      useOverride: 0
+      value: 0
+      labels:
+      - Bullet
+      - Arrow
+      - Bomb
+      - Axe
+    parameterAutomations: []
+    parameterPresets:
+    - presetId: 25066e7fa6894fda8247a8b6084206aa
+      targetParameterName: Bullet
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 0
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 1
+      minValue: 0
+      maxValue: 3
+      labelValue: Arrow
+      labelIndex: 1
+    - presetId: 94d37c6c7d374681be552f4bc625925e
+      targetParameterName: Bullet
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 0
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 2
+      minValue: 0
+      maxValue: 3
+      labelValue: Bomb
+      labelIndex: 2
+    - presetId: b9a142e0267247e4b15d2c426eaf9cef
+      targetParameterName: Bullet
+      enabled: 1
+      applyMode: 0
+      durationSeconds: 1
+      updateInterval: 0.05
+      loop: 0
+      onlyWhenPlaying: 0
+      applyToPlayingInstances: 1
+      randomizeStart: 0
+      curveMode: 0
+      oneShotValue: 0
+      minValue: 0
+      maxValue: 3
+      labelValue: Bullet
+      labelIndex: 0
+    currentPresetIndex: -1
+  - slotName: Event Slot 1
+    displayName: Mark
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Mark
+    selectedEventGuid: '{9a325c61-c937-464a-90ad-273a1a8a9778}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 2
+    displayName: Fire
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Fire
+    selectedEventGuid: '{6efc522f-bf66-4988-8721-ed6f5546ec1f}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 3
+    displayName: Heal
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Heal
+    selectedEventGuid: '{2ce72aa5-1d4d-4389-9c54-22a24c49ae35}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 4
+    displayName: KillMark
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/KillMark
+    selectedEventGuid: '{82c652cd-3f67-432f-8ba8-0029542d1753}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 5
+    displayName: MovementUp
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/MovementUp
+    selectedEventGuid: '{78c31c70-5734-462c-a2d5-cac5224b6c4c}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 6
+    displayName: Shield
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/Shield
+    selectedEventGuid: '{f4b66564-791c-4d67-82ba-57c7cb4c4ebc}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 7
+    displayName: StatusDown
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/StatusDown
+    selectedEventGuid: '{73bcb9e8-1860-410c-a25d-226c1a819539}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 8
+    displayName: StatusUp
+    selectedEventPath: event:/PostFX/SFX/Unit/D_Buff/StatusUp
+    selectedEventGuid: '{2322bd04-a7f7-43ba-b759-6e82c3e1da25}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 4
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  playerKey:
+    key: 8f7c8e222b374a2b8e6da3f94670dd0b
+  legacyPlayerId: 
+--- !u!114 &594652451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 594652442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6a887f0024e57f4da1a7e26fdcf51c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  catalog: {fileID: 11400000, guid: 45f7866c81c923f4c958d1538e3e0881, type: 2}
+  loadCatalogBanksOnEnable: 1
+  unloadCatalogBanksOnDisable: 1
+  stopAllSlotsOnDisable: 1
+  stopAllSlotsOnDestroy: 1
+  eventSlots:
+  - slotName: Event Slot 0
+    displayName: Akimbo
+    selectedEventPath: event:/PostFX/SFX/Unit/Ability/Akimbo
+    selectedEventGuid: '{d6bf91a8-f675-454f-8d3d-606c90d8ef8c}'
+    playbackMode: 1
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 2
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  - slotName: Event Slot 1
+    displayName: SelfDestruct
+    selectedEventPath: event:/PostFX/SFX/Unit/Ability/SelfDestruct
+    selectedEventGuid: '{52add7c8-f59d-4b31-a2a7-668de58e9cb5}'
+    playbackMode: 0
+    playOnStart: 0
+    attachToGameObject: 1
+    stopMode: 1
+    restartIfAlreadyPlaying: 1
+    maxInstances: 8
+    stealOldestInstance: 1
+    parameterOverrides: []
+    parameterAutomations: []
+    parameterPresets: []
+    currentPresetIndex: -1
+  playerKey:
+    key: ead5a428bb234eff83e5e64f0adb1720
   legacyPlayerId: 
 --- !u!1 &654743868
 GameObject:
@@ -2289,6 +3375,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   startButton: {fileID: 1592593494}
   quitButton: {fileID: 1150315876}
+  optionButton: {fileID: 581802687}
 --- !u!114 &654743870
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2366,6 +3453,7 @@ RectTransform:
   m_Children:
   - {fileID: 1802596101}
   - {fileID: 1592593497}
+  - {fileID: 581802686}
   - {fileID: 1150315875}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2657,18 +3745,18 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1150315874}
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1266184148}
   m_Father: {fileID: 654743873}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -305}
-  m_SizeDelta: {x: 320, y: 88}
+  m_AnchoredPosition: {x: 0, y: -417}
+  m_SizeDelta: {x: 350, y: 90}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1150315876
 MonoBehaviour:
@@ -2692,16 +3780,16 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.90504503, b: 0.4575472, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_PressedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_SelectedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
     m_DisabledSprite: {fileID: 0}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -2734,8 +3822,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1068898220, guid: ec8b1764601174240b4bc283549098c5, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: -504679414, guid: 6424316ce7223e4498d422263a4fd182, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2743,7 +3831,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 30
 --- !u!222 &1150315878
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2777,16 +3865,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1266184147}
-  m_LocalRotation: {x: 0, y: -1, z: 0, w: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1150315875}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 4.399994}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1266184149
@@ -2818,8 +3906,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4292598747
+  m_fontColor: {r: 0.8584906, g: 0.8584906, b: 0.8584906, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2836,8 +3924,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 45.7
+  m_fontSizeBase: 45.7
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2846,7 +3934,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 2.35
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -2923,7 +4011,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 7.2}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1479609006
@@ -2955,8 +4043,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4285449430
+  m_fontColor: {r: 0.8396226, g: 0.7692568, b: 0.43137255, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2973,8 +4061,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 65.4
+  m_fontSizeBase: 65.4
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2983,7 +4071,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 2.35
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -3081,6 +4169,7 @@ MonoBehaviour:
   devBattleStage: 0
   devStageKey: 0
   devStageData: {fileID: 0}
+  devNoncombatStage: {fileID: 0}
   devStartingItems: []
 --- !u!1 &1592593493
 GameObject:
@@ -3123,16 +4212,16 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.90504503, b: 0.4575472, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_PressedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
+    m_SelectedSprite: {fileID: 1084569996, guid: 13ed8087da68ae2409243eed0a4d3d35, type: 3}
     m_DisabledSprite: {fileID: 0}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -3165,8 +4254,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1068898220, guid: ec8b1764601174240b4bc283549098c5, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: -1694316213, guid: bac886f89884a7e4ca87a2b85dc50957, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3174,7 +4263,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 0.7
 --- !u!222 &1592593496
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3200,8 +4289,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -200}
-  m_SizeDelta: {x: 320, y: 88}
+  m_AnchoredPosition: {x: 0, y: -207}
+  m_SizeDelta: {x: 425, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1802596100
 GameObject:
@@ -3277,6 +4366,143 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1802596100}
+  m_CullTransparentMesh: 1
+--- !u!1 &1887148438
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1887148439}
+  - component: {fileID: 1887148441}
+  - component: {fileID: 1887148440}
+  m_Layer: 5
+  m_Name: Text (TMP)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1887148439
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1887148438}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 581802686}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 4.399994}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1887148440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1887148438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: "\uC124\uC815"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: fafc34addbdb70540a92fc18d5a0d866, type: 2}
+  m_sharedMaterial: {fileID: -2358750670107427050, guid: fafc34addbdb70540a92fc18d5a0d866, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4292598747
+  m_fontColor: {r: 0.8584906, g: 0.8584906, b: 0.8584906, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 45.7
+  m_fontSizeBase: 45.7
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 2.35
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1887148441
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1887148438}
   m_CullTransparentMesh: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

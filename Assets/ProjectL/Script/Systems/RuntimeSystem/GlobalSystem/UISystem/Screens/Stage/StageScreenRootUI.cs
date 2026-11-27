@@ -8,6 +8,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     public sealed class StageScreenRootUI : UIBase
     {
         [SerializeField] private StageOfferUI shopUI;
+        [SerializeField] private TrainingUI trainingUI;
         [SerializeField] private StageOfferUI recoveryUI;
 
         public StageScreenRootUI()
@@ -20,7 +21,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         internal StageOfferUI ShopScreen => shopUI;
         internal StageOfferUI RecoveryScreen => recoveryUI;
 
-        /// <summary>상점·회복 화면이 모두 연결됐는지와 독립 자식 관계를 검사하고 내부 구성 검증은 각 화면에 맡깁니다.</summary>
+        /// <summary>공통 부모와 상점·회복 화면 구성을 검사합니다. 훈련소는 별도로 사용 가능 여부를 판정합니다.</summary>
         internal void ValidateComposition()
         {
             if (OwnerGroup != null || ParentID != UIId.None)
@@ -37,6 +38,29 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             shopUI.Validate();
             ValidateChild(recoveryUI, nameof(recoveryUI));
             recoveryUI.Validate();
+        }
+
+        /// <summary>구성이 잘못된 훈련소는 연결하지 않습니다. 상점과 회복의 구성에는 영향을 주지 않습니다.</summary>
+        internal TrainingUI FindAvailableTrainingScreen()
+        {
+            if (trainingUI == null || trainingUI.gameObject.scene != gameObject.scene ||
+                trainingUI.transform == transform || !trainingUI.transform.IsChildOf(transform) || trainingUI.OwnerGroup != null)
+            {
+                StageUIConfigurationWarning.Report(this, "훈련소 (UIId.Training)",
+                    "Inspector의 Training UI (trainingUI)에 같은 씬에서 StageScreenRoot 아래에 배치한 TrainingUI 컴포넌트를 연결하세요.");
+                return null;
+            }
+
+            try
+            {
+                trainingUI.Validate();
+                return trainingUI;
+            }
+            catch (InvalidOperationException error)
+            {
+                StageUIConfigurationWarning.Report(trainingUI, "훈련소 (UIId.Training)", error.Message);
+                return null;
+            }
         }
 
         private void ValidateChild(UIBase screen, string field)

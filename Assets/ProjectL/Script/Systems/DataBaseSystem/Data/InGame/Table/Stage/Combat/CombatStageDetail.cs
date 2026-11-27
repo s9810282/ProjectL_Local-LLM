@@ -61,6 +61,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
     {
         public StageType StageType => StageType.Combat;
         public BattleObjectiveKind ObjectiveKind { get; }
+        public TailBossPatternSpec TailBossPatternSpec { get; }
 
         public int TimelineSeed { get; }
         public string FieldId { get; }
@@ -87,6 +88,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
         public TornadoGimmickSpec Tornado { get; }
         public MeteorGimmickData Meteor { get; }
         public LavaChainGimmickData LavaChain { get; }
+        public LavaEruptionGimmickData LavaEruption { get; }
+        public WhiteFlameGimmickData WhiteFlame { get; }
         public IReadOnlyList<TerrainPresencePlacementData> TerrainPresencePlacements { get; }
         public IReadOnlyList<StaticTerrainPlacementData> StaticTerrainPlacements { get; }
         public IReadOnlyList<InitialObstaclePlacementSpec> ObstaclePlacements { get; }
@@ -126,14 +129,19 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
             IReadOnlyList<InitialRandomTornadoPlacementSpec> initialRandomTornadoPlacements = null,
             IReadOnlyList<CellCoord> playerDeploymentCells = null, RockfallGimmickData rockfall = null, HaboobGimmickData haboob = null,
             TornadoGimmickSpec tornado = null, NexusReinforcementSpec nexusReinforcements = null,
-            IReadOnlyList<MovingPlatformSpec> movingPlatforms = null, MeteorGimmickData meteor = null, LavaChainGimmickData lavaChain = null)
+            IReadOnlyList<MovingPlatformSpec> movingPlatforms = null, MeteorGimmickData meteor = null, LavaChainGimmickData lavaChain = null,
+            LavaEruptionGimmickData lavaEruption = null, TailBossPatternSpec tailBossPatternSpec = null,
+            WhiteFlameGimmickData whiteFlame = null)
         {
             Tornado = tornado;
+            WhiteFlame = whiteFlame;
             Rockfall = rockfall;
             Haboob = haboob;
             Meteor = meteor;
             LavaChain = lavaChain;
+            LavaEruption = lavaEruption;
             ObjectiveKind = objectiveKind;
+            TailBossPatternSpec = tailBossPatternSpec;
             PlayerDeploymentCells = Array.AsReadOnly((playerDeploymentCells ?? Array.Empty<CellCoord>()).ToArray());
             EnemyLevel = enemyLevel;
             NexusReinforcements = nexusReinforcements;
@@ -225,6 +233,9 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Stage.Combat
 
         private void ValidateObjective()
         {
+            if (TailBossPatternSpec != null && ObjectiveKind != BattleObjectiveKind.DesignatedBossDefeated)
+                throw new InvalidOperationException("꼬리 보스 패턴은 지정 보스 승리 목표가 필요합니다.");
+
             if (ObjectiveKind == BattleObjectiveKind.None ||
                 !System.Enum.IsDefined(typeof(BattleObjectiveKind), ObjectiveKind))
             {

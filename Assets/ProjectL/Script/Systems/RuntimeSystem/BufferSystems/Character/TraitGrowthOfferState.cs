@@ -28,6 +28,8 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
     {
         TraitGrowthOffer PublishOffer(RunId run, CharacterInstanceId owned, int step, TraitGrowthKind kind, IReadOnlyList<TraitGrowthChoice> choices);
         void InstallResult(TraitGrowthProcessedResult result, bool clearOffer);
+        /// <summary>낡은 동결 제안만 내린다. 결과·제안 번호는 그대로 둔다(다음 제안은 새 번호).</summary>
+        void DiscardOffer();
         void Clear();
     }
     internal sealed class TraitGrowthOfferState : ITraitGrowthStateReadSink, ITraitGrowthResultReadSink, ITraitGrowthStateStore
@@ -56,6 +58,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Character
                 ActiveOffer = null;
             LatestResult = result;
         }
+        public void DiscardOffer() => ActiveOffer = null;
         public void Clear()
         {
             ActiveOffer = null;

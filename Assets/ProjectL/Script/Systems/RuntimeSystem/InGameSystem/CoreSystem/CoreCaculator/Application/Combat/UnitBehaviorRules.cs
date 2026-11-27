@@ -1,4 +1,4 @@
-using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 
@@ -12,6 +12,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     {
         internal static bool CanMoveVoluntarily(CombatCommandInput input, CharacterCombatFacts character,
             CombatProfileReadSet profileReads = null) => Of(input, character, profileReads).CanMoveVoluntarily;
+
+        internal static bool AllowsStatus(CombatCommandInput input, CharacterCombatFacts recipient, StatusEffectKey key,
+            CombatProfileReadSet profileReads = null) => Of(input, recipient, profileReads).AllowsStatus(key);
 
         internal static bool CanBasicAttack(CombatCommandInput input, CharacterCombatFacts character) =>
             Of(input, character).CanBasicAttack;

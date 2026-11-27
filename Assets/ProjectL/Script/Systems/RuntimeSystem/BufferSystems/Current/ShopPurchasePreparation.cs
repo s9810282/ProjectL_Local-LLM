@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Shop;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Shop;
@@ -17,10 +18,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Current
         public MainCharacterPersistentState ExpectedMain { get; }
         public ShopOfferId OfferId { get; }
         public ShopPurchaseDecision Decision { get; }
+        internal int? UnavailableRecruitMask { get; }
 
         public ShopPurchasePreparation(ShopVisitContext context, CurrentShopData expectedShop,
             int expectedBalance, IReadOnlyList<OwnedCharacterRecord> expectedOwned,
-            MainCharacterPersistentState expectedMain, ShopOfferId offerId, ShopPurchaseDecision decision)
+            MainCharacterPersistentState expectedMain, ShopOfferId offerId, ShopPurchaseDecision decision,
+            IReadOnlyDictionary<EntityKey, CharacterDefinitionFacts> recruitDefinitions = null)
         {
             Context = new ShopVisitContext(context.ChapterKey, context.NodeId, context.StageKey, context.EntryId);
             ExpectedShop = expectedShop ?? throw new ArgumentNullException(nameof(expectedShop));
@@ -37,6 +40,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Current
             ExpectedMain = expectedMain ?? throw new ArgumentNullException(nameof(expectedMain));
             OfferId = offerId;
             Decision = decision;
+            if (expectedShop.TryGetOffer(offerId, out var offer) && offer.Kind == ShopProductKind.Unit)
+            {
+                if (recruitDefinitions == null) throw new ArgumentNullException(nameof(recruitDefinitions));
+                UnavailableRecruitMask = ShopOfferPlanner.UnavailableAfterHire(expectedShop.Offers, ExpectedOwned,
+                    recruitDefinitions[offer.CharacterKey], recruitDefinitions);
+            }
         }
     }
 }

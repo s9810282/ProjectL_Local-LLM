@@ -11,9 +11,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
     {
         internal PendingInputCommand(CombatViewCommandKind kind, int number)
         {
-            if (kind != CombatViewCommandKind.EnterCombat && kind != CombatViewCommandKind.EndPlayerTurn
-                && kind != CombatViewCommandKind.UndoMove)
-                throw new ArgumentOutOfRangeException(nameof(kind), kind, "대기는 시작·턴 종료·이동 되돌리기 명령만 기록합니다.");
+            RequireSupportedKind(kind);
             if (number <= 0)
                 throw new ArgumentOutOfRangeException(nameof(number));
 
@@ -24,5 +22,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input
         internal CombatViewCommandKind Kind { get; }
 
         internal int Number { get; }
+
+        internal static void RequireSupportedKind(CombatViewCommandKind kind)
+        {
+            if (kind != CombatViewCommandKind.EnterCombat && kind != CombatViewCommandKind.EndPlayerTurn
+                && kind != CombatViewCommandKind.UndoMove
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                && kind != CombatViewCommandKind.DevelopmentVictory
+#endif
+                )
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, "이 명령은 결과 대기를 지원하지 않습니다.");
+        }
     }
 }

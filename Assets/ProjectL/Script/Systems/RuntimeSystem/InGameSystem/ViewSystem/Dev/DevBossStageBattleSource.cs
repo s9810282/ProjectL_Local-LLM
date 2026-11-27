@@ -20,16 +20,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev
     /// </summary>
     /// <remarks>
     /// Core는 현재 노드와 이어진 노드로만 진입을 허락하므로(NotConnected), 보스 노드로 바로 갈 수 없습니다.
-    /// 그래서 이어진 노드로 진입하되 전투 정의만 보스 스테이지로 바꿉니다(보스 활성화 계획 §6.4, 사용자 결정).
+    /// 이어진 노드로 진입하고 현재 맵의 보스 전투 정의를 읽습니다. 1장에서는 필드 외형도 이 정의의 스테이지 키를 씁니다(보스 활성화 계획 §6.4).
     /// 맵 진행은 진입한 노드로 처리되므로 보스 승리 뒤의 챕터 완료·Run 종료 흐름은 확인하지 못합니다.
     /// 보스 스테이지는 Buffer에 게시된 현재 맵 노드 중 전투 스테이지이면서 맵 역할이 Boss인 것 하나로 고릅니다(키·이름으로 고르지 않음).
     /// 프레임워크가 이 소스를 모듈로 묶지 않으므로, 서비스 바인딩은 조립한 쪽(GameBootstrap)이 <see cref="Bind"/>로 한 번 합니다.
     /// </remarks>
-    internal sealed class DevBossStageBattleSource : IBattleInitializationSource
+    internal sealed class DevBossStageBattleSource : IBattleInitializationSource, IDevBattleStageSelection
     {
+        private const int FirstChapterKey = 1;
         private readonly DatabaseBattleInitializationSource _database = new();
         private ICurrentProgressBufferReadSink _current;
         private IStageProgressBufferReadSink _stages;
+
+        public int? LoadedStageKey { get; private set; }
+
+        public int? GetFieldStageOverride(int chapterKey) =>
+            chapterKey == FirstChapterKey ? LoadedStageKey : null;
 
         /// <summary>런타임 서비스 바인딩 뒤 한 번 부릅니다. 운영 DB 소스의 바인딩도 함께 합니다.</summary>
         internal void Bind(ISystemServiceStoreReader services)
@@ -49,7 +55,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev
 
             StageKey boss = ResolveBossStage();
             Debug.Log($"[DevBossStageBattleSource] 개발 진입: 요청 스테이지 {stageKey.Value} 대신 보스 스테이지 {boss.Value}의 정의를 읽습니다.");
-            return _database.Read(database, chapterKey, boss);
+            BattleInitialization definition = _database.Read(database, chapterKey, boss);
+            LoadedStageKey = boss.Value;
+            return definition;
         }
 
         private StageKey ResolveBossStage()

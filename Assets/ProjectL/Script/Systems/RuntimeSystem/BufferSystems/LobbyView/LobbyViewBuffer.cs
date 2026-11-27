@@ -19,8 +19,6 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.LobbyView
     {
         /// <summary>현재 요청입니다. 없으면 null입니다.</summary>
         ILobbyDepartureState Current { get; }
-        /// <summary>로드아웃 기본 메인으로 출발 의도를 제출합니다. 진행 중인 요청이 있으면 그 요청을 반환합니다.</summary>
-        ILobbyDepartureState Submit();
         /// <summary>
         /// 고른 메인 키를 실어 출발 의도를 제출합니다. 키는 <see cref="EntityKey.None"/>이라도 그대로 싣습니다.
         /// 진행 중인 요청이 있으면 그 요청을 반환하며, 그 요청에 실린 키를 바꾸지 않습니다.
@@ -39,11 +37,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.LobbyView
 
         ILobbyDepartureState ILobbyViewBufferWriteSink.Current => Current;
 
-        ILobbyDepartureState ILobbyViewBufferWriteSink.Submit() => Submit(null);
-
         ILobbyDepartureState ILobbyViewBufferWriteSink.Submit(EntityKey mainCharacterKey) => Submit(mainCharacterKey);
 
-        /// <summary>두 제출 입구의 공통 본문입니다. null은 "메인을 지정하지 않음"이고, 진행 중인 요청은 키째 그대로 돌려줍니다.</summary>
+        /// <summary>
+        /// 제출 본문입니다. 진행 중인 요청은 키째 그대로 돌려줍니다. View 창구는 늘 키를 싣고, null("메인을 지정하지 않음")은
+        /// 요청·새 Run Job이 아직 받는 갈래라 남겨 둡니다(로비 리팩토링 3차 설계 LR3-5).
+        /// </summary>
         private LobbyDepartureRequest Submit(EntityKey? mainCharacterKey)
         {
             if (Current != null && Current.IsPending)

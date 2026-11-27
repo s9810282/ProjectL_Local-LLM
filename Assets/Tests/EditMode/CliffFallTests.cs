@@ -222,7 +222,7 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void FallThenKillChain_PreservesCauseWithoutDeferredSoulDrops()
+        public void FallThenKillChain_OnlyOrdinaryVictimDropsSoul()
         {
             var input = SoulReady(Knockback());
             var actor = CombatCommandTestData.With(input.Characters[0], traits: new TraitStatusSnapshot[] {
@@ -240,7 +240,7 @@ namespace ProjectL.Tests.Core
             Assert.That(characters.Single(c => c.EntityId.Value == 2).Health.IsDead, Is.True);
             Assert.That(characters.Single(c => c.EntityId.Value == 3).Health.IsDead, Is.True);
             Assert.That(result.Events.OfType<CombatFallEvent>().Select(e => e.EntityId.Value), Is.EqualTo(new[] { 2 }));
-            Assert.That(result.Field.Final.Entries, Is.Empty);
+            Assert.That(result.Field.Final.Entries.Single().Cell, Is.EqualTo(chainVictim.Anchor.Value));
             Assert.That(result.Events.OfType<CombatCharacterEvent>().Count(e => e.Kind == CombatEventKind.Died), Is.EqualTo(2));
         }
 

@@ -7,6 +7,11 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Item.Authoring
     {
         [SerializeField, Min(1)] private int triggerHealthPercent = 50;
         [SerializeField, Min(1)] private int healPercent = 10;
-        public override ItemEffectSpec ToSpec() => new WhiskeyItemSpec(triggerHealthPercent, healPercent);
+
+        public override (ItemEffectSpec Spec, string Description) Export()
+        {
+            var spec = new WhiskeyItemSpec(triggerHealthPercent, healPercent);
+            return (spec, $"피해로 체력을 잃고 살아남았을 때, 남은 체력이 최대 체력의 {spec.TriggerHealthPercent}% 이하면 최대 체력의 {spec.HealPercent}%를 회복합니다.");
+        }
     }
 }

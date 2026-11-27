@@ -27,11 +27,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var profile = CombatCommandCalculator.RequiredProfile(input, actor);
             if (profile.Definition.FootprintLocalCells.Length != 1) return new CombatPlacementPreview(false, Array.Empty<CellCoord>());
             var cell = input.TargetCell;
-            bool valid = input.State.IsInside(cell) && Zones(input).CanDeploy(actor.Owner, new[] { cell }) &&
-                !GimmickOccupancyRules.Blocks(input.State.Gimmicks, cell) &&
-                !EnvironmentTerrainRules.BlocksVoluntaryEntry(input.State.Environment, input.EnvironmentBindings, cell) &&
-                !input.Characters.Any(c => c.EntityId != actor.EntityId && c.OccupiedCells.Contains(cell)) &&
-                !input.State.Structures.Any(s => !s.Health.IsDead && s.OccupiedCells.Contains(cell));
+            bool valid = UnitPlacementCells.IsPhysicallyOpen(input.State, input.State.Structures, input.State.Gimmicks,
+                    TailOccupancy.Cell(input.State, input.Characters), input.State.Environment, input.EnvironmentBindings, cell) &&
+                Zones(input).CanDeploy(actor.Owner, new[] { cell }) &&
+                !input.Characters.Any(c => c.EntityId != actor.EntityId && c.OccupiedCells.Contains(cell));
             return new CombatPlacementPreview(valid, new[] { cell });
         }
 
@@ -158,10 +157,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 Place(actor, cell, summoner.Rotation.Value);
             }
             return true;
-            bool Available(CellCoord c) => input.State.IsInside(c) &&
-                !EnvironmentTerrainRules.BlocksVoluntaryEntry(projection.Environment, projection.Bindings, c) &&
+            // 물리 조건은 플레이어 배치 미리보기와 같은 함수다(기믹 확정 점유 포함, 밤 사이 사슬 머리가 원위치에 올 수 있다).
+            bool Available(CellCoord c) =>
+                UnitPlacementCells.IsPhysicallyOpen(input.State, projection.CurrentInput().State.Structures, input.State.Gimmicks,
+                    TailOccupancy.Cell(input.State, projected.Values), projection.Environment, projection.Bindings, c) &&
                 !projected.Values.Any(actor => !actor.Health.IsDead && actor.OccupiedCells.Contains(c)) &&
-                !projection.CurrentInput().State.Structures.Any(s => !s.Health.IsDead && s.OccupiedCells.Contains(c)) &&
                 Zones(input).CanDeploy(Owner.Enemy, new[] { c });
             void Place(CharacterCombatFacts actor, CellCoord cell, Rotation4 rotation)
             {

@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 870abfb8e4aa47df9fb2edb07fed2577, type: 3}
+  m_Name: CombatUnitAnimation_Stage2Boss
+  m_EditorClassIdentifier: 
+  attack:
+    pre:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    main:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    post:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    events: []
+    animSpeed: 1
+    blendIn:
+      enabled: 0
+      seconds: 0.1
+    blendBetween:
+      enabled: 0
+      seconds: 0.1
+    blendOut:
+      enabled: 0
+      seconds: 0.1
+  motionStart: 0
+  motionStartDelay: 0
+  hit:
+    pre:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    main:
+      body: {fileID: 7400000, guid: 689854188e37c0b49bdb834a1810718a, type: 2}
+      mount: {fileID: 0}
+      companions: []
+    post:
+      body: {fileID: 0}
+      mount: {fileID: 0}
+      companions: []
+    events: []
+    animSpeed: 1
+    blendIn:
+      enabled: 0
+      seconds: 0.1
+    blendBetween:
+      enabled: 0
+      seconds: 0.1
+    blendOut:
+      enabled: 0
+      seconds: 0.1
+  specialAttacks: []
+  motions:
+  - key: 2
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: d46f2bd67a40e604184c1c3c5ccc69dc, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events:
+      - eventId: 2
+        point: 0
+        delay: 0
+      animSpeed: 1.3
+      blendIn:
+        enabled: 0
+        seconds: 0
+      blendBetween:
+        enabled: 0
+        seconds: 0
+      blendOut:
+        enabled: 0
+        seconds: 0
+  - key: 3
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: bc7a4c93b1359d847b11d8c0ae0336f9, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events:
+      - eventId: 1
+        point: 0
+        delay: 0
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0
+      blendBetween:
+        enabled: 0
+        seconds: 0
+      blendOut:
+        enabled: 0
+        seconds: 0
+  - key: 4
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: 3de636cb998b9b049b50956c2eda3898, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0
+      blendBetween:
+        enabled: 0
+        seconds: 0
+      blendOut:
+        enabled: 0
+        seconds: 0
+  stances:
+  - key: 1
+    idle: {fileID: 7400000, guid: ad0e4ee3e82f9764f88bb6edae6dcf76, type: 2}
+    blendSeconds: 0.2
+    hit:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: af198947ef9b074448379deb4430dc83, type: 2}
+        mount: {fileID: 0}
+        companions: []
+      post:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0
+      blendBetween:
+        enabled: 0
+        seconds: 0
+      blendOut:
+        enabled: 0
+        seconds: 0
+  attackAnimationStartMode: 0
+  attackAnimationStartDelaySeconds: 0

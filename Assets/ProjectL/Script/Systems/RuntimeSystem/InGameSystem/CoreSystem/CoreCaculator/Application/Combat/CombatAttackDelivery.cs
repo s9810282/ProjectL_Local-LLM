@@ -82,12 +82,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             PiercingShotTrace trace = null;
             foreach (var phase in PierceTargetCollector.CollectSingleSteps(origin, aim, actor.OccupiedCells,
                 input.State.BoardWidth, input.State.BoardHeight, victims, selection.EligibleStructures, input.State.Structures,
-                selection.Policy, walls, elevation, profile.Occlusion, value => trace = value)) yield return phase;
+                selection.Policy, walls, elevation, profile.Occlusion, value => trace = value, input.State.TailBossPattern)) yield return phase;
             var encounters = new List<PiercingShotEncounter>();
-            foreach (var hit in trace.Encounters.Take(budget))
+            foreach (var hit in trace.ContactEncounters.Take(budget))
             {
-                encounters.Add(new PiercingShotEncounter(hit.Id, hit.Encounter, hit.Cell, engine.EvaluatePierceFalloff(bindings,
-                    new PierceFalloffEffectContext(commonDamage, hit.Encounter)).RemainingPercent));
+                encounters.Add(new PiercingShotEncounter(hit.Contact.Key, hit.Encounter, hit.Cell, engine.EvaluatePierceFalloff(bindings,
+                    new PierceFalloffEffectContext(commonDamage, hit.Encounter)).RemainingPercent, hit.Contact.Part));
                 yield return "DeliveryPierceFalloff";
             }
             var endpoint = trace.Endpoint;
@@ -109,7 +109,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (trim && (traveled.Count == 0 || traveled[traveled.Count - 1] != endpoint)) traveled.Clear();
             foreach (var phase in PiercingSteps(new PiercingShotDelivery(initial.Contributions[0].Origin,
                 origin, aim, trace.Step, traveled.ToArray(), encounters.ToArray(), endpoint, reason), actor, selection, commonDamage,
-                trace.BlockedContacts, completed)) yield return phase;
+                trace, completed)) yield return phase;
         }
 
         /// <summary>현재 공격력으로 피해를 다시 계산하되 이미 확정한 관통 조우와 감쇠 비율은 보존합니다.</summary>
@@ -153,8 +153,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 hits.Add(target.Value == AttackTargetRole.Additional
                     ? new DeliveredAttackHit(target.Key, target.Value, commonDamage, profile.Method.SplashPercent,
-                        reachable.PrimaryCell, landed: profile.Method.SplashPercent > 0)
-                    : new DeliveredAttackHit(target.Key, target.Value, commonDamage, 100, actor.Anchor));
+                        reachable.PrimaryCell, landed: profile.Method.SplashPercent > 0, part: target.Part, cells: target.OccupiedCells)
+                    : new DeliveredAttackHit(target.Key, target.Value, commonDamage, 100, actor.Anchor, part: target.Part, cells: target.OccupiedCells,
+                        contactCell: reachable.PrimaryCell is CellCoord primary && target.OccupiedCells.Contains(primary) ? primary : null));
                 yield return "DeliveryDirectHit";
             }
             CellCoord[] cells = null;
@@ -188,7 +189,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         /// <summary>관통 조우마다 감쇠를 적용한 피격을 만든다. 선택한 개체만 Primary이고 나머지는 Effect다.</summary>
         private static IEnumerable<string> PiercingSteps(PiercingShotDelivery record, CharacterCombatFacts actor,
-            ResolvedAttackSelection selection, int commonDamage, IEnumerable<AttackBlockedContact> blockedContacts,
+            ResolvedAttackSelection selection, int commonDamage, PiercingShotTrace trace,
             Action<ResolvedAttackDelivery> completed)
         {
             var hits = new List<DeliveredAttackHit>();
@@ -196,11 +197,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 var encounter = record.Encounters.Span[i];
                 hits.Add(new DeliveredAttackHit(encounter.TargetId,
-                    encounter.TargetId == selection.SelectedTargetId ? AttackTargetRole.Primary : AttackTargetRole.Effect,
-                    PiercingFalloffTraitRule.ApplyFalloff(commonDamage, encounter.RemainingPercent), 100, actor.Anchor));
+                    encounter.TargetId == selection.SelectedTargetId && encounter.Part == selection.SelectedPart
+                        ? AttackTargetRole.Primary : AttackTargetRole.Effect,
+                    PiercingFalloffTraitRule.ApplyFalloff(commonDamage, encounter.RemainingPercent), 100, actor.Anchor,
+                    part: encounter.Part, cells: trace.ContactEncounters[i].Contact.OccupiedCells, contactCell: encounter.Cell));
                 yield return "DeliveryPierceHit";
             }
-            completed(new ResolvedAttackDelivery(hits, record.TraveledCells.ToArray(), record, blockedContacts));
+            completed(new ResolvedAttackDelivery(hits, record.TraveledCells.ToArray(), record, trace?.BlockedContacts));
             yield return "DeliveryPierceComplete";
         }
     }

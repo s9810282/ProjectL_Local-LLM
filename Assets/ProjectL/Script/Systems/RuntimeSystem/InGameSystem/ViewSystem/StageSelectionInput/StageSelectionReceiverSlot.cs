@@ -95,6 +95,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageSelectionI
 
         public void CancelRequested() => _receiver?.CancelRequested();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DevelopmentGrantRunGoldRequested()
+        {
+            if (_receiver is IStageSelectionDevelopmentInputReceiver development)
+                development.DevelopmentGrantRunGoldRequested();
+        }
+
+        internal void DevelopmentNextChapterRequested()
+        {
+            if (_receiver is IStageSelectionDevelopmentInputReceiver development)
+                development.DevelopmentNextChapterRequested();
+        }
+
+        internal void DevelopmentBossEntryRequested(int chapterKey)
+        {
+            if (_receiver is IStageSelectionDevelopmentInputReceiver development)
+                development.DevelopmentBossEntryRequested(chapterKey);
+        }
+#endif
+
         public void ExportServices(ISystemWriteSink sink)
         {
             if (sink == null)

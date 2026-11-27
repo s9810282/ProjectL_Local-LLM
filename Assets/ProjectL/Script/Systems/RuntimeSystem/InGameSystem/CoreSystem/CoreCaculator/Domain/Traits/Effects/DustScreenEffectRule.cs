@@ -41,7 +41,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                 _trail != null && input.Origin != _trail.Origin)
                 throw new ArgumentException("특성 출처와 상태가 일치해야 합니다.", nameof(input));
             return new EffectIncomingDamageContribution(input.Origin, 0,
-                _rule.Reduces(_trail, context.Recipient, context.Kind) ? 100 - _trail.AttackDamageReductionPercent : 100);
+                _rule.Reduces(_trail, context.Recipient, context.Kind, context.ReceiverCells) ? 100 - _trail.AttackDamageReductionPercent : 100);
         }
     }
 }

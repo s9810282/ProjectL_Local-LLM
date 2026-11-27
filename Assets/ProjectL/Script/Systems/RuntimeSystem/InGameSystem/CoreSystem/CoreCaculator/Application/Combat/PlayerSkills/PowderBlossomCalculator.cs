@@ -15,7 +15,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 {
     internal static class PowderBlossomCalculator
     {
-        private const int DamagePercent = 50;
         private static readonly int[][] MaskWidths =
         {
             new[] { 3, 3, 3 },
@@ -26,6 +25,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static CombatCommandTransition Calculate(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules)
         {
             var skill = input.State.PlayerSkill;
+            int damagePercent = skill.Definition.GetDamagePercent(skill.UpgradeKey);
             bool condemnation = skill.UpgradeKey == PlayerSkillUpgradeKey.Condemnation;
             bool bloom = skill.UpgradeKey == PlayerSkillUpgradeKey.Bloom;
             var world = new CommandAttackProjection(input, input.State.Environment, null);
@@ -52,12 +52,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var walls = WallGeometryBuilder.Build(current.State.BoardWidth, current.State.BoardHeight, environment,
                     current.EnvironmentBindings, current.State.WallBlocking);
                 var delivery = new ResolvedAttackDelivery(selection.Targets.Select(t =>
-                    new DeliveredAttackHit(t.Key, t.Value, commonDamage, 100, actor.Anchor)),
+                    new DeliveredAttackHit(t.Key, t.Value, commonDamage, 100, actor.Anchor, part: t.Part, cells: t.OccupiedCells)),
                     selection.Cells.DesignatedCells.ToArray());
                 var plan = new CommandAttackPlan(current, rules, profile, actor, actor, environment, walls,
                     selection, delivery, engine, CombatCommandEffects.Capture(actor, profile), pipeline, commonDamage,
                     actor.Rotation.Value, publicPreview: false, damageKind: CombatDamageKind.PlayerSkillAttack,
-                    attackGroup: world.AttackGroups.Next(), traitScope: scope, completeConsequences: true, damagePercent: DamagePercent);
+                    attackGroup: world.AttackGroups.Next(), traitScope: scope, completeConsequences: true, damagePercent: damagePercent);
 
                 var ledger = new CommandAttackLedger();
                 var recipients = new HashSet<EntityId>();
@@ -99,13 +99,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
 
             var mask = new AttackCellSelection(null, cells.ToArray(), Array.Empty<CellCoord>());
-            // 벽은 범위에 영향을 주지 않는다. 기존 피격 자격과 개체별 중복 제거는 그대로 사용한다.
+            // 벽은 범위에 영향을 주지 않는다. 같은 부위의 여러 칸은 한 번만 맞는다.
             var policy = new AttackTargetingPolicy(true, false, false, false);
             var characters = input.Characters.Where(target => AttackTargetEligibility.CanTargetCharacter(actor, target, policy)).ToArray();
             var structures = input.State.Structures.Where(target => target.Owner != actor.Owner &&
                 AttackTargetEligibility.CanTargetStructure(actor, target,
                     input.EnvironmentBindings.ObstacleEntityIds.Contains(target.EntityId), policy)).ToArray();
-            var targets = new AttackTargetResolver().CollectCandidates(mask, characters, structures);
+            var targets = AttackTargetResolver.CollectContacts(mask, characters, structures, input.State.TailBossPattern);
             return new ResolvedAttackSelection(mask, mask, targets, characters, structures, policy);
         }
 

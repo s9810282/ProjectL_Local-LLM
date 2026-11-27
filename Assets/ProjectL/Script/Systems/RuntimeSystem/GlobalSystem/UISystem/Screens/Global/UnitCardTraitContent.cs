@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.PlayerSkill.Item;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.Traits;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Descriptions.Traits;
@@ -10,7 +14,7 @@ using UnityEngine;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 {
-    /// <summary>덱 카드와 전투 정보창이 공유하는 특성 표시 변환입니다. 선택·패널·DB 수명은 소유하지 않습니다.</summary>
+    /// <summary>유닛 상세와 전투 정보창이 공유하는 특성·액티브 스킬의 표시값입니다.</summary>
     internal readonly struct UnitCardTraitContent
     {
         internal UnitCardTraitContent(TraitKey key, TraitOrigin origin, Sprite icon, string name, string description, int? level)
@@ -21,8 +25,17 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
             Name = name;
             Description = description;
             Level = level;
+            IsPlayerSkill = false;
         }
 
+        private UnitCardTraitContent(PlayerSkillVisualLook look, PlayerSkillUpgradeKey upgrade)
+            : this(TraitKey.None, TraitOrigin.None, look.UpgradeScreenIcon, look.DisplayName, look.Description,
+                upgrade == PlayerSkillUpgradeKey.None ? 1 : 2)
+        {
+            IsPlayerSkill = true;
+        }
+
+        internal bool IsPlayerSkill { get; }
         internal TraitKey Key { get; }
         internal TraitOrigin Origin { get; }
         internal Sprite Icon { get; }
@@ -32,7 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
 
         internal string FormatLevel(IReadOnlyDictionary<TraitKey, int> ownedRanks = null)
         {
-            int? level = ownedRanks != null && ownedRanks.TryGetValue(Key, out int rank) ? rank : Level;
+            int? level = !IsPlayerSkill && ownedRanks != null && ownedRanks.TryGetValue(Key, out int rank) ? rank : Level;
             return level switch
             {
                 1 => "I",
@@ -40,6 +53,52 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 3 => "III",
                 _ => string.Empty
             };
+        }
+
+        internal bool IsInSection(TraitOrigin section) => !IsPlayerSkill && Origin == section;
+
+        internal static UnitCardTraitContent? ReadLobbedAttack(ICategoryVisualTableQuery visuals, CategoryKey? category,
+            BasicAttackKind? attackKind)
+        {
+            if (category != CategoryKey.Cannon || attackKind != BasicAttackKind.Lobbed) return null;
+            if (visuals == null)
+                throw new InvalidOperationException("[UnitCardTraitContent] 곡사 표시를 위해 CategoryVisualTableQuery를 연결해야 합니다.");
+            var look = visuals.GetCategoryVisual(CategoryKey.Cannon);
+            return new UnitCardTraitContent(TraitKey.None, TraitOrigin.None,
+                look.LobbedIcon != null ? look.LobbedIcon : look.WhiteIcon, "곡사", look.LobbedDescription, level: null);
+        }
+
+        internal static UnitCardTraitContent[] WithPlayerSkill(UnitCardTraitContent[] traits,
+            IPlayerSkillVisualTableQuery visuals, PlayerSkillKey skill, PlayerSkillUpgradeKey upgrade)
+        {
+            if (skill == PlayerSkillKey.None) return traits;
+            if (visuals == null) throw new ArgumentNullException(nameof(visuals));
+            return WithPlayerSkill(traits, visuals.Get(skill, upgrade), upgrade);
+        }
+
+        internal static UnitCardTraitContent[] WithPlayerSkill(UnitCardTraitContent[] traits,
+            PlayerSkillVisualLook look, PlayerSkillUpgradeKey upgrade)
+        {
+            var abilities = new UnitCardTraitContent[traits.Length + 1];
+            abilities[0] = new UnitCardTraitContent(look, upgrade);
+            traits.CopyTo(abilities, 1);
+            return abilities;
+        }
+
+        /// <summary>같은 여정·로스터의 메인 카드에 확정된 액티브를 붙입니다. 강화 기회를 이미 쓴 경우도 표시합니다.</summary>
+        internal static UnitCardTraitContent[] WithOwnedPlayerSkill(UnitCardTraitContent[] traits,
+            IPlayerSkillVisualTableQuery visuals, IPlayerSkillUpgradeAvailabilityRead roster, CharacterInstanceId ownedId,
+            RunId runId, long rosterRevision)
+        {
+            if (roster == null) throw new ArgumentNullException(nameof(roster));
+            var skill = roster.ReadPlayerSkillUpgradeAvailability();
+            if (skill.FailureReason == PlayerSkillUpgradeFailureReason.SourceChanged)
+                skill = roster.ReadPlayerSkillUpgradeAvailability();
+            if (skill.MainId != ownedId || skill.RunId != runId || skill.RosterRevision != rosterRevision ||
+                skill.Definition == null || skill.FailureReason is not (PlayerSkillUpgradeFailureReason.None or
+                    PlayerSkillUpgradeFailureReason.NoUpgradeChance or PlayerSkillUpgradeFailureReason.AlreadyUpgraded))
+                return traits;
+            return WithPlayerSkill(traits, visuals, skill.Definition.Key, skill.CurrentBranch);
         }
 
         internal static UnitCardTraitContent[] Create(ITraitVisualTableQuery visuals, ReadOnlySpan<TraitStatusSnapshot> traits,

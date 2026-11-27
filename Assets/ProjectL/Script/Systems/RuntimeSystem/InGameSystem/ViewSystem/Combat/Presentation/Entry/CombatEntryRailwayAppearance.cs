@@ -11,8 +11,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
     /// <summary>설치된 선로를 조각 순서대로 낙하시킵니다. 열차 발동과 경로는 변경하지 않습니다.</summary>
     internal sealed class CombatEntryRailwayAppearance
     {
-        private const bool RailLandingSoundEnabled = false;
-
         private sealed class Body
         {
             internal Transform Transform;
@@ -29,7 +27,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         private readonly IAudioSystemService _audio;
         private readonly List<Body> _bodies = new();
         private float _elapsed;
-        private int _railLandingsSinceSound;
         private bool _started;
 
         internal CombatEntryRailwayAppearance(IReadOnlyList<IReadOnlyList<RailwaySegmentVisual>> tracks,
@@ -82,7 +79,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 OffsetAxis = target.parent != null ? target.parent.InverseTransformVector(worldAxis) : worldAxis,
                 Delay = delay,
                 Visibility = new CombatEntryVisibility(target),
-                RailLandingPending = isRail && RailLandingSoundEnabled
+                RailLandingPending = isRail
             });
         }
 
@@ -114,12 +111,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 if (t >= 1f && body.RailLandingPending)
                 {
                     body.RailLandingPending = false;
-                    _railLandingsSinceSound++;
-                    if (_railLandingsSinceSound == 2)
-                    {
-                        _railLandingsSinceSound = 0;
-                        _audio.Play(SfxEvent.RailDeploy);
-                    }
+                    _audio.Play(SfxEvent.RailDeploy);
                 }
             }
             IsComplete = complete;
@@ -128,7 +120,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         internal void Cancel()
         {
             _started = false;
-            _railLandingsSinceSound = 0;
             IsComplete = true;
             List<Exception> errors = null;
             foreach (Body body in _bodies)

@@ -53,7 +53,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             if (_combat == null)
                 throw new InvalidOperationException("전투 서비스는 Buffer 바인딩이 필요합니다.");
             if (RunEnded) return false;
-            if (!_combat.HasBattle)
+            if (!_combat.HasBattle || _combat.PendingDefeat != null)
                 return false;
             if (!_view.TryGetNextCommand(_combat.HandledCommandNumber, out var command))
                 return false;
@@ -68,7 +68,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
                 expectedControllerTurnSequence: command.Data.ExpectedControllerTurnSequence,
                 expectedMoveCommandNumber: command.Data.ExpectedMoveCommandNumber, sweepSide: command.Data.SweepSide,
                 playerSkill: command.Data.PlayerSkill));
-            if (RunEnded) return false;
+            if (RunEnded || !_combat.HasBattle || _combat.BattleInstanceId != input.BattleInstanceId ||
+                _combat.PendingDefeat != null) return false;
             CombatCommandTransition transition;
             using (CoreProfilerMarkers.Calculate.Auto())
                 transition = input.Kind == CombatCommandKind.Move &&
@@ -92,6 +93,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             CombatViewCommandKind.Attack => CombatCommandKind.Attack,
             CombatViewCommandKind.UsePlayerSkill => CombatCommandKind.UsePlayerSkill,
             CombatViewCommandKind.EndPlayerTurn => CombatCommandKind.EndPlayerTurn,
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            CombatViewCommandKind.DevelopmentVictory => CombatCommandKind.DevelopmentVictory,
+#endif
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
 

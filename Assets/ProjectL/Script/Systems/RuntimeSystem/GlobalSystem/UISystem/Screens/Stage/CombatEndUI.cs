@@ -1,10 +1,12 @@
 using System;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
-using ProjectL.Systems.RuntimeSystem.BufferSystems.Current;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Core;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Stage;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
@@ -23,15 +25,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     {
         [SerializeField] private EndingRunSummaryUI ending;
         [SerializeField] private GameObject victoryPanel;
-        [SerializeField] private GameObject defeatPanel;
         [SerializeField] private TMP_Text victoryStage;
         [SerializeField] private TMP_Text victoryGold;
         [SerializeField] private TMP_Text victoryReputation;
-        [SerializeField] private TMP_Text result;
-        [SerializeField] private TMP_Text defeatStage;
-        [SerializeField] private TMP_Text runReputation;
-        [SerializeField] private TMP_Text runGoldSpent;
-        [SerializeField] private GameObject lastHit;
         [SerializeField] private CombatRewardSlot[] characters;
         [SerializeField] private Button confirmButton;
         [Tooltip("각 레벨 구간을 채우는 시간입니다. 중간 요구 경험치를 재계산하지 않고 비율만 연출합니다.")]
@@ -40,8 +36,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private IUISystemService _ui;
         private IUnitVisualTableQuery _visuals;
         private IStageProgressBufferReadSink _stages;
-        private ICurrentProgressBufferReadSink _current;
         private IRunProgressBufferReadSink _run;
+        private IBufferQuery _buffers;
         private Action _confirmed;
         private bool _inputBound;
         private bool _shown;
@@ -62,10 +58,9 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             var buffers = resolver.GetService(BufferSystemKey.Buffer);
             _stages = buffers.StageProgressReadSink
                 ?? throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 StageProgress Buffer가 없습니다.");
-            _current = buffers.CurrentProgressReadSink
-                ?? throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 CurrentProgress Buffer가 없습니다.");
             _run = buffers.RunProgressReadSink
                 ?? throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 RunProgress Buffer가 없습니다.");
+            _buffers = buffers;
             if (!_inputBound)
             {
                 UIInputBinding.Attach(confirmButton, this, 0);
@@ -85,95 +80,99 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             if (completion == null) throw new ArgumentNullException(nameof(completion));
             if (confirmed == null) throw new ArgumentNullException(nameof(confirmed));
             ValidateReferences();
-            if (_ui == null || !_inputBound || _visuals == null || _stages == null || _current == null || _run == null)
+            if (_ui == null || !_inputBound || _visuals == null || _stages == null || _run == null)
                 throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 UISystem·입력·외형·Buffer 연결이 필요합니다.");
             if (_shown || _confirmed != null || ending.IsOpen)
                 throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd에 이미 완료가 표시되어 있습니다.");
 
-            bool victory = completion.Outcome.Outcome == StageOutcome.Victory;
-            if (victory && _run.Outcome == RunOutcome.Victory)
+            if (completion.Outcome.Outcome == StageOutcome.Defeat || _run.Outcome == RunOutcome.Victory)
             {
-                // 엔딩 참조는 위 ValidateReferences가 이미 확인했습니다(View 단계 설계 W1).
-                RunSummary summary = _run.LastSummary;
-                var progress = completion.Progression;
-                if (summary == null || summary.Outcome != RunOutcome.Victory ||
-                    !ReferenceEquals(summary.Completion, _run.Completion) ||
-                    summary.Completion.ChapterKey != progress.ChapterKey ||
-                    summary.Completion.NodeId != progress.NodeId || summary.Completion.StageKey != progress.StageKey)
-                    throw new InvalidOperationException("[CombatEndUI] 현재 전투와 일치하는 최종 승리 Run 요약이 필요합니다.");
-                ending.Present(summary, confirmed);
+                ending.Present(ReadRunSummary(completion), ReadStage(completion), confirmed);
                 return;
             }
-            BattleRewardReceipt reward = completion.Rewards;
-            CharacterRewardReceipt[] rows = null;
-            Sprite[] icons = null;
-            RunSummary runSummary = null;
-            string stage;
+
             // 모든 필수 데이터·자원을 검증한 뒤 표시 상태를 변경합니다.
-            if (victory)
+            BattleRewardReceipt reward = completion.Rewards
+                ?? throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd: 승리 보상 영수증이 없습니다.");
+            if (reward.ClearParticipantIds.Count > characters.Length)
+                throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd: 최초 배치 참가자가 4개 슬롯보다 많습니다.");
+            var rows = new CharacterRewardReceipt[reward.ClearParticipantIds.Count];
+            var icons = new Sprite[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
             {
-                if (reward == null)
-                    throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd: 승리 보상 영수증이 없습니다.");
-                if (reward.ClearParticipantIds.Count > characters.Length)
-                    throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd: 최초 배치 참가자가 4개 슬롯보다 많습니다.");
-                rows = new CharacterRewardReceipt[reward.ClearParticipantIds.Count];
-                icons = new Sprite[rows.Length];
-                for (int i = 0; i < rows.Length; i++)
-                {
-                    foreach (CharacterRewardReceipt row in reward.Characters)
-                        if (row.CharacterId == reward.ClearParticipantIds[i]) { rows[i] = row; break; }
-                    if (rows[i] == null)
-                        throw new InvalidOperationException($"[CombatEndUI] 참가자 {reward.ClearParticipantIds[i]}의 보상 행이 없습니다.");
-                    icons[i] = _visuals.GetUnitVisual(rows[i].CharacterKey).InfoIcon;
-                }
-                stage = $"{reward.StageDepth}-{reward.StageWidthIndex + 1}";
-            }
-            else
-            {
-                stage = ReadStage(completion);
-                runSummary = ReadRunSummary(completion);
+                foreach (CharacterRewardReceipt row in reward.Characters)
+                    if (row.CharacterId == reward.ClearParticipantIds[i]) { rows[i] = row; break; }
+                if (rows[i] == null)
+                    throw new InvalidOperationException($"[CombatEndUI] 참가자 {reward.ClearParticipantIds[i]}의 보상 행이 없습니다.");
+                icons[i] = _visuals.GetUnitVisual(rows[i].CharacterKey).InfoIcon;
             }
 
+            string stage = ReadStage(completion);
             ClearWidgets();
-            victoryPanel.SetActive(victory);
-            defeatPanel.SetActive(!victory);
-            if (victory)
-            {
-                victoryStage.text = stage;
-                victoryGold.SetText("+{0}", reward.TotalGoldEarned);
-                victoryReputation.SetText("+{0}", reward.ClearFame);
-                for (int i = 0; i < rows.Length; i++) characters[i].Show(rows[i], icons[i], experienceSegmentSeconds);
-            }
-            else
-            {
-                result.text = completion.Outcome.Reason == StageOutcomeReason.VoluntaryAbandonment ? "전투 포기" : "패배";
-                defeatStage.text = stage;
-                // 획득 명성·소비 골드는 이 패배로 끝난 Run의 요약 값입니다(Run 요약 설계 §10). 명성 잔액이 아니라 이번 Run 합계입니다.
-                runReputation.SetText("+{0}", runSummary.FameEarned);
-                runGoldSpent.SetText("{0}", runSummary.GoldSpent);
-            }
+            victoryPanel.SetActive(true);
+            victoryStage.text = stage;
+            victoryGold.SetText("+{0}", reward.TotalGoldEarned);
+            victoryReputation.SetText("+{0}", reward.ClearFame);
+            for (int i = 0; i < rows.Length; i++)
+                characters[i].Show(rows[i], icons[i], experienceSegmentSeconds);
             _confirmed = confirmed;
             confirmButton.interactable = true;
             confirmButton.gameObject.SetActive(true);
             _ui.OpenUI(ID, true);
         }
 
+        internal void PresentPendingDefeat(PendingBattleDefeat defeat, Func<DefeatChoice, bool> choose)
+        {
+            if (defeat == null) throw new ArgumentNullException(nameof(defeat));
+            if (choose == null) throw new ArgumentNullException(nameof(choose));
+            ValidateReferences();
+            if (_buffers == null || _stages == null)
+                throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 패배 통계 Buffer가 연결되어야 합니다.");
+            if (_shown || _confirmed != null || ending.IsOpen)
+                throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd에 이미 완료가 표시되어 있습니다.");
+            if (!_buffers.TryReadPendingDefeatStatistics(defeat.BattleInstanceId, out var statistics))
+                throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd의 패배 선택과 일치하는 통계가 없습니다.");
+
+            ending.PresentPendingDefeat(ReadStage(defeat.ChapterKey, defeat.NodeId.Value, defeat.StageKey.Value),
+                statistics, choose);
+        }
+
         private string ReadStage(BattleCompletionChanges completion)
         {
-            foreach (StageProgressData stage in _stages.GetStages(_current.CurrentMapKey))
-                if (stage.NodeId == completion.Progression.NodeId.Value && stage.StageKey == completion.Progression.StageKey.Value)
-                    return $"{stage.Depth}-{stage.WidthIndex + 1}";
-            throw new InvalidOperationException($"[CombatEndUI] 완료 노드 {completion.Progression.NodeId}의 스테이지 좌표가 없습니다.");
+            var reward = completion.Rewards;
+            if (reward != null)
+                return StageLabel(completion.Progression.ChapterKey, reward.StageDepth);
+            return ReadStage(completion.Progression.ChapterKey, completion.Progression.NodeId.Value,
+                completion.Progression.StageKey.Value);
+        }
+
+        private string ReadStage(int chapterKey, int nodeId, int stageKey)
+        {
+            foreach (StageProgressData stage in _stages.GetStages(chapterKey))
+                if (stage.NodeId == nodeId && stage.StageKey == stageKey)
+                    return StageLabel(chapterKey, stage.Depth);
+            throw new InvalidOperationException($"[CombatEndUI] 결과 노드 {nodeId}의 스테이지 좌표가 없습니다.");
         }
 
         /// <summary>
-        /// 패배·포기 완료는 같은 거래에서 Run 종료 영수증과 요약을 남깁니다. 마지막 요약이 이 완료의 영수증인지 확인합니다.
+        /// "챕터-몇 번째 칸" 글자입니다. 노드는 늘 깊이 1씩 나아가고 비전투 노드도 한 칸을 차지하므로 깊이가 그 챕터에서 몇 번째 스테이지인지입니다.
+        /// 챕터는 그 전투의 완료 기록 값이라, 보스 승리 뒤 다음 챕터로 넘어가도 이긴 챕터 번호가 나옵니다.
+        /// </summary>
+        private static string StageLabel(int chapterKey, int depth) => $"{chapterKey}-{depth}";
+
+        /// <summary>
+        /// 패배·포기의 종료 영수증은 전투 완료에, 최종 승리의 영수증은 챕터 완료 후 Run에 기록됩니다.
         /// </summary>
         private RunSummary ReadRunSummary(BattleCompletionChanges completion)
         {
             RunSummary summary = _run.LastSummary;
-            if (completion.RunCompletion == null || summary == null || !ReferenceEquals(summary.Completion, completion.RunCompletion))
-                throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd: 패배 완료의 Run 요약이 없습니다.");
+            bool victory = completion.Outcome.Outcome == StageOutcome.Victory;
+            RunCompletionReceipt receipt = victory ? _run.Completion : completion.RunCompletion;
+            var progress = completion.Progression;
+            if (receipt == null || summary == null || !ReferenceEquals(summary.Completion, receipt) ||
+                summary.Outcome != (victory ? RunOutcome.Victory : RunOutcome.Defeat) ||
+                receipt.ChapterKey != progress.ChapterKey || receipt.NodeId != progress.NodeId || receipt.StageKey != progress.StageKey)
+                throw new InvalidOperationException("[CombatEndUI] 현재 전투 결과와 일치하는 여정 종료 기록이 필요합니다.");
             return summary;
         }
 
@@ -236,7 +235,6 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private void ClearWidgets()
         {
             for (int i = 0; i < characters.Length; i++) characters[i].Clear();
-            lastHit.SetActive(false);
         }
 
         void IUIInputReceiver.Click(int slot)
@@ -256,28 +254,21 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
 
         internal void ValidateReferences()
         {
-            // 최종 승리는 이 결과 화면을 열지 않고 엔딩만 엽니다. 이 화면(평소 꺼진 결과 캔버스) 아래에 두면 엔딩의 부모가 꺼져 있어
-            // 열 수 없으므로, 참조와 함께 자리도 확인합니다(View 단계 설계 W1). 다른 칸과 달리 "화면 안" 조건(Require)을 쓰지 않습니다.
+            // 패배·최종 승리의 여정 기록은 일반 전투 보상과 독립적으로 열립니다.
             if (ending == null)
                 throw new InvalidOperationException($"[CombatEndUI] '{name}' UIId.CombatEnd.{nameof(ending)} 참조가 없습니다.");
             if (ending.transform.IsChildOf(transform))
                 throw new InvalidOperationException(
-                    "[CombatEndUI] UIId.CombatEnd.ending은 결과 화면이 열리지 않는 최종 승리에서도 열리도록 결과 화면 밖의 항상 켜진 캔버스에 두어야 합니다.");
+                    "[CombatEndUI] CombatResultUI의 RunSummaryPanel을 BattleResultPanel과 같은 부모 아래에 두고 ending 필드에 연결하세요.");
             // 엔딩이 열릴 때 보는 부모 계층 조건과 같습니다(EndingRunSummaryUI.Open). 엔딩 자신은 평소 꺼져 있는 것이 정상이라 부모 계층만 봅니다.
             Transform endingParent = ending.transform.parent;
             if (endingParent != null && !endingParent.gameObject.activeInHierarchy)
                 throw new InvalidOperationException(
-                    "[CombatEndUI] UIId.CombatEnd.ending의 부모 캔버스가 꺼져 있어 최종 승리 때 열 수 없습니다. 항상 켜진 캔버스에 두어야 합니다.");
+                    "[CombatEndUI] RunSummaryPanel의 부모를 활성화해야 패배·최종 승리 때 여정 기록을 열 수 있습니다.");
             Require(victoryPanel, nameof(victoryPanel));
-            Require(defeatPanel, nameof(defeatPanel));
             Require(victoryStage, nameof(victoryStage));
             Require(victoryGold, nameof(victoryGold));
             Require(victoryReputation, nameof(victoryReputation));
-            Require(result, nameof(result));
-            Require(defeatStage, nameof(defeatStage));
-            Require(runReputation, nameof(runReputation));
-            Require(runGoldSpent, nameof(runGoldSpent));
-            Require(lastHit, nameof(lastHit));
             Require(confirmButton, nameof(confirmButton));
             if (characters == null || characters.Length != 4)
                 throw new InvalidOperationException("[CombatEndUI] UIId.CombatEnd.characters는 정확히 4개여야 합니다.");

@@ -5,6 +5,7 @@ using ProjectL.Systems.DataBaseSystem.Data.InGame.Table.Terrain.Enum;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.Terrain.Item;
 using ProjectL.Systems.DataBaseSystem.Data.View.Table.StageEnvironment.Item;
 using ProjectL.Systems.DataBaseSystem.Queries.ViewDataBase.ViewTable;
+using ProjectL.Systems.DataBaseSystem.Data.View.Table.CombatPresentationSettings.Item;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
@@ -66,10 +67,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private readonly Action<Instance, MovementTileFact, TerrainLook> _apply;
         private readonly Func<MovementTileFact, TerrainContentKind, TerrainLook> _lookOf;
         private readonly Action<MovementTileFact, TerrainContentKind> _markShown;
+        private readonly Action<CellCoord> _markTile;
         private readonly Action<MovementTileFact, TerrainContentKind> _fillSurface;
         private readonly Action<TerrainLookKey, Instance> _leave;
         // 사건 시점에 연결에서 빠져 떨리고 가라앉는 바닥 교체 외형들입니다(타일 교체 설계 TR8). 다 무너지면 넘긴 콜백이 풀에 돌려줍니다.
         private readonly CombatTileCollapseSet _collapses;
+        // 기둥 잔해 벽의 전용 외형입니다(2026-11-19 사용자 "잔해 전용 프리팹"). 기억한 잔해 원본은 일반 벽 외형으로 그리지 않습니다.
+        private readonly FieldPillarDebris _debris;
         private Transform _root;
         // 이웃 모양을 고를 재료입니다. Render 맨 앞에서 다시 채우고 배열은 다시 씁니다.
         private FieldTerrainNeighbors _neighbors;
@@ -78,12 +82,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private StageEnvironmentVisualData _rotations;
         // 마지막 Render의 스테이지 키입니다. 사건 시점 갱신(ShowChanged)이 회전 표를 다시 찾을 때 씁니다(전투 중 스테이지는 바뀌지 않음, 약한 지반 계획 TP-5).
         private int _stageKey;
+        // 이번 전투의 챕터(맵 키)입니다(타일 맞춤 설계 TA7). 0이면 기본 모습만 씁니다(특성 연출 확인 도구). 외형은 모두 VisualOf·TryVisualOf로 이 챕터 모습을 읽습니다.
+        private int _chapterKey;
         private EnvironmentSemanticBindings _bindings;
         private bool _isReleased;
 
         /// <param name="collapse">바닥 교체 외형이 사건 시점에 빠질 때의 떨림·가라앉기 값입니다(타일 교체 설계 TR8).</param>
+        /// <param name="pillarDebris">기둥 잔해 벽 전용 외형(하단·중단·상단·보정·Y 각도)입니다. null이면 잔해도 일반 벽 외형입니다.</param>
         internal FieldTerrainPresenter(Transform parent, ITerrainVisualTableQuery visuals,
-            IStageEnvironmentVisualTableQuery stages, CombatTileCollapseSettings collapse)
+            IStageEnvironmentVisualTableQuery stages, CombatTileCollapseSettings collapse, CombatPillarDebrisSettings pillarDebris = null)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             _parent = parent;
@@ -91,9 +98,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             _stages = stages ?? throw new ArgumentNullException(nameof(stages));
             _collapses = new CombatTileCollapseSet(collapse ?? throw new ArgumentNullException(nameof(collapse)));
             _lookOf = Look;
-            _views = new TerrainViewSet<Instance>(Rent, Return, CanDisplay, _lookOf);
+            _debris = new FieldPillarDebris(parent, pillarDebris);
+            _views = new TerrainViewSet<Instance>(Rent, Return, CanDisplay, _lookOf, _debris.IsDebris);
             _apply = Apply;
             _markShown = MarkShown;
+            _markTile = cell => _tiles.Mark(cell);
             _fillSurface = FillSurface;
             _leave = Leave;
         }
@@ -106,6 +115,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         {
             if (_isReleased) throw new InvalidOperationException("[FieldTerrainPresenter] 해제된 표시입니다.");
             _tiles.Bind(tiles);
+        }
+
+        /// <summary>
+        /// 이번 전투의 챕터(맵 키)를 정합니다(타일 맞춤 설계 TA7). 표시 설치 때 높이 표 채우기·그리기 전에 부릅니다.
+        /// 그 챕터 모습 줄이 있는 외형은 그 모습으로, 없는 외형은 기본 모습으로 그립니다. 0이면 모두 기본 모습입니다.
+        /// 이미 그린 외형은 다음 그리기(Render)에서 풀 열쇠(챕터 포함)가 달라 새 모습으로 바뀝니다.
+        /// </summary>
+        internal void BindChapter(int chapterKey)
+        {
+            if (_isReleased) throw new InvalidOperationException("[FieldTerrainPresenter] 해제된 표시입니다.");
+            if (chapterKey < 0) throw new ArgumentOutOfRangeException(nameof(chapterKey), chapterKey, "챕터 키는 0 이상이어야 합니다.");
+            _chapterKey = chapterKey;
+        }
+
+        // 외형 읽기는 모두 이 둘을 지납니다. 이번 챕터의 모습(줄이 없으면 기본 모습)을 돌려줍니다(TA7).
+        private TerrainVisualData VisualOf(TerrainContentKind kind) => _visuals.GetTerrainVisual(kind).ForChapter(_chapterKey);
+
+        private bool TryVisualOf(TerrainContentKind kind, out TerrainVisualData visual)
+        {
+            if (!_visuals.TryGetTerrainVisual(kind, out visual)) return false;
+            visual = visual.ForChapter(_chapterKey);
+            return true;
         }
 
         /// <summary>
@@ -141,7 +172,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         // 타일 위 높이 0(효과·벽 등)은 바탕 그대로라 표를 바꾸지 않고, 한 칸의 여러 원본은 가장 높은 값이 남습니다(타일 높이 계획 P2).
         private void FillSurface(MovementTileFact source, TerrainContentKind kind)
         {
-            TerrainVisualData visual = _visuals.GetTerrainVisual(kind);
+            // 외형 항목이 없는 종류(메워진 낭떠러지)는 높이도 타일도 바꾸지 않아 원래 바닥으로 보입니다(기둥·플랫폼 View 계획 a.5).
+            if (!TryVisualOf(kind, out TerrainVisualData visual)) return;
             if (visual.VisualMode == TerrainVisualMode.ReplaceTile) _mapper.Surface.Replace(source.Cell, ReplacementHeight(source, visual));
             else _mapper.Surface.Raise(source.Cell, visual.SurfaceHeight * _mapper.TerrainCellScale);
         }
@@ -174,6 +206,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 MarkShownCells(environment, bindings, mapper);
                 _tiles.Apply();
                 _views.Render(environment, bindings, _apply);
+                _debris.Render(environment, mapper);
             }
             catch (Exception error)
             {
@@ -204,12 +237,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 _neighbors.Clear();
             _tiles.BeginMarks();
             _views.VisitShown(environment, bindings, _markShown);
+            // 잔해로 그리는 메운 낭떠러지는 바닥 타일을 켜지 않습니다(잔해가 구멍을 덮음, 2026-11-22 사용자).
+            _debris.VisitFilledCliffs(environment, _markTile);
         }
 
         // 이웃 모양을 쓰는 종류만 이웃으로 표시합니다. 바닥 교체 종류는 프리팹 유무와 상관없이 그 칸의 타일을 끌 칸으로 표시합니다(타일 교체 설계 TR4).
         private void MarkShown(MovementTileFact source, TerrainContentKind kind)
         {
-            TerrainVisualData visual = _visuals.GetTerrainVisual(kind);
+            if (!TryVisualOf(kind, out TerrainVisualData visual)) return;
             if (visual.UsesEdgeShapes) _neighbors.Mark(source.Cell, kind);
             if (visual.VisualMode == TerrainVisualMode.ReplaceTile) _tiles.Mark(source.Cell);
         }
@@ -220,7 +255,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         // 외형 선택은 한 곳(CombatTerrainLook)입니다. 스테이지 회전·이웃 표는 Render 동안 채워진 값을 씁니다.
         private TerrainLook Look(MovementTileFact source, TerrainContentKind kind) =>
-            CombatTerrainLook.Resolve(kind, _visuals.GetTerrainVisual(kind), source, _rotations, _neighbors);
+            CombatTerrainLook.Resolve(kind, VisualOf(kind), source, _rotations, _neighbors);
 
         /// <summary>Terrain 회전만 분류와 대조합니다. 표시하지 않는 바닥 지형의 유효한 ID도 허용합니다.</summary>
         internal static void ValidateTerrainRotations(StageEnvironmentVisualData rotations, EnvironmentSemanticBindings bindings)
@@ -258,7 +293,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
             if (!_views.TryGet(final.Id, out Instance shown)) return;
             TerrainVisualData before = shown.Visual;
-            TerrainVisualData after = _visuals.GetTerrainVisual(EnvironmentVisualKinds.TerrainKind(final));
+            TerrainVisualData after = VisualOf(EnvironmentVisualKinds.TerrainKind(final));
             if (before.UsesEdgeShapes || after.UsesEdgeShapes || before.VisualMode != after.VisualMode) return;
             if (after.VisualMode == TerrainVisualMode.OnTile && before.SurfaceHeight != after.SurfaceHeight) return;
             _mapper = mapper;
@@ -274,11 +309,110 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             }
         }
 
+        /// <summary>
+        /// 이전 원본 없이 새로 생긴 정적 지형(꼬리 보스 지형 분쇄의 낭떠러지, 사건 72)을 사건 시점에 보입니다(꼬리 보스 View 계획 Tc.3).
+        /// 바닥 교체 종류면 그 칸 타일을 끄고(프리팹이 없으면 빈 구멍), 외형이 있으면 놓습니다. 이웃 모양을 쓰는 종류는 이웃 표가 바뀌어야 해
+        /// 결과 끝 <see cref="Render"/>에 맡깁니다. 높이 표는 결과 끝 Refresh가 최종 사실로 맞춥니다.
+        /// </summary>
+        internal void ShowAdded(StaticTerrainFact final, FieldGridMapper mapper)
+        {
+            if (final == null) throw new ArgumentNullException(nameof(final));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+            if (_isReleased) return;
+            TerrainVisualData visual = VisualOf(EnvironmentVisualKinds.TerrainKind(final));
+            if (visual.UsesEdgeShapes) return;
+            _mapper = mapper;
+            try
+            {
+                _rotations = RotationsOf(_stageKey);
+                if (visual.VisualMode == TerrainVisualMode.ReplaceTile)
+                {
+                    // 지난 그리기의 끌 칸 표시에 이 칸을 더해 그 타일만 새로 끕니다(켜짐이 바뀌는 타일만 건드림).
+                    _tiles.Mark(final.Cell);
+                    _tiles.Apply();
+                }
+                _views.TryAdd(final, _apply);
+            }
+            finally
+            {
+                _mapper = null;
+                _rotations = null;
+            }
+        }
+
+        /// <summary>
+        /// 기둥 지형 바뀜(사건 54)을 사건 시점에 보입니다(기둥·플랫폼 View 설계 PP3). 새 잔해 벽과 메운 낭떠러지는 먼저 잔해 전용 외형을 씁니다(2026-11-22 사용자
+        /// "낭떠러지에 생기는 타일도 잔해 모습") — 잔해로 덮는 메운 낭떠러지는 구멍 외형만 빼고 바닥 타일을 다시 켜지 않습니다. 그 자리 전용 외형이 없으면
+        /// 메운 낭떠러지는 구멍 외형을 빼고 바닥 타일을 다시 켜고, 새 벽은 일반 벽 외형을 놓습니다. 높이 표·이웃 모양은 결과 끝 Refresh가 최종 사실로 맞춥니다.
+        /// </summary>
+        /// <param name="hideDebris">참이면 새로 놓는 잔해 전용 외형을 숨겨 둡니다(붕괴 클립이 아직 도는 중 — 드러내기는 붕괴 끝 알림이 맡음).</param>
+        internal void ShowPillarTerrain(CombatPillarTerrainEvent terrain, FieldGridMapper mapper, bool hideDebris)
+        {
+            if (terrain == null) throw new ArgumentNullException(nameof(terrain));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+            if (_isReleased) return;
+            StaticTerrainFact expected = terrain.Expected;
+            StaticTerrainFact final = terrain.Final;
+            HideCoveredFumaroles(terrain);
+            // 이미 놓았으면(붕괴 클립을 잔해로 바꾸는 순간, ShowPillarDebris) 그대로 둡니다.
+            bool debris = _debris.IsDebris(final.Id) || _debris.TryShowNew(terrain, mapper, hideDebris);
+            // 새 잔해 벽은 잔해 외형만 씁니다(일반 벽 외형·회전 계산 없음, 2026-11-22 검토 L11).
+            if (expected == null && debris) return;
+            _mapper = mapper;
+            try
+            {
+                _rotations = RotationsOf(_stageKey);
+                if (expected == null)
+                {
+                    _views.TryAdd(final, _apply);
+                    return;
+                }
+                // 메울 때는 약한 지반 붕괴 떨림(leave)을 쓰지 않고 바로 바꿉니다(검토 낮음 6). 잔해로 덮는 칸은 바닥 타일을 다시 켜지 않습니다.
+                _views.TryReplace(final, _apply);
+                if (final.Kind == StaticTerrainKind.FilledCliff && !debris) _tiles.Unmark(final.Cell);
+            }
+            finally
+            {
+                _mapper = null;
+                _rotations = null;
+            }
+        }
+
+        /// <summary>
+        /// 숨겨 둔 기둥 잔해 외형만 드러냅니다(붕괴가 취소로 끝날 때 — 잔해를 새로 만들지 않음, 2026-11-22 검토 L3). 숨기지 않았거나 해제 뒤면 아무 일도 하지 않습니다.
+        /// </summary>
+        internal void RevealPillarDebris(long sourceId)
+        {
+            if (_isReleased) return;
+            _debris.Reveal(sourceId);
+        }
+
+        /// <summary>
+        /// 기둥 잔해 벽 전용 외형만 지금 보입니다(붕괴 클립을 잔해로 바꾸는 순간, 지형 사건 54보다 먼저일 수 있음). 이미 놓아 숨겨 두었으면 드러냅니다.
+        /// 새 벽·메운 낭떠러지 모두 잔해 모습입니다. 그 자리 전용 외형이 없으면 아무것도 하지 않습니다 — 그 칸은 사건 54가 그립니다.
+        /// </summary>
+        internal void ShowPillarDebris(CombatPillarTerrainEvent terrain, FieldGridMapper mapper)
+        {
+            if (terrain == null) throw new ArgumentNullException(nameof(terrain));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+            if (_isReleased) return;
+            HideCoveredFumaroles(terrain);
+            if (_debris.IsDebris(terrain.Final.Id)) _debris.Reveal(terrain.Final.Id);
+            else _debris.TryShowNew(terrain, mapper);
+        }
+
+        // 붕괴 클립과 지형 사건 중 먼저 도착하는 쪽이 덮인 원본의 외형을 풀에 반환한다.
+        private void HideCoveredFumaroles(CombatPillarTerrainEvent terrain)
+        {
+            for (int i = 0; i < terrain.CoveredFumaroles.Count; i++)
+                _views.TryReplace(terrain.CoveredFumaroles[i], _apply);
+        }
+
         private void BeginEntry(StaticTerrainFact before, StaticTerrainFact after, FieldGridMapper mapper, Func<CellCoord, Action> bindSurfaceOccupants)
         {
             if (_bindings == null || !CombatEnvironmentFacts.IsTerrain(_bindings, after.Id) || !CombatEnvironmentFacts.IsShown(after))
                 return;
-            TerrainVisualData visual = _visuals.GetTerrainVisual(EnvironmentVisualKinds.TerrainKind(after));
+            TerrainVisualData visual = VisualOf(EnvironmentVisualKinds.TerrainKind(after));
             if (visual.VisualMode != TerrainVisualMode.ReplaceTile) return;
             float from = ReplacementHeight(before, visual);
             float to = ReplacementHeight(after, visual);
@@ -330,6 +464,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 _collapses.FinishAll();
                 _views.Clear();
+                _debris.Clear();
             }
             finally
             {
@@ -368,6 +503,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             {
                 _tiles.Bind(null);
                 _pools.Clear();
+                _debris.Release();
                 if (_root != null)
                 {
                     _root.gameObject.SetActive(false);
@@ -382,7 +518,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         // 그릴 수 있는지는 외형의 기본 프리팹 하나가 정합니다. 타일 위(OnTile)는 외형 데이터 생성자 검사로 늘 프리팹이 있고,
         // 바닥 교체(ReplaceTile)는 프리팹이 있을 때만 그립니다(고지대 View 설계 HG2, 타일 교체 설계 TR1). 이웃 모양을 쓰면 기본 프리팹이 필수입니다.
-        private bool CanDisplay(TerrainContentKind kind) => _visuals.GetTerrainVisual(kind).Prefab != null;
+        // 외형 항목이 없는 종류는 그리지 않습니다. 메워진 낭떠러지는 외형이 없으면 바닥 교체가 풀려 원래 바닥 타일이 보입니다(기둥·플랫폼 View 계획 a.5).
+        private bool CanDisplay(TerrainContentKind kind) =>
+            TryVisualOf(kind, out TerrainVisualData visual) && visual.Prefab != null;
 
         /// <summary>그려진 지형과 같은 박자를 따라갈 타일을 수집합니다. 부모와 활성 소유권은 유지합니다.</summary>
         internal void CollectBoardRevealTargets(List<CombatBoardRevealTarget> targets)
@@ -499,7 +637,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         private Instance Create(TerrainLookKey key)
         {
-            TerrainVisualData visual = _visuals.GetTerrainVisual(key.Kind);
+            // 풀 열쇠의 챕터는 고른 모습의 챕터입니다(기본 모습 = 0). 지금 묶인 챕터가 아니라 열쇠로 찾아야 풀마다 한 모습만 담깁니다(TA7).
+            TerrainVisualData visual = _visuals.GetTerrainVisual(key.Kind).ForChapter(key.ChapterKey);
             // 빈 모양 칸은 외형 선택이 Center로 바꿔 오므로, 여기서 프리팹이 없으면 계약 오류입니다.
             GameObject prefab = visual.ShapePrefab(key.Shape);
             if (prefab == null)

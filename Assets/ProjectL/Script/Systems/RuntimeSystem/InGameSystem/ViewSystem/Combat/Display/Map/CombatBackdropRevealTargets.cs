@@ -17,7 +17,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             if (tiles == null) throw new ArgumentNullException(nameof(tiles));
             // 생성 타일 없는 배경은 기존 진입 건너뛰기 정책을 따릅니다.
             if (tiles.Count == 0) return Array.Empty<CombatBoardRevealTarget>();
-            Transform root = backdrop.Find(MapRevealAreaLayout.RootPath);
+            Transform root = FindRevealRoot(backdrop);
             // 해당 경로와 접두사가 구역 등록 규칙입니다. 등록하지 않은 배경도 정상입니다.
             if (root == null) return Array.Empty<CombatBoardRevealTarget>();
             var areas = new List<Transform>();
@@ -57,6 +57,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 targets.Add(new CombatBoardRevealTarget(area, tiles[closest]));
             }
             return targets.AsReadOnly();
+        }
+
+        private static Transform FindRevealRoot(Transform backdrop)
+        {
+            // 편집기 미리보기는 모델 루트를 받습니다. 게임 씬에는 표시 그룹 아래 모델이 놓입니다.
+            Transform root = backdrop.Find(MapRevealAreaLayout.RootPath);
+            for (int i = 0; i < backdrop.childCount; i++)
+            {
+                Transform candidate = backdrop.GetChild(i).Find(MapRevealAreaLayout.RootPath);
+                if (candidate == null) continue;
+                if (root != null)
+                    throw new InvalidOperationException($"[{backdrop.name}] 배경 등장 구역 루트가 둘 이상 있습니다.");
+                root = candidate;
+            }
+            return root;
         }
 
         private static Vector2 FieldPosition(Transform field, Transform target)

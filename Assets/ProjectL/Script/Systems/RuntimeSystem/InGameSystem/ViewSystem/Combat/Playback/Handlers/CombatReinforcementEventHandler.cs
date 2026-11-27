@@ -16,10 +16,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly CombatAbilityMotionSettings _abilityMotion;
         private readonly Func<FieldGridMapper> _mapper;
         private readonly CombatPlaybackHighlight _highlight;
+        private readonly CombatChapterSpawnEffects _spawnEffects;
 
         internal CombatReinforcementEventHandler(CombatShownFacts facts, CombatPieceRunPlayer pieces,
-            CombatAbilityMotionSettings abilityMotion, Func<FieldGridMapper> mapper, CombatPlaybackHighlight highlight)
+            CombatAbilityMotionSettings abilityMotion, Func<FieldGridMapper> mapper, CombatPlaybackHighlight highlight, CombatChapterSpawnEffects spawnEffects)
         {
+            _spawnEffects = spawnEffects ?? throw new ArgumentNullException(nameof(spawnEffects));
             _facts = facts ?? throw new ArgumentNullException(nameof(facts));
             _pieces = pieces ?? throw new ArgumentNullException(nameof(pieces));
             _abilityMotion = abilityMotion ?? throw new ArgumentNullException(nameof(abilityMotion));
@@ -36,7 +38,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         internal override bool TryBeginAfterFacts(CombatEvent e, Action completed, int version)
         {
             var created = ((CombatReinforcementEvent)e).Created;
-            var composition = CombatSummonEventHandler.Compose(created.EntityId, _abilityMotion, _mapper().WorldUp, _highlight);
+            var composition = CombatSummonEventHandler.Compose(created.EntityId, _abilityMotion, _mapper().WorldUp, _highlight, _spawnEffects, created.Owner == Owner.Enemy);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             composition.ProfilingEvent = e;
 #endif

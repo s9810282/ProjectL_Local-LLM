@@ -14,9 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   traitVisualData:
     key: 30
-    displayName: "관통"
+    displayName: "\uAD00\uD1B5"
+    growthName: 
+    growthDescription: 
+    enhancedGrowthName: 
+    enhancedGrowthDescription: 
     icon: {fileID: 21300000, guid: 5e0eabc3eed1b42408bac0bae8afdd07, type: 3}
-    description: "공격 방향 일직선의 적과 아군을 꿰뚫습니다.\n대상을 지날 때마다 피해가 {대상당피해감소율}%씩 줄고, 최대 {최대관통대상수}명까지 맞힙니다."
+    description: "\uACF5\uACA9 \uBC29\uD5A5 \uC77C\uC9C1\uC120\uC758 \uC801\uACFC
+      \uC544\uAD70\uC744 \uAFF0\uB6AB\uC2B5\uB2C8\uB2E4.\n\uB300\uC0C1\uC744 \uAD00\uD1B5\uD560
+      \uB54C\uB9C8\uB2E4 \uD53C\uD574\uAC00 {\uB300\uC0C1\uB2F9\uD53C\uD574\uAC10\uC18C\uC728}%\uC529
+      \uC904\uC5B4\uB4ED\uB2C8\uB2E4.\n\uCD5C\uB300 {\uCD5C\uB300\uAD00\uD1B5\uB300\uC0C1\uC218}\uAE30\uC758
+      \uC720\uB2DB\uC744 \uAD00\uD1B5\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    additionalEffectDescription: 
+    attachmentPrefab: {fileID: 0}
+    attachmentOffset: {x: 0, y: 0, z: 0}
+    attachmentRiderYOffset: 0
+    attachmentRotation: {x: 0, y: 0, z: 0}
+    rankValueFormat: 
+    rankDescriptionFormat: 
+    rankAmountIsActivationThreshold: 0
+    rankAmountHigherIsBetter: 1
+    rankSecondAmountHigherIsBetter: 1
+    rankEffectFormat: 
     activations: []
+    alwaysEffects: []
     trailPrefab: {fileID: 0}
     trailLocalOffset: {x: 0, y: 0, z: 0}
+    trailDescription: 

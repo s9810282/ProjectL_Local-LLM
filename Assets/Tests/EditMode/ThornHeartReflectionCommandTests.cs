@@ -22,6 +22,33 @@ namespace ProjectL.Tests.Core
     {
         private static readonly IMovementTileRule[] NoRules = Array.Empty<IMovementTileRule>();
 
+        [TestCase(0, 0)]
+        [TestCase(70, 1)]
+        public void StructurePrimary_OnlyLandedPlayerSplashCanReflect(int percent, int reflections)
+        {
+            var seed = ThornHeartTestData.Input();
+            var method = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.Radial, percent);
+            var cell = new CellCoord(4, 3);
+            var target = new StructureCombatFacts(new EntityId(20), new StructureSpec(EntityKey.Structure_Headquarters,
+                1, 1, new[] { CellCoord.Zero }, 100, false, 0), new HealthStateSnapshot(100, 100), cell, Rotation4.R0, new[] { cell }, Owner.Player);
+            var input = ThornHeartTestData.Replace(seed, 2, c => CombatCommandTestData.With(c, position: CellCoord.Zero));
+            input = CombatCommandTestData.With(input, state: input.State.With(structures: new[] { target }),
+                profiles: input.Profiles.Select(p => p.Definition.Key == EntityKey.Unit_Akimbo ? new CombatAttackProfile(p.Definition, method) : p).ToArray());
+            var result = Run(input);
+            var hits = result.Attack.Value.Hits.ToArray();
+            Assert.That(hits.Select(h => h.TargetId.Value), Is.EquivalentTo(new[] { 20, 3 }));
+            Assert.That(Reflections(result).Count(), Is.EqualTo(reflections));
+            Assert.That(ThornHeartTestData.Final(result, 1).Health.CurrentHealth, Is.EqualTo(10 - 3 * reflections));
+            if (reflections > 0)
+            {
+                var reflection = Reflections(result).Single().Reflection;
+                var splash = hits.Single(h => h.TargetId.Value == 3);
+                Assert.That(reflection.StruckAllyId, Is.EqualTo(splash.TargetId));
+                Assert.That(reflection.TriggeringAttackGroup, Is.EqualTo(splash.Contacts.Single().Origin.AttackGroup));
+                Assert.That(reflection.ReflectionAttackGroup, Is.GreaterThan(reflection.TriggeringAttackGroup));
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void EnemyOrdinaryHit_ReflectsOnce(bool zeroDamage)
@@ -202,15 +229,15 @@ namespace ProjectL.Tests.Core
         }
 
         [Test]
-        public void SimultaneousDeaths_PreserveDeathsWithoutDeferredSoulCreation()
+        public void SimultaneousDeaths_SpawnOneSoulAtEnemyDeathCell()
         {
             var input = ThornHeartTestData.Replace(ThornHeartTestData.Input(hp: 2), 2, c => CombatCommandTestData.With(c, hp: 1));
             var loadout = new ArtifactLoadoutSnapshot(0, input.Artifacts.Effects.ToArray().Concat(new[]
                 { new ArtifactPlacedEffectSnapshot(11, 4, ArtifactSoulSchemaTests.SoulEffect()) }).ToArray());
             var result = Run(CombatCommandTestData.With(input, artifacts: loadout));
             Assert.That(result.Events.OfType<CombatCharacterEvent>().Count(e => e.Kind == CombatEventKind.Died), Is.EqualTo(2));
-            Assert.That(result.Field.Final.Entries, Is.Empty);
-            Assert.That(result.Events.OfType<CombatSoulEvent>(), Is.Empty);
+            Assert.That(result.Field.Final.Entries.Single().Cell, Is.EqualTo(new CellCoord(1, 3)));
+            Assert.That(result.Events.OfType<CombatSoulEvent>().Count(), Is.EqualTo(1));
         }
 
         [Test]

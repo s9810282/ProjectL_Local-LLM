@@ -23,7 +23,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
     /// </summary>
     /// <remarks>
     /// <para>
-    /// 마지막 포인터 좌표, 원하는 유닛, 자기 요청 번호와 판, 답을 받은 유닛, 이 판에 받은 답, 그린 위험 칸, 건너뛴 이동 모드 행위자, 표시 중 여부만 소유합니다. 모두 표시 캐시이며 원본이 아닙니다.
+    /// 마지막 포인터 좌표, 원하는 유닛, 자기 요청 번호·유닛·전투, 답을 받은 유닛, 그린 위험 칸, 건너뛴 이동 모드 행위자, 표시 중 여부만 소유합니다. 모두 표시 캐시이며 원본이 아닙니다.
+    /// 받은 범위 답의 기억은 소유하지 않고 정보창 쪽과 나눠 씁니다(<see cref="CombatUnitRangeAnswers"/>).
     /// 다른 입력 소유자(배치·아이템 Drag, 공격 모드, 경로 지정)가 활성인지는 묶음(<see cref="CombatInteraction"/>)이 판단해 넘깁니다.
     /// 그 동안에는 표시·요청을 내려놓고(<see cref="Suspend"/>), 다시 비활성이 되면 마지막 포인터로 다시 판단합니다.
     /// </para>
@@ -35,10 +36,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
     /// </para>
     /// <para>
     /// 받은 유닛 범위 답은 (전투 번호, 조회 판 <see cref="CombatInputFacts.QueryRevision"/>, 유닛)마다 기억합니다(성능 계획 P4·Q-FP2 a).
-    /// 같은 판에서 같은 유닛을 다시 집으면 Core에 묻지 않고 기억한 답으로 그립니다. 답은 전투 사실에서만 나오므로, 판이 그대로면 답도 그대로입니다.
-    /// 판이나 전투가 바뀌면 지난 판의 답은 쓰지 않고, 새 판의 답을 기억할 때 모두 버립니다. 포인터를 잊을 때(<see cref="Clear"/>)도 버립니다.
-    /// 한 판 안에서 기억하는 수는 그 판에 집은 유닛 수를 넘지 않습니다.
-    /// 요청한 판과 답을 받은 판이 다르면 그리기는 지금처럼 하되 기억하지 않습니다.
+    /// 같은 판에서 같은 유닛을 다시 집으면 Core에 묻지 않고 기억한 답으로 그립니다. 기억은 고른 유닛 범위 답 받기와 나눠 쓰는 <see cref="CombatUnitRangeAnswers"/>이고,
+    /// 받는 규칙(같은 전투·답의 판 = 지금 판)과 판이 바뀔 때 버리는 규칙은 그 객체 한 곳입니다(보스 패턴 정보창 설계 BI9). 호버는 기억을 비우지 않습니다(검토 L8).
+    /// 답의 판이 지금 판과 다르면 그리기는 지금처럼 하되 기억하지 않습니다. 요청하기 전에도 기억을 보아, 정보창 쪽이 먼저 받은 답이면 묻지 않습니다(검토 L17).
     /// </para>
     /// </remarks>
     internal sealed class CombatUnitRangeHover
@@ -72,13 +72,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         private CombatRangeTone _wantedTone = CombatRangeTone.Ally;
         private int _requestNumber;
         private EntityId _requestUnit;
-        // 자기 요청을 낸 판입니다. 답을 받은 판과 같을 때만 답을 기억합니다.
+        // 자기 요청을 낸 전투입니다. 같은 전투의 답만 기억합니다(판 대조는 기억 객체가 답의 SourceRevision으로 함).
         private long _requestBattle;
-        private long _requestRevision;
         // 지금 사실로 답을 받은 유닛입니다(성공·실패 모두). 같은 유닛이면 다시 요청하지 않습니다(R-b).
         private EntityId _answeredUnit;
-        // 이 판에 받은 유닛 범위 답입니다(P4). 내려놓아도 남습니다. 다른 판의 답은 쓰지 않고, 새 판의 답을 기억할 때나 포인터를 잊을 때 비웁니다.
-        private readonly RememberedAnswers _answers = new();
+        // 이 판에 받은 유닛 범위 답입니다(P4). 고른 유닛 범위 답 받기와 나눠 씁니다(설계 BI9). 내려놓아도 남습니다. 포인터를 잊을 때 비웁니다.
+        private readonly CombatUnitRangeAnswers _answers;
         // 환경 위험의 피해 칸 작업 목록(재사용)과 마지막으로 위험을 찾은 유닛 없는 칸입니다(설계 §8 HZ4, 계획 P7). 찾은 결과가 없어도 같은 칸이면 다시 찾지 않습니다.
         private readonly List<CellCoord> _hazardCells = new(9);
         private bool _hazardChecked;
@@ -86,6 +85,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         // 포인터 칸에 있었지만 이동 모드 행위자라 건너뛴 유닛입니다(설계 §9). 그 유닛이 이동 모드를 벗어나면 포인터가 그대로여도 다시 판단합니다.
         private EntityId _skippedActor;
         private bool _shown;
+        // 꼬리 칸 → 보스 찾기와 보스 호버 휩쓸기 범위입니다(꼬리 보스 View 계획 Tb.6·Td.4). 꼬리 보스 패턴이 없으면 늘 "없음"이고 아무것도 하지 않습니다.
+        private readonly ICombatTailBossInspection _tailBoss;
 
         internal CombatUnitRangeHover(
             ICombatViewBufferWriteSink input,
@@ -95,7 +96,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             ICombatPointerOcclusion occlusion,
             ICombatUnitRangeFeedback feedback,
             ICombatMoveModeReader moveMode,
-            CombatCommandGate gate)
+            CombatCommandGate gate,
+            ICombatTailBossInspection tailBoss,
+            CombatUnitRangeAnswers answers)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _requests = requests ?? throw new ArgumentNullException(nameof(requests));
@@ -105,6 +108,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
             _moveMode = moveMode ?? throw new ArgumentNullException(nameof(moveMode));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
+            _tailBoss = tailBoss ?? throw new ArgumentNullException(nameof(tailBoss));
+            _answers = answers ?? throw new ArgumentNullException(nameof(answers));
             InputOwner = new OwnerAdapter(this);
         }
 
@@ -170,7 +175,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 return false;
 
             EntityId unit = _requestUnit;
-            bool sameSource = _requestBattle == facts.BattleInstanceId && _requestRevision == facts.QueryRevision;
+            long requestedBattle = _requestBattle;
             ClearOwnedRequest();
             if (!answer.UnitRange.HasValue || answer.UnitRange.Value.UnitId != unit)
                 return true;
@@ -178,12 +183,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profilePreview = CombatInputProfiler.Apply(CombatViewPreviewKind.UnitAttackRange).Auto();
 #endif
-            var range = answer.UnitRange.Value;
-            CellCoord[] attackCells = range.Succeeded ? range.RangeCells.ToArray() : Array.Empty<CellCoord>();
-            CellCoord[] moveCells = range.MoveCells.ToArray();
-            // 지금 그리지 않는 답이어도 같은 판이면 기억합니다. 그 유닛을 다시 집을 때 묻지 않습니다.
-            if (sameSource)
-                _answers.Remember(facts.BattleInstanceId, facts.QueryRevision, unit, attackCells, moveCells);
+            // 지금 그리지 않는 답이어도 같은 전투·지금 판의 답이면 기억합니다. 그 유닛을 다시 집을 때(정보창도) 묻지 않습니다.
+            CombatUnitRangeAnswers.Answer received = _answers.Receive(requestedBattle, facts.BattleInstanceId, facts.QueryRevision,
+                answer.UnitRange.Value);
+            CellCoord[] attackCells = received.AttackCells;
+            CellCoord[] moveCells = received.MoveCells;
             if (unit != _wanted || !CombatInputPolicy.CanInspectUnit(facts, _gate.HasPending) || unit == _moveMode.MoveModeActorId)
                 return true;
 
@@ -206,7 +210,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             _needsPick = _hasPointer;
         }
 
-        /// <summary>내려놓고 포인터와 기억한 답도 잊습니다(포커스 상실·강제 선택 종료·정지). 새 포인터 입력 전에는 다시 판단하지 않습니다.</summary>
+        /// <summary>내려놓고 포인터도 잊습니다(포커스 상실·강제 선택 종료·정지). 새 포인터 입력 전에는 다시 판단하지 않습니다. 나눠 쓰는 답 기억은 비우지 않습니다(검토 L8).</summary>
         internal void Clear()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -214,7 +218,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 #endif
 
             Release();
-            _answers.Clear();
             _hasPointer = false;
             _needsPick = false;
         }
@@ -230,7 +233,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 return;
             }
 
-            CharacterData unit = CombatCharacterQueries.FindAnyAt(characters, cell);
+            CharacterData unit = CombatCharacterQueries.FindAnyAt(characters, cell) ?? TailOwnerAt(characters, cell);
             if (unit == null)
             {
                 PickHazard(cell);
@@ -247,16 +250,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 Release();
                 _wanted = unit.EntityId;
                 _wantedTone = unit.Owner == Owner.Enemy ? CombatRangeTone.Enemy : CombatRangeTone.Ally;
+                // 꼬리 보스를 고르면 휩쓸기 범위도 보입니다(설계 Q-TB4 A). 다른 유닛이면 끕니다.
+                _tailBoss.SetInspectedUnit(_wanted);
             }
-            if (_answeredUnit != _wanted && ShowRemembered(facts))
-                return;
             TryRequest(facts);
         }
 
         // 이 판에 받은 답이 있으면 묻지 않고 그 답으로 그리고 답을 받은 것으로 둡니다(P4).
         private bool ShowRemembered(in CombatInputFacts facts)
         {
-            if (!_answers.TryGet(facts.BattleInstanceId, facts.QueryRevision, _wanted, out RememberedAnswer answer))
+            if (!_answers.TryGet(facts.BattleInstanceId, facts.QueryRevision, _wanted, out CombatUnitRangeAnswers.Answer answer))
                 return false;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             using var profileInteractionUnitHoverRememberedSample = _profileInteractionUnitHoverRemembered.Auto();
@@ -301,6 +304,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
         {
             if (_wanted.IsEmpty)
                 return;
+            // 같은 판에 받은 답이 있으면(정보창 쪽이 받은 것 포함) 묻지 않고 그 답으로 그립니다. 기다리던 자기 요청은 거둡니다(검토 L17).
+            if (_answeredUnit != _wanted && ShowRemembered(facts))
+            {
+                ClearOwnedRequest();
+                return;
+            }
             ForgetLostRequest();
             bool hasPreview = _requests.HasPreview;
             if (!CombatPreviewSlotRule.ShouldRequestBackground(_answeredUnit == _wanted, _requestNumber != 0,
@@ -315,7 +324,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
 #endif
             _requestUnit = _wanted;
             _requestBattle = facts.BattleInstanceId;
-            _requestRevision = facts.QueryRevision;
         }
 
         // 자기 요청이 슬롯에서 밀려났으면 기다림을 끝냅니다. 슬롯이 다시 한가할 때 새로 요청합니다(R-a).
@@ -325,11 +333,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
                 ForgetRequest();
         }
 
+        // 노출된 꼬리 칸은 보스의 접촉 부위라 점유 칸 찾기에 잡히지 않습니다. 그 칸이면 보스로 봅니다(꼬리 보스 View 계획 Td.4).
+        private CharacterData TailOwnerAt(IReadOnlyList<CharacterData> characters, CellCoord cell) =>
+            _tailBoss.TryGetTailOwnerAt(cell, out EntityId boss) ? CombatCharacterQueries.Find(characters, boss) : null;
+
         private void Release()
         {
             Hide();
             ClearOwnedRequest();
             _wanted = EntityId.Empty;
+            _tailBoss.SetInspectedUnit(EntityId.Empty);
             _wantedTone = CombatRangeTone.Ally;
             _answeredUnit = EntityId.Empty;
             _hazardChecked = false;
@@ -362,60 +375,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.In
             ForgetRequest();
         }
 
-        // 자기 요청의 번호·유닛·판을 함께 잊습니다. 요청 식별은 이 넷이 한 묶음입니다.
+        // 자기 요청의 번호·유닛·전투를 함께 잊습니다. 요청 식별은 이 셋이 한 묶음입니다(판은 답의 SourceRevision으로 봄, 설계 P6).
         private void ForgetRequest()
         {
             _requestNumber = 0;
             _requestUnit = EntityId.Empty;
             _requestBattle = 0;
-            _requestRevision = 0;
-        }
-
-        // 한 유닛의 범위 답입니다. 배열은 답을 받을 때 만든 것을 그대로 쥐고 바꾸지 않습니다.
-        private readonly struct RememberedAnswer
-        {
-            internal RememberedAnswer(CellCoord[] attackCells, CellCoord[] moveCells)
-            {
-                AttackCells = attackCells;
-                MoveCells = moveCells;
-            }
-
-            internal CellCoord[] AttackCells { get; }
-            internal CellCoord[] MoveCells { get; }
-        }
-
-        // 한 판(전투 번호, 조회 판)에 받은 유닛 범위 답입니다(P4). 다른 판의 답은 돌려주지 않고, 다른 판의 답을 기억할 때 지난 판의 답을 모두 버립니다.
-        private sealed class RememberedAnswers
-        {
-            private readonly Dictionary<EntityId, RememberedAnswer> _byUnit = new();
-            private long _battle;
-            private long _revision;
-
-            internal bool TryGet(long battle, long revision, EntityId unit, out RememberedAnswer answer)
-            {
-                answer = default;
-                return IsCurrent(battle, revision) && _byUnit.TryGetValue(unit, out answer);
-            }
-
-            internal void Remember(long battle, long revision, EntityId unit, CellCoord[] attackCells, CellCoord[] moveCells)
-            {
-                if (revision <= 0)
-                    return;
-                if (!IsCurrent(battle, revision))
-                    Reset(battle, revision);
-                _byUnit[unit] = new RememberedAnswer(attackCells, moveCells);
-            }
-
-            internal void Clear() => Reset(0, 0);
-
-            private bool IsCurrent(long battle, long revision) => _battle == battle && _revision == revision;
-
-            private void Reset(long battle, long revision)
-            {
-                _byUnit.Clear();
-                _battle = battle;
-                _revision = revision;
-            }
         }
 
         /// <summary>

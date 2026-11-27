@@ -17,6 +17,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 { typeof(RoketItemSpec), new RoketItemRule() },
                 { typeof(RopeItemSpec), new RopeItemRule() },
                 { typeof(LanternItemSpec), new LanternItemRule() },
+                { typeof(SoupItemSpec), new SoupItemRule() },
+                { typeof(LuckyHorseshoeItemSpec), new LuckyHorseshoeItemRule() },
+                { typeof(LuckyCoinItemSpec), new LuckyCoinItemRule() },
+                { typeof(WaterBucketItemSpec), new WaterBucketApplication() },
+                { typeof(TreasureChestItemSpec), new TreasureChestApplication() },
+                { typeof(MoneyBagItemSpec), new MoneyBagVictoryRule() },
             });
         }
 
@@ -26,12 +32,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         public bool IsAvailable(ItemEffectSpec spec)
         {
-            Validate(spec);
-            return spec is not RopeItemSpec;
+            return GetRequired(spec) != null;
         }
 
-        public string GetUnavailableReason(ItemEffectSpec spec) =>
-            IsAvailable(spec) ? "" : "DeferredUnitTurnTiming";
+        public string GetUnavailableReason(ItemEffectSpec spec)
+        {
+            Validate(spec);
+            return string.Empty;
+        }
 
         public IItemRule GetRequired(ItemEffectSpec spec)
         {

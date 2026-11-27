@@ -26,7 +26,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 
         /// <summary>
         /// 세대가 같을 때만 이 출처의 대상을 모두 해제합니다(타격 순간, 클립 설계 AC7). 해제 규칙(대상별 피격 사건 열기·첫 해제 완료)은 Gate가 가집니다.
-        /// 클립 공격의 해제 조각이 부릅니다. 코드 모션 공격은 같은 입구를 모션의 타격 콜백으로 씁니다.
+        /// 클립 공격의 해제 조각·접촉 집계가 부릅니다.
         /// </summary>
         void ReleaseAll(CombatEvent source, int version);
 

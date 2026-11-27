@@ -408,3 +408,30 @@ Play From Boot에 새 개발 모드(`DevBattleStage.PlacedStage`)를 더하면�
   - 이 표는 공격형(Attack Type) 스킬만 받습니다(11-17 사용자 — 지금 스킬은 모두 공격형, 설계 §9). 공격이 아닌 스킬이 생기면 그때 종류 칸·처리기 갈래를 설계합니다.
   - 지금 값은 임시입니다: 화약꽃 = `CombatAttack_Melee`·아이콘 `KillChainAttack.png`, 마탄 = `CombatAttack_Linear`·아이콘 `PiercingFalloff.png`(둘 다 특성 아이콘을 빌림). 설명에 Core 수치는 넣지 않았습니다(한 사실 두 곳 방지).
 - **옆에 더하기만 한 줄:** `ViewDataBase.cs`(:34·:64·:93)·`ViewDataBaseFactory.cs`(:84)·`Combat/CombatDisplayTables.cs`(생성 인자·`RequirePlayerSkillRows`), 사건 형식 표 `Combat/Playback/Ordering/CombatEventTypeTable.cs` 처리기 칸 `PlayerSkill`(맨 끝)·사건 51 줄. 호진님 처리기 칸(토네이도·낙석·하붑) 무변경.
+
+## 23. 2026-11-24 보스 패턴 정보창 — 정보창 매퍼·Presenter·선택 표시에 보스 패턴 값 (미전달)
+
+전투 정보창에 특성이 아닌 보스 패턴(2장 꼬리 보스의 지형 분쇄·꼬리 휩쓸기, 1장 음파 보스의 음파·포효)을 능력 칸으로 보입니다([설계](../specs/2026-11-23-combat-boss-pattern-unit-info-design.md), [계획 §4.3·§4.4](../plans/2026-11-23-combat-boss-pattern-unit-info-plan.md)). 컴파일 미확인, Unity 확인 대기입니다.
+
+- **바꾼 호진님 줄 — 정보창 매퍼(`Combat/Selection/CombatInspectionInfo.cs`):**
+  - 생성자 끝 인자 `CombatBossPatternTexts bossPatterns`를 더했습니다. `items` 인자 줄 뒤입니다.
+  - `Map`·`Character` 끝 인자에 `TailBossPresentation tailBoss, Stage1BossPresentation stage1Boss`를 더했습니다.
+  - `var traits = UnitCardTraitContent.Create(…)` 줄 뒤에 `traits = _bossPatterns.Append(traits, facts.Id, tailBoss, stage1Boss);` 한 줄을 넣었습니다. 보스가 아니면 같은 배열이라 다른 유닛은 화면이 같습니다.
+- **바꾼 호진님 줄 — 정보창 Presenter(`Combat/Selection/CombatInspectionPresenter.cs`):**
+  - `Synchronize` 아래에 `_tailBoss = values.TailBoss;` 한 줄, `ReadSelection`의 `_mapper.Map(…)` 끝 인자 둘을 더했습니다.
+  - 새로 더한 것: 2장 표시 사실 `_tailBoss`, 입력이 넘긴 고른 유닛 범위 답 `_rangeAnswer`, `ShowRangeAnswer`·`ClearRangeAnswer`(1장 패턴이 바뀔 때·정보창이 열려 있을 때만 `CombatUnitInfo.ShowSelection()`). `Clear`가 둘 다 비웁니다.
+- **선택 표시(`Combat/Selection/CombatSelectionDisplay.cs`):** 새 계약 `ICombatInspectionRangeFeedback`을 구현합니다(고른 캐릭터 ID 읽기·범위 답 넘기기·지우기, 해제 뒤 무시). 클래스 선언 줄과 새 멤버 셋만 바꿨습니다.
+- **새 View DB 표 `BossPatternVisual`(호진님 View DB 표 꼴):**
+  - 파일: `DataBaseSystem/Data/View/Table/BossPattern/`(표 SO·Item SO·Data), 조회 `Queries/ViewDataBase/ViewTable/BossPatternVisualTable.cs`.
+  - 줄 칸: Core `BossPatternKey`·이름(필수)·아이콘·설명 틀·아군 피해 줄·정보창 숨김(`hideInUnitInfo`).
+  - 에셋 `DataBaseSO/ViewGroup/StageBossPatternVisual/`에는 다섯 줄이 있습니다. 아이콘은 사용자가 넷(발구르기 빼고)에 넣었고, 문구는 초안입니다.
+  - 정보창은 지형 분쇄·꼬리 휩쓸기·음파·포효를 보입니다. 발구르기는 사용자 결정으로 정보창에서 뺐습니다. 줄은 남아 있고 숨김 칸만 켜져 있습니다.
+- 줄 작성자 확인: 매퍼 생성자 `items` 줄·`Map` 둘째 줄·`traits` 줄과 Presenter `Synchronize` 본문·`ReadSelection`의 `_ownedStats` 줄이 호진님 줄입니다(`23f68beb5`·`aa5892e9b`·`008a35f0e`).
+
+## 24. 2026-11-27 1장 보스 음파·포효 예고 끊기 — 환경 설명 생성자 인자 줄 (미전달)
+
+음파·포효 경고 칸 호버가 경고 표시와 같은 닿는 범위(벽·잔해에서 끊김)로 자르도록 `Input/Assist/CombatEnvironmentText` 생성자에 인자 하나를 더했습니다([설계](../specs/2026-11-27-combat-sound-wave-forecast-blocking-design.md) WB5·WR5). Unity 확인은 사용자가 했습니다(2026-11-27, 두 번).
+
+- 새 인자 `ICombatStage1BossReach stage1Reach`가 `tailBossShown` 바로 뒤에 들어갑니다(처음 이름은 `ICombatSoundWaveStops waveStops`였고 같은 날 포효로 넓히며 바꿨습니다). 그래서 호진님 줄(`f8a69d1b2` 영혼 설명란 — `characters`·`traits`·`soulField`·`combat`·`descriptions`가 있던 줄)이 한 줄 아래로 밀려 다시 묶였습니다. 인자 이름·순서·뜻은 그대로입니다.
+- 바뀐 본문은 `AppendStage1Boss`의 음파·포효 칸 판정 두 줄(포효 줄은 호진님 `915977352` 줄 — 경고 표시의 닿는 범위 인자 하나를 더함, 음파 줄은 용근 줄), 필드·생성자 검사 한 줄씩, 판 번호 읽기 `ReachVersion` 하나입니다. 영혼 설명(`AppendSoul…`)은 건드리지 않았습니다.
+- 생성 줄(`CombatSceneInputFactory`)은 민형님 Factory 공유 §66에 적었습니다.

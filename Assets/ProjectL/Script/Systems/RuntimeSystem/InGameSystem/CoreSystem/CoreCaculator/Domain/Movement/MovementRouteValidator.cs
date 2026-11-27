@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement
@@ -101,11 +102,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             CanOccupy(input, cell, new[] { input.ActorId }, environment);
 
         internal static bool CanOccupy(CombatCommandInput input, CellCoord cell,
-            IReadOnlyList<ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId> excluded,
+            IReadOnlyList<EntityId> excluded,
             MovementEnvironmentFacts environment = null) =>
             input.State.IsInside(cell) &&
-            !GimmickOccupancyRules.Blocks(input.State.Gimmicks, cell) &&
             !EnvironmentTerrainRules.BlocksVoluntaryEntry(environment ?? input.State.Environment, input.EnvironmentBindings, cell) &&
+            IsUnoccupied(input, cell, excluded);
+
+        internal static bool IsUnoccupied(CombatCommandInput input, CellCoord cell,
+            IReadOnlyList<EntityId> excluded) =>
+            TailOccupancy.Cell(input.State, input.Characters) != cell &&
+            !GimmickOccupancyRules.Blocks(input.State.Gimmicks, cell) &&
             !input.Characters.Any(c => !excluded.Contains(c.EntityId) && IsLivingFieldUnit(c) && c.OccupiedCells.Contains(cell)) &&
             !input.State.Structures.Any(s => !s.Health.IsDead && s.OccupiedCells.Contains(cell));
 
@@ -127,6 +133,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             internal IEnumerable<int> IndexSteps(MovementEnvironmentFacts environment)
             {
                 foreach (var cell in GimmickOccupancyRules.BlockingCells(_input.State.Gimmicks)) _terrain.Add(cell);
+                if (TailOccupancy.Cell(_input.State, _input.Characters) is CellCoord tail) _terrain.Add(tail);
                 foreach (var cell in EnvironmentTerrainRules.VoluntaryBlockedCellSteps(environment, _input.EnvironmentBindings))
                 {
                     if (cell.HasValue) _terrain.Add(cell.Value);

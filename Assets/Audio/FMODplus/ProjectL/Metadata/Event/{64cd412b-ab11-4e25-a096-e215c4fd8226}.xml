@@ -53,7 +53,7 @@
 			<destination>{0e6cfe90-53b8-4830-b2e9-2967b7c423ca}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{c76f3247-cc7b-4f63-ab00-932026952d0c}</destination>
+			<destination>{84d202a5-304d-477d-b48f-6d76cbbd4df2}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{b09bedf3-d789-4656-864b-5046487e57c5}" />
@@ -92,6 +92,9 @@
 		<property name="length">
 			<value>1.25</value>
 		</property>
+		<property name="pitch">
+			<value>0.400000006</value>
+		</property>
 		<relationship name="modulators">
 			<destination>{f250a3a5-c806-4a17-bea1-766147a1189b}</destination>
 		</relationship>
@@ -125,7 +128,7 @@
 			<value>pitch</value>
 		</property>
 		<property name="amount">
-			<value>6.25</value>
+			<value>3.125</value>
 		</property>
 	</object>
 	<object class="MixerBusEffectChain" id="{eb274b2a-aad2-4c5f-9601-c14bb933491a}">

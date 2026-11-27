@@ -1,0 +1,179 @@
+fileFormatVersion: 2
+guid: 58d1499ea566e0f458a65e1820194c7d
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 1024
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Horseshoe_0
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 80
+        width: 1130
+        height: 1090
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d3eb42b02a9629409d6f20558ec0d2b
+      internalID: -69474960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: f9121536694627d4897e8fe895496f9f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Horseshoe_0: -69474960
+      Horseshoe_1: 970729218
+      Horseshoe_10: -1521468692
+      Horseshoe_11: -5071103
+      Horseshoe_12: 842645992
+      Horseshoe_13: -1437148534
+      Horseshoe_14: -801620876
+      Horseshoe_15: 1084045763
+      Horseshoe_16: 296229885
+      Horseshoe_17: -295877508
+      Horseshoe_18: 1400251387
+      Horseshoe_19: -105399685
+      Horseshoe_2: -45790126
+      Horseshoe_20: 516743373
+      Horseshoe_21: 951360736
+      Horseshoe_22: 1125197084
+      Horseshoe_23: -729823394
+      Horseshoe_24: 162478660
+      Horseshoe_25: 756874488
+      Horseshoe_26: -1568942589
+      Horseshoe_27: -1908587823
+      Horseshoe_28: 651051583
+      Horseshoe_29: -220498602
+      Horseshoe_3: -1401162628
+      Horseshoe_30: -2126486174
+      Horseshoe_31: 1983414800
+      Horseshoe_32: 1321279835
+      Horseshoe_33: 682281222
+      Horseshoe_34: -1070232354
+      Horseshoe_35: 1875189659
+      Horseshoe_36: -613396967
+      Horseshoe_37: -1585041999
+      Horseshoe_38: 1325723396
+      Horseshoe_39: 576523859
+      Horseshoe_4: 1013254581
+      Horseshoe_5: -1586303640
+      Horseshoe_6: 992716479
+      Horseshoe_7: 1586716491
+      Horseshoe_8: -1958516385
+      Horseshoe_9: -435958022
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

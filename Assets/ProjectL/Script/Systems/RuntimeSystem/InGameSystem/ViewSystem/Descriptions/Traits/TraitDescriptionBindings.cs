@@ -18,6 +18,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Descriptions.Tr
                     DescriptionToken<TraitSpec>.From<AnkleBreakerTraitSpec>("지속횟수", value => value.DurationAffectedSideTurnEnds)),
                 [TraitKey.ArmorBreaker] = new(
                     DescriptionToken<TraitSpec>.From<ArmorBreakerTraitSpec>("방어력감소율", value => value.DefenseReductionPercentPerHit)),
+                [TraitKey.Bleeding] = new(
+                    DescriptionToken<TraitSpec>.From<BleedingTraitSpec>("중첩당출혈피해", value => value.DamagePerStack)),
                 [TraitKey.CallOfBlood] = new(
                     DescriptionToken<TraitSpec>.From<CallOfBloodTraitSpec>("회복률", value => value.EnemyMaxHealthHealPercent)),
                 [TraitKey.CleanSweep] = new(
@@ -80,6 +82,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Descriptions.Tr
                     DescriptionToken<TraitSpec>.From<PositionSwapTraitSpec>("보호막량", value => value.ShieldAmount)),
                 [TraitKey.Pull] = new(
                     DescriptionToken<TraitSpec>.From<PullTraitSpec>("추가사거리", value => value.ExtraRangeCells)),
+                [TraitKey.Rampage] = new(
+                    DescriptionToken<TraitSpec>.From<RampageTraitSpec>("기본공격력증가량", value => value.BaseAttackBonus),
+                    DescriptionToken<TraitSpec>.From<RampageTraitSpec>("공격력증가량", value => value.BaseAttackBonus + value.RankAttackBonus),
+                    DescriptionToken<TraitSpec>.From<RampageTraitSpec>("이동범위증가량", value => value.MovementBonus)),
                 [TraitKey.ReconSquad] = new(
                     DescriptionToken<TraitSpec>.From<ReconSquadTraitSpec>("피해증가율", value => value.IncreasePercent),
                     DescriptionToken<TraitSpec>.From<ReconSquadTraitSpec>("반경", value => value.Radius)),
@@ -93,12 +99,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Descriptions.Tr
                     DescriptionToken<TraitSpec>.From<RoarTraitSpec>("상대턴종료카운트", value => value.CountPerOpposingSideTurnEnd)),
                 [TraitKey.Sacrifice] = new(
                     DescriptionToken<TraitSpec>.From<SacrificeTraitSpec>("반경", value => value.RadiusCells),
-                    DescriptionToken<TraitSpec>.From<SacrificeTraitSpec>("최대발동횟수", value => value.MaxTriggersPerEnemyTurn)),
+                    DescriptionToken<TraitSpec>.From<SacrificeTraitSpec>("최대발동횟수", value => value.MaxTriggersPerEnemyTurn),
+                    DescriptionToken<TraitSpec>.From<SacrificeTraitSpec>("보호막량", value => value.ShieldOnActivation)),
                 [TraitKey.SoloAction] = new(
                     DescriptionToken<TraitSpec>.From<SoloActionTraitSpec>("보호막량", value => value.ShieldAmount),
                     DescriptionToken<TraitSpec>.From<SoloActionTraitSpec>("반경", value => value.RadiusCells),
                     DescriptionToken<TraitSpec>.From<SoloActionTraitSpec>("필요주변점유칸수", value => value.RequiredOccupiedNeighborCount),
                     DescriptionToken<TraitSpec>.From<SoloActionTraitSpec>("초기화주기", value => value.ResetEveryControllerTurnEnds)),
+                // 1장 보스 음파입니다(1장 보스 패턴 View 설계 SW1). 피해·밀치기 거리는 음파 특성 설정에서만 읽습니다(넉백 특성과 따로).
+                [TraitKey.SoundWave] = new(
+                    DescriptionToken<TraitSpec>.From<SoundWaveTraitSpec>("피해", value => value.Damage),
+                    DescriptionToken<TraitSpec>.From<SoundWaveTraitSpec>("밀치기거리", value => value.DistanceCells)),
                 [TraitKey.StationaryFire] = new(
                     DescriptionToken<TraitSpec>.From<StationaryFireTraitSpec>("피해증가율", value => value.ExtraDamagePercent)),
                 [TraitKey.Taunt] = new(

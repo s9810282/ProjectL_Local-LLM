@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CombatAttack_CactusCannon
   m_EditorClassIdentifier: 
   projectile: {fileID: 11400000, guid: 0ff9ecef91f53c2a2bfb7e612392f1ce, type: 2}
-  codeMotion: {fileID: 11400000, guid: 7a8cfb296b5e10fadea0fa9e35d8a1a6, type: 2}
   cues:
     effects:
     - effect: 2

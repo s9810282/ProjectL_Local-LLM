@@ -8,5 +8,6 @@ namespace ProjectL.Systems.ServiceKeys.Runtime.Buffer
         public static readonly SystemGroupKey<ILobbyViewBufferReadSink> Read = new(nameof(Read));
 
         public static readonly SystemGroupKey<ILobbyViewBufferWriteSink> Write = new(nameof(Write));
+        public static readonly SystemGroupKey<ILobbyMainStatsReadSink> MainStats = new(nameof(MainStats));
     }
 }

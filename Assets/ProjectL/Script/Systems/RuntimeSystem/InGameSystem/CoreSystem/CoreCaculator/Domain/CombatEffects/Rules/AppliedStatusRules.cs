@@ -26,14 +26,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                 if (existing != null && existing.RemainingAffectedSideTurnEnds > restriction.RemainingAffectedSideTurnEnds) return current;
                 retained = retained.Where(s => s is not ActionRestrictionStatus || s.Key != incoming.Key);
             }
-            else if (incoming is ShieldStatus) retained = retained.Where(s => s is not ShieldStatus || s.Origin != incoming.Origin);
+            else if (incoming is ShieldStatus or DefenseIncreaseStatus or BarrierChargeStatus)
+                retained = retained.Where(s => s.Key != incoming.Key || s.Origin != incoming.Origin);
             // 재구성 중 상태는 하나다(전투당 한 번 발동).
             else if (incoming is ReconstructionStatus) retained = retained.Where(s => s is not ReconstructionStatus);
+            else if (incoming is LavaEruptionAttackStatus) retained = retained.Where(s => s is not LavaEruptionAttackStatus);
+            else if (incoming is WhiteFlameStatus) retained = retained.Where(s => s is not WhiteFlameStatus);
+            else if (incoming is DefenseOverrideStatus) retained = retained.Where(s => s is not DefenseOverrideStatus);
             else if (incoming is not AttackIncreaseStatus && incoming is not AttackDecreaseStatus && incoming is not DefenseDecreaseStatus)
                 throw new ArgumentException("아직 지원하지 않는 효과 부여입니다.", nameof(incoming));
             var result = new StatusEffectSet(retained.Append(incoming).ToArray());
             _ = AttackIncrease(result);
             return current.SameValues(result) ? current : result;
+        }
+
+        public static StatusEffectSet BeginControllerTurn(StatusEffectSet current, Owner affectedSide, Owner startedSide)
+        {
+            if (current == null) throw new ArgumentNullException(nameof(current));
+            if (affectedSide != startedSide) return current;
+            AppliedStatus[] begun = null;
+            for (int i = 0; i < current.Entries.Count; i++)
+            {
+                var status = current.Entries[i];
+                var next = status switch
+                {
+                    LavaEruptionAttackStatus eruption when !eruption.IsActive =>
+                        new LavaEruptionAttackStatus(eruption.Origin.Value, eruption.MultiplierPercent, eruption.WindowOwnTurns, true),
+                    WhiteFlameStatus flame => flame.BeginOwnTurn(),
+                    _ => status
+                };
+                if (ReferenceEquals(status, next)) continue;
+                begun ??= current.Entries.ToArray();
+                begun[i] = next;
+            }
+            return begun == null ? current : new StatusEffectSet(begun);
         }
 
         public static StatusEffectSet EndControllerTurn(StatusEffectSet current, Owner affectedSide, Owner endedSide)
@@ -45,7 +71,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             var remaining = new List<AppliedStatus>(current.Entries.Count);
             foreach (var status in current.Entries)
             {
-                if (status is AttackIncreaseStatus grant)
+                if (status is LavaEruptionAttackStatus eruption && eruption.IsActive && affectedSide == endedSide)
+                {
+                    changed = true;
+                    if (eruption.RemainingOwnTurnEnds > 1)
+                        remaining.Add(new LavaEruptionAttackStatus(eruption.Origin.Value, eruption.MultiplierPercent,
+                            eruption.WindowOwnTurns, true, eruption.RemainingOwnTurnEnds - 1));
+                }
+                else if (status is WhiteFlameStatus flame && affectedSide == endedSide)
+                {
+                    var next = flame.EndOwnTurn();
+                    changed |= !ReferenceEquals(next, flame);
+                    if (next != null) remaining.Add(next);
+                }
+                else if (status is AttackIncreaseStatus grant)
                 {
                     changed = true;
                     if (grant.RemainingControllerTurnEnds > 1)
@@ -95,8 +134,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
         public static StatusEffectSet ClearForReserve(StatusEffectSet current, bool keepShieldBudget)
         {
             if (current == null) throw new ArgumentNullException(nameof(current));
-            var history = new StatusEffectSet(current.Entries.OfType<ShieldStatus>().Where(s => !s.ExpiresAtSideTurnStart.HasValue).Select(s =>
-                new ShieldStatus(s.Origin.Value, keepShieldBudget ? s.RemainingBudget : 0, false, s.LastResetControllerTurnCount)).ToArray());
+            // 스테이지 동안 유지하는 아이템 방어력은 예비 구역을 오가도 남습니다.
+            var history = new StatusEffectSet(current.Entries
+                .Where(s => s is DefenseIncreaseStatus or DefenseOverrideStatus ||
+                    s is ShieldStatus shield && !shield.ExpiresAtSideTurnStart.HasValue)
+                .Select(s => s is ShieldStatus shield
+                    ? new ShieldStatus(shield.Origin.Value, keepShieldBudget ? shield.RemainingBudget : 0, false, shield.LastResetControllerTurnCount)
+                    : s)
+                .ToArray());
             return current.SameValues(history) ? current : history;
         }
 
@@ -158,7 +203,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
             return checked((int)((long)attackPower * (100 - percent) / 100));
         }
 
-        public static int ApplyDefenseDecrease(int defense, StatusEffectSet current)
+        public static int ApplyDefenseDecrease(int defense, StatusEffectSet current) =>
+            (int)ApplyDefenseDecrease((long)defense, current);
+
+        internal static long ApplyDefenseDecrease(long defense, StatusEffectSet current)
         {
             if (current == null) throw new ArgumentNullException(nameof(current));
             if (defense < 0) throw new ArgumentOutOfRangeException(nameof(defense));
@@ -171,7 +219,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.D
                 denominator *= 100;
                 if (numerator.IsZero) return 0;
             }
-            return (int)(numerator / denominator);
+            return (long)(numerator / denominator);
+        }
+
+        internal static long DefenseIncrease(StatusEffectSet current) =>
+            current.Entries.OfType<DefenseIncreaseStatus>().Sum(s => (long)s.Amount);
+
+        internal static StatusEffectSet SpendBarrierCharge(StatusEffectSet current, int incoming, out BarrierChargeStatus spent)
+        {
+            spent = incoming > 0 ? current.Entries.OfType<BarrierChargeStatus>().FirstOrDefault() : null;
+            if (spent == null) return current;
+
+            var entries = current.Entries.ToList();
+            int index = entries.IndexOf(spent);
+            if (spent.RemainingCharges == 1) entries.RemoveAt(index);
+            else entries[index] = new BarrierChargeStatus(spent.Origin.Value, spent.RemainingCharges - 1);
+            return entries.Count == 0 ? StatusEffectSet.Empty : new StatusEffectSet(entries);
         }
     }
 }

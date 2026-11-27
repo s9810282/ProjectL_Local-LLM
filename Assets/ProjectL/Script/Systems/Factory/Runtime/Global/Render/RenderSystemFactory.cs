@@ -4,6 +4,7 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.ColorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.EffectSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.LightSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.MeshSystem;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.Core.PlayerDirectorSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.SelectOutlineSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.AreaOutlineSystem;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.RenderSystem.View.DrawPointLineSystem;
@@ -35,6 +36,9 @@ namespace ProjectL.Systems.Factory.Runtime.Global
 
             var LightSystem = new LightSystem(runtimeRoot);
             LightSystem.ExportServices(systemBuilderHelper);
+
+            var playerDirectorSystem = new PlayerDirectorSystem();
+            playerDirectorSystem.ExportServices(systemBuilderHelper);
 
             var selectOutlineSystem = new SelectOutlineSystem(runtimeRoot);
             selectOutlineSystem.ExportServices(systemBuilderHelper);

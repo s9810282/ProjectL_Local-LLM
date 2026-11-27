@@ -209,18 +209,35 @@ namespace ProjectL.Tests.Core
             var repeat = Run(input);
             Assert.That(first.Events.OfType<CombatPlatformMotionEvent>().First().PlatformSourceId, Is.EqualTo(100));
             var boundary = first.Events.OfType<CombatPlatformBoundaryEvent>().Single();
-            Assert.That(boundary.OrderingDraws.Count, Is.EqualTo(1));
-            Assert.That(boundary.OrderingDraws[0].ChoiceCount, Is.EqualTo(2));
-            Assert.That(first.FinalState.EnvironmentProgress.RandomState, Is.Not.EqualTo(42));
+            // 동률 순서는 전투 시드·경계 번호로 정하므로 공용 환경 난수를 쓰지 않는다(PF-6).
+            Assert.That(first.Events.OfType<CombatEnvironmentRandomEvent>(), Is.Empty);
+            Assert.That(first.FinalState.EnvironmentProgress.RandomState, Is.EqualTo(42));
             Assert.That(boundary.OrderedPlatformIds, Is.EqualTo(repeat.Events.OfType<CombatPlatformBoundaryEvent>().Single().OrderedPlatformIds));
+            Assert.That(boundary.OrderedPlatformIds,
+                Is.EqualTo(PlatformMotionRules.Order(input.State.Environment.Tiles.OfType<MovingPlatformFact>(), input.Battle,
+                    boundary.BoundaryCount).Select(p => p.Id)));
             Assert.That(input.State.EnvironmentProgress.RandomState, Is.EqualTo(42));
+        }
+
+        [Test]
+        public void TieOrderIgnoresSharedRandomSoForecastMatchesExecution()
+        {
+            // 예보 뒤 다른 행동·종료 기믹이 공용 환경 난수를 소비해도 동률 순서는 그대로다(PF-6, Q-PF3 B).
+            var input = Input(new[] { Platform(100, 1, 1, 4, 1), Platform(101, 1, 1, 4, 1, y: 1), Platform(102, 1, 1, 4, 1, y: 2) });
+            var consumed = input.WithWorld(input.State.With(environmentProgress: new EnvironmentProgressFacts(
+                    input.State.EnvironmentProgress.NextObjectEntryOrdinal, input.State.EnvironmentProgress.NextSourceId, 777u)),
+                input.Characters, input.Main, input.SoulCounts, input.Souls, input.EnvironmentBindings);
+            var before = Run(input).Events.OfType<CombatPlatformBoundaryEvent>().Single().OrderedPlatformIds;
+            var after = Run(consumed).Events.OfType<CombatPlatformBoundaryEvent>().Single().OrderedPlatformIds;
+            Assert.That(after, Is.EqualTo(before));
         }
 
         [Test]
         public void ForgedRandomDrawCannotChangeFinalStateOrSelection()
         {
-            var result = Run(Input(new[] { Platform(100, 1, 1, 4, 1), Platform(101, 1, 1, 4, 1, y: 1) }));
-            var draw = result.Events.OfType<CombatEnvironmentRandomEvent>().Single();
+            uint final = 42;
+            int index = EnvironmentRandomSequence.NextIndex(ref final, 2);
+            var draw = new CombatEnvironmentRandomEvent(42, final, 2, index);
             Assert.Throws<ArgumentException>(() => new CombatEnvironmentRandomEvent(draw.ExpectedState,
                 draw.FinalState + 1, draw.ChoiceCount, draw.ChoiceIndex));
             Assert.Throws<ArgumentException>(() => new CombatEnvironmentRandomEvent(draw.ExpectedState,

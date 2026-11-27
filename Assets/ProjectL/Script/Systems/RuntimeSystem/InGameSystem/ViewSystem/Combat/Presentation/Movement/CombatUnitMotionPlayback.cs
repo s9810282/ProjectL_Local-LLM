@@ -73,6 +73,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
         // 그동안만 읽으므로 취소 때 비우지 않습니다. 회전 여부는 걸음에만 씁니다(끌어오기는 늘 끌려가는 방향으로 돎).
         private CombatStepStyle _style;
         private bool _selfDriven;
+        // 밀린 걸음 동안 젖히는지입니다. 이동 종류의 성질에서 정합니다(용암 분출 착지는 젖히지 않음, 용암 분출 View 계획 TP-3).
+        private bool _leans;
         private bool _turning;
         private Quaternion _turnFrom;
         private Quaternion _turnTo;
@@ -175,6 +177,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
             _stepPrepared = false;
             _style = style;
             _selfDriven = selfDriven;
+            _leans = CombatMovementKinds.LeansWhilePushed(kind);
             _facingRestoreDeferred = false;
             if (startNow)
                 StartStep(mapper);
@@ -422,7 +425,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presenta
                 _placement.Interpolate(step.Expected, step.Final, mapper, 0f, leap);
             if (_selfDriven)
                 TurnToward(step.Expected, step.Final, mapper, _style is CombatLeapStepStyle continuation && !continuation.Step.IsFirst);
-            else if (_style is not CombatLeapStepStyle)
+            else if (_leans && _style is not CombatLeapStepStyle)
                 // 밀린 걸음은 돌지 않고 젖힌 채 밀립니다(넉백 피격 연출, 임시). 넘겨받은 젖힘은 그대로, 없으면 여기서 젖히기 시작합니다.
                 _pushLean.BeginStep(step.Expected, step.Final, mapper);
             if (!_turning) StartMotion(mapper);

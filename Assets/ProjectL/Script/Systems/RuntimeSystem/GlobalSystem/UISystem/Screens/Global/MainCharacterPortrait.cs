@@ -5,6 +5,7 @@ using ProjectL.Systems.RuntimeSystem.BufferSystems.Run;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Deck;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
@@ -13,6 +14,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
     internal sealed class MainCharacterPortrait
     {
         private readonly Image _image;
+        private readonly RectTransform _rectTransform;
+        private readonly Vector3 _baseScale;
         private IUnitVisualTableQuery _visuals;
         private IRunDeckReadSink _deck;
         private ICharacterBufferReadSink _characters;
@@ -28,6 +31,8 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
         {
             _image = image != null ? image
                 : throw new InvalidOperationException("[MainCharactorUI] MainCharactor의 portrait Image가 필요합니다.");
+            _rectTransform = _image.rectTransform;
+            _baseScale = _rectTransform.localScale;
         }
 
         internal void BindVisuals(IUnitVisualTableQuery visuals)
@@ -102,6 +107,12 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Global
                 throw new InvalidOperationException($"[MainCharactorUI] 캐릭터 {key}의 UnitVisual.InfoIcon이 필요합니다.");
             var sprite = visual.InfoIcon;
             if (_image.sprite != sprite) _image.sprite = sprite;
+            _rectTransform.anchoredPosition = visual.MainPortraitOffset;
+            // 교체를 반복해도 배율이 누적되지 않도록 최초 프리팹 크기를 기준으로 적용합니다.
+            _rectTransform.localScale = new Vector3(
+                _baseScale.x * visual.MainPortraitScale,
+                _baseScale.y * visual.MainPortraitScale,
+                _baseScale.z);
             if (!_image.enabled) _image.enabled = true;
             _lastKey = key;
             _hasKey = true;

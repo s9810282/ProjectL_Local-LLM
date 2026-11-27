@@ -1,5 +1,3 @@
-using System;
-using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Common;
 
@@ -16,8 +14,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.LobbyInput
     /// <summary>
     /// 누름을 받은 View만 놓음과 취소를 받도록 소유자를 보존합니다. 연결·소유자 규칙은 공용 <see cref="SelectOwnerSlot{T}"/>가
     /// 맡습니다(로비 리팩토링 2차 설계 M-10).
+    /// 루트에 등록하지 않습니다. 입력 Factory가 만들어 InGame View 입력 Context로만 건넵니다(로비 리팩토링 3차 설계 LR3-8).
     /// </summary>
-    internal sealed class LobbyReceiverSlot : ILobbyReceiverSlot, ILobbyInputReceiver, IExportSystemServices
+    internal sealed class LobbyReceiverSlot : ILobbyReceiverSlot, ILobbyInputReceiver
     {
         private readonly SelectOwnerSlot<ILobbyInputReceiver> _slot = new(nameof(LobbyReceiverSlot));
 
@@ -35,15 +34,5 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.LobbyInput
         public void OnSelectReleased() => _slot.TakeSelectOwner()?.OnSelectReleased();
 
         public void OnSelectCanceled() => _slot.TakeSelectOwner()?.OnSelectCanceled();
-
-        public void ExportServices(ISystemWriteSink sink)
-        {
-            if (sink == null)
-            {
-                throw new ArgumentNullException(nameof(sink));
-            }
-
-            sink.AddService<ILobbyReceiverSlot>(this);
-        }
     }
 }

@@ -1,10 +1,12 @@
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Field;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Ordering;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback.Players;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Presentation.Cameras;
@@ -32,6 +34,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
     internal sealed class CombatMomentCuePlayback
     {
         private readonly Dictionary<EntityKey, CombatEventCues> _structureCues = new();
+        private readonly Dictionary<EntityKey, CombatEventCues> _structureDestroyedCues = new();
 
         /// <summary>Structure 사건이 해제된 순간의 몸 자리에서 큐를 냅니다.</summary>
         internal void PlayStructureHit(EntityKey key,
@@ -44,6 +47,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             }
             if (!cues.IsEmpty) PlayAccent(cues, CombatCuePoints.ForSubject(id, body));
         }
+
+        /// <summary>Structure가 그 사건으로 파괴된 순간, 사라지기 전 몸 자리에서 파괴 큐를 냅니다(본진 파괴 이펙트, 큐 칸 <c>structureDestroyedCues</c>).</summary>
+        internal void PlayStructureDestroyed(EntityKey key, EntityId id, Pose body)
+        {
+            if (!_structureDestroyedCues.TryGetValue(key, out CombatEventCues cues))
+            {
+                cues = _sources.StructureDestroyed(key);
+                _structureDestroyedCues.Add(key, cues);
+            }
+            if (!cues.IsEmpty) PlayAccent(cues, CombatCuePoints.ForSubject(id, body));
+        }
         private readonly CombatCueSources _sources;
         private readonly CombatPieceRunPlayer _pieces;
         private readonly CombatShownFacts _facts;
@@ -51,10 +65,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         private readonly CombatCameraWindow _camera;
         private readonly Func<FieldGridMapper> _mapper;
         private readonly Func<int> _generation;
+        private readonly CombatUnitHudFeedback _hudFeedback;
+        private readonly Dictionary<(EntityId Holder, long AttackGroup), CombatItemEvent> _selfDamageItems = new();
         private readonly Dictionary<(CombatMomentKind Kind, int Key), CombatEventCues> _cues = new();
 
         internal CombatMomentCuePlayback(CombatCueSources sources, CombatPieceRunPlayer pieces, CombatShownFacts facts,
-            CombatEffectWindow effects, CombatCameraWindow camera, Func<FieldGridMapper> mapper, Func<int> generation)
+            CombatEffectWindow effects, CombatCameraWindow camera, Func<FieldGridMapper> mapper, Func<int> generation,
+            CombatUnitHudFeedback hudFeedback)
         {
             _sources = sources ?? throw new ArgumentNullException(nameof(sources));
             _pieces = pieces ?? throw new ArgumentNullException(nameof(pieces));
@@ -63,6 +80,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             _camera = camera ?? throw new ArgumentNullException(nameof(camera));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _generation = generation ?? throw new ArgumentNullException(nameof(generation));
+            _hudFeedback = hudFeedback ?? throw new ArgumentNullException(nameof(hudFeedback));
+        }
+
+        internal void BeginItemText(CombatResult result)
+        {
+            _selfDamageItems.Clear();
+            foreach (CombatEvent e in result.Events)
+                if (e is CombatItemEvent { Reason: ItemEventReason.Activated, ActivationKind: ItemActivationKind.SelfDamage, DamageOrigin: not null } item)
+                    _selfDamageItems.Add((item.HolderId, item.DamageOrigin.AttackGroup), item);
+        }
+
+        // 자해 아이템 사건은 피해·사망 사건 뒤에 실립니다. 같은 피해의 HUD가 반납되기 전에 문구를 한 번 보입니다.
+        internal void ShowItemTextBeforeDeath(CombatEvent e)
+        {
+            if (_selfDamageItems.Count == 0 || e is not CombatCharacterEvent { Kind: CombatEventKind.Died } death)
+                return;
+
+            foreach (CombatDamageOrigin origin in death.DamageOrigins)
+            {
+                var key = (death.Final.EntityId, origin.AttackGroup);
+                if (!_selfDamageItems.TryGetValue(key, out var item) || !ShowItemText(item))
+                    continue;
+                _selfDamageItems.Remove(key);
+            }
         }
 
         /// <summary>
@@ -73,6 +114,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         {
             if (!CombatEventTypeTable.TryGetMoment(e, out CombatEventMoment moment))
                 return;
+            if (e is CombatItemEvent { Reason: ItemEventReason.Activated } item &&
+                (item.ActivationKind != ItemActivationKind.SelfDamage || item.DamageOrigin == null ||
+                 _selfDamageItems.Remove((item.HolderId, item.DamageOrigin.AttackGroup))))
+                ShowItemText(item);
             CombatEventCues cues = CuesOf(moment);
             if (cues.IsEmpty)
                 return;
@@ -81,6 +126,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
 #else
             PlayAccent(cues, PointsOf(moment));
 #endif
+        }
+
+        private bool ShowItemText(CombatItemEvent item)
+        {
+            if (!_sources.TryGetItem(item.ItemKey, out var visual) ||
+                !visual.TryGetActivationText(item.ActivationKind, out var text))
+                return false;
+
+            string effect = text.EffectText.Replace("{amount}", item.AppliedMagnitude.ToString(CultureInfo.InvariantCulture));
+            return _hudFeedback.ShowItemActivation(item.HolderId, $"{visual.DisplayName}\n{effect}", text.Color,
+                holdResult: item.Stage == ItemEventStage.VictorySettlement);
         }
 
         /// <summary>
@@ -114,6 +170,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
             if (!_pieces.TryBegin(composition, null, _generation()))
                 throw new InvalidOperationException("[CombatMomentCuePlayback] 빌릴 채널이 없는 곁들임 실행은 늘 시작해야 합니다.");
             return true;
+        }
+
+        /// <summary>
+        /// 큐 묶음 하나를 <paramref name="delay"/>초 뒤에 곁들임 실행으로 냅니다(시작 기준 시점을 미룸, <see cref="CombatCueAnchors.StartAt"/>). 용암 분출의 칸 순차 큐가 씁니다
+        /// (2026-11-19 사용자 "중앙칸 -> 주변 4칸 순차"). 다음 사건을 막지 않습니다. 붙은 항목이 없으면 시작하지 않습니다.
+        /// </summary>
+        internal void PlayAccentAfter(float delay, CombatEventCues cues, CombatCuePoints points)
+        {
+            if (cues == null) throw new ArgumentNullException(nameof(cues));
+            if (cues.IsEmpty)
+                return;
+            CombatComposition composition = CombatComposition.ForAccent();
+            CombatCueComposer.Add(composition, new CombatCueAnchors().StartAt(CombatPieceStart.AtStart(delay)), cues, points,
+                new CombatCueSinks(_effects, _camera, null, null));
+            if (composition.IsEmpty)
+                return;
+            if (!_pieces.TryBegin(composition, null, _generation()))
+                throw new InvalidOperationException("[CombatMomentCuePlayback] 빌릴 채널이 없는 곁들임 실행은 늘 시작해야 합니다.");
         }
 
         private CombatEventCues CuesOf(in CombatEventMoment moment)

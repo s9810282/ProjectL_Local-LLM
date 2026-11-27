@@ -45,7 +45,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Action<PullAttackEvaluation> completed)
         {
             if (Configuration(actor, profile) == null) yield break;
-            int basicRange = EnvironmentTerrainRules.AppointRange(input, actor, environment);
+            int basicRange = CombatAttackQueries.BasicRange(input, actor, environment);
             if (basicRange == 0)
             {
                 completed(PullAttackEvaluation.Failure(AttackFailureReason.InvalidPrimaryTarget));

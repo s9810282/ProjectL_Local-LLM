@@ -20,10 +20,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Dev
     /// 서비스 바인딩 전 조회도 운영 DB 소스가 거절합니다.
     /// 프레임워크가 이 소스를 모듈로 묶지 않으므로, 서비스 바인딩은 조립한 쪽(GameBootstrap)이 <see cref="Bind"/>로 한 번 합니다.
     /// </remarks>
-    internal sealed class DevSelectedStageBattleSource : IBattleInitializationSource
+    internal sealed class DevSelectedStageBattleSource : IBattleInitializationSource, IDevBattleStageSelection
     {
         private readonly DatabaseBattleInitializationSource _database = new();
         private readonly StageKey _selected;
+
+        public int? LoadedStageKey => _selected.Value;
+
+        public int? GetFieldStageOverride(int chapterKey) => null;
 
         /// <param name="stageKey">읽을 전투 스테이지 키입니다. 1 이상이어야 합니다.</param>
         internal DevSelectedStageBattleSource(int stageKey)

@@ -17,16 +17,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal AttackSweepSide Side { get; }
         internal IReadOnlyList<CellCoord> AreaCells { get; }
         internal IReadOnlyList<EntityId> TargetIds { get; }
+        internal IReadOnlyDictionary<EntityId, CellCoord> Contacts { get; }
 
         internal DeadHandAttackEvaluation(CombatCommandInput input, EffectAttackSweepContribution contribution,
-            Rotation4 facing, AttackSweepSide side, IEnumerable<CellCoord> areaCells, IEnumerable<EntityId> targetIds)
+            Rotation4 facing, AttackSweepSide side, IEnumerable<CellCoord> areaCells, IReadOnlyDictionary<EntityId, CellCoord> contacts)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             Contribution = contribution;
             Facing = facing;
             Side = side;
             AreaCells = Array.AsReadOnly(areaCells.Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToArray());
-            TargetIds = Array.AsReadOnly(targetIds.Distinct().OrderBy(id => id).ToArray());
+            Contacts = contacts;
+            TargetIds = Array.AsReadOnly(contacts.Keys.OrderBy(id => id).ToArray());
         }
 
         internal void RequireSource(CombatCommandInput input)

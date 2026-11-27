@@ -19,7 +19,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         CurrentEligibility = 6,
         UntilReserveReturnOrDeath = 7,
         AffectedSideTurnStarts = 8,
-        NextAffectedSideTurnEnd = 9
+        NextAffectedSideTurnEnd = 9,
+        NextOwnTurnWindow = 10
     }
 
     /// <summary>수신자가 보유하는 불변 효과 값입니다. 출처 없는 값은 레거시 사실 복원에만 사용합니다.</summary>
@@ -160,9 +161,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             LastResetControllerTurnCount = lastResetControllerTurnCount;
         }
 
-        public override bool SameValues(AppliedStatus other) => other is ShieldStatus status && Origin == status.Origin &&
-            RemainingBudget == status.RemainingBudget && Eligible == status.Eligible && LastResetControllerTurnCount == status.LastResetControllerTurnCount &&
-            ExpiresAtSideTurnStart == status.ExpiresAtSideTurnStart;
+        internal bool SameBudgetHistory(ShieldStatus other) => other != null && Origin == other.Origin &&
+            RemainingBudget == other.RemainingBudget && LastResetControllerTurnCount == other.LastResetControllerTurnCount &&
+            ExpiresAtSideTurnStart == other.ExpiresAtSideTurnStart;
+
+        public override bool SameValues(AppliedStatus other) => other is ShieldStatus status &&
+            SameBudgetHistory(status) && Eligible == status.Eligible;
     }
 
     public sealed class AttackIncreaseStatus : AppliedStatus

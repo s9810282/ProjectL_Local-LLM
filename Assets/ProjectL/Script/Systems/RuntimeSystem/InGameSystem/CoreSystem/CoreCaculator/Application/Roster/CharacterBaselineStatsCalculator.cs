@@ -8,7 +8,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 {
     /// <summary>
     /// 정의·레벨·메인 지속 상태·영혼 수로 배치 전 기준 수치를 계산한다. 전투 생성과 보유 능력치 조회가 공유한다.
-    /// 기준 공격력·최대 체력의 출처를 고른다: 메인은 지속 상태(저장된 성장 결과), 서브·적은 레벨 파생 값(<see cref="UnitLevelGrowthRules"/>).
+    /// 메인의 공격력·최대 체력·방어력은 지속 상태에서 읽고, 서브·적은 <see cref="UnitLevelGrowthRules"/>로 계산한다.
     /// 체력은 <see cref="CharacterHealthRules"/>에 맡기고, 역할·소유 권한 검사는 호출자가 따로 한다.
     /// Buffer·DB·Unity를 참조하지 않는다.
     /// </summary>
@@ -52,7 +52,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static CharacterBaselineStats Leveled(UnitDefinition definition, int level, int soulCount, int traitAttackBonus = 0)
         {
             int maxHealth = UnitLevelGrowthRules.MaxHealth(definition, level);
-            return Create(definition,UnitLevelGrowthRules.AttackPower(definition, level),maxHealth,soulCount,                CharacterHealthRules.Health(maxHealth, soulCount, null),                definition.MoveRange,definition.PhysicalDefense,traitAttackBonus);
+            return Create(definition, UnitLevelGrowthRules.AttackPower(definition, level), maxHealth, soulCount,
+                CharacterHealthRules.Health(maxHealth, soulCount, null), definition.MoveRange,
+                UnitLevelGrowthRules.PhysicalDefense(definition, level), traitAttackBonus);
         }
 
         private static CharacterBaselineStats Create(UnitDefinition definition,int baseAttackPower,            int baseMaxHealth,int soulCount,HealthStateSnapshot health,int moveRange,            int physicalDefense,int traitAttackBonus = 0)

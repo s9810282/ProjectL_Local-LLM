@@ -2,6 +2,7 @@ using System;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Rules;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Movement;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Diagnostics;
@@ -31,18 +32,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 throw new InvalidOperationException("이동 취소 원본이나 제한된 역산 후보가 유효하지 않습니다.");
             var expectedFinal = CombatCommandComposition.Project(expected);
             if (result == null || result.MoveCommandNumber != checkpoint.MoveCommandNumber ||
-                result.Participants.Count != expected.UndoMovement.Participants.Count ||
-                !result.Participants.Zip(expected.UndoMovement.Participants, (a, b) => a.SameValues(b)).All(same => same) ||
-                result.RemovedEffects.Count != expected.UndoMovement.RemovedEffects.Count ||
-                !result.RemovedEffects.Zip(expected.UndoMovement.RemovedEffects, (a, b) => a.SameValues(b)).All(same => same) ||
+                result.Moves.Count != expected.UndoMovement.Moves.Count ||
+                !result.Moves.Zip(expected.UndoMovement.Moves, (a, b) => a.SameValues(b)).All(same => same) ||
                 published.Count != expectedFinal.Characters.Count || !published.All(c => expectedFinal.Characters.Any(c.SameValues)) ||
-                transition.Characters.Created.Count != 0 || transition.Characters.Owned.Count != 0 || transition.Characters.Souls.Count != 0 ||
-                transition.Characters.Main != null || !transition.FinalState.SameGameplayValues(expected.FinalState) ||
-                !transition.Field.Final.SameValues(input.Souls) || transition.EnvironmentBindings != null || transition.InventoryChange != null ||
+                transition.Characters.Created.Count != 0 || transition.Characters.Owned.Count != 0 ||
+                transition.Characters.Souls.Count != expected.Characters.Souls.Count ||
+                !transition.Characters.Souls.All(s => expected.Characters.Souls.Any(e => e.Id == s.Id &&
+                    e.ExpectedCount == s.ExpectedCount && e.FinalCount == s.FinalCount)) ||
+                !SameMainChange(transition.Characters.Main, expected.Characters.Main) || !transition.FinalState.SameGameplayValues(expected.FinalState) ||
+                !transition.Field.Final.SameValues(expectedFinal.Souls) || transition.EnvironmentBindings != null || transition.InventoryChange != null ||
                 transition.RewardChange != null || transition.RewardSettlement != null || transition.Completion != null || transition.ConsumedSoulIds.Count != 0 ||
-                !SameUndoEvents(expected.Events, transition.Events))
+                transition.BlockedContacts.Count != 0 || !SameUndoEvents(expected.Events, transition.Events))
                 throw new InvalidOperationException("이동 취소 결과가 현재 원본에서 계산한 제한된 복원과 다릅니다.");
         }
+
+        private static bool SameMainChange(MainCharacterPersistentChange actual, MainCharacterPersistentChange expected) =>
+            actual == null ? expected == null : expected != null && actual.Id == expected.Id &&
+            actual.Expected.SameValues(expected.Expected) && actual.Final.SameValues(expected.Final);
 
         /// <summary>반응까지 끝난 한 명령의 사실에서 취소 메타데이터만 결정한다.</summary>
         public static CombatCommandTransition Reconcile(CombatCommandTransition resolved)
@@ -52,6 +58,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             using var sample = CoreProfiling.Sample(CoreProfileSection.MovementUndoReconcile);
             var input = resolved.Input;
             var final = CombatCommandComposition.Project(resolved);
+            MovementRecoveryUndo.ValidateRoute(resolved);
             var evidence = CombatChangeEvidenceReader.ReadAll(resolved);
             var numericUses = CombatHealthExecution.CollectMovementUses(resolved.HealthExecutions);
             ValidateNumericUses(resolved, numericUses);
@@ -63,24 +70,122 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 throw new InvalidOperationException("이동 효과 사용에 대응하는 확정 실행·출처 근거가 없습니다.");
             if (!SameUses(uses, resolved.MovementEffectUses)) resolved = resolved.WithMovementEffectUses(uses);
             var records = input.State.MovementUndo;
-            foreach (var change in evidence) records = records.WithoutAffected(change);
+            bool changesPlacement = input.Kind is CombatCommandKind.Move or CombatCommandKind.UndoMove;
+            for (int i = 0; i < evidence.Count && records.Checkpoints.Count != 0; i++)
+            {
+                if (changesPlacement && IsPlacementEffect(stream[i], resolved.UndoMovement)) continue;
+                if (changesPlacement && WeakGroundCalculator.TryAdvanceGuards(stream[i],
+                    resolved.UndoMovement?.Moves.SelectMany(m => m.RemovedEffects), records, out var advanced))
+                {
+                    records = advanced;
+                    continue;
+                }
+                records = records.WithoutAffected(evidence[i]);
+            }
+            // 붕괴 사건은 위에서 기대 원본만 옮기므로, 그 낭떠러지에 실제 추락이 있으면 기여한 이동을 여기서 확정한다.
+            records = WeakGroundCalculator.CommitFallenSources(stream, records);
             if (uses.Length != 0) records = records.WithoutAffected(new CombatChangeEvidence(CombatChangeEvidenceKind.Action,
-                Array.Empty<EntityId>(), Array.Empty<CellCoord>(), uses.Where(u => u.Movement.HasValue).Select(u => u.Movement.Value).ToArray()));
-            if (!InPlayerTurn(final) ||
+                Array.Empty<EntityId>(), Array.Empty<CellCoord>(), uses.Where(u => u.Kind != MovementEffectUseKind.GroundDeparture &&
+                    u.Movement.HasValue).Select(u => u.Movement.Value).ToArray()));
+            // 실제 공격이 일어나면 공격자·피격자와 관계없이 그 전에 끝난 이동을 모두 확정한다.
+            if (stream.Any(e => e is CombatAttackEvent or CombatPlayerSkillAttackEvent ||
+                    e is CombatRoarEvent roar && roar.Attack.HasValue) || !InPlayerTurn(final) ||
                 final.State.Turn.ControllerTurnSequence != input.State.Turn.ControllerTurnSequence)
                 records = MovementUndoState.Empty;
+            if (resolved.UndoMovement != null)
+            {
+                var restoredSouls = resolved.UndoMovement.Moves.SelectMany(m => m.RemovedEffects)
+                    .OfType<MovementRecoveryReceipt>().SelectMany(r => r.Souls).ToArray();
+                if (restoredSouls.Length > 0)
+                    records = records.WithCheckpoints(records.Checkpoints.Select(record => new MovementUndoCheckpoint(record.Movement,
+                        record.Participants.Select(p => p.WithOriginFacts(p.OriginFacts.WithRestoredSouls(restoredSouls))).ToArray(),
+                        record.Effects)).ToArray());
+            }
             var retained = records.Checkpoints.Where(c => c.BattleInstanceId == input.BattleInstanceId &&
                 c.ControllerTurnSequence == final.State.Turn.ControllerTurnSequence &&
-                MovementEffectUndo.GuardsMatch(final, c) && c.Participants.All(p => final.Characters.Any(a => p.ExpectedAfterMove.SameValues(a)) &&
+                MovementEffectUndo.GuardsMatch(final, c) && c.Participants.All(p => final.Characters.Any(p.MatchesCurrent) &&
                     p.OriginFacts.SameValues(MovementUndoOriginFacts.Capture(p.Restoration.To, final.State, final.EnvironmentBindings, final.Souls)))).ToList();
             var created = CreateCheckpoint(resolved, final, evidence);
             if (created != null && !uses.Any(u => u.Movement == created.Movement ||
                 u.SourceId.HasValue && created.Effects.OfType<MovementTrailReceipt>().Any(t => t.CreatedSource.Id == u.SourceId.Value))) retained.Add(created);
-            var next = retained.Count == 0 ? MovementUndoState.Empty : new MovementUndoState(retained);
+            var next = ReconcileDepartures(resolved, records, retained);
             if (next.SameValues(input.State.MovementUndo)) next = input.State.MovementUndo;
             return ReferenceEquals(resolved.FinalState.MovementUndo, next) ? resolved :
                 resolved.WithFinalState(resolved.FinalState.With(movementUndo: next));
         }
+
+        /// <summary>실행 순서로 출발 당시 허용치를 재검사한 뒤 마지막 이동부터 돌려보냅니다.</summary>
+        internal static bool TryGetReturnGroup(MovementUndoState state, MovementUndoCheckpoint selected,
+            out IReadOnlyList<MovementUndoCheckpoint> returnOrder)
+        {
+            var group = new List<MovementUndoCheckpoint> { selected };
+            var removedSources = PackedGroundIds(selected).ToHashSet();
+            foreach (var departure in state.Departures)
+            {
+                if (!departure.Sources.Any(s => removedSources.Contains(s.Id))) continue;
+                int bonus = GroundCompactionTraitRule.MovementBonus(departure.Sources
+                    .Where(s => !removedSources.Contains(s.Id)).Select(s => s.Bonus));
+                if (VoluntaryMovementRules.Allowance(departure.AllowanceInputs, bonus).GetValueOrDefault() >= departure.DistanceSpent)
+                    continue;
+                if (!state.TryGet(departure.Movement.ActorId, out var dependent) || dependent.Movement != departure.Movement)
+                {
+                    returnOrder = Array.Empty<MovementUndoCheckpoint>();
+                    return false;
+                }
+                group.Add(dependent);
+                removedSources.UnionWith(PackedGroundIds(dependent));
+            }
+            group.Reverse();
+            returnOrder = group;
+            return true;
+        }
+
+        private static IEnumerable<long> PackedGroundIds(MovementUndoCheckpoint checkpoint) =>
+            checkpoint.Effects.OfType<MovementTrailReceipt>().Where(r => r.CreatedSource.Key == TraitKey.GroundCompaction)
+                .Select(r => r.CreatedSource.Id);
+
+        private static MovementUndoState ReconcileDepartures(CombatCommandTransition resolved, MovementUndoState records,
+            List<MovementUndoCheckpoint> retained)
+        {
+            var input = resolved.Input;
+            var departures = records.Departures.AsEnumerable();
+            if (resolved.UndoMovement != null)
+            {
+                var returned = resolved.UndoMovement.Moves.Select(m =>
+                    new MovementEffectId(input.BattleInstanceId, input.State.Turn.ControllerTurnSequence, m.ActorId, m.MoveCommandNumber)).ToHashSet();
+                var removedSources = input.State.MovementUndo.Checkpoints.Where(c => returned.Contains(c.Movement))
+                    .SelectMany(PackedGroundIds).ToHashSet();
+                departures = departures.Where(d => !returned.Contains(d.Movement)).Select(d => d.WithoutSources(removedSources));
+                retained.RemoveAll(c => returned.Contains(c.Movement));
+            }
+            if (retained.Count == 0) return MovementUndoState.Empty;
+            var pendingSources = retained.SelectMany(PackedGroundIds).ToHashSet();
+            var history = departures.Where(d => d.Sources.Any(s => pendingSources.Contains(s.Id))).ToList();
+            if (input.Kind == CombatCommandKind.Move && input.ProcessingKind == CombatProcessingKind.Command)
+            {
+                var sources = resolved.MovementEffectUses.Where(u => u.Kind == MovementEffectUseKind.GroundDeparture &&
+                    u.ConsumerId == input.ActorId).Select(u => (Id: u.SourceId.Value, Bonus: u.CapturedAmount)).ToArray();
+                if (sources.Any(s => pendingSources.Contains(s.Id)))
+                {
+                    var actor = input.Characters.Single(c => c.EntityId == input.ActorId);
+                    int distance = resolved.Events.OfType<CombatCharacterEvent>().Count(e => e.Kind == CombatEventKind.Moved &&
+                        e.Final.EntityId == actor.EntityId && e.MovementCause?.Agency != CombatMovementAgency.Forced && e.Expected.Anchor != e.Final.Anchor);
+                    if (resolved.PathMovement?.DistanceSpent != distance)
+                        throw new InvalidOperationException("출발 흔적을 사용한 이동의 거리와 실제 자발 이동 사건 수가 다릅니다.");
+                    var move = new MovementEffectId(input.BattleInstanceId, input.State.Turn.ControllerTurnSequence, actor.EntityId, input.Number);
+                    history.Add(new MovementDeparture(move, distance, VoluntaryMovementRules.CaptureInputs(actor), sources));
+                }
+            }
+            return new MovementUndoState(retained, history);
+        }
+
+        // 위치 특성의 알림과 상태 변경은 다른 유닛의 이동 기록을 소모하지 않는다.
+        private static bool IsPlacementEffect(CombatEvent fact, MovementUndoResult appliedUndo) => fact switch
+        {
+            CombatTraitStateEvent state => MovementUndoResult.IsPlacementEffectChange(state.Expected, state.Final, appliedUndo),
+            CombatEffectsEvent effects => effects.Traits.All(MovementEffectUndo.IsPlacementShieldActivation),
+            _ => false
+        };
 
         internal static bool InPlayerTurn(CombatCommandInput input) => input.State.Phase == CombatFlowPhase.PlayerInput &&
             input.State.Turn.StagePhase == StagePhase.Combat && input.State.Turn.ControllerPhase == CombatControllerPhase.Player;
@@ -145,13 +250,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 swap.Expected.Rotation != swap.Final.Rotation || swap.Final.ActionUse != passengerBefore.ActionUse ||
                 !swap.Final.StageRecord.SameValues(passengerBefore.StageRecord))) return null;
             int recorded = before.OwnedId.HasValue ? path.DistanceSpent : 0;
-            var effects = MovementEffectUndo.Capture(input, final);
-            if (effects == null || !after.StageRecord.SameValues(before.StageRecord.Add(distanceMoved: recorded)) ||
+            var effects = MovementEffectUndo.Capture(transition, final);
+            if (effects == null ||
                 !MovementEffectUndo.ForwardCharactersMatch(input, final, effects, recorded, passengerBefore)) return null;
             if (!MovementEffectUndo.ForwardEnvironmentMatches(input, final, effects) || !input.EnvironmentBindings.SameValues(final.EnvironmentBindings) ||
-                !input.Souls.SameValues(final.Souls) || !input.Main.SameValues(final.Main) || !input.ItemInventory.SameValues(final.ItemInventory) ||
+                !input.ItemInventory.SameValues(final.ItemInventory) ||
                 input.GoldBalance != final.GoldBalance || input.FameBalance != final.FameBalance ||
-                input.SoulCounts.Count != final.SoulCounts.Count || input.SoulCounts.Any(p => !final.SoulCounts.TryGetValue(p.Key, out var count) || p.Value != count) ||
                 input.Owned.Count != final.Owned.Count || input.Owned.Any(o => !final.Owned.Any(n => o.SameValues(n))) ||
                 input.Characters.Count != final.Characters.Count) return null;
             var replay = input.Characters.ToDictionary(c => c.EntityId);
@@ -161,9 +265,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 CharacterCombatFacts expected = e is CombatCharacterEvent move ? move.Expected : (e as CombatTraitStateEvent)?.Expected;
                 CharacterCombatFacts next = e is CombatCharacterEvent movement ? movement.Final : (e as CombatTraitStateEvent)?.Final;
+                if (e is CombatSoulEvent collection)
+                {
+                    var pickup = collection.Characters.Characters.Single();
+                    expected = pickup.Expected;
+                    next = pickup.Final;
+                }
                 if (expected == null) continue;
                 if (!replay.TryGetValue(expected.EntityId, out var prior) || !prior.SameValues(expected)) return null;
-                if (e is CombatCharacterEvent step && step.Final.EntityId == before.EntityId)
+                if (e is CombatCharacterEvent step && step.Kind == CombatEventKind.Moved && step.Final.EntityId == before.EntityId)
                 {
                     if (steps >= path.EnteredCells.Count || step.Expected.Anchor != input.Path.Cells[steps] ||
                         step.Final.Anchor != path.EnteredCells[steps]) return null;
@@ -174,11 +284,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             if (steps != path.DistanceSpent || path.FinalStop != path.EnteredCells.Last() ||
                 !replay[before.EntityId].With(stageRecord: after.StageRecord).SameValues(after)) return null;
             var participants = new List<MovementUndoParticipant> {
-                new MovementUndoParticipant(after, MovementUndoOriginFacts.Capture(before.Anchor.Value, input.State, input.EnvironmentBindings, input.Souls),
+                new MovementUndoParticipant(after, MovementUndoOriginFacts.Capture(before.Anchor.Value, final.State, final.EnvironmentBindings, final.Souls),
                     before.Rotation.Value, true, recorded) };
             if (passengerBefore != null)
                 participants.Add(new MovementUndoParticipant(final.Characters.Single(c => c.EntityId == passengerBefore.EntityId),
-                    MovementUndoOriginFacts.Capture(passengerBefore.Anchor.Value, input.State, input.EnvironmentBindings, input.Souls), passengerBefore.Rotation.Value));
+                    MovementUndoOriginFacts.Capture(passengerBefore.Anchor.Value, final.State, final.EnvironmentBindings, final.Souls), passengerBefore.Rotation.Value));
             return new MovementUndoCheckpoint(new MovementEffectId(input.BattleInstanceId, input.State.Turn.ControllerTurnSequence,
                 before.EntityId, input.Number), participants, effects);
         }
@@ -190,13 +300,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 bool same = (a[i], b[i]) switch
                 {
-                    (CombatCharacterEvent x, CombatCharacterEvent y) => x.Kind == y.Kind && x.Expected.SameValues(y.Expected) && x.Final.SameValues(y.Final),
-                    (CombatTraitStateEvent x, CombatTraitStateEvent y) => x.Expected.SameValues(y.Expected) && x.Final.SameValues(y.Final),
+                    (CombatCharacterEvent x, CombatCharacterEvent y) => x.Kind == y.Kind && x.Expected.SameValues(y.Expected) &&
+                        x.Final.SameValues(y.Final) && x.DamageCause == y.DamageCause && y.DamageOrigins.Count == 0 &&
+                        y.MovementCause == null && !y.TornadoSourceId.HasValue,
+                    (CombatStructureEvent x, CombatStructureEvent y) => x.Kind == y.Kind && x.Expected.SameValues(y.Expected) &&
+                        x.Final.SameValues(y.Final) && x.DamageCause == y.DamageCause && y.DamageOrigins.Count == 0 && y.MovementCause == null,
+                    (CombatTraitStateEvent x, CombatTraitStateEvent y) => x.Expected.SameValues(y.Expected) && x.Final.SameValues(y.Final) &&
+                        y.Origin == null && x.ExpectedStats.SameValues(y.ExpectedStats) && x.FinalStats.SameValues(y.FinalStats),
                     (CombatMovementSourceEvent x, CombatMovementSourceEvent y) => (x.Expected == null ? y.Expected == null : x.Expected.SameValues(y.Expected)) && x.Final.SameValues(y.Final),
                     (CombatEffectsEvent x, CombatEffectsEvent y) => x.Categories.Count == 0 && y.Categories.Count == 0 &&
                         x.Traits.Count == y.Traits.Count && x.Traits.Zip(y.Traits, (p, q) => p.SourceUnitId == q.SourceUnitId && p.TraitKey == q.TraitKey &&
                             p.TraitActivationKind == q.TraitActivationKind && p.Magnitude == q.Magnitude &&
-                            p.TargetIds.SequenceEqual(q.TargetIds) && p.TargetCells.SequenceEqual(q.TargetCells)).All(value => value),
+                            p.TargetIds.SequenceEqual(q.TargetIds) && p.TargetCells.SequenceEqual(q.TargetCells) &&
+                            p.AttackDirection == q.AttackDirection && p.TargetCell == q.TargetCell &&
+                            q.ResultOrigin == null && q.Interception == null && q.ChildAttack == null).All(value => value),
                     _ => false
                 };
                 if (!same) return false;
@@ -222,9 +339,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     departed = true;
                     var actor = step.Expected;
                     foreach (var trail in GroundCompactionTraitRule.SourcesAt(actor.Anchor.Value,
-                        new MovementEnvironmentFacts(environment.Values.ToArray())))
+                        new MovementEnvironmentFacts(environment.Values.ToArray())).Where(t => t.KnownTo.Contains(actor.Owner)))
                         yield return new MovementEffectUse(TrailMovement(input, trail.Id), trail.Origin, actor.EntityId,
-                            MovementEffectUseKind.GroundDeparture, execution, sourceId: trail.Id);
+                            MovementEffectUseKind.GroundDeparture, execution, sourceId: trail.Id, capturedAmount: trail.MovementRangeBonus);
                 }
                 var attack = execution is CombatAttackEvent attacked ? attacked.Attack :
                     execution is CombatRoarEvent roar ? roar.Attack : null;
@@ -245,9 +362,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 character.DamageOrigins.Any(o => SameOrigin(o, origin)),
             CombatTraitStateEvent state => state.Final.EntityId == recipient && SameOrigin(state.Origin, origin),
             CombatHeldEnvironmentEvent held => held.CharacterId == recipient && SameOrigin(held.Origin, origin),
+            CombatBarrierChargeConsumedEvent charge => charge.RecipientId == recipient && ReferenceEquals(charge.DamageOrigin, origin),
             CombatEffectsEvent effects => effects.Traits.Any(t => t.TargetIds.Contains(recipient) && SameOrigin(t.ResultOrigin, origin) &&
                 t.TraitActivationKind is TraitActivationKind.DamageModified or TraitActivationKind.ShieldAbsorbed),
-            CombatItemEvent item => item.HolderId == recipient && item.Stage == ItemEventStage.BeforeDamage && item.DamageKind.HasValue,
+            CombatItemEvent item => item.HolderId == recipient &&
+                (item.Stage is ItemEventStage.BeforeDamage or ItemEventStage.FinalHealthLoss) &&
+                (item.DamageOrigin != null ? ReferenceEquals(item.DamageOrigin, origin) : item.DamageKind.HasValue),
             _ => false
         };
 

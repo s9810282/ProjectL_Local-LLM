@@ -142,6 +142,10 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Plans
                 }
             }
 
+            // 패배 선택이 확정될 때까지 전투·Run을 유지합니다. 표시가 끝나면 View가 선택을 받습니다.
+            if (facts.HasPendingDefeat)
+                return facts.IsSubmissionSuspended ? CombatStep.Nothing : CombatStep.Of(CombatStepKind.SuspendSubmissions);
+
             // 6. 승패 없이 전투가 없으면 할 일이 없다.
             if (!facts.HasBattle)
                 return CombatStep.Nothing;
@@ -238,7 +242,7 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Plans
 
             ICombatProgressReader progress = context.Progress;
             CombatProgressFacts facts = progress.Read();
-            if (facts.HasCompletion || facts.IsAbandonRequested || !facts.HasBattle)
+            if (facts.HasCompletion || facts.HasPendingDefeat || facts.IsAbandonRequested || !facts.HasBattle)
                 context.Advance.CancelPreparation();
             CombatStep step = Decide(in facts);
             switch (step.Kind)

@@ -45,9 +45,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
                 throw new InvalidOperationException("보유 능력치 조회는 DB 초기화와 서비스 바인딩이 필요합니다.");
 
             RunOutcome outcome = _buffers.RunProgressReadSink.Outcome;
-            if (_buffers.CombatStateReadSink.HasBattle)
-                return Empty(CharacterStatsQueryStatus.BattleActive, outcome);
 
+            // 전투 중에도 보유 능력치는 같은 원본에서 계산한다(덱 조회와 같은 규칙). 필드 유닛의 전투 수치는 전투 사실이 원본이다.
             // 보유 목록·영혼·메인 지속 상태를 같은 호출에서 캡처한다.
             ICharacterBufferReadSink characters = _buffers.CharacterReadSink;
             OwnedCharacterRecord[] owned = characters.Owned.ToArray();

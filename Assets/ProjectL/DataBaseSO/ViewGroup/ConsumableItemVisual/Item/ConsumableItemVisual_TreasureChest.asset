@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0673b4fb0ebe160be586f71a90eb2a0f, type: 3}
+  m_Name: ConsumableItemVisual_TreasureChest
+  m_EditorClassIdentifier: 
+  consumableItemVisualData:
+    itemKey: 10
+    displayName: "\uC815\uCCB4\uBD88\uBA85\uC758 \uBCF4\uBB3C \uC0C1\uC790"
+    icon: {fileID: -925975320, guid: 4f5a25e089e614e458b3f3885b74125d, type: 3}
+    description: "\uC124\uBA85\uB3C4 \uB4E3\uC9C0 \uC54A\uACE0 \uAD6C\uB9E4\uD55C
+      \uC815\uCCB4\uBD88\uBA85\uC758 \uBCF4\uBB3C \uC0C1\uC790\uC774\uB2E4. \n\uC2EC\uC0C1\uCE58
+      \uC54A\uC740 \uAE30\uC6B4\uC774 \uB290\uAEF4\uC9C4\uB2E4."
+    itemSoundPreset: -1
+    activationCues:
+      effects: []
+      shakes: []
+    activationTexts:
+    - effectKind: 2
+      effectText: "\uCCB4\uB825 +{amount}"
+      color: {r: 0.68, g: 1, b: 0.54, a: 1}
+    - effectKind: 7
+      effectText: "\uBC29\uC5B4\uB825 +{amount}"
+      color: {r: 0.62, g: 0.9, b: 1, a: 1}
+    - effectKind: 8
+      effectText: "\uD53C\uD574 \uBB34\uD6A8 {amount}\uD68C"
+      color: {r: 0.62, g: 0.9, b: 1, a: 1}
+    - effectKind: 9
+      effectText: "\uCCB4\uB825 -{amount}"
+      color: {r: 1, g: 0.58, b: 0.49, a: 1}
+    - effectKind: 10
+      effectText: "\uBC29\uC5B4\uB825 {amount} \uACE0\uC815"
+      color: {r: 1, g: 0.58, b: 0.49, a: 1}

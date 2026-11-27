@@ -61,6 +61,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal Color NexusReinforcementRange => _colors.NexusReinforcementRangeColor;
         /// <summary>포효가 임박한 보스의 포효 범위 색입니다(테두리·채우기, 포효 예고 설계 RF4).</summary>
         internal Color RoarForecast => _colors.RoarForecastColor;
+        /// <summary>다음 턴 경계의 플랫폼 끝 자리 색입니다(테두리·채우기, 기둥·플랫폼 View 설계 PP6).</summary>
+        internal Color PlatformForecast => _colors.PlatformForecastColor;
+        /// <summary>공격 호버의 기둥 충격 칸·잔해 칸 색입니다(기둥·플랫폼 View 설계 PP6).</summary>
+        internal Color PillarImpact => _colors.PillarImpactColor;
+        /// <summary>운석이 떨어질 칸 색입니다(테두리·채우기, 메테오 View 계획 TP-6).</summary>
+        internal Color MeteorWarning => _colors.MeteorWarningColor;
+        /// <summary>운석 불길 칸 색입니다(테두리·채우기).</summary>
+        internal Color MeteorFlame => _colors.MeteorFlameColor;
+        /// <summary>용암이 솟구칠 칸 색입니다(테두리·채우기, 용암 분출 View 계획 TP-6).</summary>
+        internal Color LavaEruptionWarning => _colors.LavaEruptionWarningColor;
+        /// <summary>1장 보스 음파가 지나갈 열 색입니다(테두리·채우기, 1장 보스 패턴 View 계획 TP-5).</summary>
+        internal Color SoundWaveWarning => _colors.SoundWaveWarningColor;
+        /// <summary>1장 보스 포효가 칠 부채꼴 색입니다(테두리·채우기).</summary>
+        internal Color Stage1RoarWarning => _colors.Stage1RoarWarningColor;
+        /// <summary>백염이 다음 진영 끝에 지나갈 칸 색입니다(테두리·채우기, 백염 View 계획 TP-6).</summary>
+        internal Color WhiteFlamePath => _colors.WhiteFlamePathColor;
+        /// <summary>용암 사슬 예고 경로 색입니다(테두리·채우기).</summary>
+        internal Color LavaChainWarning => _colors.LavaChainWarningColor;
+        /// <summary>꼬리 보스 분쇄 경고 중심 칸 색입니다(테두리·채우기, 꼬리 보스 View 계획 TP-4).</summary>
+        internal Color TailShatterCenter => _colors.TailShatterCenterColor;
+        /// <summary>꼬리 보스 분쇄 경고 불길 칸 색입니다(테두리·채우기).</summary>
+        internal Color TailShatterFire => _colors.TailShatterFireColor;
+        /// <summary>꼬리 보스 휩쓸기 범위 색입니다(테두리·채우기).</summary>
+        internal Color TailSweepArea => _colors.TailSweepAreaColor;
         /// <summary>스킬 모드의 다음 점 후보 칸 색입니다(테두리·채우기, 전투 스킬 View 설계 SK2).</summary>
         internal Color SkillCandidate => _colors.SkillCandidateColor;
         /// <summary>스킬 모드에서 고른 점 색입니다(테두리·채우기).</summary>
@@ -116,6 +140,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 case FieldHighlightColor.GimmickHoverRange: color = GimmickHoverRange; return true;
                 case FieldHighlightColor.NexusReinforcementRange: color = NexusReinforcementRange; return true;
                 case FieldHighlightColor.RoarForecast: color = RoarForecast; return true;
+                case FieldHighlightColor.PlatformForecast: color = PlatformForecast; return true;
+                case FieldHighlightColor.PillarImpact: color = PillarImpact; return true;
+                case FieldHighlightColor.MeteorWarning: color = MeteorWarning; return true;
+                case FieldHighlightColor.MeteorFlame: color = MeteorFlame; return true;
+                case FieldHighlightColor.LavaEruptionWarning: color = LavaEruptionWarning; return true;
+                case FieldHighlightColor.SoundWaveWarning: color = SoundWaveWarning; return true;
+                case FieldHighlightColor.Stage1RoarWarning: color = Stage1RoarWarning; return true;
+                case FieldHighlightColor.WhiteFlamePath: color = WhiteFlamePath; return true;
+                case FieldHighlightColor.LavaChainWarning: color = LavaChainWarning; return true;
+                case FieldHighlightColor.TailShatterCenter: color = TailShatterCenter; return true;
+                case FieldHighlightColor.TailShatterFire: color = TailShatterFire; return true;
+                case FieldHighlightColor.TailSweepArea: color = TailSweepArea; return true;
                 case FieldHighlightColor.SkillCandidate: color = SkillCandidate; return true;
                 case FieldHighlightColor.SkillPoint: color = SkillPoint; return true;
                 case FieldHighlightColor.Static: return TryGetZone(zone, out color);

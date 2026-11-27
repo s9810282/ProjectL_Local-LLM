@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using ProjectL.Systems.RuntimeSystem.BufferSystems.Character;
+using ProjectL.Systems.RuntimeSystem.BufferSystems.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
@@ -101,7 +102,7 @@ namespace ProjectL.Tests.CoreIntegration
 
         private static CharacterBuffer CreateBuffer(long revision = 0)
         {
-            var buffer = new CharacterBuffer(1, revision);
+            var buffer = new CharacterBuffer(new CombatStateBuffer(), rosterRevision: revision);
             Assert.That(buffer.Acquire(new[] { MainRequest(),
                 new RosterAcquireRequest(EntityKey.Unit_Shielder, CharacterOwnershipRole.Sub) }).Succeeded, Is.True);
             return buffer;

@@ -252,12 +252,14 @@ namespace ProjectL.Render.Shader.View.CustomShader.UI.Tests.Editor
             public IUISystemService UIServiceCommand { get; }
             public IInputSystemServiceContext InputServiceCommand => null;
             public IOptionCloseRequestService OptionCloseRequests => null;
+            public IUnitInfoCloseRequests UnitInfoCloseRequests => null;
             public IRenderServiceContext RenderServiceCommand => null;
             public IGlobalUIPresentation GlobalUIPresentation => null;
             public IUITextPresentation UITextPresentation => null;
             public IUtilitySystemServiceContext UtilityServiceCommand => null;
             public IJobSystemServiceContext JobServiceCommand => null;
             public IAudioSystemService AudioServiceCommand => null;
+            public IGameTimeService GameTime => null;
         }
     }
 }

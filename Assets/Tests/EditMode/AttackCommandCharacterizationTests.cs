@@ -98,7 +98,7 @@ namespace ProjectL.Tests.Core
             Assert.That(movement, Is.GreaterThan(directDeath));
             Assert.That(arrivalDeath, Is.GreaterThan(movement));
             Assert.That(result.Attack.Value.Hits.ToArray().Single(h => h.TargetId == new EntityId(2)).DamageDealt, Is.EqualTo(20));
-            Assert.That(result.Field.Final.Entries, Is.Empty);
+            Assert.That(result.Field.Final.Entries.Count, Is.EqualTo(2));
         }
 
         /// <summary>C7: 연쇄 공격이 직접 맞고 살아남은 스플래시 대상을 다시 때린다. 공격 결과에는 연쇄 피해가 없다(G8, I-4).</summary>
@@ -192,12 +192,12 @@ namespace ProjectL.Tests.Core
             "final: C1:100, C2:0, C3:66, C10:100, souls:0";
 
         private const string C8Expected =
-            "events: Attacked, HealthChanged:2, HealthChanged:3, Died:5, Effects:Knockback/c0, Effects:Knockback/c0, Moved:2, Moved:3, Object:72:2, Held:2, Source:72, Effects:KillChainAttack/c0, Held:2\n" +
-            "previewEvents: Attacked, HealthChanged:2, HealthChanged:3, Died:5, Effects:Knockback/c0, Effects:Knockback/c0, Moved:2, Moved:3, Object:72:2, Held:2, Source:72\n" +
+            "events: Attacked, HealthChanged:2, HealthChanged:3, Died:5, Effects:Knockback/c0, Effects:Knockback/c0, Moved:2, Moved:3, Object:72:2, Held:2, Source:72, Effects:KillChainAttack/c0, Held:2, SoulFieldSettled\n" +
+            "previewEvents: Attacked, HealthChanged:2, HealthChanged:3, Died:5, Effects:Knockback/c0, Effects:Knockback/c0, Moved:2, Moved:3, Object:72:2, Held:2, Source:72, SoulFieldSettled\n" +
             "hits: 2:Primary:100:20:80, 3:Additional:70:14:86, 5:Additional:70:1:0\n" +
             "previewTargets: 2:Primary:20:0:80, 3:Additional:14:0:86, 5:Additional:14:0:0\n" +
             "affected: (3,2), (4,2), (5,2), (3,3), (4,3), (5,3), (3,4), (4,4), (5,4)\n" +
-            "final: C1:100, C2:80, C3:86, C5:0, C10:100, souls:0";
+            "final: C1:100, C2:80, C3:86, C5:0, C10:100, souls:1";
 
         private static void Pin(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules, string expected)
         {

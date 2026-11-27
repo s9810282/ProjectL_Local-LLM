@@ -77,7 +77,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 .Select(c => (Id: c.EntityId, Owner: c.Owner, Cells: c.OccupiedCells))
                 .Concat(input.State.Structures.Where(s => !s.Health.IsDead).Select(s => (Id: s.EntityId, Owner: s.Owner, Cells: s.OccupiedCells)))
                 .OrderBy(c => c.Id).Select(c => (c.Id, c.Owner, (IReadOnlyList<CellCoord>)c.Cells.OrderBy(p => p.Y).ThenBy(p => p.X).ToArray())).ToArray();
-            var collectors = input.Kind == CombatCommandKind.Move ? input.Characters.Where(c => arrivals.ContainsKey(c.EntityId) && c.OwnedId.HasValue).ToArray()
+            // 영혼 읽기: 도착 칸에 더해 스스로 걸어간 경로의 칸도 읽습니다(지나가며 먹음, 소울 드롭 지나가기 2026-11-26).
+            // 진입 칸은 이동자 경로라 이동자가 아군일 때만 수집 대상입니다.
+            var soulCells = new HashSet<CellCoord>(arrivals.Values);
+            if (actor.OwnedId.HasValue) soulCells.UnionWith(entries);
+            var souls = input.Kind == CombatCommandKind.Move
+                ? input.Souls.Entries.Where(s => soulCells.Contains(s.Cell)).OrderBy(s => s.Id).ToArray() : Array.Empty<SoulFieldFacts>();
+            var collectors = input.Kind == CombatCommandKind.Move ? input.Characters.Where(c => c.OwnedId.HasValue &&
+                    (arrivals.ContainsKey(c.EntityId) || c.EntityId == actor.EntityId && souls.Length != 0)).ToArray()
                 : Array.Empty<CharacterCombatFacts>();
             var owned = input.Owned.Where(o => o.Id == actor.OwnedId || collectors.Any(c => c.OwnedId == o.Id)).OrderBy(o => o.Id.Value).ToArray();
             var definitions = profileReads.Entries.Values.Where(profile => !profile.OwnedId.HasValue)
@@ -91,7 +98,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 foreach (var binding in ArtifactEffectCompiler.Compile(input.Artifacts).Rules.Span)
                 {
                     if (binding.Rule is SoulAltarRule soul)
-                        artifactInputs.Add((binding.Origin, soul.Amounts.AttackBonus, soul.Amounts.MaxHealthBonus, soul.Amounts.HealAmount, soul.DurationUnitTurns));
+                        artifactInputs.Add((binding.Origin, soul.Amounts.AttackBonus, soul.Amounts.MaxHealthBonus, soul.Amounts.HealAmount, soul.DurationFactionTurns));
                     else if (binding.Rule is HealingChaliceRule heal)
                         artifactInputs.Add((binding.Origin, 0, 0, heal.HealAmount, 0));
                 }
@@ -99,14 +106,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 environment,
                 input.State, occupancy, input.Characters.Where(c => targets.Contains(c.EntityId)).OrderBy(c => c.EntityId).ToArray(),
                 input.State.Structures.Where(s => targets.Contains(s.EntityId)).OrderBy(s => s.EntityId).ToArray(),
-                input.Kind == CombatCommandKind.Move ? input.Souls.Entries.Where(s => arrivals.Values.Contains(s.Cell)).OrderBy(s => s.Id).ToArray() : Array.Empty<SoulFieldFacts>(),
+                souls,
                 owned, input.SoulCounts.Where(p => owned.Any(o => o.Id == p.Key)).ToDictionary(p => p.Key, p => p.Value),
                 collectors.Any(c => c.OwnershipRole == Contracts.Roster.CharacterOwnershipRole.Main) ? input.Main : null,
                 definitions, artifactInputs, input.EnvironmentBindings,
                 input.ObstacleContents.Where(p => targets.Contains(p.EntityId)).OrderBy(p => p.EntityId).ToArray(), ownedProfiles,
                 tornadoActivated ? input.State.EnvironmentProgress.RandomState : (uint?)null,
                 Domain.Movement.MovementRouteValidator.SwapPassenger(input, input.Path.Endpoint), input.Battle?.GimmickDefinitions,
-                Domain.Movement.GimmickOccupancyRules.BlockingCells(input.State.Gimmicks).ToArray());
+                Domain.Movement.GimmickOccupancyRules.BlockingCells(input.State.Gimmicks).ToArray(),
+                Domain.Movement.TailOccupancy.Cell(input.State, input.Characters));
         }
 
         /// <summary>같은 정의 키/보유 식별자의 읽기는 같은 선택 원본이어야 한다.</summary>
@@ -143,17 +151,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 SameMover(a.Mover, b.Mover) &&
                 (a.PositionSwapPassenger == null ? b.PositionSwapPassenger == null : a.PositionSwapPassenger.SameValues(b.PositionSwapPassenger)) &&
                 SameList(a.Occupancy, b.Occupancy, (x, y) => x.Id == y.Id && x.Owner == y.Owner && x.Cells.SequenceEqual(y.Cells)) &&
-                SameList(a.EffectTargets, b.EffectTargets, SameTarget) &&
+                SameList(a.EffectTargets, b.EffectTargets, (x, y) => SameTarget(x, y) &&
+                    SameBarrierCharges(x.StatusEffects, y.StatusEffects)) &&
                 SameList(a.EffectStructures, b.EffectStructures, (x, y) => x.EntityId == y.EntityId && x.Owner == y.Owner &&
                     Equals(x.ObstacleDurability, y.ObstacleDurability) && x.Health.Equals(y.Health) &&
                     x.Anchor == y.Anchor && x.Rotation == y.Rotation && x.OccupiedCells.SequenceEqual(y.OccupiedCells)) &&
                 a.VisibleEnvironment.SameValues(b.VisibleEnvironment) &&
                 a.EnvironmentRandomState == b.EnvironmentRandomState &&
                 a.GimmickBlockingCells.SequenceEqual(b.GimmickBlockingCells) &&
+                a.ExposedTailCell == b.ExposedTailCell &&
                 SameList(a.VisibleTornadoAreas, b.VisibleTornadoAreas, (x, y) => x.SameValues(y)) &&
                 a.VisibleTerrainBindings.SameValues(b.VisibleTerrainBindings) &&
                 ObstacleContentProfile.SameValues(a.ObstacleContents, b.ObstacleContents) &&
-                SameList(a.Souls, b.Souls, (x, y) => x.Id == y.Id && x.Cell == y.Cell && x.Origin.Equals(y.Origin) && x.HealAmount == y.HealAmount && x.RemainingUnitTurns == y.RemainingUnitTurns) &&
+                SameList(a.Souls, b.Souls, (x, y) => x.SameValues(y)) &&
                 SameList(a.Collectors, b.Collectors, (x, y) => x.SameValues(y)) &&
                 a.SoulCounts.Count == b.SoulCounts.Count && a.SoulCounts.All(p => b.SoulCounts.TryGetValue(p.Key, out int count) && count == p.Value) &&
                 // 부분 비교(의도 미확인): 메인 지속 값 중 셋만 본다. SameValues로 바꾸면 동작이 바뀐다. 설계 Q-B2.
@@ -191,6 +201,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 x.PhysicalDefense == y.PhysicalDefense && x.AttackPower == y.AttackPower && x.ArtifactAttackBonus == y.ArtifactAttackBonus &&
                 x.TraitAttackBonus == y.TraitAttackBonus && x.EffectiveAttackPower == y.EffectiveAttackPower && x.SoulAttackBonus == y.SoulAttackBonus && x.SoulMaxHealthBonus == y.SoulMaxHealthBonus && x.PositionAttackBonus == y.PositionAttackBonus;
         }
+
+        private static bool SameBarrierCharges(StatusEffectSet a, StatusEffectSet b) =>
+            ReferenceEquals(a, b) || SameList(a.Entries.OfType<BarrierChargeStatus>().ToArray(),
+                b.Entries.OfType<BarrierChargeStatus>().ToArray(), (left, right) => left.SameValues(right));
 
         private static bool SameTrait(TraitStatusSnapshot a, TraitStatusSnapshot b) => a switch
         {

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.Unit
 {
     /// <summary>
-    /// 재생 쪽이 유닛 표시를 건드리는 유일한 입구입니다(연출 조립 설계 B13). 채널(자세·서는 자리·크기·걸음 배치·표시 회전·사망 유지·이동 투명도·피격 플래시·사건 클립)을
+    /// 재생 쪽이 유닛 표시를 건드리는 유일한 입구입니다(연출 조립 설계 B13). 채널(자세·서는 자리·크기·걸음 배치·표시 회전·사망 유지·이동 원본 숨김·피격 플래시·사건 클립)을
     /// 대여로 내주고, 사실 그리기가 묻는 소유 사실(배치 유지·회전 덮기)의 원본입니다. 연출 값은 대여 없이 읽기로 함께 줍니다.
     /// </summary>
     /// <remarks>
@@ -28,27 +28,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private readonly Dictionary<EntityId, DeathHold> _deathHolds = new();
         // 사실 회전을 덮는 표시 회전입니다(걸음 전 회전·경로 끝 방향 복귀).
         private readonly Dictionary<EntityId, Quaternion> _facing = new();
-        // 이동 투명도 층은 지금처럼 전투에 하나입니다(입력 미리보기의 이동 원본).
-        private Appearance _movementOpacity;
+        // 이동 원본 숨김 층은 지금처럼 전투에 하나입니다(입력 미리보기의 이동 원본).
+        private Appearance _movementHidden;
         // 서는 자리를 접은 경고를 유닛마다 한 번만 남깁니다(유닛 행동 설계 AA8).
         private readonly HashSet<EntityId> _foldWarned = new();
 
         internal CombatUnitPresentationWindow(ICombatUnitTargets targets) =>
             _targets = targets ?? throw new ArgumentNullException(nameof(targets));
 
-        /// <summary>공격 자세를 시작합니다. 표시가 없으면 예외이고, 꺼진 표시면 대여가 예외를 던집니다.</summary>
-        internal ICombatAttackUnitPose BeginAttackPose(EntityId id, Action cancelled = null)
-        {
-            if (!_targets.TryGet(id, out var target))
-                throw new InvalidOperationException($"[CombatUnitPresentationWindow] 공격 표시가 없습니다: {id}.");
-            RequireNoPlacement(id);
-            return target.BeginPose(cancelled);
-        }
-
         /// <summary>
         /// 켜진 표시에 조립 실행의 자세를 시작합니다(조각 실행 대여 묶음이 부름 — 소환 등장·피격·사망 반응 등, 보스 활성화 설계 D6b·피격 구조 정리 설계 HC1).
         /// 표시가 없거나 꺼져 있으면 false입니다. 도약 중간 경유의 걸음 배치는 양보받고, 자세는 그 공중 자리에서 시작합니다(평가 C4-05).
-        /// 자세를 여는 두 입구(이것과 <see cref="BeginAttackPose"/>)가 같은 규칙입니다. 옛 반응 자세 입구 <c>BeginPose</c>는 반응이 조립으로 옮겨 걷었습니다.
+        /// 자세를 여는 입구는 이것 하나입니다. 옛 반응 자세 입구 <c>BeginPose</c>는 반응이 조립으로 옮겨, 옛 공격 자세 입구 <c>BeginAttackPose</c>는 코드 모션과 함께 걷었습니다(포효 설계 RA8).
         /// </summary>
         internal bool TryBeginPose(EntityId id, Action cancelled, out ICombatUnitPose pose)
         {
@@ -101,7 +92,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         }
 
         /// <summary>
-        /// 켜진 표시의 크기 배율 대여를 시작합니다(포효 커지기, 설계 D6b). 자세와 따로라 커진 채로 공격 자세를 재생할 수 있습니다.
+        /// 켜진 표시의 크기 배율 대여를 시작합니다(소환 등장·낭떠러지 추락 작아지기, 설계 D6b). 자세와 따로라 크기를 바꾼 채로 자세를 재생할 수 있습니다.
         /// 표시가 없거나 꺼져 있으면 false입니다.
         /// </summary>
         internal bool TryBeginScale(EntityId id, Action cancelled, out ICombatUnitScale scale)
@@ -132,7 +123,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
         /// <summary>
         /// 그 유닛의 지금 걸음 배치를 다른 대여에 양보할 수 있게 표시합니다(평가 C4-05). 도약 중간 경유에서 보간을 멈추고 배치만 쥔 레인이 부릅니다.
-        /// 그 뒤 자세(<see cref="BeginAttackPose"/>·<see cref="TryBeginPose"/>)나 서는 자리(<see cref="TryBeginStand"/>)를 빌리면
+        /// 그 뒤 자세(<see cref="TryBeginPose"/>)나 서는 자리(<see cref="TryBeginStand"/>)를 빌리면
         /// 예외·거절 대신 이 배치를 빼고 <paramref name="yielded"/>를 한 번 부릅니다. 되찾기는 레인이 합니다.
         /// 표시는 지금 배치 하나에 붙어, 배치가 끝나거나 새 배치로 바뀌면 사라집니다. 배치가 없으면 아무 일도 하지 않습니다.
         /// </summary>
@@ -230,25 +221,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal bool CanHoldDeath(EntityId id) => TryGetActive(id, out _) && !_deathHolds.ContainsKey(id);
 
         /// <summary>
-        /// 이동 원본을 흐리게 보입니다(입력 미리보기). 앞의 이동 투명도는 먼저 끝냅니다. 켜진 표시가 없으면 예외입니다.
+        /// 이동 원본 모델을 숨깁니다(입력 미리보기 — 고스트만 커서를 따라감). 앞의 이동 숨김은 먼저 끝냅니다. 켜진 표시가 없으면 예외입니다.
         /// 적용이 실패하면 이 층을 끝낸 뒤 예외를 다시 던집니다.
         /// </summary>
-        internal ICombatUnitAppearance BeginMovementOpacity(EntityId id, float opacity)
+        internal ICombatUnitAppearance BeginMovementHidden(EntityId id)
         {
-            EndMovementOpacity();
+            EndMovementHidden();
             if (!TryGetActive(id, out var target))
                 throw new InvalidOperationException("[CombatUnitPresentationWindow] 이동 원본의 활성 표시가 없습니다.");
             var appearance = new Appearance(this, id);
-            _movementOpacity = appearance;
+            _movementHidden = appearance;
             try
             {
-                target.SetMovementOpacity(opacity);
+                target.SetMovementHidden();
             }
             catch (Exception error)
             {
                 try
                 {
-                    EndMovementOpacity();
+                    EndMovementHidden();
                 }
                 catch (Exception cleanup)
                 {
@@ -263,7 +254,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         internal bool CanFlash(EntityId id) => TryGetActive(id, out var target) && target.SupportsHitFlash;
 
         /// <summary>
-        /// 켜진 표시의 피격 플래시 층 대여를 시작합니다. 유닛마다 하나이고, 이동 반투명 층과는 표시가 합쳐 씁니다.
+        /// 켜진 표시의 피격 플래시 층 대여를 시작합니다. 유닛마다 하나이고, 이동 숨김 층과는 표시가 합쳐 씁니다.
         /// 표시가 없거나 꺼졌거나 외형 층을 쓸 수 없으면 false입니다.
         /// </summary>
         internal bool TryBeginFlash(EntityId id, Action cancelled, out ICombatUnitFlash flash)
@@ -288,23 +279,68 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return true;
         }
 
-        /// <summary>켜진 표시의 피격 동작입니다(반응 설정 읽기와 같은 조건, 클립 칸 다시 짜기 설계 CS1). 묶음이나 피격 칸이 없으면 false입니다.</summary>
+        /// <summary>
+        /// 켜진 표시의 피격 동작입니다(반응 설정 읽기와 같은 조건, 클립 칸 다시 짜기 설계 CS1). 묶음이나 피격 칸이 없으면 false입니다.
+        /// 상태 동작이 켜져 있고 그 줄에 피격이 있으면 그것을 줍니다(꼬리 보스 View 설계 TB23, 계획 TP-53 — 피격 동작 고르기는 이 함수 하나).
+        /// </summary>
         internal bool TryGetHitClip(EntityId id, out CombatClipMotion clip)
         {
             clip = null;
             if (!TryGetActive(id, out var target))
                 return false;
-            clip = _targets.AnimationSettingsOf(target.EntityKey)?.Hit;
+            CombatUnitAnimationData animation = _targets.AnimationSettingsOf(target.EntityKey);
+            if (animation == null)
+                return false;
+            clip = animation.TryGetStance(target.Stance, out CombatUnitStanceData stance) && stance.Hit != null ? stance.Hit : animation.Hit;
             return clip != null;
         }
 
-        /// <summary>표시 중인 유닛의 공격 클립입니다(공격 설정 읽기와 같은 조건, 계획 P4). 묶음이나 공격 칸이 없으면 false입니다.</summary>
-        internal bool TryGetAttackClip(EntityId id, out CombatClipAttackData clip)
+        /// <summary>
+        /// 그 유닛의 상태 동작을 바꿉니다(꼬리 보스 View 설계 TB21·TB23, 계획 TP-52). None이면 거둡니다. 표시가 없거나 그 유닛 묶음에 그 상태의 줄이 없으면
+        /// 아무것도 하지 않습니다(줄 없는 유닛은 보통 Idle·보통 피격 그대로). 꺼진 표시도 상태는 기억합니다(다시 켜지면 그 Idle로 돎).
+        /// </summary>
+        internal void SetStance(EntityId id, CombatUnitStanceKey key)
+        {
+            if (!_targets.TryGet(id, out ICombatUnitPresentationTarget target))
+                return;
+            if (key == CombatUnitStanceKey.None)
+            {
+                target.SetStance(CombatUnitStanceKey.None, null);
+                return;
+            }
+            CombatUnitAnimationData animation = _targets.AnimationSettingsOf(target.EntityKey);
+            if (animation != null && animation.TryGetStance(key, out CombatUnitStanceData stance))
+                target.SetStance(key, stance);
+        }
+
+        /// <summary>
+        /// 켜진 표시의 패턴 동작(공격·피격이 아닌 동작, 발구르기 등)입니다(2026-11-21). 묶음이나 그 열쇠의 줄이 없으면 false이고, 부르는 쪽은 동작 없이 진행합니다.
+        /// </summary>
+        internal bool TryGetMotionClip(EntityId id, CombatUnitMotionKey key, out CombatClipMotion clip)
         {
             clip = null;
+            if (!TryGetActive(id, out var target))
+                return false;
+            CombatUnitAnimationData animation = _targets.AnimationSettingsOf(target.EntityKey);
+            return animation != null && animation.TryGetMotion(key, out clip);
+        }
+
+        /// <summary>
+        /// 표시 중인 유닛의 공격 동작입니다(공격 설정 읽기와 같은 조건, 계획 P4). 열쇠의 특수 공격 줄이 그 유닛 묶음에 있으면 그 줄의 동작이고
+        /// <paramref name="special"/>에 그 줄을 줍니다(특수 공격 동작 설계 SA2). 줄이 없거나 열쇠가 없으면(null) 공격 칸이고 <paramref name="special"/>은 null입니다.
+        /// 묶음이나 공격 칸이 없으면 false입니다(특수 줄은 공격 칸이 있을 때만 있음).
+        /// </summary>
+        /// <param name="key">공격 모양의 특수 줄 열쇠입니다(<c>CombatAttackShape.SpecialKey</c>). 일반 공격은 null입니다.</param>
+        internal bool TryGetAttackClip(EntityId id, CombatSpecialAttackKey? key, out CombatClipAttackData clip, out CombatSpecialAttackData special)
+        {
+            clip = null;
+            special = null;
             if (!_targets.TryGet(id, out var target))
                 return false;
-            clip = _targets.AnimationSettingsOf(target.EntityKey)?.Attack;
+            CombatUnitAnimationData animation = _targets.AnimationSettingsOf(target.EntityKey);
+            if (animation == null)
+                return false;
+            clip = animation.AttackFor(key, out special);
             return clip != null;
         }
 
@@ -314,7 +350,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// </summary>
         internal CombatAttackPresentationData AttackSettingsOf(EntityKey key) => _targets.AttackSettingsOf(key);
 
-        /// <summary>그 유닛의 표시 대상이 있는지입니다. 공격 표시 덮어쓰기로 코드 모션을 시작할 때 표시 없는 공격자를 거릅니다(평가 C10-12).</summary>
+        /// <summary>그 유닛의 표시 대상이 있는지입니다.</summary>
         internal bool HasTarget(EntityId id) => _targets.TryGet(id, out _);
 
         /// <summary>조기 공격이 기존 자세·클립·특성 행동을 빼앗지 않고 시작할 수 있는지입니다.</summary>
@@ -333,22 +369,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 return false;
             settings = _targets.AttackSettingsOf(target.EntityKey);
             return settings != null;
-        }
-
-        /// <summary>
-        /// 지금 표시의 곡사 무기입니다. 표시가 없으면 false, 무기가 없으면 예외입니다(데이터 오류).
-        /// 곡사인지와 연출 값은 부르는 쪽(곡사 전략, <c>CombatMortarStyle</c>)이 이미 압니다(View 3라운드 W8, 계획 Vf3.8).
-        /// </summary>
-        internal bool TryGetMortarWeapon(EntityId id, out CatusCannonWeaponView weapon)
-        {
-            weapon = null;
-            if (!_targets.TryGet(id, out var target))
-                return false;
-            weapon = target.MortarWeapon;
-            if (weapon == null)
-                throw new InvalidOperationException($"[CombatUnitPresentationWindow] 곡사 무기 연결이 없습니다: {target.EntityKey}.");
-            weapon.Validate();
-            return true;
         }
 
         /// <summary>켜진 표시의 피격·사망 연출 값만 읽습니다. 자세는 조립 실행이 따로 빌립니다(<see cref="TryBeginPose"/>, 피격 구조 정리 설계 HC1).</summary>
@@ -385,30 +405,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         /// <summary>사실에서 사라진 유닛의 표시 회전을 지웁니다. 표시는 건드리지 않습니다.</summary>
         internal void ForgetFacing(EntityId id) => _facing.Remove(id);
 
-        /// <summary>그 유닛이 이동 투명도를 가졌으면 끝냅니다. 사실에서 필드를 떠났거나 죽은 유닛에 씁니다.</summary>
-        internal void EndMovementOpacityFor(EntityId id)
+        /// <summary>그 유닛이 이동 원본 숨김을 가졌으면 끝냅니다. 사실에서 필드를 떠났거나 죽은 유닛에 씁니다.</summary>
+        internal void EndMovementHiddenFor(EntityId id)
         {
-            if (_movementOpacity != null && _movementOpacity.Id == id)
-                EndMovementOpacity();
+            if (_movementHidden != null && _movementHidden.Id == id)
+                EndMovementHidden();
         }
 
-        /// <summary>이동 투명도를 원래 외형으로 되돌립니다. 반복 호출해도 안전합니다.</summary>
-        internal void EndMovementOpacity()
+        /// <summary>이동 원본 숨김을 원래 외형으로 되돌립니다. 반복 호출해도 안전합니다.</summary>
+        internal void EndMovementHidden()
         {
-            Appearance current = _movementOpacity;
-            _movementOpacity = null;
+            Appearance current = _movementHidden;
+            _movementHidden = null;
             if (current != null && _targets.TryGet(current.Id, out var target))
-                target.ClearMovementOpacity();
+                target.ClearMovementHidden();
         }
 
         /// <summary>
-        /// 표시가 풀로 돌아갔습니다. 그 유닛의 표시 회전과 이동 투명도 주인을 지웁니다. 반환 표시는 풀 정리가 외형을 되돌립니다.
+        /// 표시가 풀로 돌아갔습니다. 그 유닛의 표시 회전과 이동 원본 숨김 주인을 지웁니다. 반환 표시는 풀 정리가 외형을 되돌립니다.
         /// </summary>
         internal void OnReturned(EntityId id)
         {
             _facing.Remove(id);
-            if (_movementOpacity != null && _movementOpacity.Id == id)
-                _movementOpacity = null;
+            if (_movementHidden != null && _movementHidden.Id == id)
+                _movementHidden = null;
         }
 
         /// <summary>
@@ -530,12 +550,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
 
             internal EntityId Id { get; }
 
-            public bool IsCurrent => ReferenceEquals(_owner._movementOpacity, this);
+            public bool IsCurrent => ReferenceEquals(_owner._movementHidden, this);
 
             public void Restore()
             {
                 if (IsCurrent)
-                    _owner.EndMovementOpacity();
+                    _owner.EndMovementHidden();
             }
         }
     }

@@ -3,6 +3,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domai
 using System;
 using System.Collections.Generic;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Traits.Rules;
 
@@ -17,7 +18,6 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private readonly int _capturedAcceleration;
         internal int CapturedAcceleration => _capturedAcceleration;
         private bool _finished;
-        internal bool IsFinished => _finished;
         internal bool HasActiveAncestor
         {
             get
@@ -66,14 +66,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             .Where(t => selection.EligibleCharacters.Any(c => c.EntityId == t.Key && !c.Health.IsDead &&
                 new HostilityPolicy().AreHostile(actor.Owner, c.Owner))).Select(t => t.Key).Distinct().Count();
 
-        internal void Finish(IDictionary<EntityId, CharacterCombatFacts> characters)
+        /// <summary>최초 완료에서만 실제 차감량과 상태 변화를 기록합니다. 차감할 양이 없어도 최초 완료는 true입니다.</summary>
+        internal bool Finish(IDictionary<EntityId, CharacterCombatFacts> characters, List<CombatEvent> events)
         {
-            if (_finished) return;
+            if (_finished) return false;
             _finished = true;
-            var actor = characters[ActorId];
-            int held = AccelerationTraitRule.Held(actor.Stats);
-            if (_capturedAcceleration > 0 && held > 0)
-                characters[ActorId] = actor.With(stats: AccelerationTraitRule.WithHeld(actor.Stats, Math.Max(0, held - _capturedAcceleration)));
+            var before = characters[ActorId];
+            int held = AccelerationTraitRule.Held(before.Stats);
+            int spent = Math.Min(held, _capturedAcceleration);
+            if (spent > 0)
+            {
+                var after = before.With(stats: AccelerationTraitRule.WithHeld(before.Stats, held - spent));
+                characters[ActorId] = after;
+                var origin = CombatCommandEvents.FindOrigin(events, ActorId);
+                CombatCommandEvents.Trait(events, ActorId, TraitKey.Acceleration, TraitActivationKind.StatusConsumed,
+                    spent, new[] { ActorId }, after.OccupiedCells, origin);
+                CombatCommandEvents.TraitState(events, before, after, origin);
+            }
+            return true;
         }
     }
 }

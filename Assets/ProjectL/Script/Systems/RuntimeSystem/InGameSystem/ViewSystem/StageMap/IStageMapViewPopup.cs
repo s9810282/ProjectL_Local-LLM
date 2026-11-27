@@ -14,6 +14,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageMap
         /// <summary>제출한 요청의 결과를 기다립니다. 결과 대기가 없는 팝업은 늘 거짓입니다.</summary>
         bool IsWaiting { get; }
 
+        /// <summary>열린 채 종이를 접어 두었습니다(수명 부품의 값). 접기 위젯이 없는 팝업은 늘 거짓입니다.</summary>
+        bool IsMinimized { get; }
+
         /// <summary>부모가 기본 Layer를 연결한 뒤 이미 열린 화면을 인수합니다.</summary>
         void Start();
 

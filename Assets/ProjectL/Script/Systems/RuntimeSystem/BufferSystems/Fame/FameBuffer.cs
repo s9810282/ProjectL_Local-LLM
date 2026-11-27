@@ -20,6 +20,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Fame
     {
         int PrepareAmount(int expected, int final);
         void InstallAmount(int prepared);
+        void RestoreOpening((int Amount, int RunEarned) opening);
 
         /// <summary>Run 초기화 때 이번 Run 획득 합계만 0으로 돌린다. 잔액은 바꾸지 않는다.</summary>
         void ResetRunEarned();
@@ -45,6 +46,12 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Fame
             if (prepared > Amount)
                 RunEarned = checked(RunEarned + (prepared - Amount));
             Amount = prepared;
+        }
+
+        void IFameBufferStore.RestoreOpening((int Amount, int RunEarned) opening)
+        {
+            Amount = opening.Amount;
+            RunEarned = opening.RunEarned;
         }
 
         public void ResetRunEarned() => RunEarned = 0;

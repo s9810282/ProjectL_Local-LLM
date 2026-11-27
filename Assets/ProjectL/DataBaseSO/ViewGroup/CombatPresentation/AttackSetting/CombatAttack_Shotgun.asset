@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CombatAttack_Shotgun
   m_EditorClassIdentifier: 
   projectile: {fileID: 11400000, guid: bd9bbd55b75009fa18235c2beb8ab83c, type: 2}
-  codeMotion: {fileID: 11400000, guid: d61d1eca5c59ec09ad322b20e2f44c5f, type: 2}
   cues:
     effects:
     - effect: 3

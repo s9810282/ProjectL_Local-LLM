@@ -58,6 +58,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         case CombatPillarTerrainEvent terrain:
                             ChangeTerrain(terrain);
                             break;
+                        case CombatTerrainShatterCliffEvent cliff:
+                            _sources[cliff.Final.Id] = cliff.Final;
+                            if (_changed.ContainsKey(cliff.Final.Id)) _changed[cliff.Final.Id] = cliff.Final;
+                            if (cliff.Expected == null)
+                                _bindings = new EnvironmentSemanticBindings(_bindings.TerrainSourceIds.Append(cliff.Final.Id).ToArray(),
+                                    _bindings.ObjectSourceIds, _bindings.ObstacleEntityIds);
+                            break;
                         case CombatCharacterEvent character:
                             if (character.DamageCause == CombatDamageCause.PillarCrush) RecordCrush(character);
                             _characters[character.Final.EntityId] = character.Final;
@@ -151,11 +158,24 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 Require(_crushed[fall].SequenceEqual(fall.CrushedUnitIds) &&
                     _destroyed[fall].SequenceEqual(fall.DestroyedObstacleIds), "압사·장애물 파괴 뒤의 지형 변경");
                 Require(CanReceiveDebris(change.Final.Cell), "기존 벽·메운 바닥·플랫폼·생존 구조물 보존");
+                for (int i = 0; i < change.CoveredFumaroles.Count; i++)
+                {
+                    var vent = change.CoveredFumaroles[i];
+                    Require(_bindings.TerrainSourceIds.Contains(vent.Id) && _sources.TryGetValue(vent.Id, out var source) &&
+                        source is StaticTerrainFact active && active.IsCoveredFumaroleSuccessor(vent), "분기공 비활성화 원본");
+                    _sources[vent.Id] = vent;
+                    _changed[vent.Id] = vent;
+                }
+                foreach (var source in _sources.Values)
+                {
+                    if (source is not StaticTerrainFact terrain || !terrain.Active || terrain.Cell != change.Final.Cell) continue;
+                    Require(terrain.Kind != StaticTerrainKind.Fumarole || !_bindings.TerrainSourceIds.Contains(terrain.Id),
+                        "잔해 칸의 활성 분기공 누락");
+                    Require(change.Expected != null || terrain.Kind != StaticTerrainKind.Cliff, "낭떠러지 위의 새 벽");
+                }
                 if (change.Expected == null)
                 {
-                    Require(!_sources.ContainsKey(change.Final.Id) && !_sources.Values.OfType<StaticTerrainFact>().Any(t =>
-                        t.Active && t.Cell == change.Final.Cell && t.Kind == StaticTerrainKind.Cliff),
-                        "일반 바닥의 새 벽 원본");
+                    Require(!_sources.ContainsKey(change.Final.Id), "일반 바닥의 새 벽 원본");
                     _bindings = new EnvironmentSemanticBindings(_bindings.TerrainSourceIds.Append(change.Final.Id).ToArray(),
                         _bindings.ObjectSourceIds, _bindings.ObstacleEntityIds);
                 }

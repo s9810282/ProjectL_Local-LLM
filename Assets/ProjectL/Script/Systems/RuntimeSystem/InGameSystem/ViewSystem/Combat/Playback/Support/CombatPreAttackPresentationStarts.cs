@@ -52,7 +52,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 throw new ArgumentNullException(nameof(result));
             for (int i = 0; i < result.Events.Count; i++)
             {
-                // 포효는 전용 코드 모션이며 일반 공격 클립 설정으로 바꾸지 않습니다.
+                // 공격 사건만 봅니다. 포효도 보스 공격 클립을 쓰지만 선행 구간 앞당김(WithLead)은 받지 않습니다(포효 설계 §6 범위 밖).
                 if (result.Events[i] is not CombatAttackEvent attackEvent)
                     continue;
                 CombatClipAttackData clip = _clipOf(attackEvent.Attack.AttackerId);

@@ -160,7 +160,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
                 return CombatStartBlock.PieceBusy;
             // 그 사건 주체의 유닛 실행이 통과 규칙을 들고 있고 그 규칙이 이 사건을 통과시키면 막지 않습니다(피격 구조 정리 설계 HC3).
             // 밀림과 함께 가는 피격·연발 앞 탄의 접촉 피격이 그렇고, 어떤 사건을 통과시키는지는 규칙(CombatComposition.SubjectPass)이 정합니다.
-            if (SubjectPassOf(query.Item)?.Passes(query.Item) == true)
+            if (SubjectPassOf(query)?.Passes(query.Item) == true)
                 return CombatStartBlock.None;
             return CombatSubjectBlocking.Blocks(query, this) ? CombatStartBlock.PieceSubject : CombatStartBlock.None;
         }
@@ -182,10 +182,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Playback
         // 그 사건 주체의 유닛 실행이 들고 있는 통과 규칙입니다. 실행이 없거나 주체가 없거나 규칙이 없으면 null입니다.
         // 실행이 없을 때(재생 중 대부분의 사건)는 사건 형식 표를 읽지 않고 바로 돌아갑니다(묶음 끝 검토 ⑨).
         // 그 유닛의 유닛 실행은 하나뿐이라(주체마다 하나) 통과시켜도 그 유닛의 다른 연출을 건너뛰지 않습니다. 행동 실행 막기는 FindBlock이 먼저 봅니다.
-        private ICombatRunSubjectPass SubjectPassOf(CombatEvent item)
+        // 주체는 막기 판정과 같은 것(묶음 주체가 먼저, 동시 밀림 대상 차례 계획 TP-1)이라 한 대상이 일으킨 주체 없는 사건도 그 대상 실행의 규칙에 묻습니다.
+        private ICombatRunSubjectPass SubjectPassOf(in CombatStartQuery query)
         {
-            if (_runs.Count == 0 || item == null) return null;
-            return CombatEventTypeTable.TryGetSubject(item, out EntityId subject) ? FindUnitRun(subject)?.Composition.SubjectPass : null;
+            if (_runs.Count == 0 || query.Item == null) return null;
+            return query.TryGetSubject(out EntityId subject) ? FindUnitRun(subject)?.Composition.SubjectPass : null;
         }
 
         /// <summary>프레임 번호를 올립니다. 이 프레임에 신호로 바뀐 항목은 이 프레임 시간을 받지 않습니다(설계 BP2 규칙 2, B14 O4).</summary>

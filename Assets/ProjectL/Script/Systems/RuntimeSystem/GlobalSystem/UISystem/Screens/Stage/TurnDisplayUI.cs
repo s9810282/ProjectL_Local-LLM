@@ -12,7 +12,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
     /// </summary>
     /// <remarks>
     /// 투명도는 같은 오브젝트의 CanvasGroup으로 바꿉니다. 없으면 처음 쓸 때 붙입니다(배경·글자를 함께 흐리게).
-    /// 다시 열면 등장부터 다시 하고, 바로 닫으면(<see cref="Dismiss"/>) 연출 없이 닫습니다. 시간은 시간 배율과 무관합니다.
+    /// 다시 열면 등장부터 다시 하고, 바로 닫으면(<see cref="Dismiss"/>) 연출 없이 닫습니다. 안내 시간은 전투 배속을 따릅니다.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class TurnDisplayUI : UIBase
@@ -89,7 +89,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
             ValidateAnimationSetting(HoldSeconds, 0f, "유지 시간");
             ValidateAnimationSetting(FadeOutSeconds, 0f, "퇴장 시간");
             ValidateAnimationSetting(IntroSeconds + HoldSeconds + FadeOutSeconds, 0f, "전체 시간");
-            _openedAt = Time.unscaledTimeAsDouble;
+            _openedAt = Time.timeAsDouble;
             HasCompleted = false;
             _isShowing = true;
             // 켜지는 첫 프레임부터 커진 투명 상태로 보이게 먼저 맞춥니다.
@@ -107,7 +107,7 @@ namespace ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Screens.Stage
         private void Update()
         {
             if (!_isShowing) return;
-            float elapsed = (float)(Time.unscaledTimeAsDouble - _openedAt);
+            float elapsed = (float)(Time.timeAsDouble - _openedAt);
             if (elapsed >= IntroSeconds + HoldSeconds + FadeOutSeconds)
             {
                 HasCompleted = true;

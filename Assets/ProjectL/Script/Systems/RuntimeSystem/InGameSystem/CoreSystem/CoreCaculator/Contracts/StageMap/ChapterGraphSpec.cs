@@ -78,7 +78,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             var keys = new HashSet<int>();
             var rules = new ChapterStageDistributionRule[pools.Length];
             long totalWeight = 0;
-            ChapterStageKind? pinnedKind = null;
+            ChapterStagePool pinPool = null;
             ChapterStagePool firstPool = null;
             for (int i = 0; i < pools.Length; i++)
             {
@@ -91,7 +91,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                         throw new ArgumentException($"보스 스테이지 {key}가 {pool.Rule.Kind} 후보에 있습니다.", nameof(stagePools));
                     if (!keys.Add(key))
                         throw new ArgumentException($"스테이지 {key}가 둘 이상의 후보 묶음에 있습니다.", nameof(stagePools));
-                    if (pin != null && pin.StageKey.Value == key) pinnedKind = pool.Rule.Kind;
+                    if (pin != null && pin.StageKey.Value == key) pinPool = pool;
                     if (firstStageKey == key) firstPool = pool;
                 }
                 rules[i] = pool.Rule;
@@ -99,11 +99,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             }
             if (totalWeight == 0)
                 throw new ArgumentException("남은 자리를 채울 종류가 없습니다. 가중치가 하나 이상 양수여야 합니다.", nameof(stagePools));
-            if (pin != null && pinnedKind == null)
+            if (pin != null && pinPool == null)
                 throw new ArgumentException(
                     $"고정할 스테이지 {pin.StageKey.Value}는 이 맵의 일반 스테이지 후보가 아닙니다(보스 {bossStageKey}).", nameof(pin));
 
-            bool placesFirst = firstStageKey != 0 && (pin == null || pin.NodeId.Value != FirstLayerNodeId);
             if (firstStageKey != 0)
             {
                 if (!singleFirstLayer)
@@ -111,17 +110,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
                 if (firstPool == null)
                     throw new ArgumentException(
                         $"첫 층 스테이지 {firstStageKey}는 이 맵의 일반 스테이지 후보가 아닙니다(보스 {bossStageKey}).", nameof(firstStageKey));
-                // 첫 층 스테이지는 다른 노드의 추첨에서 빠진다. 그 종류가 다른 노드에도 놓일 수 있으면 다른 후보가 있어야 한다.
-                int covered = (placesFirst ? 1 : 0) + (pinnedKind == firstPool.Rule.Kind ? 1 : 0);
-                bool drawsMore = firstPool.Rule.Weight > 0 || firstPool.Rule.MinimumCount > covered;
-                if (drawsMore && firstPool.StageKeys.Count < 2)
-                    throw new ArgumentException(
-                        $"첫 층 스테이지 {firstStageKey}는 다른 노드에 나오지 않습니다. {firstPool.Rule.Kind} 노드가 다른 깊이에도 생길 수 있어 후보가 하나 더 필요합니다.",
-                        nameof(firstStageKey));
             }
 
-            string placementError = ChapterStageDistributionRule.FindPlacementError(rules, depthCount - 2, widthMin, singleFirstLayer, pinnedKind,
-                placesFirst ? firstPool.Rule.Kind : (ChapterStageKind?)null);
+            string placementError = ChapterStageDistributionRule.FindDepthError(rules, depthCount - 2, pin != null || firstPool != null);
             if (placementError != null) throw new ArgumentException(placementError, nameof(stagePools));
 
             DepthCount = depthCount;
@@ -138,6 +129,52 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             BossStageKey = bossStageKey;
             Pin = pin;
             FirstStageKey = firstStageKey;
+            if (pin != null)
+            {
+                ValidateWidths(DrawWidths(new Random(seed)), firstPool, pinPool);
+            }
+            else
+            {
+                ValidateWidths(CreateWidths(() => widthMin), firstPool, null);
+                if (widthMin != widthMax) ValidateWidths(CreateWidths(() => widthMax), firstPool, null);
+            }
+        }
+
+        // 첫 층이 하나여도 폭 난수는 한 번 소비한다. 연결에 쓰일 다음 난수의 위치가 유지된다.
+        internal int[] DrawWidths(Random random) => CreateWidths(() => random.Next(WidthMax - WidthMin + 1) + WidthMin);
+
+        private int[] CreateWidths(Func<int> nextWidth)
+        {
+            var widths = new int[DepthCount - 1];
+            for (int depth = 1; depth < widths.Length; depth++)
+            {
+                int width = nextWidth();
+                widths[depth] = depth == 1 && SingleFirstLayer ? 1 : width;
+            }
+            return widths;
+        }
+
+        // 일반 맵은 최소 폭에서 최소 개수의 자리가 가장 적고 최대 폭에서 추첨으로 채울 자리가 가장 많다.
+        // 개발 고정은 노드 ID가 속할 깊이까지 시드로 결정되므로 그 시드에서 뽑은 폭을 사용한다.
+        private void ValidateWidths(int[] widths, ChapterStagePool firstPool, ChapterStagePool pinPool)
+        {
+            var placement = new ChapterStagePlacement(this, widths);
+            if (PlacesFirstStage) placement.Fix(firstPool, 1, FirstStageKey);
+            if (Pin != null)
+            {
+                long offset = (long)Pin.NodeId.Value - FirstLayerNodeId;
+                int depth = 1;
+                while (depth < widths.Length && offset >= widths[depth])
+                {
+                    offset -= widths[depth];
+                    depth++;
+                }
+                // 시작·보스·없는 노드는 기존 생성기의 고정 노드 오류로 보고한다.
+                if (offset < 0 || depth == widths.Length) return;
+                placement.Fix(pinPool, depth, Pin.StageKey.Value);
+            }
+            string conflict = placement.FindConflict();
+            if (conflict != null) throw new ArgumentException(conflict, nameof(StagePools));
         }
 
         /// <summary>

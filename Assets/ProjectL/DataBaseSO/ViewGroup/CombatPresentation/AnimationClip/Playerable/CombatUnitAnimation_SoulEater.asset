@@ -18,13 +18,15 @@ MonoBehaviour:
       mount: {fileID: 0}
       companions: []
     main:
-      body: {fileID: 7400000, guid: 74e9ec637e226bc499f2ae49543fc3d7, type: 2}
+      body: {fileID: 7400000, guid: 0b13c9ef02b7a0349a111afb8a141b81, type: 2}
       mount: {fileID: 0}
-      companions: []
+      companions:
+      - {fileID: 7400000, guid: a502c7ccd62880e4480262a74f00f54c, type: 2}
     post:
-      body: {fileID: 0}
+      body: {fileID: 7400000, guid: 33561ad89c0e6394ea10f5b1212f3767, type: 2}
       mount: {fileID: 0}
-      companions: []
+      companions:
+      - {fileID: 7400000, guid: 63c92cfaa2e441c0944a2785116e6457, type: 2}
     events: []
     animSpeed: 1
     blendIn:
@@ -37,16 +39,17 @@ MonoBehaviour:
       enabled: 0
       seconds: 0.1
   motionStart: 1
-  motionStartDelay: 0
+  motionStartDelay: -1.1
   hit:
     pre:
       body: {fileID: 0}
       mount: {fileID: 0}
       companions: []
     main:
-      body: {fileID: 0}
+      body: {fileID: 7400000, guid: f6ce104ad1660204dbf6af1b7ac37456, type: 2}
       mount: {fileID: 0}
-      companions: []
+      companions:
+      - {fileID: 7400000, guid: 63c92cfaa2e441c0944a2785116e6457, type: 2}
     post:
       body: {fileID: 0}
       mount: {fileID: 0}
@@ -62,5 +65,67 @@ MonoBehaviour:
     blendOut:
       enabled: 0
       seconds: 0.1
+  specialAttacks:
+  - trigger: 3
+    skill: 0
+    trait: 0
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: 0b13c9ef02b7a0349a111afb8a141b81, type: 2}
+        mount: {fileID: 0}
+        companions:
+        - {fileID: 7400000, guid: 9897681c03e31074098f283646c9876c, type: 2}
+      post:
+        body: {fileID: 7400000, guid: 33561ad89c0e6394ea10f5b1212f3767, type: 2}
+        mount: {fileID: 0}
+        companions:
+        - {fileID: 7400000, guid: 63c92cfaa2e441c0944a2785116e6457, type: 2}
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0.1
+      blendBetween:
+        enabled: 0
+        seconds: 0.1
+      blendOut:
+        enabled: 0
+        seconds: 0.1
+    attackPresentation: {fileID: 11400000, guid: 11818f515bb224f488dfe7eb7f6314cb, type: 2}
+  - trigger: 4
+    skill: 0
+    trait: 0
+    motion:
+      pre:
+        body: {fileID: 0}
+        mount: {fileID: 0}
+        companions: []
+      main:
+        body: {fileID: 7400000, guid: 0b13c9ef02b7a0349a111afb8a141b81, type: 2}
+        mount: {fileID: 0}
+        companions:
+        - {fileID: 7400000, guid: a502c7ccd62880e4480262a74f00f54c, type: 2}
+      post:
+        body: {fileID: 7400000, guid: 33561ad89c0e6394ea10f5b1212f3767, type: 2}
+        mount: {fileID: 0}
+        companions:
+        - {fileID: 7400000, guid: 63c92cfaa2e441c0944a2785116e6457, type: 2}
+      events: []
+      animSpeed: 1
+      blendIn:
+        enabled: 0
+        seconds: 0.1
+      blendBetween:
+        enabled: 0
+        seconds: 0.1
+      blendOut:
+        enabled: 0
+        seconds: 0.1
+    attackPresentation: {fileID: 11400000, guid: 11818f515bb224f488dfe7eb7f6314cb, type: 2}
+  motions: []
   attackAnimationStartMode: 0
   attackAnimationStartDelaySeconds: 0

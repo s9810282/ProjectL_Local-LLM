@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   unitStatusVisualData:
     effectKey: 20
-    displayName: "기절"
-    icon: {fileID: 0}
-    descriptionTemplate: "이동·공격·스킬을 사용할 수 없습니다."
+    displayName: "\uAE30\uC808"
+    icon: {fileID: 890476140, guid: a6b2ddcada4007c49a81c1358e53d197, type: 3}
+    descriptionTemplate: "\uC774\uB3D9\xB7\uACF5\uACA9\xB7\uC2A4\uD0AC\uC744 \uC0AC\uC6A9\uD560
+      \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    whileEffect:
+      effect: 0
+      positionOffset: {x: 0, y: 0, z: 0}
+      riderYOffset: 0
+      rotationOffset: {x: 0, y: 0, z: 0}
+    restartOn: 
+    whileAppearance: {fileID: 0}

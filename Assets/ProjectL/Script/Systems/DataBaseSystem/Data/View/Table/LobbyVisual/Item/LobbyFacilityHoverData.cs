@@ -65,7 +65,7 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.Table.LobbyVisual.Item
         /// 방 프리팹 검사는 <see cref="LobbyVisualPrefabRules"/> 한 곳이 맡고, 여기서는 비교할 셰이더만 넘깁니다(로비 리팩토링 2차 설계 N-58).
         /// </summary>
         internal void ValidateLabels(GameObject room) =>
-            LobbyVisualPrefabRules.ValidateRoomLabelShader(room, GlowMaterial.shader, nameof(LobbyModelData.RoomPrefab));
+            LobbyVisualPrefabRules.ValidateRoomLabelShader(room, GlowMaterial.shader, "LobbyRoot");
 
         private static InvalidOperationException Invalid(string field, string message) =>
             new($"[LobbyFacilityHoverData] {field}: {message}");

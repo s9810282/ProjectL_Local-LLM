@@ -39,6 +39,28 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         private float _modelOutlineWidth;
         // 유닛 표시는 전투 표시 표(개체 ID → 표시의 원본)에서 찾습니다. 씬을 검색하지 않습니다.
         private readonly FieldUnitPresenter _units;
+        private DeckCardList Deck => _root.DeckCards != null ? _root.DeckCards
+            : throw new InvalidOperationException("[TutorialViewFocusLocator] UIId.Tutorial에 CombatSceneRoot.deckCards가 필요합니다.");
+
+        private CombatCardInfoUI MainInfoPanel => Deck.InfoPanel != null ? Deck.InfoPanel
+            : throw new InvalidOperationException("[TutorialViewFocusLocator] UIId.Tutorial에 DeckCardList.infoPanel이 필요합니다.");
+
+        internal bool IsMainCardInfoOpen => MainInfoPanel.IsShowing(Deck.MainCard);
+        internal string MainCardName => Deck.MainCard?.ReadInfoContent()?.Name;
+
+        internal Canvas ReadMainCardInfoCanvas()
+        {
+            if (!IsMainCardInfoOpen)
+                return null;
+
+            Canvas canvas = MainInfoPanel.GetComponentInParent<Canvas>();
+            if (canvas == null || !canvas.overrideSorting)
+                throw new InvalidOperationException(
+                    "[TutorialViewFocusLocator] UIId.CombatCardInfo는 정렬을 재정의하는 전용 Canvas가 필요합니다.");
+            return canvas;
+        }
+
+        internal void CloseMainCardInfo() => MainInfoPanel.CloseFor(Deck.MainCard);
         // 유지 UI 대상은 연결마다 한 번 찾아 둡니다. 파괴됐거나 없을 때만 다시 찾고, 켜짐 여부는 쓸 때마다 봅니다.
         private DeckCardList[] _deckLists;
         private MainCharactorUI[] _portraits;
@@ -67,7 +89,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
         }
 
         /// <summary>대상을 한 번 해석해 덮개·UI 점선·모델·앵커가 같은 결과를 쓰게 합니다.</summary>
-        internal void Locate(TutorialStepData step, TutorialFocusFrame output)
+        internal void Locate(TutorialStepData step, TutorialFocusFrame output, EntityId lastPracticeMover)
         {
             if (step == null) throw new ArgumentNullException(nameof(step));
             if (output == null) throw new ArgumentNullException(nameof(output));
@@ -79,11 +101,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
             foreach (TutorialFocusTarget target in step.FocusTargets)
             {
                 if (!_anchors.ContainsKey(target))
-                    _anchors.Add(target, LocateTarget(target, output, true));
+                    _anchors.Add(target, LocateTarget(target, output, true, lastPracticeMover: lastPracticeMover));
             }
             TutorialFocusTarget anchor = step.ExplanationAnchor;
             output.Anchor = anchor == TutorialFocusTarget.None ? null
-                : _anchors.TryGetValue(anchor, out Rect? rect) ? rect : LocateTarget(anchor, output, false);
+                : _anchors.TryGetValue(anchor, out Rect? rect) ? rect
+                    : LocateTarget(anchor, output, false, lastPracticeMover: lastPracticeMover);
         }
 
         internal void LocatePractice(TutorialStepData step, StagePhase stagePhase, TutorialFocusFrame output)
@@ -101,7 +124,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 LocateTarget(target, output, true, practice: true);
         }
 
-        private Rect? LocateTarget(TutorialFocusTarget target, TutorialFocusFrame output, bool highlight, bool practice = false)
+        private Rect? LocateTarget(TutorialFocusTarget target, TutorialFocusFrame output, bool highlight,
+            bool practice = false, EntityId lastPracticeMover = default)
         {
             _targetRects.Clear();
             TutorialFocusFrame uiOutput = highlight ? output : null;
@@ -115,12 +139,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                     AddVisible(_targetRects, _root.BattleChanger.transform);
                     if (_targetRects.Count > 0) uiOutput?.AddUiTarget(_root.BattleChanger.ButtonRect);
                     break;
+                case TutorialFocusTarget.MainCardInfoButton:
+                    AddVisible(_targetRects, Deck.MainCard?.View.InfoButtonRect, uiOutput);
+                    break;
+                case TutorialFocusTarget.MainCardInfoPanel:
+                    if (IsMainCardInfoOpen)
+                        AddVisible(_targetRects, MainInfoPanel.transform, uiOutput);
+                    break;
+                case TutorialFocusTarget.UndoMoveButton: AddVisible(_targetRects, _root.ActionPanel.UndoButtonRect, uiOutput); break;
+                case TutorialFocusTarget.SkillButton: AddVisible(_targetRects, _root.ActionPanel.SkillButtonRect, uiOutput); break;
+                case TutorialFocusTarget.NexusReinforcement:
+                    var reinforcements = _combat.Current?.CommandState.Reinforcements?.Records;
+                    if (reinforcements == null) return null;
+                    for (int index = reinforcements.Count - 1; index >= 0; index--)
+                    {
+                        Rect? reinforcement = AddUnit(output, reinforcements[index].EntityId, highlight);
+                        if (reinforcement.HasValue) return reinforcement;
+                    }
+                    return null;
                 case TutorialFocusTarget.AttackButton: AddVisible(_targetRects, _root.ActionPanel.AttackButtonRect, uiOutput); break;
                 case TutorialFocusTarget.EndTurnButton: AddVisible(_targetRects, _root.ActionPanel.EndTurnButtonRect, uiOutput); break;
                 case TutorialFocusTarget.MainCharacterHealth: AddMainCharacterHud(_targetRects, healthOnly: true); break;
                 case TutorialFocusTarget.ActionCost: AddActorHud(_targetRects, uiOutput); break;
                 case TutorialFocusTarget.MainCharacterUnit: return AddUnit(output, FindMainCharacter(CharacterRuntimeArea.Field), highlight);
                 case TutorialFocusTarget.CurrentActorUnit: return AddUnit(output, ActiveActor(), highlight);
+                case TutorialFocusTarget.LastPracticeMover: return AddUnit(output, lastPracticeMover, highlight);
                 case TutorialFocusTarget.EnemyNexus: return AddUnit(output, FindEnemyNexus(), highlight);
                 case TutorialFocusTarget.EnemyUnits: return AddUnit(output, FindAnyEnemyUnit(), highlight);
                 case TutorialFocusTarget.PlayerUnits:
@@ -168,6 +211,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                 if (main.IsEmpty)
                     return;
             }
+            // 정보창의 닫힘 애니메이션이 끝날 때까지 카드 점선만 숨깁니다. 안내 배치용 손패 영역은 계속 구합니다.
+            bool showCardBorders = output != null && !_root.UnitInfo.gameObject.activeInHierarchy;
             bool found = false;
             Rect union = default;
             foreach (DeckCardList list in FindCached(ref _deckLists))
@@ -181,7 +226,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Tutorial
                         continue;
                     if (!TryScreenRect(card.transform as RectTransform, out Rect cardRect) || IsFadedOut(card.transform))
                         continue;
-                    if (output != null)
+                    if (showCardBorders)
                     {
                         // 루트는 배치용 여백을 포함합니다. 기존 버튼의 표시 대상이 실제 카드 배경입니다.
                         Button button = card.GetComponent<Button>();

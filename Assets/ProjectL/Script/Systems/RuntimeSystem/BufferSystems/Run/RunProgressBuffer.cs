@@ -3,6 +3,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Framework.Composition;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.PlayerSkills;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 
 namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Run
@@ -26,11 +27,25 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Run
         /// 다음 Run이 끝나면 교체된다. 아직 끝난 Run이 없으면 null이다. 디스크에 저장하지 않는다.
         /// </summary>
         RunSummary LastSummary { get; }
+
+        /// <summary>
+        /// 이번 Run에 남은 액티브 스킬 강화 기회다. 보스를 깨고 다음 챕터로 넘어갈 때 생기고, 강화를 적용하는 거래에서 사라진다.
+        /// Run 초기화(새 Run 포함)가 지운다. 줄지·쓸 수 있는지는 Core 규칙(<c>PlayerSkillUpgradeChanceRules</c>)이 정한다.
+        /// </summary>
+        PlayerSkillUpgradeChance PlayerSkillUpgradeChance { get; }
     }
 
     internal interface IRunProgressBufferStore : IServiceModule
     {
         RunId RunId { get; }
+        PlayerSkillUpgradeChance PlayerSkillUpgradeChance { get; }
+
+        /// <summary>
+        /// 강화 기회를 <paramref name="next"/>로 바꾸는 값을 준비한다. 지금 값이 <paramref name="expectedCurrent"/>와 다르면 예외이며 저장소는 바뀌지 않는다.
+        /// 부여(<c>None</c> → 기회)와 소비(기회 → <c>None</c>)가 같은 함수를 쓴다. 규칙은 판단하지 않고 원본 일치만 본다.
+        /// </summary>
+        PlayerSkillUpgradeChance PreparePlayerSkillUpgradeChance(PlayerSkillUpgradeChance expectedCurrent, PlayerSkillUpgradeChance next);
+        void InstallPlayerSkillUpgradeChance(PlayerSkillUpgradeChance prepared);
         RunCompletionReceipt PrepareCompletion(RunCompletionReceipt receipt);
 
         /// <summary>종료 영수증을 설치하고 이 순간의 값으로 <see cref="IRunProgressBufferReadSink.LastSummary"/>를 만든다.</summary>
@@ -47,7 +62,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Run
     }
 
     /// <summary>
-    /// 종료 기록이 없으면 진행 중이며 명시적 초기화 전에는 다시 열지 않는다. Run 단위 설정(첫 손패 수)과 처치 수도 함께 보관한다.
+    /// 종료 기록이 없으면 진행 중이며 명시적 초기화 전에는 다시 열지 않는다. Run 단위 설정(첫 손패 수)·처치 수·액티브 스킬 강화 기회도 함께 보관한다.
     /// 마지막 Run 요약만 Run 초기화 범위 밖이다.
     /// </summary>
     internal sealed class RunProgressBuffer : IRunProgressBufferReadSink, IRunProgressBufferStore,
@@ -64,6 +79,18 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Run
         public int? StartingHandSize { get; private set; }
         public int EnemiesDefeated { get; private set; }
         public RunSummary LastSummary { get; private set; }
+        public PlayerSkillUpgradeChance PlayerSkillUpgradeChance { get; private set; }
+
+        PlayerSkillUpgradeChance IRunProgressBufferStore.PreparePlayerSkillUpgradeChance(PlayerSkillUpgradeChance expectedCurrent,
+            PlayerSkillUpgradeChance next)
+        {
+            if (PlayerSkillUpgradeChance != expectedCurrent)
+                throw new InvalidOperationException(
+                    $"액티브 스킬 강화 기회가 판단 뒤 바뀌었습니다. 기대: {expectedCurrent}, 지금: {PlayerSkillUpgradeChance}.");
+            return next;
+        }
+
+        void IRunProgressBufferStore.InstallPlayerSkillUpgradeChance(PlayerSkillUpgradeChance prepared) => PlayerSkillUpgradeChance = prepared;
 
         RunCompletionReceipt IRunProgressBufferStore.PrepareCompletion(RunCompletionReceipt receipt)
         {
@@ -100,6 +127,7 @@ namespace ProjectL.Systems.RuntimeSystem.BufferSystems.Run
             Completion = null;
             StartingHandSize = null;
             EnemiesDefeated = 0;
+            PlayerSkillUpgradeChance = PlayerSkillUpgradeChance.None;
             // LastSummary는 끝난 Run의 기록이라 Run 초기화가 지우지 않는다(설계 S4).
         }
 

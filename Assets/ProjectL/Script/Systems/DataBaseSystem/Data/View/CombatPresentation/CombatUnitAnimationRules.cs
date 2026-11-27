@@ -17,7 +17,8 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
         /// <summary>
         /// 유닛 하나의 클립 규칙입니다. DB 생성 때 외형 표 검사가 부릅니다.
         /// 이벤트 컴포넌트가 있으면(전투 재생이 그 Animator를 넘겨받는 유닛) 컨트롤러(Idle) 클립의 루트 곡선을 봅니다. 묶음이 없어도 봅니다.
-        /// 클립 묶음이 있으면 컴포넌트가 있어야 하고, 공격 칸은 <see cref="CanUseAttackClip"/>인 공격 표시에만 쓸 수 있습니다.
+        /// 공격 표시가 있으면 공격 클립이 있어야 합니다(공격 동작은 클립 하나, 포효 설계 RA8). 클립 묶음이 있으면 컴포넌트가 있어야 하고,
+        /// 공격 칸은 <see cref="CanUseAttackClip"/>인 공격 표시에만 쓸 수 있습니다.
         /// 이벤트 목록 줄 규칙은 칸·공격 종류마다 다릅니다(묶음은 여러 유닛이 공유해 종류를 모르므로 이 행 검사가 봄, 계획 P13, 설계 CS2):
         /// 원거리 = 지점은 있는 이벤트 지점·지연 0, 근접 = 같은 이벤트 한 번, 피격 = 지연 0·같은 이벤트 한 번. 근접·피격 줄의 지점은 읽지 않아 값을 보지 않습니다(11-17 사용자).
         /// 연출 큐의 유닛 조건(이벤트 지점 자리 = 공격 클립과 그 지점, 이벤트 시점 = 그 칸 본 단계 몸 클립에 표식)은 큐 규칙(<see cref="CombatPresentationCueRules.FindUnitError"/>)이,
@@ -34,6 +35,10 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             CombatAnimationEvents events = CombatAnimationEvents.FindIn(prefab);
             CombatUnitAnimationData animation = bundle != null ? bundle.CreateData() : null;
             CombatEventPoints points = events != null ? events.CaptureEventPoints() : null;
+            // 공격 동작은 공격 클립 하나입니다(코드 모션 공격은 걷음, 포효 설계 RA8·Q-G A, 계획 TP-14). 클립이 없으면 공격이 연출 없이 지나가므로 부트에서 막습니다.
+            if (attack != null && animation?.Attack == null)
+                throw Invalid("공격 표시가 있는 유닛은 공격 클립이 필요합니다(코드 모션 공격은 없음). 클립 묶음(animationPresentation)의 공격 칸 본 단계 몸 클립을 넣습니다. "
+                    + $"{unit}, Prefab: {prefab.name}");
             if (bundle != null)
             {
                 if (events == null)
@@ -51,6 +56,19 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                     RequireAttackEvents(prefab, animation.Attack.Events, FiresProjectile(attack.Kind), points, unit);
                 if (animation.Hit != null)
                     RequireTimingEvents(animation.Hit.Events, "피격", unit);
+                // 패턴 동작(발구르기 등)은 맞는 대상이 없어 첫 이벤트(+ 지연)가 그 동작의 순간입니다. 지연은 허용합니다.
+                for (int i = 0; i < animation.Motions.Count; i++)
+                    RequireTimingEvents(animation.Motions[i].Motion.Events, $"패턴 동작({animation.Motions[i].Key})", unit, allowDelay: true);
+                // 상태 동작 줄의 피격은 묶음 피격 칸과 같은 규칙입니다(꼬리 보스 View 계획 TP-49). 반응 묶음 위에서만 돌고 이벤트 줄 지연은 0입니다.
+                for (int i = 0; i < animation.Stances.Count; i++)
+                {
+                    CombatUnitStanceData stance = animation.Stances[i];
+                    if (stance.Hit == null) continue;
+                    if (reaction == null)
+                        throw Invalid($"상태 피격 동작({stance.Key})은 피격·사망 반응 묶음(reactionPresentation)이 있는 유닛에만 넣을 수 있습니다. "
+                            + $"{unit}, Prefab: {prefab.name}");
+                    RequireTimingEvents(stance.Hit.Events, $"상태 피격({stance.Key})", unit);
+                }
             }
 
             // 큐의 이벤트 지점 자리·이벤트 시점은 유닛마다 다른 조건이라 여기서 봅니다(범용 연출 구조 계획 P6·Gd.4). 지점이 없으면 이펙트가 잘못된 자리에
@@ -62,16 +80,29 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             string soundError = CombatPresentationCueRules.FindUnitSoundError(sounds, attack, animation?.Attack?.Motion, reaction != null, animation?.Hit);
             if (soundError != null)
                 throw Invalid($"{soundError}. {unit}, Prefab: {prefab.name}");
-
-            if (attack != null && points != null)
+            // 상태 피격 동작도 피격 큐·피격 소리 줄이 그 위에서 나므로 같은 표식 조건을 봅니다(계획 TP-49).
+            for (int i = 0; animation != null && i < animation.Stances.Count; i++)
             {
-                for (int i = 0; i < attack.Cues.Effects.Count; i++)
-                {
-                    CombatEffectCue cue = attack.Cues.Effects[i];
-                    if (cue.Point != CombatCuePoint.ActorEventPoint) continue;
-                    points.TryGet(cue.EventPoint, out Transform point);
-                    RequireOwnedPoint(prefab, point, $"공격 이펙트 큐 {i}의 이벤트 지점 {cue.EventPoint}", unit);
-                }
+                CombatUnitStanceData stance = animation.Stances[i];
+                if (stance.Hit == null) continue;
+                string slot = $"상태 피격({stance.Key})";
+                string stanceError = CombatPresentationCueRules.FindHitCueError(reaction?.HitCues, stance.Hit, slot)
+                    ?? CombatPresentationCueRules.FindHitSoundError(sounds, reaction != null, stance.Hit, slot);
+                if (stanceError != null)
+                    throw Invalid($"{stanceError}. {unit}, Prefab: {prefab.name}");
+            }
+            RequireOwnedEventPoints(prefab, attack, points, unit);
+
+            // 특성·쓸기 줄은 그 유닛이 쓰는 공격 표시(줄이 고른 것, 없으면 유닛 자신의 것)를 알아 부트에서 봅니다(특수 공격 동작 계획 TP-5·TP-19).
+            // 스킬 줄은 어느 스킬 외형의 공격 표시를 쓸지 조립 때 알아 거기서 봅니다(TP-6). 특수 줄이 있으면 공격 칸이 있고(묶음 검사), 공격 칸이 있으면 공격 표시가 있습니다(위 검사).
+            // 쓸기 줄은 공격 사건의 동작을 바꾸므로 그 유닛의 공격 소리 줄이 이 클립 위에서 납니다. 공격 칸처럼 소리 시점 표식도 봅니다(쓸기 방향 공격 설계 SS5).
+            for (int i = 0; animation != null && i < animation.SpecialAttacks.Count; i++)
+            {
+                CombatSpecialAttackData row = animation.SpecialAttacks[i];
+                if (row.Key.Trigger == CombatSpecialAttackTrigger.Trait)
+                    ValidateSpecialAttack(prefab, row, row.PresentationFor(null, attack), unit);
+                else if (row.Key.IsSweep)
+                    ValidateSpecialAttack(prefab, row, row.PresentationFor(null, attack), unit, sounds);
             }
 
             if (events == null)
@@ -85,6 +116,55 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
             {
                 if (idleClips[i] != null)
                     RequireNoRootCurves(idleClips[i], $"{unit}, Prefab: {prefab.name}");
+            }
+        }
+
+        /// <summary>
+        /// 특수 공격 줄 하나의 유닛 조건입니다(특수 공격 동작 설계 SA6, 계획 TP-5). 공격 칸과 같은 검사입니다: 공격 표시 종류(근접·직선·곡사),
+        /// 이벤트 줄(원거리 = 발사 지점·지연 0, 근접 = 같은 이벤트 한 번), 공격 표시 큐의 이벤트 지점 자리·이벤트 시점이 이 줄 본 단계 몸 클립에 있는지.
+        /// 특성·쓸기 줄은 부트의 외형 검사(<see cref="ValidateUnit"/>)가, 스킬 줄은 전투 조립 때 그 스킬 외형의 공격 표시마다 부릅니다.
+        /// </summary>
+        /// <param name="presentation">이 줄로 쓰는 공격 표시입니다(특성·쓸기 줄 = 줄이 고른 것 또는 유닛 자신의 것, 스킬 줄 = 스킬 외형의 것).</param>
+        /// <param name="unit">문구에 넣을 유닛 표시(예: 키)입니다.</param>
+        /// <param name="attackSounds">그 유닛의 소리 줄입니다. 주면 공격 소리 줄의 시점 표식도 이 줄 클립에서 봅니다(쓸기 줄 — 공격 사건의 소리가 이 클립 위에서 남). 없으면 보지 않습니다.</param>
+        /// <exception cref="InvalidOperationException">조건에 맞지 않을 때입니다. 문구에 유닛·줄·이유가 있습니다.</exception>
+        internal static void ValidateSpecialAttack(GameObject prefab, CombatSpecialAttackData row, CombatAttackPresentationData presentation, string unit,
+            CombatUnitSoundsData attackSounds = null)
+        {
+            if (prefab == null) throw new ArgumentNullException(nameof(prefab));
+            if (row == null) throw new ArgumentNullException(nameof(row));
+            string where = $"{unit}, 특수 공격 줄({row.Key})";
+            if (!CanUseAttackClip(presentation))
+                throw Invalid("특수 공격 줄은 공격 표시(근접·직선·곡사)와 함께 씁니다. "
+                    + $"{where}, 공격 표시: {(presentation == null ? "없음" : presentation.Kind.ToString())}");
+            CombatAnimationEvents events = CombatAnimationEvents.FindIn(prefab);
+            if (events == null)
+                throw Invalid($"특수 공격 줄을 쓰는 유닛의 프리팹에 {nameof(CombatAnimationEvents)}가 없습니다. {where}, Prefab: {prefab.name}");
+            CombatEventPoints points = events.CaptureEventPoints();
+            RequireAttackEvents(prefab, row.Attack.Events, FiresProjectile(presentation.Kind), points, where);
+            string cueError = CombatPresentationCueRules.FindUnitError(presentation.Cues, row.Attack.Motion, points, null, null);
+            if (cueError != null)
+                throw Invalid($"{cueError}. {where}, Prefab: {prefab.name}");
+            if (attackSounds != null)
+            {
+                string soundError = CombatPresentationCueRules.FindAttackSoundError(attackSounds, presentation, row.Attack.Motion, $"특수 공격 줄({row.Key})");
+                if (soundError != null)
+                    throw Invalid($"{soundError}. {where}, Prefab: {prefab.name}");
+            }
+            RequireOwnedEventPoints(prefab, presentation, points, where);
+        }
+
+        // 공격 표시 큐의 이벤트 지점 자리(ActorEventPoint)가 그 프리팹에 속하는지 봅니다. 지점이 있는지는 큐 규칙(FindUnitError)이 먼저 봅니다.
+        private static void RequireOwnedEventPoints(GameObject prefab, CombatAttackPresentationData attack, CombatEventPoints points, string unit)
+        {
+            if (attack == null || points == null)
+                return;
+            for (int i = 0; i < attack.Cues.Effects.Count; i++)
+            {
+                CombatEffectCue cue = attack.Cues.Effects[i];
+                if (cue.Point != CombatCuePoint.ActorEventPoint) continue;
+                points.TryGet(cue.EventPoint, out Transform point);
+                RequireOwnedPoint(prefab, point, $"공격 이펙트 큐 {i}의 이벤트 지점 {cue.EventPoint}", unit);
             }
         }
 
@@ -182,6 +262,23 @@ namespace ProjectL.Systems.DataBaseSystem.Data.View.CombatPresentation
                 throw Invalid($"클립 길이가 유한한 양수가 아닙니다: {clip.name}");
             if (clip.isLooping)
                 throw Invalid($"반복 클립입니다(전투 사건 클립은 Loop Time을 끕니다): {clip.name}");
+            RequireNoRootCurves(clip, null);
+        }
+
+        /// <summary>
+        /// 상태 동작 줄의 Idle 클립 규칙입니다(꼬리 보스 View 설계 TB22, 계획 TP-49). 바닥에서 반복하므로 사건 클립 규칙과 반대로 반복(Loop Time)을 켜야 하고,
+        /// 길이는 유한한 양수, 전투 클립 표식(애니메이션 이벤트) 없음, 루트 곡선 금지입니다(컨트롤러 Idle과 같은 그래프로 평가돼 루트를 되돌릴 수 없음).
+        /// </summary>
+        /// <exception cref="InvalidOperationException">규칙에 맞지 않을 때입니다. 문구에 클립 이름과 이유가 있습니다.</exception>
+        internal static void RequireStanceIdle(AnimationClip clip)
+        {
+            if (clip == null) throw new ArgumentNullException(nameof(clip));
+            if (!(clip.length > 0f) || float.IsInfinity(clip.length))
+                throw Invalid($"클립 길이가 유한한 양수가 아닙니다: {clip.name}");
+            if (!clip.isLooping)
+                throw Invalid($"반복 클립이 아닙니다(상태 Idle은 Loop Time을 켭니다): {clip.name}");
+            if (clip.events.Length > 0)
+                throw Invalid($"상태 Idle에는 애니메이션 이벤트를 찍지 않습니다(반복하며 시점을 정하지 않음): {clip.name}");
             RequireNoRootCurves(clip, null);
         }
 

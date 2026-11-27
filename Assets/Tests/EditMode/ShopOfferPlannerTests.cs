@@ -168,21 +168,37 @@ namespace ProjectL.Tests.Core
             Assert.That(offers.Single().Kind, Is.EqualTo(ShopProductKind.ConsumableItem));
         }
 
+        [Test]
+        public void HireFillingCategory_DisablesItsTwoOffersAndKeepsOtherCategoryOpen()
+        {
+            var owned = new[] { Owned(1, EntityKey.Unit_Sniper, 1) };
+            var definitions = Definitions();
+            var offers = new[]
+            {
+                ShopPurchaseSnapshot.ForUnit(new ShopOfferId(1), EntityKey.Unit_Ballista, 5, 1),
+                ShopPurchaseSnapshot.ForUnit(new ShopOfferId(2), EntityKey.Unit_Cowboy, 5, 1),
+                ShopPurchaseSnapshot.ForUnit(new ShopOfferId(3), EntityKey.Unit_Gravekeeper, 5, 1)
+            };
+            int unavailable = ShopOfferPlanner.UnavailableAfterHire(offers, owned, definitions[EntityKey.Unit_Ballista], definitions);
+            Assert.That(unavailable, Is.EqualTo(0b101));
+        }
+
         private static IReadOnlyList<ShopPurchaseSnapshot> Plan(IReadOnlyList<ShopCandidateSpec> candidates,
             IReadOnlyList<OwnedCharacterRecord> owned, Random random, int itemWeight, int unitWeight)
         {
-            var definitions = new Dictionary<EntityKey, CharacterDefinitionFacts>
-            {
-                [EntityKey.Unit_Akimbo] = new CharacterDefinitionFacts(EntityKey.Unit_Akimbo, UnitRole.MainCharacter,
-                    UnitOwnerEligibility.PlayerOnly, new MainCharacterPersistentState(10, 10, 5), CategoryKey.Main),
-                [EntityKey.Unit_Cowboy] = new CharacterDefinitionFacts(EntityKey.Unit_Cowboy, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Rider),
-                [EntityKey.Unit_Sniper] = new CharacterDefinitionFacts(EntityKey.Unit_Sniper, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
-                [EntityKey.Unit_Gravekeeper] = new CharacterDefinitionFacts(EntityKey.Unit_Gravekeeper, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
-                [EntityKey.Unit_Ballista] = new CharacterDefinitionFacts(EntityKey.Unit_Ballista, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
-                [EntityKey.Unit_DynamiteHammer] = new CharacterDefinitionFacts(EntityKey.Unit_DynamiteHammer, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Rider)
-            };
-            return ShopOfferPlanner.Plan(candidates, owned, random, itemWeight, unitWeight, definitions);
+            return ShopOfferPlanner.Plan(candidates, owned, random, itemWeight, unitWeight, Definitions());
         }
+
+        private static Dictionary<EntityKey, CharacterDefinitionFacts> Definitions() => new()
+        {
+            [EntityKey.Unit_Akimbo] = new CharacterDefinitionFacts(EntityKey.Unit_Akimbo, UnitRole.MainCharacter,
+                UnitOwnerEligibility.PlayerOnly, new MainCharacterPersistentState(10, 10, 5), CategoryKey.Main),
+            [EntityKey.Unit_Cowboy] = new CharacterDefinitionFacts(EntityKey.Unit_Cowboy, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Rider),
+            [EntityKey.Unit_Sniper] = new CharacterDefinitionFacts(EntityKey.Unit_Sniper, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
+            [EntityKey.Unit_Gravekeeper] = new CharacterDefinitionFacts(EntityKey.Unit_Gravekeeper, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
+            [EntityKey.Unit_Ballista] = new CharacterDefinitionFacts(EntityKey.Unit_Ballista, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Cannon),
+            [EntityKey.Unit_DynamiteHammer] = new CharacterDefinitionFacts(EntityKey.Unit_DynamiteHammer, UnitRole.Regular, UnitOwnerEligibility.Both, category: CategoryKey.Rider)
+        };
 
         private static ShopCandidateSpec Item(int key) => ShopCandidateSpec.ForItem(key, 100, "Item " + key, "");
         private static OwnedCharacterRecord Owned(int id, EntityKey key, int level,

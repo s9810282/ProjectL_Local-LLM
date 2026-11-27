@@ -16,3 +16,7 @@ MonoBehaviour:
     key: 40
     whiteIcon: {fileID: -735327546, guid: 4ec56bbf9bc747646a872baec6c44747, type: 3}
     blackIcon: {fileID: -754540652, guid: 0c194912c1520f141ac7644883bacb08, type: 3}
+    lobbedIcon: {fileID: 21300000, guid: 3a891c4a8b1e7d44a8ef9eac10763fbf, type: 3}
+    lobbedDescription: "\uBCBD \uB108\uBA38\uC758 \uCE78\uC744 \uACF5\uACA9\uD560
+      \uC218 \uC788\uC2B5\uB2C8\uB2E4.\n\uC790\uC2E0\uC758 \uC8FC\uBCC0 1\uCE78\uC740
+      \uACF5\uACA9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."

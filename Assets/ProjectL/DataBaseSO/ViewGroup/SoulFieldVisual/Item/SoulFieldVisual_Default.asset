@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 382f080fd981437c910221d9d36376d2, type: 3}
+  m_Name: SoulFieldVisual_Default
+  m_EditorClassIdentifier: 
+  prefab: {fileID: 720001, guid: 9824077240048974aa7e31163f2b7559, type: 3}
+  fieldHeight: 0
+  collectorHeight: 0.5
+  collectSeconds: 0
+  removeSeconds: 0
+  displayName: "\uC601\uD63C"
+  description: "\uC801\uC774 \uC4F0\uB7EC\uB728\uB9B0 \uC790\uB9AC\uC5D0 \uB0A8\uC740
+    \uC601\uD63C\n\uC544\uAD70 \uC720\uB2DB\uC774 \uC774 \uCE78\uC5D0 \uB4E4\uC5B4\uC624\uAC70\uB098
+    \uC9C0\uB098\uAC00\uBA74 \uC601\uD63C\uC744 \uD761\uC218\uD574\n\uC774\uBC88
+    \uD68C\uCC28 \uB3D9\uC548 \uACF5\uACA9\uB825\uACFC \uCD5C\uB300 \uCCB4\uB825\uC774
+    +1 \uB298\uC5B4\uB0A9\uB2C8\uB2E4.\n\uC9C4\uC601 \uD134\uC774 4\uBC88 \uB05D\uB098\uBA74
+    \uC0AC\uB77C\uC9D1\uB2C8\uB2E4.\n\uB0A8\uC740 \uD134 : {\uB0A8\uC740\uD134}"

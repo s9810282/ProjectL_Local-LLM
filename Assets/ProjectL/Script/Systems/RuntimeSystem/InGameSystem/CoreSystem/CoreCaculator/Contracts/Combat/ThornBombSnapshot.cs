@@ -12,12 +12,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public Owner SourceOwner { get; }
         public EntityId TargetId { get; }
         public CellCoord AttachmentLocalCell { get; }
+        public long? TailExposureSequence { get; }
         public int CapturedAttackPower { get; }
         public int DamagePercent { get; }
         public long DueControllerTurnSequence { get; }
 
         public ThornBombSnapshot(long bombId, EntityId sourceId, Owner sourceOwner, EntityId targetId,
             CellCoord attachmentLocalCell, int capturedAttackPower, int damagePercent, long dueControllerTurnSequence)
+            : this(bombId, sourceId, sourceOwner, targetId, attachmentLocalCell, capturedAttackPower, damagePercent, dueControllerTurnSequence, null)
+        {
+        }
+
+        public ThornBombSnapshot(long bombId, EntityId sourceId, Owner sourceOwner, EntityId targetId,
+            CellCoord attachmentLocalCell, int capturedAttackPower, int damagePercent, long dueControllerTurnSequence, long? tailExposureSequence)
         {
             if (bombId < 1) throw new ArgumentOutOfRangeException(nameof(bombId));
             if (sourceId.IsEmpty) throw new ArgumentOutOfRangeException(nameof(sourceId));
@@ -28,6 +35,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             if (damagePercent < 0) throw new ArgumentOutOfRangeException(nameof(damagePercent));
             if (dueControllerTurnSequence < 1) throw new ArgumentOutOfRangeException(nameof(dueControllerTurnSequence));
 
+            if (tailExposureSequence < 0 || tailExposureSequence.HasValue && attachmentLocalCell != CellCoord.Zero)
+                throw new ArgumentOutOfRangeException(nameof(tailExposureSequence));
+            TailExposureSequence = tailExposureSequence;
             BombId = bombId;
             SourceId = sourceId;
             SourceOwner = sourceOwner;
@@ -40,7 +50,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
 
         internal bool SameValues(ThornBombSnapshot other) =>
             other != null && BombId == other.BombId && SourceId == other.SourceId && SourceOwner == other.SourceOwner &&
-            TargetId == other.TargetId && AttachmentLocalCell == other.AttachmentLocalCell &&
+            TargetId == other.TargetId && TailExposureSequence == other.TailExposureSequence && AttachmentLocalCell == other.AttachmentLocalCell &&
             CapturedAttackPower == other.CapturedAttackPower && DamagePercent == other.DamagePercent &&
             DueControllerTurnSequence == other.DueControllerTurnSequence;
     }

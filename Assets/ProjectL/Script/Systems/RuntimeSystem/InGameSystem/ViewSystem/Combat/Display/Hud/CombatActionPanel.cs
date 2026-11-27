@@ -2,9 +2,11 @@ using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem;
 using System;
 using ProjectL.Framework.SystemBase;
 using ProjectL.Systems.ServiceKeys.Runtime;
+using ProjectL.Systems.RuntimeSystem.GlobalSystem.InputSystem.View;
 using ProjectL.Systems.RuntimeSystem.GlobalSystem.UISystem.Base;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Input.ActionButtons;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.StageInput;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +21,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
     /// 보임과 공격·턴 종료의 누름 가능은 <see cref="CombatActionButtons"/>(Policy·공격 진입 판단)가 정합니다.
     /// 이동 되돌리기는 기존 복귀 슬롯과 버튼을 사용합니다.
     /// 처리는 키 입력과 같은 수신 창구·Router가 맡습니다. 공격 버튼 자체의 이미지·내부 아이콘·텍스트는 공격 상태에 맞춰 전환하고, 나머지 표시는 씬에서 작성합니다.
+    /// 버튼의 단축키 안내 글자("[G]" 등)는 키 설정 화면과 같은 원본(Global Context의 키 설정 서비스)에서 읽어, 패널이 열릴 때마다 다시 씁니다.
     /// 버튼 입력은 <see cref="UIInputBinding"/>이 이 패널(<see cref="IUIInputReceiver"/>)에 슬롯으로 전달합니다(Assets/AGENTS.md, 개선 설계 D1).
     /// <c>Button.onClick</c>에는 아무것도 연결하지 않습니다.
     /// </remarks>
@@ -61,8 +64,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         [SerializeField] private Button returnButton;
         [Tooltip("공격 모드 동안 켜는 강조 오브젝트입니다. 비워 두면 강조하지 않습니다.")]
         [SerializeField] private GameObject attackActiveIndicator;
-        [Tooltip("플레이어 액티브 스킬 버튼입니다(R 키와 같은 입구, 전투 스킬 View 설계 SK4). 메인에 스킬이 묶여 있을 때만 보입니다. "
-            + "비워 두면 스킬은 R 키로만 씁니다(프리팹 연결 전 임시, 계획 TP-15).")]
+        [Tooltip("메인 캐릭터를 선택하고 스킬 모드를 전환합니다. 메인에 스킬이 묶여 있을 때만 보입니다. "
+            + "비워 두면 스킬 단축키를 사용합니다.")]
         [SerializeField] private Button skillButton;
         [Tooltip("스킬 아이콘을 보일 Image입니다(스킬 외형 표의 아이콘). 비워 두면 아이콘을 바꾸지 않습니다.")]
         [SerializeField] private Image skillIcon;
@@ -71,12 +74,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         [Tooltip("스킬 모드 동안 켜는 강조 오브젝트입니다. 비워 두면 강조하지 않습니다.")]
         [SerializeField] private GameObject skillActiveIndicator;
 
+        // 단축키 안내 글자는 꾸밈이라 선택 칸입니다. 비워 두면 그 버튼에는 키 글자를 쓰지 않습니다(씬마다 글자 오브젝트를 넣는 시점이 달라서).
+        [Header("단축키 안내 글자")]
+        [Tooltip("공격(이동) 버튼의 단축키 글자입니다. 키 설정의 공격 토글 키를 \"[G]\" 꼴로 씁니다. 비워 두면 쓰지 않습니다.")]
+        [SerializeField] private TMP_Text attackKeyText;
+        [Tooltip("턴 종료 버튼의 단축키 글자입니다. 키 설정의 턴 넘기기 키를 씁니다. 비워 두면 쓰지 않습니다.")]
+        [SerializeField] private TMP_Text endTurnKeyText;
+        [Tooltip("이동 되돌리기 버튼의 단축키 글자입니다. 키 설정의 되돌리기 키를 씁니다. 비워 두면 쓰지 않습니다.")]
+        [SerializeField] private TMP_Text returnKeyText;
+        [Tooltip("스킬 버튼의 단축키 글자입니다. 키 설정의 스킬 키를 씁니다. 비워 두면 쓰지 않습니다.")]
+        [SerializeField] private TMP_Text skillKeyText;
+
         private Action _attack;
         private Action _endTurn;
         private Action _return;
         private Action _skill;
         // 스킬 버튼 호버 설명입니다(결정 Q-SK5 A, UnitInfo 특성 칸과 같은 공용 Hover 패널).
         private IUITextPresentation _hoverText;
+        // 단축키 안내 글자의 키 이름 원본입니다(키 설정 화면과 같은 서비스).
+        private IKeyBindingService _keys;
         private bool _skillHovered;
         private bool _skillHoverShown;
         private uint _skillHoverVersion;
@@ -95,7 +111,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             ? (RectTransform)endTurnButton.transform
             : throw new InvalidOperationException($"[UIId.CombatActionPanel] '{name}'의 필수 참조가 없습니다: {nameof(endTurnButton)}.");
 
-        protected override void OnUIOpened() => InvalidateShownValues();
+        internal RectTransform UndoButtonRect => returnButton != null
+            ? (RectTransform)returnButton.transform
+            : throw new InvalidOperationException($"[UIId.CombatActionPanel] '{name}'의 필수 참조가 없습니다: {nameof(returnButton)}.");
+
+        internal RectTransform SkillButtonRect => skillButton != null ? (RectTransform)skillButton.transform : null;
+
+        protected override void OnUIOpened()
+        {
+            InvalidateShownValues();
+            RefreshKeyHints();
+        }
 
         protected override void OnUIHidden()
         {
@@ -107,6 +133,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         private void InvalidateShownValues()
         {
             _hasShown = false;
+        }
+
+        /// <summary>
+        /// 버튼의 단축키 안내 글자를 지금 키로 다시 씁니다. 패널이 열릴 때마다 부르므로, 설정에서 키를 바꾸면 다음에 버튼이 다시 보일 때 맞춰집니다.
+        /// 씬이 켜질 때 서비스 연결(<see cref="BindUIService"/>)보다 먼저 열릴 수 있어, 서비스가 없으면 연결 때 다시 씁니다.
+        /// </summary>
+        private void RefreshKeyHints()
+        {
+            if (_keys == null)
+                return;
+            StageInputKeyHints.Apply(attackKeyText, _keys, KeyBindingAction.AttackMode);
+            StageInputKeyHints.Apply(endTurnKeyText, _keys, KeyBindingAction.EndTurn);
+            StageInputKeyHints.Apply(returnKeyText, _keys, KeyBindingAction.Return);
+            StageInputKeyHints.Apply(skillKeyText, _keys, KeyBindingAction.Skill);
         }
 
         /// <summary>
@@ -136,8 +176,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
         public override void BindUIService(ISystemServiceStoreReader resolver)
         {
             base.BindUIService(resolver);
+            var global = resolver.GetService(SystemGroupsService.Global);
             // 스킬 버튼 설명은 공용 Hover 패널에 띄웁니다. UnitInfo 특성 칸과 같이 Global Context를 거쳐 받습니다.
-            _hoverText = resolver.GetService(SystemGroupsService.Global).UITextPresentation;
+            _hoverText = global.UITextPresentation;
+            // 단축키 안내 글자는 키 설정 화면(KeySettingUI)과 같은 경로로 키 설정 서비스를 받습니다.
+            _keys = global.InputServiceCommand.KeyBindings
+                ?? throw new InvalidOperationException($"[UIId.CombatActionPanel] '{name}'에 키 설정 서비스(IKeyBindingService)가 없습니다.");
+            if (isActiveAndEnabled)
+                RefreshKeyHints();
         }
 
         void IUIInputReceiver.Click(int slot)
@@ -254,7 +300,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
             return null;
         }
 
-        // 스킬 버튼: 보임 = 패널이 보이고 메인에 스킬이 묶임, 누름 = 가용성 답(또는 스킬 모드 끄기), 아이콘·남은 횟수·켜짐 표시(전투 스킬 View 설계 SK4).
+        // 스킬 버튼의 입력 허용, 아이콘, 남은 횟수와 조준 상태를 적용합니다.
         private void ApplySkill(in CombatActionButtons buttons)
         {
             CombatSkillButton skill = buttons.Skill;
@@ -264,7 +310,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Combat.Display.
                 if (visible && !_missingSkillButtonWarned)
                 {
                     _missingSkillButtonWarned = true;
-                    Debug.LogWarning($"[CombatActionPanel] '{name}'에 {nameof(skillButton)}이 연결되지 않아 스킬 버튼을 보이지 않습니다. 스킬은 R 키로 쓸 수 있습니다.");
+                    string key = _keys != null ? _keys.GetKeyText(KeyBindingAction.Skill) + " 키" : "스킬 키";
+                    Debug.LogWarning($"[CombatActionPanel] '{name}'에 {nameof(skillButton)}이 연결되지 않아 스킬 버튼을 보이지 않습니다. 스킬은 {key}로 쓸 수 있습니다.");
                 }
                 return;
             }

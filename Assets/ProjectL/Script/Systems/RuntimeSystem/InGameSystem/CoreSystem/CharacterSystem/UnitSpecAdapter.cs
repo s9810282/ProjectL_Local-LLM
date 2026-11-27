@@ -37,7 +37,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
 
         /// <summary>
         /// 유닛 정의와 그 유닛이 참조하는 DB 지정 방식으로 Core 공격 프로필을 만든다. 전투 정의와 보유 능력치 조회가 같이 쓴다.
-        /// 공격하지 않는 유닛(지정 방식 키 0)은 거절한다(정의 조회와 공격 가능 여부 분리는 후속 과제).
+        /// 지정 방식 키 0은 기본 공격이 없는 고정 본체의 정의 조회에만 허용한다.
         /// 지정 방식 값의 해석과 특성·지정 방식 결합은 Core 계약(TargetingMethodSpec·CombatAttackProfile)이 검사한다.
         /// </summary>
         internal static CombatAttackProfile ReadProfile(IInGameQuery query, UnitSpec unit)
@@ -45,6 +45,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CharacterSystem
             if (query == null) throw new ArgumentNullException(nameof(query));
             if (unit == null) throw new ArgumentNullException(nameof(unit));
             UnitData data = query.UnitTableQuery.GetUnit(unit.Key);
+            // 고정 본체는 기본 공격이 없지만 방어·면역 조회에 같은 프로필이 필요하다.
+            if (data.TargetingMethodKey == 0 && FixedBossBodyAdmission.SupportsDefinition(unit))
+                return new CombatAttackProfile(unit, new TargetingMethodSpec(TargetingShape.CardinalLine,
+                    TargetingChoiceMode.Single, TargetingSplash.None, 0));
             if (data.TargetingMethodKey == 0)
                 throw new InvalidOperationException(
                     $"공격하지 않는 유닛(지정 방식 키 0)은 아직 공격 프로필을 만들 수 없습니다: {unit.Key}.");
