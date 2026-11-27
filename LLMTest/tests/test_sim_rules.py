@@ -1,7 +1,8 @@
 """시뮬레이터 S-b1: 이동·공격 모양·벽 시야·피해·턴·승패.
 
-기대값은 게임 Core 식으로 손 계산했다(각 시험 주석). 유닛 수치는 게임 에셋에서 읽으므로,
-에셋 수치가 바뀌면 손 계산도 다시 해야 한다.
+기대값은 게임 Core 식으로 손 계산했다(각 시험 주석). 유닛 수치는 게임 에셋에서 읽되, 시험을 쓸 때
+(Project_L develop 424242ab8)와 달라진 유닛은 그때 값으로 고정한다(pinned_units.py, 2026-11-27).
+그래서 게임 갱신으로 수치가 바뀌어도 이 시험들의 손 계산은 그대로다.
 """
 
 from __future__ import annotations
@@ -21,9 +22,16 @@ from sim.state import ActionUse, Outcome, new_battle  # noqa: E402
 from sim.targeting import Side, direction_offsets  # noqa: E402
 from sim.assets import Shape  # noqa: E402
 from sim.walls import WallGeometry  # noqa: E402
+from pinned_units import pin  # noqa: E402
 
 ASSETS = GameAssets()
-U = ASSETS.unit_named
+
+
+def U(name: str):
+    """시험용 유닛 정의: 에셋에서 읽고, 시험을 쓸 때와 달라진 유닛은 그때 값으로(pinned_units.py)."""
+    return pin(ASSETS.unit_named(name))
+
+
 TERRAIN = {kind: TerrainDef(kind.name, kind, 2 if kind is TerrainKind.WEAK_GROUND else 0) for kind in TerrainKind}
 
 

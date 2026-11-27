@@ -195,7 +195,7 @@ class StageDef:
     terrain: tuple[TerrainPlacement, ...]
     reinforcement: Reinforcement | None
     rail_cells: tuple[Cell, ...]
-    gimmicks: frozenset[str]        # 켜져 있는 기믹 이름: railway, rockfall, haboob, tornado
+    gimmicks: frozenset[str]        # 켜져 있는 기믹 이름: railway, rockfall, haboob, tornado, meteor, lavaChain, lavaEruption, whiteFlame
     corner_cut_ticks: int
 
     def headquarters_cells(self) -> tuple[Cell, ...]:
@@ -381,7 +381,9 @@ class GameAssets:
         gimmicks = set()
         if data.get("railwayEnabled"):
             gimmicks.add("railway")
-        for key in ("rockfall", "haboob"):
+        # meteor·lavaChain·lavaEruption·whiteFlame은 2026-11-27 CronicleDevelop 갱신에서 생긴 2장 기믹(P55~P69).
+        # 다른 기믹처럼 시뮬레이터는 돌리지 않고 이름만 기록한다(BattleRecord.gimmicks_off).
+        for key in ("rockfall", "haboob", "meteor", "lavaChain", "lavaEruption", "whiteFlame"):
             if (data.get(key) or {}).get("enabled"):
                 gimmicks.add(key)
         if any(placement.terrain.kind is TerrainKind.TORNADO for placement in terrain):

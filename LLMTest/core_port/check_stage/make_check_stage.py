@@ -36,7 +36,7 @@ BAIT = [(11, 5), (13, 5)]                                        # 미끼 구역
 SWARM = [(1, 12), (2, 12), (3, 12), (1, 11), (2, 11)]            # 본대로 몰려오는 무리 다섯
 SEALED = [(12, 13), (13, 13)]                                    # 벽으로 막힌 방 안의 적 둘
 ENEMIES = BAIT + SWARM + SEALED
-HEADQUARTERS = (6, 13)                                           # 2x2
+HEADQUARTERS = (6, 12)                                           # 3x3(2026-11-27 CronicleDevelop에서 본부가 2x2 → 3x3이 되어 한 줄 내림)
 REAR_POCKET = [(x, y) for y in range(3) for x in range(0, 4)]    # 본대 배치 칸(왼쪽 아래)
 BAIT_POCKET = [(x, y) for y in range(3) for x in range(11, 14)]  # 미끼 배치 칸(오른쪽 아래)
 DEPLOYMENT = sorted(REAR_POCKET + BAIT_POCKET, key=lambda c: (c[1], c[0]))

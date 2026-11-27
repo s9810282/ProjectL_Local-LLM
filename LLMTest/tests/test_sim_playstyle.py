@@ -331,11 +331,30 @@ class RoleScoreTests(unittest.TestCase):
 
 
 class RecordTests(unittest.TestCase):
+    # 저장된 측정 기록(results/sim/...)은 그 판 에셋에 묶여 있어 게임 갱신 뒤에는 다시 돌릴 수 없다.
+    # 그래서 지금 에셋의 P20에서 한 판을 새로 돌려 run.py --log와 같은 꼴로 써 두고 그 기록을 쓴다
+    # (2026-11-27 CronicleDevelop 갱신 전에는 20261118T152855Z_base2_g1의 첫 기록 — 같은 조합·씨앗).
+    @classmethod
+    def setUpClass(cls):
+        import json
+        import tempfile
+        from dataclasses import asdict
+        from sim.assets import GameAssets
+        from sim.run import make_enemy_policy, make_player_policy, run_battle
+        assets = GameAssets()
+        record, actions = run_battle(assets.stage("Combat_LD_P20"), assets, make_player_policy("plan8:r0"),
+                                     make_enemy_policy("plan4:g1:l1"), 0, 20, True)
+        cls._folder = tempfile.TemporaryDirectory()
+        cls.record_file = Path(cls._folder.name) / "Combat_LD_P20__plan4-g1-l1__plan8-r0__0.json"
+        cls.record_file.write_text(json.dumps({"record": asdict(record), "actions": actions}, ensure_ascii=False),
+                                   encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._folder.cleanup()
+
     def test_saved_record_replays_and_counts(self):
-        files = sorted((ROOT / "results" / "sim").glob("20261118T152855Z_base2_g1/battles/*.json"))
-        if not files:
-            self.skipTest("기준 기록이 없습니다")
-        result = analyze_file(str(files[0]))
+        result = analyze_file(str(self.record_file))
         self.assertTrue(result["same"])
         row = result["row"]
         for name in METRICS:
@@ -353,10 +372,7 @@ class RecordTests(unittest.TestCase):
 
     def test_turns_carry_the_board_after_the_turn_is_passed(self):
         import json
-        files = sorted((ROOT / "results" / "sim").glob("20261118T152855Z_base2_g1/battles/*.json"))
-        if not files:
-            self.skipTest("기준 기록이 없습니다")
-        data = json.loads(files[0].read_text(encoding="utf-8"))
+        data = json.loads(self.record_file.read_text(encoding="utf-8"))
         turns, all_steps, _ = replay_steps(initial_state(data["record"]), data["actions"][:-1])
         self.assertEqual(len(turns), len(all_steps))
         self.assertTrue(turns)

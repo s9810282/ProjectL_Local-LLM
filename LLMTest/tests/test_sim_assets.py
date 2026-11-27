@@ -1,7 +1,8 @@
 """시뮬레이터 S-a: Unity 에셋 파서와 게임 데이터 읽기를 확인한다.
 
-실제 에셋 시험의 기대값은 2026-11-13 Combat_LD_P20.asset 원본 글자에서 옮겼다.
-게임 데이터가 바뀌면 이 값도 바뀔 수 있다(그때는 원본을 다시 보고 고친다).
+실제 에셋 시험의 기대값은 Combat_LD_P20.asset 원본 글자에서 옮겼다(2026-11-13, 2026-11-27 Project_L
+CronicleDevelop 20649fe65 갱신 때 다시 옮김). 게임 데이터가 바뀌면 이 값도 바뀔 수 있다(그때는 원본을 다시 보고 고친다).
+규칙·상황 시험과 달리 여기서는 유닛 값을 고정하지 않는다(pinned_units.py를 쓰지 않음).
 """
 
 from __future__ import annotations
@@ -17,6 +18,22 @@ from sim.assets import (AssetError, Category, ChoiceAngle, ChoiceMode, GameAsset
                         Splash, TerrainKind, WallDelivery, _known_to)
 from sim.render import render_stage, stage_problems  # noqa: E402
 from sim.unity_yaml import UnityYamlError, parse  # noqa: E402
+
+# 시뮬레이터가 아직 다루지 않는 판 기능이 든 전투 스테이지 → 읽을 때 나와야 하는 오류 문구(첫 오류).
+# 측정 15판(P20~P34)에는 없다. 기능을 옮기면 그 판을 여기서 뺀다(사용자 2026-11-27 "아직 안 다룸 목록").
+NOT_SUPPORTED_YET = {
+    # 장애물 배치 칸(체력·타격으로 부서지는 장애물, 2026-11-16 Core)
+    **{name: "obstaclePlacements는 아직 시뮬레이터가 다루지 않습니다"
+       for name in ("Combat_LD_P57", "Combat_LD_P58", "Combat_LD_P61", "Combat_LD_P62", "Combat_LD_P63",
+                    "Combat_LD_P65", "Combat_LD_P66", "Combat_LD_P67", "Combat_LD_P68", "Test")},
+    # 1장 보스가 3x3이 됨(시뮬레이터는 1칸 유닛만)
+    "Combat_LD_P35": "여러 칸 유닛이라 전투에 들어갈 수 없습니다",
+    "Combat_Test2": "여러 칸 유닛이라 전투에 들어갈 수 없습니다",
+    # 2장 꼬리 보스: 유닛 에셋에 지정 방식이 없음(꼬리 보스 패턴은 Core 전용 규칙)
+    "Combat_LD_P69": "Unit_Chapter2TailBoss: 지정 방식이 없습니다",
+    "Test 2": "Unit_Chapter2TailBoss: 지정 방식이 없습니다",
+    "Combat_Chapter2_TailBoss_Draft": "Unit_Chapter2TailBoss: 지정 방식이 없습니다",
+}
 
 SAMPLE = """%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
@@ -89,8 +106,14 @@ class GameAssetTests(unittest.TestCase):
     def test_every_combat_stage_loads(self):
         names = self.assets.combat_stage_names()
         self.assertIn("Combat_LD_P20", names)
+        self.assertEqual(sorted(set(NOT_SUPPORTED_YET) - set(names)), [])   # 목록에 지워진 판이 남지 않게
         for name in names:
             with self.subTest(stage=name):
+                if name in NOT_SUPPORTED_YET:
+                    with self.assertRaises(AssetError) as caught:
+                        self.assets.stage(name)
+                    self.assertIn(NOT_SUPPORTED_YET[name], str(caught.exception))
+                    continue
                 stage = self.assets.stage(name)
                 self.assertEqual(stage_problems(stage), [])
                 self.assertTrue(render_stage(stage))
@@ -100,10 +123,11 @@ class GameAssetTests(unittest.TestCase):
         self.assertEqual((stage.width, stage.height), (13, 13))
         self.assertIs(stage.objective, Objective.HEADQUARTERS)
         self.assertEqual([(e.unit.name, e.cell) for e in stage.enemies],
-                         [("Unit_UndeadHeavy", (5, 5)), ("Unit_Demon_SelfDestruct", (8, 7)),
-                          ("Unit_UndeadCannon", (2, 8)), ("Unit_Gravekeeper", (6, 9))])
+                         [("Unit_Gravekeeper", (6, 9)), ("Unit_Demon_SelfDestruct", (8, 7)),
+                          ("Unit_UndeadCannon", (2, 8))])
         self.assertEqual(stage.headquarters.name, "Structure_Headquarters")
-        self.assertEqual(stage.headquarters_cells(), ((6, 11), (7, 11), (6, 12), (7, 12)))
+        self.assertEqual(stage.headquarters.footprint, (3, 3))   # 2026-11-27부터 3x3(그 전 2x2)
+        self.assertEqual(stage.headquarters_cells(), tuple((x, y) for y in range(10, 13) for x in range(5, 8)))
         self.assertEqual(stage.headquarters.max_hp, 30)
         self.assertEqual(len(stage.deployment_cells), 29)
         kinds = [p.terrain.kind for p in stage.terrain]
@@ -111,13 +135,17 @@ class GameAssetTests(unittest.TestCase):
                           kinds.count(TerrainKind.CLIFF)), (31, 12, 5))
         self.assertEqual(stage.reinforcement.per_turn, 1)
         self.assertEqual(stage.reinforcement.field_limit, 4)
-        self.assertEqual(len(stage.reinforcement.pool), 8)
+        self.assertEqual([(unit.name, count) for unit, count in stage.reinforcement.pool], [("Unit_UndeadHeavy", 1)])
         self.assertEqual(stage.gimmicks, frozenset())
 
     def test_gimmicks_are_detected(self):
         self.assertEqual(self.assets.stage("Combat_LD_P21").gimmicks, frozenset({"railway"}))
         self.assertIn("tornado", self.assets.stage("Combat_LD_P23").gimmicks)
         self.assertEqual(self.assets.stage("Combat_LD_P34").gimmicks, frozenset({"rockfall", "haboob"}))
+        # 2장 기믹(2026-11-27 갱신): 이름만 기록하고 돌리지는 않는다.
+        self.assertIn("whiteFlame", self.assets.stage("Combat_LD_P55").gimmicks)
+        self.assertIn("meteor", self.assets.stage("Combat_LD_P59").gimmicks)
+        self.assertTrue({"meteor", "whiteFlame"} <= self.assets.stage("Combat_LD_P64").gimmicks)
 
     def test_movement_comes_from_category(self):
         moves = self.assets.movement_by_category
@@ -131,14 +159,19 @@ class GameAssetTests(unittest.TestCase):
                           cannon.targeting.splash_percent), (Shape.RADIAL_SQUARE, ChoiceMode.SINGLE, Splash.RADIAL, 50))
 
     def test_traits_and_angle(self):
-        stage = self.assets.stage("Combat_LD_P20")
-        heavy = next(e.unit for e in stage.enemies if e.unit.name == "Unit_UndeadHeavy")
+        # 2026-11-27부터 P20 첫 배치에 UndeadHeavy가 없어 P22에서 읽는다.
+        heavy = next(e.unit for e in self.assets.stage("Combat_LD_P22").enemies if e.unit.name == "Unit_UndeadHeavy")
         self.assertEqual([t.kind for t in heavy.traits], ["Regeneration"])
         self.assertIs(heavy.targeting.angle, ChoiceAngle.FRONT)
-        keeper = next(e.unit for e in stage.enemies if e.unit.name == "Unit_Gravekeeper")
+        keeper = next(e.unit for e in self.assets.stage("Combat_LD_P20").enemies if e.unit.name == "Unit_Gravekeeper")
         self.assertIsNotNone(keeper.trait("Knockback"))
         self.assertIsNone(keeper.trait("Regeneration"))
+        # Gravekeeper는 2026-11-27부터 부채꼴 방향 조준 대신 앞쪽 여덟 방향 한 칸 고르기(UndeadHeavy와 같은 지정 방식).
+        self.assertEqual((keeper.targeting.name, keeper.targeting.shape, keeper.targeting.choice, keeper.targeting.angle),
+                         ("TargetingMethod_UndeadHeavyAngle", Shape.EIGHT_DIRECTION_LINE, ChoiceMode.SINGLE,
+                          ChoiceAngle.FRONT))
 
+    @unittest.skip("보스 판(P35·Combat_Test2)은 1장 보스가 3x3이 되어 아직 못 읽는다(NOT_SUPPORTED_YET)")
     def test_boss_stage_has_victory_target(self):
         stage = self.assets.stage("Combat_LD_P35")
         self.assertIs(stage.objective, Objective.BOSS)
@@ -149,7 +182,7 @@ class GameAssetTests(unittest.TestCase):
     def test_player_loadout(self):
         loadout = self.assets.player_loadout()
         self.assertEqual(loadout.main.name, "Unit_Akimbo")
-        self.assertEqual([unit.name for unit in loadout.subs], ["Unit_ShotGun", "Unit_Ballista", "Unit_Cowboy"])
+        self.assertEqual([unit.name for unit in loadout.subs], ["Unit_Cowboy", "Unit_ShotGun", "Unit_Ballista"])
         self.assertEqual(loadout.hand_size, 4)
 
     def test_unknown_stage_is_an_error(self):
