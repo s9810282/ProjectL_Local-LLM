@@ -19,31 +19,33 @@ SRC = HERE / "src"
 
 # (파일, 원본 문장, 바꾼 문장). 묶음 1 = 할당 표본에서 자리가 드러난 상위 람다(allocbysite, README §2).
 EDITS: list[tuple[str, str, str]] = [
-    # 1. 헛보(모래 구름) 지정 판정: OfType + All 람다 → 반복문.
+    # 1. 헛보(모래 구름) 지정 판정: OfType + Any 람다 → 반복문.
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: 옛 CanDesignate(OfType + All)가 DirectAimFailure 안의
+    #    OfType + Any(!...) 꼴로 옮겨져 그 문장에 맞춤(뜻 같음 — 막는 구름이 하나라도 있으면 HaboobDesignationBlocked).
     ("Application/Combat/CombatAttackQueries.cs",
-     """        private static bool CanDesignate(CombatCommandInput input, CharacterCombatFacts actor, CellCoord primary) =>
-            input.State.Gimmicks.Entries.OfType<HaboobGimmickState>().All(h =>
-                HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary));""",
-     """        private static bool CanDesignate(CombatCommandInput input, CharacterCombatFacts actor, CellCoord primary)
-        {
-            var entries = input.State.Gimmicks.Entries;
-            for (int i = 0; i < entries.Count; i++)
-                if (entries[i] is HaboobGimmickState h && !HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary))
-                    return false;
-            return true;
-        }"""),
+     """            if (input.State.Gimmicks.Entries.OfType<HaboobGimmickState>().Any(h =>
+                !HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary)))
+                return AttackFailureReason.HaboobDesignationBlocked;""",
+     """            var gimmicks = input.State.Gimmicks.Entries;
+            for (int g = 0; g < gimmicks.Count; g++)
+                if (gimmicks[g] is HaboobGimmickState h && !HaboobTargetingRules.CanDesignate(h.Cells, actor.Anchor.Value, primary))
+                    return AttackFailureReason.HaboobDesignationBlocked;"""),
     # 2. 프로필 찾기: SingleOrDefault 람다 → 반복문(둘 이상이면 같은 예외).
-    ("Application/Combat/CombatCommandCalculator.cs",
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: CombatCommandCalculator.RequiredProfile 본문이
+    #    CombatCommandInput.FindProfile(없으면 null + 표시, 예외는 RequiredProfile이 던짐)로 옮겨져 그 문장에 맞춤.
+    ("Contracts/Combat/CombatCommandInput.cs",
      """            if (character.OwnedId.HasValue)
             {
-                var exact = input.Profiles.SingleOrDefault(p => p.OwnedId == character.OwnedId && p.Definition.Key == character.CharacterKey);
+                var exact = Profiles.SingleOrDefault(p => p.OwnedId == character.OwnedId && p.Definition.Key == character.CharacterKey);
                 if (exact != null) return exact;
-                if (input.Owned.SingleOrDefault(o => o.Id == character.OwnedId.Value)?.Growth.IsEmpty == false)
-                    throw new InvalidOperationException("특성이 성장한 개체의 전용 프로필이 없습니다.");
+                if (Owned.SingleOrDefault(o => o.Id == character.OwnedId.Value)?.Growth.IsEmpty == false)
+                {
+                    missingOwnedProfile = true;
+                    return null;
+                }
             }
-            return input.Profiles.SingleOrDefault(p => !p.OwnedId.HasValue && p.Definition.Key == character.CharacterKey) ??
-                throw new InvalidOperationException("명시적으로 연결한 지정 방식과 유닛 정의가 필요합니다.");""",
-     """            var profiles = input.Profiles;
+            return Profiles.SingleOrDefault(p => !p.OwnedId.HasValue && p.Definition.Key == character.CharacterKey);""",
+     """            var profiles = Profiles;
             if (character.OwnedId.HasValue)
             {
                 CombatAttackProfile exact = null;
@@ -55,7 +57,7 @@ EDITS: list[tuple[str, str, str]] = [
                     exact = p;
                 }
                 if (exact != null) return exact;
-                var owned = input.Owned;
+                var owned = Owned;
                 OwnedCharacterRecord record = null;
                 for (int i = 0; i < owned.Count; i++)
                 {
@@ -64,7 +66,10 @@ EDITS: list[tuple[str, str, str]] = [
                     record = owned[i];
                 }
                 if (record?.Growth.IsEmpty == false)
-                    throw new InvalidOperationException("특성이 성장한 개체의 전용 프로필이 없습니다.");
+                {
+                    missingOwnedProfile = true;
+                    return null;
+                }
             }
             CombatAttackProfile shared = null;
             for (int i = 0; i < profiles.Count; i++)
@@ -74,7 +79,7 @@ EDITS: list[tuple[str, str, str]] = [
                 if (shared != null) throw new InvalidOperationException("Sequence contains more than one matching element");
                 shared = p;
             }
-            return shared ?? throw new InvalidOperationException("명시적으로 연결한 지정 방식과 유닛 정의가 필요합니다.");"""),
+            return shared;"""),
     # 3. 상태 대조: 메서드 그룹 → 대리자(부를 때마다 새로 만듦) 한 번만, Where·Select·Distinct·All → 반복문.
     ("Contracts/CombatEffects/CharacterStatusCompatibility.cs",
      """        private static bool Matches(StatusEffectSet statuses, StatusEffectSet imported, Func<AppliedStatus, bool> owns)
@@ -124,11 +129,14 @@ EDITS: list[tuple[str, str, str]] = [
      "            effects == null ? current : Replace(current, Import(null, effects), IsTraitEffect);",
      "            effects == null ? current : Replace(current, Import(null, effects), TraitEffectFilter);"),
     # 4. 도발 판정: ToArray + Any 람다 둘 → 반복문.
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: 도발 특성 검사와 효과 검사 사이에 행위자 상태 허용 검사
+    #    (UnitBehaviorRules.AllowsStatus)가 끼어들어 두 문장에 같은 차례로 넣음.
     ("Application/Combat/EnemyAi/TauntTargeting.cs",
      """        private static bool Affects(CombatCommandInput input, CharacterCombatFacts source, CharacterCombatFacts actor,
             CombatProfileReadSet profileReads) =>
             !source.Health.IsDead && source.Area == CharacterRuntimeArea.Field &&
             source.Stats.TraitStatuses.ToArray().Any(t => t.Key == Contracts.Common.TraitKey.Taunt) &&
+            UnitBehaviorRules.AllowsStatus(input, actor, StatusEffectKey.Taunted, profileReads) &&
             CombatCommandEffects.Capture(source, CombatCommandCalculator.RequiredProfile(input, source, profileReads))
                 .Any(binding => binding.Rule is TauntEffectRule rule &&
                     rule.Affects(new EffectRuleInput(binding.Origin, binding.ExpectedState), source, actor));""",
@@ -140,6 +148,7 @@ EDITS: list[tuple[str, str, str]] = [
             foreach (var t in source.Stats.TraitStatuses.Span)
                 if (t.Key == Contracts.Common.TraitKey.Taunt) { taunt = true; break; }
             if (!taunt) return false;
+            if (!UnitBehaviorRules.AllowsStatus(input, actor, StatusEffectKey.Taunted, profileReads)) return false;
             foreach (var binding in CombatCommandEffects.Capture(source, CombatCommandCalculator.RequiredProfile(input, source, profileReads)))
                 if (binding.Rule is TauntEffectRule rule &&
                     rule.Affects(new EffectRuleInput(binding.Origin, binding.ExpectedState), source, actor)) return true;
@@ -155,12 +164,14 @@ EDITS: list[tuple[str, str, str]] = [
                 if (tiles[i] is StaticTerrainFact t && t.Cell == cell && IsTerrain(t, bindings, kind)) return true;
             return false;"""),
     # 6. 먼지 막이 출처: OfType·Where·Select·Max·OrderBy 람다 → 반복문(같은 순서: Id 오름차순).
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: DefenseSourcesAt에 선택 인자 cells(없으면 받는 유닛이 차지한 칸)가 붙어 맞춤.
     ("Domain/Traits/Rules/DustScreenTraitRule.cs",
      """        private static IReadOnlyList<TraitTrailFact> SelectRangeSourcesAt(CellCoord cell, MovementEnvironmentFacts environment, Owner? queryingSide) =>
             Select(environment.Tiles.OfType<TraitTrailFact>().Where(t => t.Cell == cell &&
                 (!t.ExemptsAlliedAttackRangePenalty || t.CreatingSide != queryingSide)), false);
-        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment) =>
-            Select(environment.Tiles.OfType<TraitTrailFact>().Where(t => recipient.OccupiedCells.Contains(t.Cell)), true);
+        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment,
+            IReadOnlyList<CellCoord> cells = null) =>
+            Select(environment.Tiles.OfType<TraitTrailFact>().Where(t => (cells ?? recipient.OccupiedCells).Contains(t.Cell)), true);
         private static IReadOnlyList<TraitTrailFact> Select(IEnumerable<TraitTrailFact> candidates, bool defense)
         {
             var sources = candidates.Where(t => t.Active && t.Key == TraitKey.DustScreen &&
@@ -178,16 +189,17 @@ EDITS: list[tuple[str, str, str]] = [
                     (found ??= new List<TraitTrailFact>()).Add(t);
             return Select(found, false);
         }
-        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment)
+        internal static IReadOnlyList<TraitTrailFact> DefenseSourcesAt(CharacterCombatFacts recipient, MovementEnvironmentFacts environment,
+            IReadOnlyList<CellCoord> cells = null)
         {
             List<TraitTrailFact> found = null;
             var tiles = environment.Tiles;
-            var cells = recipient.OccupiedCells;
+            var occupied = cells ?? recipient.OccupiedCells;
             for (int i = 0; i < tiles.Count; i++)
             {
                 if (!(tiles[i] is TraitTrailFact t)) continue;
-                for (int c = 0; c < cells.Count; c++)
-                    if (cells[c] == t.Cell) { (found ??= new List<TraitTrailFact>()).Add(t); break; }
+                for (int c = 0; c < occupied.Count; c++)
+                    if (occupied[c] == t.Cell) { (found ??= new List<TraitTrailFact>()).Add(t); break; }
             }
             return Select(found, true);
         }
@@ -256,10 +268,12 @@ EDITS: list[tuple[str, str, str]] = [
             {
                 if (!(entry is DefenseDecreaseStatus status)) continue;"""),
     # 9. 공격 선택: 주 대상 고르기(Where·Select·DefaultIfEmpty·Single) 두 곳과 주 칸 판정 Any 넷 → 반복문.
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: 대상이 KeyValuePair 배열에서 AttackTargetContact 배열로 바뀌고,
+    #    선택 쪽 주 대상은 SingleOrDefault로 접촉 하나를 고르며(PrimaryContactOf, 둘 이상이면 같은 예외),
+    #    주 칸 판정에 드러난 꼬리 칸(TailBossGeometry.TryGetExposedTail)이 더해져 맞춤.
     ("Application/Combat/CombatAttackQueries.cs",
-     """                selectedTargetId = targets.Where(t => t.Value == AttackTargetRole.Primary)
-                    .Select(t => t.Key).DefaultIfEmpty(EntityId.Empty).Single();""",
-     "                selectedTargetId = PrimaryTargetOf(targets);"),
+     """                primary = targets.SingleOrDefault(t => t.Value == AttackTargetRole.Primary);""",
+     "                primary = PrimaryContactOf(targets);"),
     ("Application/Combat/CombatAttackQueries.cs",
      """                var targetId = targets.Where(t => t.Value == AttackTargetRole.Primary)
                     .Select(t => t.Key).DefaultIfEmpty(EntityId.Empty).Single();
@@ -274,7 +288,8 @@ EDITS: list[tuple[str, str, str]] = [
             }
             // 주변의 유효 대상이 빈 칸이나 아군 중심 지정의 자격을 대신하지 않습니다.
             bool occupied = input.Characters.Any(c => c.Area == CharacterRuntimeArea.Field &&
-                !c.Health.IsDead && c.OccupiedCells.Contains(primary)) ||
+                !c.Health.IsDead && (c.OccupiedCells.Contains(primary) ||
+                TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var tail) && tail == primary)) ||
                 input.State.Structures.Any(s => !s.Health.IsDead && s.OccupiedCells.Contains(primary));
             return occupied ? AttackFailureReason.NonHostile : AttackFailureReason.InvalidPrimaryTarget;
         }""",
@@ -295,7 +310,8 @@ EDITS: list[tuple[str, str, str]] = [
             // 주변의 유효 대상이 빈 칸이나 아군 중심 지정의 자격을 대신하지 않습니다.
             bool occupied = false;
             foreach (var c in input.Characters)
-                if (c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead && Holds(c.OccupiedCells, primary)) { occupied = true; break; }
+                if (c.Area == CharacterRuntimeArea.Field && !c.Health.IsDead && (Holds(c.OccupiedCells, primary) ||
+                    TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var tail) && tail == primary)) { occupied = true; break; }
             if (!occupied)
                 foreach (var s in input.State.Structures)
                     if (!s.Health.IsDead && Holds(s.OccupiedCells, primary)) { occupied = true; break; }
@@ -308,15 +324,29 @@ EDITS: list[tuple[str, str, str]] = [
             return false;
         }
 
-        private static EntityId PrimaryTargetOf(IReadOnlyList<KeyValuePair<EntityId, AttackTargetRole>> targets)
+        private static EntityId PrimaryTargetOf(AttackTargetContact[] targets)
         {
             EntityId found = EntityId.Empty;
             bool any = false;
-            for (int i = 0; i < targets.Count; i++)
+            for (int i = 0; i < targets.Length; i++)
             {
                 if (targets[i].Value != AttackTargetRole.Primary) continue;
                 if (any) throw new InvalidOperationException("Sequence contains more than one element");
                 found = targets[i].Key;
+                any = true;
+            }
+            return found;
+        }
+
+        private static AttackTargetContact PrimaryContactOf(AttackTargetContact[] targets)
+        {
+            AttackTargetContact found = default;
+            bool any = false;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i].Value != AttackTargetRole.Primary) continue;
+                if (any) throw new InvalidOperationException("Sequence contains more than one matching element");
+                found = targets[i];
                 any = true;
             }
             return found;
@@ -355,30 +385,34 @@ EDITS: list[tuple[str, str, str]] = [
         }"""),
     # ---- 묶음 3 (2026-11-18 사용자 "셋째 묶음도 진행해")
     # 11. 공격 범위 조회(계획 AI가 후보 판마다 부름): 대상 ID·조준·마무리 사격 대상의 Where·Select·Concat·Distinct·OrderBy → 반복문.
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: 캐릭터는 드러난 꼬리 칸도 범위에 들면 대상, 구조물 자격은
+    #    preparation.CanTargetStructure 하나(스윕 판정 포함)로 바뀌어 맞춤. 마무리 사격의 구조물은 스윕이면 찾지 않음.
     ("Application/Combat/CombatAttackQueries.cs",
      """            var ids = input.Characters.Where(c => AttackTargetEligibility.CanTargetCharacter(actor, c, policy) &&
-                c.OccupiedCells.Any(mask.Contains)).Select(c => c.EntityId)
-                .Concat(input.State.Structures.Where(s => !preparation.Sweep.HasValue && AttackTargetEligibility.CanTargetStructure(actor, s,
-                    input.EnvironmentBindings.ObstacleEntityIds.Contains(s.EntityId), policy) &&
+                (c.OccupiedCells.Any(mask.Contains) || TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var tail) &&
+                mask.Contains(tail))).Select(c => c.EntityId)
+                .Concat(input.State.Structures.Where(s => preparation.CanTargetStructure(s) &&
                     s.OccupiedCells.Any(basicMask.Contains)).Select(s => s.EntityId)).Distinct().OrderBy(id => id).ToArray();""",
      """            var idSet = new HashSet<EntityId>();
             var idList = new List<EntityId>();
             foreach (var c in input.Characters)
             {
                 if (!AttackTargetEligibility.CanTargetCharacter(actor, c, policy)) continue;
+                bool inRange = false;
                 var occupied = c.OccupiedCells;
                 for (int i = 0; i < occupied.Count; i++)
-                    if (mask.Contains(occupied[i])) { if (idSet.Add(c.EntityId)) idList.Add(c.EntityId); break; }
+                    if (mask.Contains(occupied[i])) { inRange = true; break; }
+                if (!inRange && TailBossGeometry.TryGetExposedTail(input.State.TailBossPattern, c, out var exposedTail) &&
+                    mask.Contains(exposedTail)) inRange = true;
+                if (inRange && idSet.Add(c.EntityId)) idList.Add(c.EntityId);
             }
-            if (!preparation.Sweep.HasValue)
-                foreach (var st in input.State.Structures)
-                {
-                    if (!AttackTargetEligibility.CanTargetStructure(actor, st,
-                        input.EnvironmentBindings.ObstacleEntityIds.Contains(st.EntityId), policy)) continue;
-                    var occupied = st.OccupiedCells;
-                    for (int i = 0; i < occupied.Count; i++)
-                        if (basicMask.Contains(occupied[i])) { if (idSet.Add(st.EntityId)) idList.Add(st.EntityId); break; }
-                }
+            foreach (var st in input.State.Structures)
+            {
+                if (!preparation.CanTargetStructure(st)) continue;
+                var occupied = st.OccupiedCells;
+                for (int i = 0; i < occupied.Count; i++)
+                    if (basicMask.Contains(occupied[i])) { if (idSet.Add(st.EntityId)) idList.Add(st.EntityId); break; }
+            }
             idList.Sort();
             var ids = idList.ToArray();"""),
     ("Application/Combat/CombatAttackQueries.cs",
@@ -395,7 +429,7 @@ EDITS: list[tuple[str, str, str]] = [
     ("Application/Combat/CombatAttackQueries.cs",
      """            var instantDefeat = ids.Where(id => FinishingShotApplication.Qualifies(input, actor,
                 input.Characters.SingleOrDefault(c => c.EntityId == id),
-                input.State.Structures.SingleOrDefault(s => s.EntityId == id))).ToArray();""",
+                preparation.Sweep.HasValue ? null : input.State.Structures.SingleOrDefault(s => s.EntityId == id))).ToArray();""",
      """            var defeatList = new List<EntityId>();
             foreach (var id in ids)
             {
@@ -407,12 +441,13 @@ EDITS: list[tuple[str, str, str]] = [
                         character = c;
                     }
                 StructureCombatFacts structure = null;
-                foreach (var st in input.State.Structures)
-                    if (st.EntityId == id)
-                    {
-                        if (structure != null) throw new InvalidOperationException("Sequence contains more than one matching element");
-                        structure = st;
-                    }
+                if (!preparation.Sweep.HasValue)
+                    foreach (var st in input.State.Structures)
+                        if (st.EntityId == id)
+                        {
+                            if (structure != null) throw new InvalidOperationException("Sequence contains more than one matching element");
+                            structure = st;
+                        }
                 if (FinishingShotApplication.Qualifies(input, actor, character, structure)) defeatList.Add(id);
             }
             var instantDefeat = defeatList.ToArray();"""),
@@ -432,9 +467,10 @@ EDITS: list[tuple[str, str, str]] = [
 
         private static bool IsRangeCell(CombatCommandInput input, CharacterCombatFacts actor, CombatAttackProfile profile,"""),
     # 13. 특성 보유 맞춤: 방어막 Where·SingleOrDefault 람다 → 반복문.
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: IsPresenceManagedShield가 TraitShieldGrant로 옮겨져 원문에 맞춤.
     ("Application/Combat/TraitPresenceReconciler.cs",
      """                    : recipient.Health.IsDead ? new List<TraitShieldGrant>() : currentEffects.Shields
-                        .Where(g => !IsPresenceManagedShield(g.Origin)).ToList();""",
+                        .Where(g => !TraitShieldGrant.IsPresenceManagedShield(g.Origin)).ToList();""",
      """                    : recipient.Health.IsDead ? new List<TraitShieldGrant>() : UnmanagedShields(currentEffects.Shields);"""),
     ("Application/Combat/TraitPresenceReconciler.cs",
      """                        var prior = currentEffects.Shields.SingleOrDefault(g => g.Origin == entry.Binding.Origin);""",
@@ -444,7 +480,7 @@ EDITS: list[tuple[str, str, str]] = [
      """        private static List<TraitShieldGrant> UnmanagedShields(IReadOnlyList<TraitShieldGrant> shields)
         {
             var result = new List<TraitShieldGrant>();
-            for (int i = 0; i < shields.Count; i++) if (!IsPresenceManagedShield(shields[i].Origin)) result.Add(shields[i]);
+            for (int i = 0; i < shields.Count; i++) if (!TraitShieldGrant.IsPresenceManagedShield(shields[i].Origin)) result.Add(shields[i]);
             return result;
         }
 
@@ -510,7 +546,7 @@ EDITS: list[tuple[str, str, str]] = [
                     c.Stats.TraitStatuses.ToArray().Any(t => t.Key == TraitKey.Entrenchment))
                 .SelectMany(c => Capture(c, CombatCommandCalculator.RequiredProfile(input, c, profileReads)).Where(b => b.Rule is EntrenchmentEffectRule));
             var bindings = own.Concat(auras).ToList();
-            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment);
+            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment, receiverCells);
             var dust = selectedDust.FirstOrDefault();""",
      """            var own = Capture(recipient, CombatCommandCalculator.RequiredProfile(input, recipient, profileReads));
             var bindings = new List<EffectRuleBinding>(own);
@@ -523,7 +559,7 @@ EDITS: list[tuple[str, str, str]] = [
                 foreach (var b in Capture(c, CombatCommandCalculator.RequiredProfile(input, c, profileReads)))
                     if (b.Rule is EntrenchmentEffectRule) bindings.Add(b);
             }
-            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment);
+            selectedDust = DustScreenTraitRule.DefenseSourcesAt(recipient, environment ?? input.State.Environment, receiverCells);
             var dust = selectedDust.Count > 0 ? selectedDust[0] : null;"""),
     # 17. 포효 정의 있나(정산마다): Any + ToArray + OfType → 반복문.
     ("Application/Combat/BossRoarCalculator.cs",
@@ -560,9 +596,11 @@ EDITS: list[tuple[str, str, str]] = [
             var result = new CharacterCombatFacts[found.Count];
             for (int i = 0; i < result.Length; i++) result[i] = found[i].source;
             return result;"""),
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: ApplyPendingReactions에 선택 인자 둘이 붙어 서명 줄을 맞춤(도우미 자리 표시용).
     ("Application/Combat/BossRoarCalculator.cs",
      """        internal static CombatCommandTransition ApplyPendingReactions(CombatCommandTransition transition,
-            IReadOnlyList<IMovementTileRule> rules)""",
+            IReadOnlyList<IMovementTileRule> rules, IEnumerable<CombatEvent> previousEvents = null,
+            HashSet<CellCoord> reservations = null)""",
      """        private static bool HasRoarProfile(IReadOnlyList<CombatAttackProfile> profiles)
         {
             for (int i = 0; i < profiles.Count; i++)
@@ -572,7 +610,8 @@ EDITS: list[tuple[str, str, str]] = [
         }
 
         internal static CombatCommandTransition ApplyPendingReactions(CombatCommandTransition transition,
-            IReadOnlyList<IMovementTileRule> rules)"""),
+            IReadOnlyList<IMovementTileRule> rules, IEnumerable<CombatEvent> previousEvents = null,
+            HashSet<CellCoord> reservations = null)"""),
     # ---- 묶음 7: 다른 호출자(공격 전달 등)가 쓰는 동기 입구를 묶음 6의 단계 없는 판으로 잇기.
     ("Domain/Combat/AttackOcclusionResolver.cs",
      """            AttackBlockedContact result = null;
@@ -599,12 +638,13 @@ EDITS: list[tuple[str, str, str]] = [
             return failure == AttackFailureReason.None;""",
      """            (cells, failureReason) = ResolveDirect(method, range, origin, owner, aim);
             return failureReason == AttackFailureReason.None;"""),
+    #    2026-11-27 CronicleDevelop 20649fe65 갱신: 동기 입구가 CollectContacts(AttackTargetContact 배열, 꼬리 보스 판)로
+    #    바뀌어 맞춤. CollectDirect는 묶음 6이 같은 꼴로 만든다.
     ("Domain/Combat/AttackTargetResolver.cs",
-     """            KeyValuePair<EntityId, AttackTargetRole>[] result = null;
-            foreach (var _ in CollectSteps(selection, eligibleCharacters.ToArray(), eligibleStructures.ToArray(),
-                value => result = value)) { }
+     """            AttackTargetContact[] result = null;
+            foreach (var _ in CollectSteps(selection, characters, structures, pattern, value => result = value)) { }
             return result;""",
-     "            return CollectDirect(selection, eligibleCharacters.ToArray(), eligibleStructures.ToArray());"),
+     "            return CollectDirect(selection, characters, structures, pattern);"),
 ]
 
 
@@ -708,8 +748,9 @@ def apply_batch5() -> None:
     cells = _syncify(text[c:d])
     cells = cells.replace("internal static IEnumerable<string> SelectionCellSteps(",
                           "private static (AttackCellSelection, AttackFailureReason) SelectionCellsDirect(", 1)
-    cells = cells.replace("Action<AttackCellSelection, AttackFailureReason> completed, Action<AttackCellSelection> captureSweepCells = null)",
-                          "Action<AttackCellSelection> captureSweepCells = null)", 1)
+    # 2026-11-27 CronicleDevelop 20649fe65 갱신: 끝에 선택 인자 vacatingTarget가 붙어 닫는 괄호 대신 쉼표까지로 맞춤.
+    cells = cells.replace("Action<AttackCellSelection, AttackFailureReason> completed, Action<AttackCellSelection> captureSweepCells = null,",
+                          "Action<AttackCellSelection> captureSweepCells = null,", 1)
     cells = cells.replace("foreach (var phase in AttackSelectionResolver.ResolveSteps(", "foreach (var _ in AttackSelectionResolver.ResolveSteps(", 1)
     cells = cells.replace("return null, failure;", "return (null, failure);")
     last = cells.rfind("completed(")
@@ -756,8 +797,9 @@ def apply_batch6() -> None:
     # 대상 모으기
     path = SRC / "Domain/Combat/AttackTargetResolver.cs"
     t = path.read_text(encoding="utf-8")
+    # 2026-11-27 CronicleDevelop 20649fe65 갱신: 결과가 AttackTargetContact 배열로 바뀜(꼬리 보스 판 인자는 그대로 따라옴).
     t = _direct(t, "internal static IEnumerable<string> CollectSteps(",
-                "internal static KeyValuePair<EntityId, AttackTargetRole>[] CollectDirect(",
+                "internal static AttackTargetContact[] CollectDirect(",
                 "")
     path.write_text(t, encoding="utf-8", newline="")
 
@@ -804,8 +846,9 @@ def apply_batch6() -> None:
     t = path.read_text(encoding="utf-8")
     a, b = _method(t, "private static AttackSelectionEvaluation SelectionDirect(")
     d = t[a:b]
-    d = _sub_once(d, r"foreach \(var phase in AttackTargetResolver\.CollectSteps\((\w+), eligible, structures, value => targets = value\)\)\s*\{ \}",
-                  r"targets = AttackTargetResolver.CollectDirect(\1, eligible, structures);")
+    d = _sub_once(d, r"foreach \(var phase in AttackTargetResolver\.CollectSteps\((\w+), eligible, structures, input\.State\.TailBossPattern, "
+                     r"value => targets = value\)\)\s*\{ \}",
+                  r"targets = AttackTargetResolver.CollectDirect(\1, eligible, structures, input.State.TailBossPattern);")
     d = _sub_once(d, r"foreach \(var phase in AttackOcclusionResolver\.ResolveCellSteps\(actor\.Anchor\.Value, selected, walls, elevation,\s*"
                      r"EffectiveOcclusion\(profile, preparation\.Sweep\.HasValue\), \(cells, contacts\) => \{ reachable = cells; blocked = contacts; \}\)\) \{ \}",
                   "(reachable, blocked) = AttackOcclusionResolver.ResolveCellsDirect(actor.Anchor.Value, selected, walls, elevation,\n"

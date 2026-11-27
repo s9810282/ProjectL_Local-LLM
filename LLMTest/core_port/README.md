@@ -74,7 +74,15 @@
 
 ## 3 develop 갱신 때
 
-갱신 절차(인계 문서 §0·§10, 커밋 `c449c977`·`235b6291`의 방식)는 `LLMTest/` 밖을 develop과 똑같이 만든다. 이 작업을 지키려면 두 가지를 바꾼다.
+갱신 절차(인계 문서 §0·§10, 커밋 `c449c977`·`235b6291`의 방식, 2026-11-27 `CronicleDevelop` `20649fe65` 갱신도 같음)는 `LLMTest/` 밖을 develop과 똑같이 만든다. 이 작업을 지키려면 두 가지를 바꾼다.
+
+0. 먼저 이 저장소의 `origin/main`을 받는다(다른 PC에서 올린 연구 커밋이 `LLMTest/` 밖 파일도 고친다 — 받지 않고 갱신하면 그 변경이 빠진다). 그다음 갱신할 브랜치와 그 LFS 개체를 받는다. 이 저장소의 LFS 저장소에는 새 그림·소리·모델이 없어서, LFS는 Project_L에서 받아야 체크아웃 때 포인터로 남지 않는다.
+
+```bash
+git pull --ff-only origin main
+git fetch https://github.com/ANTI-LIKE/Project_L.git CronicleDevelop
+git -c lfs.url=https://github.com/ANTI-LIKE/Project_L.git/info/lfs lfs fetch origin <FETCH_HEAD의 전체 해시>
+```
 
 1. develop에 없는 파일을 지울 때 `Assets/ResearchEnemyPlanner/`와 `Assets/ResearchEnemyPlanner.meta`를 목록에서 뺀다. 프리셋 SO·기본 프리셋(위 표의 새 파일)은 지워져도 3번 패치가 다시 만든다(`.meta` GUID도 패치 안에 있다).
 2. 파일을 develop 판으로 맞출 때도 그 폴더를 뺀다.
@@ -92,7 +100,7 @@ git apply --3way LLMTest/core_port/hooks.patch
 4. **Core 람다 걷기를 다시 넣는다**(2026-11-19부터). develop 판 Core는 람다가 그대로이므로, 3번 뒤에 `python -I LLMTest/core_port/nolambda/make.py --apply`를 돌린다. 고칠 문장이 develop에서 바뀌었으면 스크립트가 멈춘다 — 그 자리를 `make.py`에서 고치거나 빼고 다시 돌린 뒤 사용자에게 보고한다. 새 파일 `Contracts/Common/TraitStatusScan.cs`(+ `.meta`)는 develop에 없는 파일이라 1번에서 지워져도 스크립트가 다시 만든다.
 5. 재생 확인용 스테이지를 쓰려면 다시 만든다(develop에 없는 에셋이라 1번에서 지워진다): `python -I LLMTest/core_port/check_stage/make_check_stage.py`.
 6. Unity 배치 컴파일(오류 0)과 측정 도구(아래)로 확인한다. **예상 피해 기억 확인 `memocheck`(아래 §4)를 꼭 돌린다.** 기억은 "Core 피해 식이 두 유닛 사실 말고 판에서 읽는 것"을 설계 시점에 확인한 목록에 기댄다. develop에서 피해 식이 새로 읽는 것이 생기면 어긋남이 나온다. 어긋남이 0이 아니면 멈추고 보고한다.
-7. 연결 줄을 고쳤으면 패치를 다시 만든다: 위 표의 고친 파일(코드 여덟 + 조정 에셋)은 `git diff 07561fc7 -- <파일>`, 새 파일 여섯(프리셋 SO·기본 프리셋·옛 값 프리셋과 그 `.meta`)도 커밋된 뒤에는 같은 명령 `git diff 07561fc7 -- <파일>`을 파일마다 이어 붙인다(아직 커밋 전인 새 파일은 줄 끝을 LF로 바꾼 내용으로 새 파일 꼴을 직접 만든다 — 2026-11-19 옛 값 프리셋을 그렇게 넣었다). `git apply -R --check`로 확인한다.
+7. 연결 줄을 고쳤으면 패치를 다시 만든다: 위 표의 고친 파일(코드 여덟 + 조정 에셋)은 `git diff <갱신 기준 판> -- <파일>`(2026-11-27부터 `20649fe65`, 그 전은 `07561fc7`), 새 파일 여섯(프리셋 SO·기본 프리셋·옛 값 프리셋과 그 `.meta`)도 커밋된 뒤에는 같은 명령을 파일마다 이어 붙인다(아직 커밋 전인 새 파일은 줄 끝을 LF로 바꾼 내용으로 새 파일 꼴을 직접 만든다 — 2026-11-19 옛 값 프리셋을 그렇게 넣었다). `git apply -R --check`로 확인한다.
 
 ## 4 측정 도구
 
