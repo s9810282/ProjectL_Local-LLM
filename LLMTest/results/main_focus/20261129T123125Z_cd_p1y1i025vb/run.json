@@ -1,0 +1,14 @@
+{
+  "folders": [
+    "results\\sim\\20261129T123125Z_cd_p1y1i025vb_g1",
+    "results\\sim\\20261129T123125Z_cd_p1y1i025vb_g2",
+    "results\\sim\\20261129T123125Z_cd_p1y1i025vb_g3",
+    "results\\sim\\20261129T123125Z_cd_p1y1i025vb_g4",
+    "results\\sim\\20261129T123125Z_cd_p1y1i025vb_g5"
+  ],
+  "battles": 360,
+  "replay_only": false,
+  "mismatched": 0,
+  "kill_beam": 16,
+  "seconds": 43.5
+}

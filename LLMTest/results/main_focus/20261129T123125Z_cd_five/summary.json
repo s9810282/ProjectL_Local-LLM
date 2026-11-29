@@ -1,0 +1,926 @@
+[
+  {
+    "enemy": "game-asset",
+    "player": "plan8",
+    "battles": 120,
+    "enemy_turns": 646,
+    "share": {
+      "no_chance": 0.653,
+      "missed_attack": 0.101,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.189,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.006,
+      "kill": 0.043,
+      "outside_hit": 0.003,
+      "outside_kill": 0.005
+    },
+    "kill_conversion": 0.875,
+    "hit_when_reachable": 0.698,
+    "reach_units_when_reachable": 1.36,
+    "instead": {
+      "move_only": 8,
+      "wait": 1,
+      "hit_other": 59,
+      "kill_other": 14
+    },
+    "idle_walk": {
+      "units": 1319,
+      "toward": 0.839,
+      "still": 0.067,
+      "away": 0.095,
+      "closer_per_unit": 1.91,
+      "near2_end_per_turn": 1.85,
+      "near2_two_or_more": 0.59
+    },
+    "exposure": {
+      "killed": 516,
+      "killed_idle": 289,
+      "killed_per_turn": 0.799,
+      "killed_idle_per_turn": 0.447
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 31,
+        "enemy_turns": 320,
+        "confirmed_turns_per_battle": 1.0,
+        "reach_turns_per_battle": 4.68,
+        "battles_with_kill_chance": 28,
+        "first_kill_chance_round": 10.04,
+        "nearest": 4.62
+      },
+      "other": {
+        "battles": 89,
+        "enemy_turns": 326,
+        "confirmed_turns_per_battle": 0.01,
+        "reach_turns_per_battle": 0.87,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 4,
+        "nearest": 5.93
+      }
+    },
+    "seconds_per_turn": 0.043
+  },
+  {
+    "enemy": "game-asset",
+    "player": "plan8:r0",
+    "battles": 120,
+    "enemy_turns": 536,
+    "share": {
+      "no_chance": 0.659,
+      "missed_attack": 0.099,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.185,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.007,
+      "kill": 0.045,
+      "outside_hit": 0.004,
+      "outside_kill": 0.002
+    },
+    "kill_conversion": 0.857,
+    "hit_when_reachable": 0.696,
+    "reach_units_when_reachable": 1.39,
+    "instead": {
+      "hit_other": 50,
+      "kill_other": 12,
+      "move_only": 13
+    },
+    "idle_walk": {
+      "units": 1137,
+      "toward": 0.83,
+      "still": 0.082,
+      "away": 0.088,
+      "closer_per_unit": 1.86,
+      "near2_end_per_turn": 1.89,
+      "near2_two_or_more": 0.646
+    },
+    "exposure": {
+      "killed": 430,
+      "killed_idle": 224,
+      "killed_per_turn": 0.802,
+      "killed_idle_per_turn": 0.418
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 25,
+        "enemy_turns": 219,
+        "confirmed_turns_per_battle": 1.08,
+        "reach_turns_per_battle": 4.08,
+        "battles_with_kill_chance": 24,
+        "first_kill_chance_round": 8.58,
+        "nearest": 4.79
+      },
+      "other": {
+        "battles": 95,
+        "enemy_turns": 317,
+        "confirmed_turns_per_battle": 0.01,
+        "reach_turns_per_battle": 0.83,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 3,
+        "nearest": 6.03
+      }
+    },
+    "seconds_per_turn": 0.044
+  },
+  {
+    "enemy": "game-asset",
+    "player": "rush",
+    "battles": 120,
+    "enemy_turns": 797,
+    "share": {
+      "no_chance": 0.679,
+      "missed_attack": 0.054,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.113,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.049,
+      "kill": 0.092,
+      "outside_hit": 0.011,
+      "outside_kill": 0.003
+    },
+    "kill_conversion": 0.649,
+    "hit_when_reachable": 0.794,
+    "reach_units_when_reachable": 2.15,
+    "instead": {
+      "move_only": 50,
+      "wait": 13,
+      "hit_other": 33,
+      "kill_other": 6
+    },
+    "idle_walk": {
+      "units": 1621,
+      "toward": 0.824,
+      "still": 0.092,
+      "away": 0.084,
+      "closer_per_unit": 1.91,
+      "near2_end_per_turn": 2.14,
+      "near2_two_or_more": 0.635
+    },
+    "exposure": {
+      "killed": 478,
+      "killed_idle": 164,
+      "killed_per_turn": 0.6,
+      "killed_idle_per_turn": 0.206
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 75,
+        "enemy_turns": 647,
+        "confirmed_turns_per_battle": 1.48,
+        "reach_turns_per_battle": 3.11,
+        "battles_with_kill_chance": 73,
+        "first_kill_chance_round": 7.89,
+        "nearest": 5.27
+      },
+      "other": {
+        "battles": 45,
+        "enemy_turns": 150,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.31,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.8
+      }
+    },
+    "seconds_per_turn": 0.058
+  },
+  {
+    "enemy": "plan4",
+    "player": "plan8",
+    "battles": 120,
+    "enemy_turns": 653,
+    "share": {
+      "no_chance": 0.724,
+      "missed_attack": 0.008,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.214,
+      "short_unconfirmed": 0.002,
+      "missed_kill": 0.0,
+      "kill": 0.044,
+      "outside_hit": 0.005,
+      "outside_kill": 0.003
+    },
+    "kill_conversion": 1.0,
+    "hit_when_reachable": 0.972,
+    "reach_units_when_reachable": 1.33,
+    "instead": {
+      "hit_other": 5,
+      "kill_other": 4,
+      "wait": 2
+    },
+    "idle_walk": {
+      "units": 1496,
+      "toward": 0.771,
+      "still": 0.181,
+      "away": 0.047,
+      "closer_per_unit": 1.52,
+      "near2_end_per_turn": 1.85,
+      "near2_two_or_more": 0.556
+    },
+    "exposure": {
+      "killed": 470,
+      "killed_idle": 209,
+      "killed_per_turn": 0.72,
+      "killed_idle_per_turn": 0.32
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 31,
+        "enemy_turns": 303,
+        "confirmed_turns_per_battle": 0.94,
+        "reach_turns_per_battle": 3.84,
+        "battles_with_kill_chance": 29,
+        "first_kill_chance_round": 9.79,
+        "nearest": 4.7
+      },
+      "other": {
+        "battles": 89,
+        "enemy_turns": 350,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.65,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 5.99
+      }
+    },
+    "seconds_per_turn": 0.044
+  },
+  {
+    "enemy": "plan4",
+    "player": "plan8:r0",
+    "battles": 120,
+    "enemy_turns": 643,
+    "share": {
+      "no_chance": 0.633,
+      "missed_attack": 0.011,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.286,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.0,
+      "kill": 0.065,
+      "outside_hit": 0.003,
+      "outside_kill": 0.002
+    },
+    "kill_conversion": 1.0,
+    "hit_when_reachable": 0.97,
+    "reach_units_when_reachable": 1.39,
+    "instead": {
+      "hit_other": 4,
+      "kill_other": 5,
+      "wait": 1,
+      "move_only": 1
+    },
+    "idle_walk": {
+      "units": 1397,
+      "toward": 0.794,
+      "still": 0.152,
+      "away": 0.054,
+      "closer_per_unit": 1.63,
+      "near2_end_per_turn": 1.81,
+      "near2_two_or_more": 0.563
+    },
+    "exposure": {
+      "killed": 458,
+      "killed_idle": 205,
+      "killed_per_turn": 0.712,
+      "killed_idle_per_turn": 0.319
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 43,
+        "enemy_turns": 330,
+        "confirmed_turns_per_battle": 0.98,
+        "reach_turns_per_battle": 3.26,
+        "battles_with_kill_chance": 42,
+        "first_kill_chance_round": 7.67,
+        "nearest": 4.87
+      },
+      "other": {
+        "battles": 77,
+        "enemy_turns": 313,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 1.22,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 5.59
+      }
+    },
+    "seconds_per_turn": 0.044
+  },
+  {
+    "enemy": "plan4",
+    "player": "rush",
+    "battles": 120,
+    "enemy_turns": 734,
+    "share": {
+      "no_chance": 0.643,
+      "missed_attack": 0.012,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.225,
+      "short_unconfirmed": 0.001,
+      "missed_kill": 0.0,
+      "kill": 0.084,
+      "outside_hit": 0.029,
+      "outside_kill": 0.005
+    },
+    "kill_conversion": 1.0,
+    "hit_when_reachable": 0.963,
+    "reach_units_when_reachable": 1.43,
+    "instead": {
+      "wait": 6,
+      "kill_other": 8,
+      "died": 8,
+      "hit_other": 2
+    },
+    "idle_walk": {
+      "units": 1540,
+      "toward": 0.707,
+      "still": 0.225,
+      "away": 0.068,
+      "closer_per_unit": 1.41,
+      "near2_end_per_turn": 1.66,
+      "near2_two_or_more": 0.511
+    },
+    "exposure": {
+      "killed": 445,
+      "killed_idle": 171,
+      "killed_per_turn": 0.606,
+      "killed_idle_per_turn": 0.233
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 66,
+        "enemy_turns": 537,
+        "confirmed_turns_per_battle": 0.94,
+        "reach_turns_per_battle": 3.17,
+        "battles_with_kill_chance": 62,
+        "first_kill_chance_round": 8.18,
+        "nearest": 5.2
+      },
+      "other": {
+        "battles": 54,
+        "enemy_turns": 197,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.57,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.4
+      }
+    },
+    "seconds_per_turn": 0.047
+  },
+  {
+    "enemy": "plan4:g1",
+    "player": "plan8",
+    "battles": 120,
+    "enemy_turns": 540,
+    "share": {
+      "no_chance": 0.669,
+      "missed_attack": 0.017,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.248,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.013,
+      "kill": 0.043,
+      "outside_hit": 0.0,
+      "outside_kill": 0.011
+    },
+    "kill_conversion": 0.767,
+    "hit_when_reachable": 0.944,
+    "reach_units_when_reachable": 1.45,
+    "instead": {
+      "wait": 16,
+      "kill_other": 8,
+      "hit_other": 6,
+      "move_only": 6
+    },
+    "idle_walk": {
+      "units": 1136,
+      "toward": 0.938,
+      "still": 0.054,
+      "away": 0.009,
+      "closer_per_unit": 2.29,
+      "near2_end_per_turn": 2.23,
+      "near2_two_or_more": 0.676
+    },
+    "exposure": {
+      "killed": 451,
+      "killed_idle": 237,
+      "killed_per_turn": 0.835,
+      "killed_idle_per_turn": 0.439
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 29,
+        "enemy_turns": 233,
+        "confirmed_turns_per_battle": 1.0,
+        "reach_turns_per_battle": 3.83,
+        "battles_with_kill_chance": 23,
+        "first_kill_chance_round": 8.04,
+        "nearest": 4.51
+      },
+      "other": {
+        "battles": 91,
+        "enemy_turns": 307,
+        "confirmed_turns_per_battle": 0.01,
+        "reach_turns_per_battle": 0.75,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 5,
+        "nearest": 5.93
+      }
+    },
+    "seconds_per_turn": 0.048
+  },
+  {
+    "enemy": "plan4:g1",
+    "player": "plan8:r0",
+    "battles": 120,
+    "enemy_turns": 672,
+    "share": {
+      "no_chance": 0.568,
+      "missed_attack": 0.031,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.304,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.007,
+      "kill": 0.079,
+      "outside_hit": 0.006,
+      "outside_kill": 0.004
+    },
+    "kill_conversion": 0.914,
+    "hit_when_reachable": 0.923,
+    "reach_units_when_reachable": 1.49,
+    "instead": {
+      "wait": 20,
+      "kill_other": 9,
+      "hit_other": 8,
+      "move_only": 1
+    },
+    "idle_walk": {
+      "units": 1378,
+      "toward": 0.933,
+      "still": 0.054,
+      "away": 0.013,
+      "closer_per_unit": 2.21,
+      "near2_end_per_turn": 2.11,
+      "near2_two_or_more": 0.671
+    },
+    "exposure": {
+      "killed": 483,
+      "killed_idle": 245,
+      "killed_per_turn": 0.719,
+      "killed_idle_per_turn": 0.365
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 56,
+        "enemy_turns": 456,
+        "confirmed_turns_per_battle": 1.02,
+        "reach_turns_per_battle": 3.82,
+        "battles_with_kill_chance": 53,
+        "first_kill_chance_round": 8.04,
+        "nearest": 4.55
+      },
+      "other": {
+        "battles": 64,
+        "enemy_turns": 216,
+        "confirmed_turns_per_battle": 0.02,
+        "reach_turns_per_battle": 1.12,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 5,
+        "nearest": 5.93
+      }
+    },
+    "seconds_per_turn": 0.042
+  },
+  {
+    "enemy": "plan4:g1",
+    "player": "rush",
+    "battles": 120,
+    "enemy_turns": 674,
+    "share": {
+      "no_chance": 0.696,
+      "missed_attack": 0.001,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.165,
+      "short_unconfirmed": 0.01,
+      "missed_kill": 0.01,
+      "kill": 0.077,
+      "outside_hit": 0.019,
+      "outside_kill": 0.021
+    },
+    "kill_conversion": 0.881,
+    "hit_when_reachable": 0.989,
+    "reach_units_when_reachable": 1.77,
+    "instead": {
+      "wait": 26,
+      "kill_other": 1,
+      "died": 1,
+      "move_only": 2
+    },
+    "idle_walk": {
+      "units": 1302,
+      "toward": 0.883,
+      "still": 0.104,
+      "away": 0.013,
+      "closer_per_unit": 1.99,
+      "near2_end_per_turn": 2.19,
+      "near2_two_or_more": 0.691
+    },
+    "exposure": {
+      "killed": 451,
+      "killed_idle": 175,
+      "killed_per_turn": 0.669,
+      "killed_idle_per_turn": 0.26
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 66,
+        "enemy_turns": 457,
+        "confirmed_turns_per_battle": 0.89,
+        "reach_turns_per_battle": 2.38,
+        "battles_with_kill_chance": 52,
+        "first_kill_chance_round": 7.02,
+        "nearest": 5.18
+      },
+      "other": {
+        "battles": 54,
+        "enemy_turns": 217,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.56,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.22
+      }
+    },
+    "seconds_per_turn": 0.046
+  },
+  {
+    "enemy": "plan4:g1:l1",
+    "player": "plan8",
+    "battles": 120,
+    "enemy_turns": 609,
+    "share": {
+      "no_chance": 0.644,
+      "missed_attack": 0.026,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.269,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.002,
+      "kill": 0.049,
+      "outside_hit": 0.003,
+      "outside_kill": 0.007
+    },
+    "kill_conversion": 0.968,
+    "hit_when_reachable": 0.926,
+    "reach_units_when_reachable": 1.32,
+    "instead": {
+      "wait": 6,
+      "kill_other": 6,
+      "hit_other": 13,
+      "move_only": 1
+    },
+    "idle_walk": {
+      "units": 1300,
+      "toward": 0.892,
+      "still": 0.083,
+      "away": 0.025,
+      "closer_per_unit": 2.13,
+      "near2_end_per_turn": 2.11,
+      "near2_two_or_more": 0.668
+    },
+    "exposure": {
+      "killed": 483,
+      "killed_idle": 251,
+      "killed_per_turn": 0.793,
+      "killed_idle_per_turn": 0.412
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 34,
+        "enemy_turns": 309,
+        "confirmed_turns_per_battle": 0.88,
+        "reach_turns_per_battle": 3.62,
+        "battles_with_kill_chance": 30,
+        "first_kill_chance_round": 9.67,
+        "nearest": 4.8
+      },
+      "other": {
+        "battles": 86,
+        "enemy_turns": 300,
+        "confirmed_turns_per_battle": 0.01,
+        "reach_turns_per_battle": 1.07,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 5,
+        "nearest": 5.66
+      }
+    },
+    "seconds_per_turn": 0.038
+  },
+  {
+    "enemy": "plan4:g1:l1",
+    "player": "plan8:r0",
+    "battles": 120,
+    "enemy_turns": 682,
+    "share": {
+      "no_chance": 0.595,
+      "missed_attack": 0.034,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.268,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.003,
+      "kill": 0.079,
+      "outside_hit": 0.01,
+      "outside_kill": 0.01
+    },
+    "kill_conversion": 0.964,
+    "hit_when_reachable": 0.914,
+    "reach_units_when_reachable": 1.53,
+    "instead": {
+      "wait": 2,
+      "kill_other": 13,
+      "hit_other": 17,
+      "move_only": 2
+    },
+    "idle_walk": {
+      "units": 1342,
+      "toward": 0.944,
+      "still": 0.037,
+      "away": 0.019,
+      "closer_per_unit": 2.23,
+      "near2_end_per_turn": 2.06,
+      "near2_two_or_more": 0.648
+    },
+    "exposure": {
+      "killed": 484,
+      "killed_idle": 261,
+      "killed_per_turn": 0.71,
+      "killed_idle_per_turn": 0.383
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 61,
+        "enemy_turns": 471,
+        "confirmed_turns_per_battle": 0.9,
+        "reach_turns_per_battle": 3.3,
+        "battles_with_kill_chance": 54,
+        "first_kill_chance_round": 7.67,
+        "nearest": 4.99
+      },
+      "other": {
+        "battles": 59,
+        "enemy_turns": 211,
+        "confirmed_turns_per_battle": 0.02,
+        "reach_turns_per_battle": 1.14,
+        "battles_with_kill_chance": 1,
+        "first_kill_chance_round": 6,
+        "nearest": 6.11
+      }
+    },
+    "seconds_per_turn": 0.04
+  },
+  {
+    "enemy": "plan4:g1:l1",
+    "player": "rush",
+    "battles": 120,
+    "enemy_turns": 782,
+    "share": {
+      "no_chance": 0.689,
+      "missed_attack": 0.003,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.169,
+      "short_unconfirmed": 0.001,
+      "missed_kill": 0.006,
+      "kill": 0.084,
+      "outside_hit": 0.032,
+      "outside_kill": 0.015
+    },
+    "kill_conversion": 0.93,
+    "hit_when_reachable": 0.986,
+    "reach_units_when_reachable": 1.81,
+    "instead": {
+      "wait": 26,
+      "move_only": 1,
+      "kill_other": 7
+    },
+    "idle_walk": {
+      "units": 1631,
+      "toward": 0.771,
+      "still": 0.178,
+      "away": 0.05,
+      "closer_per_unit": 1.72,
+      "near2_end_per_turn": 2.12,
+      "near2_two_or_more": 0.651
+    },
+    "exposure": {
+      "killed": 464,
+      "killed_idle": 179,
+      "killed_per_turn": 0.593,
+      "killed_idle_per_turn": 0.229
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 78,
+        "enemy_turns": 594,
+        "confirmed_turns_per_battle": 0.91,
+        "reach_turns_per_battle": 2.45,
+        "battles_with_kill_chance": 66,
+        "first_kill_chance_round": 7.92,
+        "nearest": 4.93
+      },
+      "other": {
+        "battles": 42,
+        "enemy_turns": 188,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.64,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.15
+      }
+    },
+    "seconds_per_turn": 0.036
+  },
+  {
+    "enemy": "plan4:g1:l1:i0.25:v1:b1",
+    "player": "plan8",
+    "battles": 120,
+    "enemy_turns": 632,
+    "share": {
+      "no_chance": 0.665,
+      "missed_attack": 0.021,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.237,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.0,
+      "kill": 0.054,
+      "outside_hit": 0.009,
+      "outside_kill": 0.014
+    },
+    "kill_conversion": 1.0,
+    "hit_when_reachable": 0.937,
+    "reach_units_when_reachable": 1.41,
+    "instead": {
+      "kill_other": 10,
+      "hit_other": 11,
+      "move_only": 1
+    },
+    "idle_walk": {
+      "units": 1328,
+      "toward": 0.941,
+      "still": 0.038,
+      "away": 0.022,
+      "closer_per_unit": 2.23,
+      "near2_end_per_turn": 2.14,
+      "near2_two_or_more": 0.684
+    },
+    "exposure": {
+      "killed": 459,
+      "killed_idle": 234,
+      "killed_per_turn": 0.726,
+      "killed_idle_per_turn": 0.37
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 43,
+        "enemy_turns": 381,
+        "confirmed_turns_per_battle": 0.79,
+        "reach_turns_per_battle": 3.44,
+        "battles_with_kill_chance": 34,
+        "first_kill_chance_round": 9.06,
+        "nearest": 4.46
+      },
+      "other": {
+        "battles": 77,
+        "enemy_turns": 251,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.74,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.04
+      }
+    },
+    "seconds_per_turn": 0.036
+  },
+  {
+    "enemy": "plan4:g1:l1:i0.25:v1:b1",
+    "player": "plan8:r0",
+    "battles": 120,
+    "enemy_turns": 717,
+    "share": {
+      "no_chance": 0.575,
+      "missed_attack": 0.031,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.287,
+      "short_unconfirmed": 0.0,
+      "missed_kill": 0.0,
+      "kill": 0.093,
+      "outside_hit": 0.01,
+      "outside_kill": 0.004
+    },
+    "kill_conversion": 1.0,
+    "hit_when_reachable": 0.926,
+    "reach_units_when_reachable": 1.61,
+    "instead": {
+      "kill_other": 25,
+      "hit_other": 11
+    },
+    "idle_walk": {
+      "units": 1440,
+      "toward": 0.947,
+      "still": 0.028,
+      "away": 0.025,
+      "closer_per_unit": 2.17,
+      "near2_end_per_turn": 2.14,
+      "near2_two_or_more": 0.679
+    },
+    "exposure": {
+      "killed": 481,
+      "killed_idle": 236,
+      "killed_per_turn": 0.671,
+      "killed_idle_per_turn": 0.329
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 70,
+        "enemy_turns": 554,
+        "confirmed_turns_per_battle": 0.96,
+        "reach_turns_per_battle": 3.47,
+        "battles_with_kill_chance": 67,
+        "first_kill_chance_round": 7.93,
+        "nearest": 4.75
+      },
+      "other": {
+        "battles": 50,
+        "enemy_turns": 163,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 1.08,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 6.18
+      }
+    },
+    "seconds_per_turn": 0.035
+  },
+  {
+    "enemy": "plan4:g1:l1:i0.25:v1:b1",
+    "player": "rush",
+    "battles": 120,
+    "enemy_turns": 716,
+    "share": {
+      "no_chance": 0.684,
+      "missed_attack": 0.008,
+      "missed_attack_unconfirmed": 0.0,
+      "short": 0.165,
+      "short_unconfirmed": 0.001,
+      "missed_kill": 0.001,
+      "kill": 0.112,
+      "outside_hit": 0.017,
+      "outside_kill": 0.011
+    },
+    "kill_conversion": 0.988,
+    "hit_when_reachable": 0.972,
+    "reach_units_when_reachable": 1.94,
+    "instead": {
+      "move_only": 11,
+      "kill_other": 4,
+      "died": 1,
+      "hit_other": 5
+    },
+    "idle_walk": {
+      "units": 1421,
+      "toward": 0.941,
+      "still": 0.039,
+      "away": 0.02,
+      "closer_per_unit": 2.14,
+      "near2_end_per_turn": 2.04,
+      "near2_two_or_more": 0.641
+    },
+    "exposure": {
+      "killed": 392,
+      "killed_idle": 149,
+      "killed_per_turn": 0.547,
+      "killed_idle_per_turn": 0.208
+    },
+    "by_outcome": {
+      "enemy_win": {
+        "battles": 88,
+        "enemy_turns": 606,
+        "confirmed_turns_per_battle": 0.92,
+        "reach_turns_per_battle": 2.2,
+        "battles_with_kill_chance": 80,
+        "first_kill_chance_round": 6.8,
+        "nearest": 5.22
+      },
+      "other": {
+        "battles": 32,
+        "enemy_turns": 110,
+        "confirmed_turns_per_battle": 0.0,
+        "reach_turns_per_battle": 0.59,
+        "battles_with_kill_chance": 0,
+        "first_kill_chance_round": null,
+        "nearest": 5.83
+      }
+    },
+    "seconds_per_turn": 0.053
+  }
+]
