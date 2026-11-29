@@ -11,8 +11,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT))
 
 from test_sim_rules import battle, to_enemy_turn, unit_named  # noqa: E402
-from sim.game_ai import (EngagementField, GameAIPolicy, attack_candidates, precise_benefit,  # noqa: E402
-                               rough_benefit, threat_field)
+from sim.enemy import make_enemy_policy  # noqa: E402
+from sim.game_ai import (EngagementField, GameAIPolicy, _Decision, attack_candidates, blast_value,  # noqa: E402
+                         precise_benefit, rough_benefit, threat_field)
 from sim.rules import Attack, EndTurn, Move, apply  # noqa: E402
 from sim.targeting import Side  # noqa: E402
 
@@ -84,15 +85,24 @@ class DecisionTests(unittest.TestCase):
         action = GameAIPolicy().act(state)
         self.assertEqual(state.units[action.uid].name, "Unit_Demon")
 
-    def test_rough_followup_beats_attacking_now(self):
-        # 게임 절차 그대로: 이동 후보의 어림 후속 공격은 방어를 빼지 않아(Akimbo 8/30 = 266‰) 지금 공격의 정밀 값
-        # (방어 5 → 7/30 = 233‰)보다 크다. 상위 2개만 정밀로 다시 매기므로, 나머지 어림 이동이 이긴다 → 옆 칸으로 옮긴 뒤 친다.
+    def test_rough_followup_beats_attacking_now_when_previews_allowed(self):
+        # 정밀 평가를 허용한 복제(game:g0, 2026-11-29 전 동작): 이동 후보의 어림 후속 공격은 방어를 빼지 않아
+        # (Akimbo 8/30 = 266‰) 지금 공격의 정밀 값(방어 5 → 7/30 = 233‰)보다 크다. 상위 2개만 정밀로 다시 매기므로,
+        # 나머지 어림 이동이 이긴다 → 옆 칸으로 옮긴 뒤 친다.
         state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon", (4, 4))]))
-        policy = GameAIPolicy()
+        policy = GameAIPolicy(precise_gate=False)
         first = policy.act(state)
         self.assertIsInstance(first, Move)
         state = apply(state, first)
         self.assertIsInstance(policy.act(state), Attack)
+
+    def test_attacks_now_when_previews_are_blocked(self):
+        # 같은 판, 지금 게임(20649fe65): 메인 Akimbo의 처치 연쇄가 평가 공백을 선언해 정밀 미리보기가 없다.
+        # 지금 공격도 어림(266‰)이라 이동 뒤 공격보다 작지 않고, 같으면 공격이 이동보다 앞선다 → 바로 친다.
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon", (4, 4))]))
+        policy = GameAIPolicy()
+        self.assertIsInstance(policy.act(state), Attack)
+        self.assertTrue(policy.last_decision["previewBlocked"])
 
     def test_blind_to_focus_fire(self):
         # F04b를 판 위에: Gravekeeper(HP 12)의 자리에서 가장 센 한 방은 10 < 12라 안전하다고 보지만,
@@ -119,6 +129,96 @@ class DecisionTests(unittest.TestCase):
         state = apply(state, first)
         self.assertIsInstance(policy.act(state), Attack)
         self.assertEqual(policy.act(apply(state, policy.act(state))).__class__, EndTurn)
+
+
+def _options(policy, state):
+    """한 결정의 유닛별 후보(종류, 조준 또는 종점, 점수, 정밀 여부, 치명)."""
+    policy.act(state)
+    return [option for uid, entry in policy.last_decision.items() if isinstance(uid, int) for option in entry["options"]]
+
+
+class PreviewGateTests(unittest.TestCase):
+    """P2(2026-11-29): 평가 공백을 선언한 특성이 필드에 있으면 정밀 미리보기를 하지 않는다(CombatActionAssessment)."""
+
+    def test_kill_chain_on_field_blocks_previews(self):
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 2)), ("Unit_Sniper", (4, 3))], [("Unit_Demon", (4, 4))]))
+        options = _options(policy := GameAIPolicy(), state)
+        self.assertTrue(policy.last_decision["previewBlocked"])
+        self.assertTrue(options)
+        self.assertFalse(any(precise for _, _, _, precise, _ in options))
+
+    def test_no_gap_trait_allows_previews(self):
+        # 메인이 Sniper(특성 없음)면 공백이 없어 지금처럼 정밀 미리보기를 한다.
+        state = to_enemy_turn(battle([("Unit_Sniper", (4, 3))], [("Unit_Demon", (4, 4))]))
+        options = _options(policy := GameAIPolicy(), state)
+        self.assertFalse(policy.last_decision["previewBlocked"])
+        self.assertTrue(any(precise for _, _, _, precise, _ in options))
+
+    def test_gate_can_be_switched_off(self):
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon", (4, 4))]))
+        options = _options(policy := GameAIPolicy(precise_gate=False), state)
+        self.assertFalse(policy.last_decision["previewBlocked"])
+        self.assertTrue(any(precise for _, _, _, precise, _ in options))
+
+
+class SelfDestructPositionTests(unittest.TestCase):
+    """P1(2026-11-29): 자폭 보유자의 이동 위치 항(EnemySelfDestructPosition). 자폭 Demon 공 10, 단계 1 → 50% → 폭발 피해 5."""
+
+    def test_blast_value_by_hand(self):
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon_SelfDestruct", (4, 4))]))
+        bomber = unit_named(state, "Unit_Demon_SelfDestruct")
+        # Akimbo(HP 30)만 둘레에: 5 × 1000 / 30 = 166‰. 보통 25% → 41, 잡힐 칸 75% → 124(상한 60·250 밑).
+        self.assertEqual(blast_value(state, bomber, (4, 4), False), 41)
+        self.assertEqual(blast_value(state, bomber, (4, 4), True), 124)
+        self.assertEqual(blast_value(state, bomber, (8, 8), False), 0)       # 둘레에 아무도 없음
+
+    def test_blast_value_caps_and_counts_allies_three_times(self):
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3)), ("Unit_Sniper", (5, 5))],
+                                     [("Unit_Demon_SelfDestruct", (4, 4))]))
+        bomber = unit_named(state, "Unit_Demon_SelfDestruct")
+        # Akimbo 166 + Sniper(HP 10) 500 = 666 → 25% 166 → 상한 60, 75% 499 → 상한 250
+        self.assertEqual(blast_value(state, bomber, (4, 4), False), 60)
+        self.assertEqual(blast_value(state, bomber, (4, 4), True), 250)
+        crowded = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))],
+                                       [("Unit_Demon_SelfDestruct", (4, 4)), ("Unit_Demon", (3, 4))]))
+        bomber = unit_named(crowded, "Unit_Demon_SelfDestruct")
+        # 같은 편 Demon(HP 20) 250 × −3 = −750, Akimbo 166 → 합이 음수라 0
+        self.assertEqual(blast_value(crowded, bomber, (4, 4), False), 0)
+
+    def test_final_move_term_is_zero_when_previews_blocked(self):
+        # 처치 연쇄가 있으면 다른 유닛 배치를 투영하지 못해(worldUnresolved) 최종 이동 점수의 항은 0, 간이 점수에만 든다.
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 2))], [("Unit_Demon_SelfDestruct", (4, 5))]))
+        decision = _Decision(state, GameAIPolicy())
+        bomber = unit_named(state, "Unit_Demon_SelfDestruct")
+        field = EngagementField(state, bomber)
+        hold = blast_value(state, bomber, bomber.cell, False)
+        moves = decision._moves(bomber, field, [8], hold)
+        self.assertTrue(moves)
+        self.assertTrue(all(m.detail["selfDestructPosition"] == 0 for m in moves))
+
+    def test_final_move_term_counts_when_not_blocked(self):
+        # 메인이 Sniper면 막히지 않아 어림 이동에도 종점 값 − 제자리 값이 든다. (4,4)는 Sniper(4,3) 옆이라 둘레 값이 있다.
+        state = to_enemy_turn(battle([("Unit_Sniper", (4, 2))], [("Unit_Demon_SelfDestruct", (4, 5))]))
+        decision = _Decision(state, GameAIPolicy())
+        bomber = unit_named(state, "Unit_Demon_SelfDestruct")
+        field = EngagementField(state, bomber)
+        moves = decision._moves(bomber, field, [0], blast_value(state, bomber, bomber.cell, False))   # 예산 0 = 어림만
+        near = [m for m in moves if max(abs(m.endpoint[0] - 4), abs(m.endpoint[1] - 2)) == 1]
+        self.assertTrue(near)
+        sniper = unit_named(state, "Unit_Sniper")
+        for move in near:
+            lethal = threat_field(state).get(move.endpoint, 0) >= bomber.hp
+            expected = blast_value(state, bomber, move.endpoint, lethal) - blast_value(state, bomber, bomber.cell, False)
+            self.assertEqual(move.detail["selfDestructPosition"], expected)
+            self.assertGreater(expected, 0, (move.endpoint, sniper.cell))
+
+    def test_policy_names(self):
+        self.assertEqual(make_enemy_policy("game").name, "enemy-game-asset")
+        self.assertEqual(make_enemy_policy("game:g0").name, "enemy-game-asset:g0")
+        self.assertEqual(make_enemy_policy("game:g0:s0").name, "enemy-game-asset:g0:s0")
+        self.assertFalse(make_enemy_policy("game:s0").self_destruct)
+        with self.assertRaises(ValueError):
+            make_enemy_policy("game:x1")
 
 
 if __name__ == "__main__":

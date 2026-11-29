@@ -1,8 +1,10 @@
 """지금 게임 적 AI(Utility 세션)를 시뮬레이터 판 위로 옮긴 것. 설계 §A5 "게임 AI".
 
-원본: Core Application/Combat/EnemyAi/ (Project_L develop 424242ab8)
+원본: Core Application/Combat/EnemyAi/ (Project_L develop 424242ab8에서 옮김, 2026-11-29 CronicleDevelop 20649fe65에 맞춤)
   EnemyDecisionSession.SelectUtility, EnemyActionCandidates.Build, EnemyEngagementField, EnemyThreatField,
-  CombatActionAssessment. 점수식은 tools/rule_game.py의 `terms`·`attack_benefit`을 그대로 쓴다(한 곳).
+  CombatActionAssessment, EnemySelfDestructPosition. 점수식은 tools/rule_game.py의 `terms`·`attack_benefit`을 그대로 쓴다(한 곳).
+  20649fe65에 맞춘 것(docs/2026-11-29-game-ai-replica-update-design.md): P2 정밀 평가 막기(평가 공백을 선언한 특성이
+  필드에 있으면 정밀 미리보기 없이 어림만), P1 자폭 위치 항. 둘 다 정책 이름 손잡이로 끌 수 있다(game:g0, game:s0).
 
 행동하는 진영(side)을 인자로 받는다. 게임에서는 적만 쓰지만, 같은 절차를 플레이어 쪽에도 쓸 수 있게 했다
 (영리한 플레이어 모형, sim/player.py). 한 번 부를 때 행동 하나를 고른다.
@@ -23,14 +25,16 @@ import sys
 from .assets import Cell, ChoiceMode
 from .policy import Policy
 from .rules import (Attack, EndTurn, Move, RuleError, apply, attack_aims, can_attack, can_move, common_damage,
-                    coverage_parts, hit_damage, policy_of, resolve_attack, selection_range)
+                    coverage_parts, hit_damage, policy_of, resolve_attack, selection_range, self_destruct_damage,
+                    surrounding_cells)
 from .state import ActionUse, BattleState, Outcome, Structure, Unit
 from .targeting import DIRECTIONS, Side, splash_offsets, supported_directions
 
 _TOOLS = Path(__file__).resolve().parents[1] / "tools"
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
-from rule_game import OPPOSING_ELIMINATION_WEIGHT, attack_benefit, load_weights, loss_permille, terms  # noqa: E402
+from rule_game import (ALLIED_LOSS_WEIGHT, OPPOSING_ELIMINATION_WEIGHT, attack_benefit, load_weights,  # noqa: E402
+                       loss_permille, terms)
 
 # EnemyDecisionSettings 기본값(Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs)
 ATTACK_LIMIT = 4
@@ -42,6 +46,47 @@ FIELD_AREA_LIMIT = 289
 ALLY_STEP_EXTRA = 2              # 아군이 있는 칸을 지나면 1 + 2 (EnemyAiTuning)
 BFS_ORDER = ((1, 0), (0, 1), (-1, 0), (0, -1))   # Right, Up, Left, Down
 LETHAL_RANK = (True, 1 << 30, 1 << 30, 0)
+
+# P2: 적 평가 정책에서 평가 공백을 선언하는 특성(20649fe65 Domain의 IEffectAssessmentCoverageRule 중 공백이 None이 아닌 것).
+# 처치 연쇄·포효 = ActualOnlyReaction, 사냥꾼(Hunter) = RandomOutcome. 셋 다 이동 투영을 지원하지 않는다(IEffectMoveProjectionRule 아님).
+# 필드의 산 유닛 중 하나라도 가지면 정밀 평가(precise)도 이동 조건부 투영(conditionalMove)도 막혀 미리보기를 하지 않는다
+# (CombatActionAssessment.cs 효과 범위 검사, CombatCommandEffects.AssessmentCoverageSteps). 공백 선언이 없는 특성은
+# 적 평가 정책에서 공백을 내지 않는다. 시뮬레이터 유닛 중에서는 아군 메인 Akimbo의 처치 연쇄만 해당한다.
+ASSESSMENT_GAP_TRAITS = frozenset({"KillChainAttack", "Roar", "Hunter"})
+
+# P1: 자폭 위치 항(EnemySelfDestructPosition, EnemyAiTuning). 그 칸에서 잡힐 위험이 있으면 75%·상한 250, 아니면 25%·상한 60.
+ORDINARY_BLAST_PERCENT, ORDINARY_BLAST_CAP = 25, 60
+LETHAL_BLAST_PERCENT, LETHAL_BLAST_CAP = 75, 250
+
+
+def assessment_blocked(state: BattleState) -> bool:
+    """P2: 필드의 산 유닛 중 평가 공백을 선언하는 특성이 있나(진영 무관)."""
+    return any(trait.kind in ASSESSMENT_GAP_TRAITS for unit in state.living() for trait in unit.defn.traits)
+
+
+def blast_value(world: BattleState, actor: Unit, center: Cell, lethal: bool) -> int:
+    """P1 칸 하나의 값(EnemySelfDestructPosition.Value): center에서 터지면 둘레 8칸의 산 유닛·구조물이 잃는 HP 천분율.
+    상대는 +, 같은 편은 −3배(AlliedLossWeight). 합이 음수면 0. lethal(그 칸에서 플레이어가 잡을 수 있음)이면 75%·상한 250,
+    아니면 25%·상한 60."""
+    damage = self_destruct_damage(actor)
+    if not actor.alive or not damage:
+        return 0
+    area = surrounding_cells(center)
+    net = 0
+
+    def count(side: Side, hp: int, max_hp: int) -> None:
+        nonlocal net
+        loss = loss_permille(damage, hp, max_hp)
+        net += ALLIED_LOSS_WEIGHT * loss if side is actor.side else loss
+
+    for unit in world.living():
+        if unit.uid != actor.uid and unit.cell in area:
+            count(unit.side, unit.hp, unit.max_hp)
+    for structure in world.structures.values():
+        if structure.alive and set(structure.cells) & area:
+            count(structure.side, structure.hp, structure.max_hp)
+    percent, cap = (LETHAL_BLAST_PERCENT, LETHAL_BLAST_CAP) if lethal else (ORDINARY_BLAST_PERCENT, ORDINARY_BLAST_CAP)
+    return min(cap, max(0, net) * percent // 100)
 
 Target = Unit | Structure
 
@@ -354,11 +399,18 @@ class EngagementField:
 
 # ---------------------------------------------------------------- 결정 (EnemyDecisionSession.SelectUtility)
 class GameAIPolicy(Policy):
-    def __init__(self, profile: str = "asset", side: Side = Side.ENEMY):
+    """precise_gate = P2(평가 공백 특성이 필드에 있으면 정밀 미리보기 없음), self_destruct = P1(자폭 위치 항).
+    둘 다 켠 것이 20649fe65 게임이다. 둘 다 끄면 424242ab8에서 옮긴 그대로의 복제(2026-11-29 전 동작)."""
+
+    def __init__(self, profile: str = "asset", side: Side = Side.ENEMY, *, precise_gate: bool = True,
+                 self_destruct: bool = True):
         self.weights = load_weights(profile=profile)
         self.side = side
+        self.precise_gate = precise_gate
+        self.self_destruct = self_destruct
         self.objective: Objective | None = None     # 게임 AI는 없음
-        self.name = f"{'enemy' if side is Side.ENEMY else 'player'}-game-{profile}"
+        options = ("" if precise_gate else ":g0") + ("" if self_destruct else ":s0")
+        self.name = f"{'enemy' if side is Side.ENEMY else 'player'}-game-{profile}{options}"
         self._holds: dict[int, str] = {}
         self.last_decision: dict = {}
 
@@ -394,9 +446,13 @@ class _Decision:
         self.budget = PREVIEW_PER_DECISION
         self.threat = threat_field(state, self.side.other)
         self.reasons: dict[int, str] = {}
-        self.trace: dict = {}
+        # P2: 막히면 정밀 미리보기를 하지 않는다(공격·이동 정련·이동 뒤 공격 모두 어림). 결정 안에서는 필드가 바뀌지 않는다.
+        self.blocked = policy.precise_gate and assessment_blocked(state)
+        self.trace: dict = {"previewBlocked": self.blocked}
 
     def _charge(self, actor_budget: list) -> bool:
+        if self.blocked:
+            return False
         if self.budget > 0 and actor_budget[0] > 0:
             self.budget -= 1
             actor_budget[0] -= 1
@@ -467,7 +523,10 @@ class _Decision:
                                 endpoint=origin)
             options.append(self._score(scored, actor, hp))
         if movable:
-            options.extend(self._moves(actor, field, actor_budget))
+            # P1 제자리 값(EnemySelfDestructPosition.FromHold): 자폭 보유자만. 제자리 착지 위험은 시뮬레이터에 없다.
+            hold_blast = (blast_value(state, actor, origin, threat_at(self.threat, actor, origin, actor.hp)[1])
+                          if self.policy.self_destruct and self_destruct_damage(actor) is not None else None)
+            options.extend(self._moves(actor, field, actor_budget, hold_blast))
         # 치명 거르기(EnemyDecisionSession.cs:221-239)
         safe = [o for o in options if not o.lethal]
         if safe:
@@ -539,7 +598,15 @@ class _Decision:
                     return rough_benefit(world, mover, aim, self.objective)
         return 0
 
-    def _moves(self, actor: Unit, field: EngagementField, actor_budget: list) -> list[Scored]:
+    def _blast_delta(self, world: BattleState, mover: Unit, cell: Cell, hp: int, hold_blast: int | None) -> int:
+        """P1 이동 값(EnemySelfDestructPosition.MoveDelta) = 종점 값 − 제자리 값. 제자리 값이 없거나 종점에서 죽으면 0.
+        종점이 붕괴 착지인 칸은 빔에 들지 않는다(_moves)."""
+        if hold_blast is None or hp <= 0:
+            return 0
+        return blast_value(world, mover, cell, threat_at(self.threat, mover, cell, hp)[1]) - hold_blast
+
+    def _moves(self, actor: Unit, field: EngagementField, actor_budget: list,
+               hold_blast: int | None = None) -> list[Scored]:
         state = self.state
         landings = {cell: path for cell, path in self._landings(actor).items() if not self._collapses(cell)}
         if not landings:
@@ -548,7 +615,8 @@ class _Decision:
         for cell in landings:
             facts = self._position(actor, actor.hp, cell, field, 0, field.progress(actor.cell, cell),
                                    field.best_value(cell) if field.is_attack_position(cell) else 0)
-            cheap[cell] = terms(facts, self.weights)["total"]
+            # P1: 간이 점수(EnemyActionCandidates.CheapScore)에는 늘 더한다(결정 입력 판, 원래 HP). 빔 구성이 바뀐다.
+            cheap[cell] = terms(facts, self.weights)["total"] + self._blast_delta(state, actor, cell, actor.hp, hold_blast)
         ranked = sorted(landings, key=lambda c: (-cheap[c], len(landings[c]), c[1], c[0]))
         beam: list[Cell] = []
         attack_spot = next((c for c in ranked if field.is_attack_position(c)), None)
@@ -573,6 +641,10 @@ class _Decision:
             relocated.turn_side = self.side
             followup = self._followup(relocated, actor.uid, field, False) if field.is_attack_position(cell) else 0
             facts = self._position(actor, actor.hp, cell, field, 0, field.progress(actor.cell, cell), followup)
+            # P1 최종 점수(EnemyDecisionSession PositionFacts): 다른 유닛 배치를 투영하지 못하면(worldUnresolved) 0.
+            # 어림 이동은 이동 투영이 막히지 않았을 때만(OrdinaryMoveEndpoint) 투영된 것으로 본다 → P2로 막히면 0.
+            if not self.blocked:
+                facts["selfDestructPosition"] = self._blast_delta(state, actor, cell, actor.hp, hold_blast)
             moves.append(self._score(Scored("move", Move(actor.uid, landings[cell]), facts, endpoint=cell),
                                      actor, actor.hp))
         refine = sorted(moves, key=lambda m: (m.lethal, -m.total, m.intent()))[:REFINED_MOVES]
@@ -585,10 +657,11 @@ class _Decision:
             followup = 0
             if post.alive and field.is_attack_position(rough.endpoint):
                 followup = self._followup(after, actor.uid, field, self._charge(actor_budget))
-            precise = Scored("move", rough.action,
-                             self._position(actor, hp, rough.endpoint, field,
-                                            precise_benefit(state, after, self.side, self.objective),
-                                            field.progress(actor.cell, rough.endpoint), followup),
-                             precise=True, endpoint=rough.endpoint)
+            facts = self._position(actor, hp, rough.endpoint, field,
+                                   precise_benefit(state, after, self.side, self.objective),
+                                   field.progress(actor.cell, rough.endpoint), followup)
+            if post.alive:   # P1: 정밀이면 이동 뒤 판·이동 뒤 HP로 센다(죽었으면 _position이 위치 항을 모두 비운다)
+                facts["selfDestructPosition"] = self._blast_delta(after, post, rough.endpoint, hp, hold_blast)
+            precise = Scored("move", rough.action, facts, precise=True, endpoint=rough.endpoint)
             moves[moves.index(rough)] = self._score(precise, actor, hp)
         return moves

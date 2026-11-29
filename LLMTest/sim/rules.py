@@ -762,6 +762,21 @@ def _push(state: BattleState, victim: Unit, step: Cell, distance: int) -> None:
 
 
 # ---------------------------------------------------------------- 사망 특성·처치 연쇄
+def self_destruct_damage(unit: Unit) -> int | None:
+    """자폭 폭발 피해: 공격력 × 단계 비율 / 100, 내림(SelfDestructTraitRule.Damage, 비율 = EnemyDeathTraitLevels).
+    자폭 특성이 없으면 None. 사망 정산과 게임 AI 복제의 자폭 위치 평가가 함께 쓴다."""
+    destruct = unit.defn.trait("SelfDestruct")
+    if destruct is None:
+        return None
+    percent = {1: 50, 2: 75}.get(int(destruct.data.get("level", 1)), 110)
+    return unit.attack * percent // 100
+
+
+def surrounding_cells(center: Cell) -> set[Cell]:
+    """둘레 8칸(가운데 빼고, CombatHazardAreas.SurroundingCells). 판 밖 칸에는 유닛이 없어 자르지 않는다."""
+    return {(center[0] + dx, center[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - {center}
+
+
 def _settle_deaths(state: BattleState, handled: set[int]) -> None:
     """자폭: 죽은(추락이 아닌) 보유자 주변 8칸의 산 유닛·구조물에 공격력 × 레벨 % 피해, 방어 무시, 연쇄(DeathTraitApplication)."""
     while state.outcome is None:
@@ -771,12 +786,12 @@ def _settle_deaths(state: BattleState, handled: set[int]) -> None:
             return
         for unit in round_:
             handled.add(unit.uid)
-            destruct = unit.defn.trait("SelfDestruct")
-            if destruct is None or "fell" in unit.statuses:
+            if "fell" in unit.statuses:
                 continue
-            percent = {1: 50, 2: 75}.get(int(destruct.data.get("level", 1)), 110)   # EnemyDeathTraitLevels
-            amount = unit.attack * percent // 100
-            area = {(unit.cell[0] + dx, unit.cell[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - {unit.cell}
+            amount = self_destruct_damage(unit)
+            if amount is None:
+                continue
+            area = surrounding_cells(unit.cell)
             hits = []
             targets = [u for u in state.living() if u.cell in area] + \
                       [s for s in state.structures.values() if s.alive and set(s.cells) & area]

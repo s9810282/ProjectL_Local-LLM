@@ -117,7 +117,9 @@ class SmartPlayerPolicy(GameAIPolicy):
                           move_to_structures=True)
 
     def __init__(self, profile: str = "asset"):
-        super().__init__(profile, Side.PLAYER)
+        # 정밀 평가 막기(P2)는 끈다: 게임 적 평가 정책(적 쪽)의 규칙이라 플레이어 쪽 모형에는 해당하지 않고,
+        # 켜면 자기 메인 Akimbo의 처치 연쇄 때문에 늘 어림만 하게 된다. 지금까지 잰 동작을 그대로 둔다(2026-11-29).
+        super().__init__(profile, Side.PLAYER, precise_gate=False)
         self.name = f"player-smart-{profile}"
         self.objective = self.OBJECTIVE
         self._reach_key = None

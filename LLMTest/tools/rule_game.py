@@ -44,7 +44,9 @@ FOLLOWUP_WEIGHT = 1                   # 이동 뒤 공격 이득
 
 KINDS = ("wait", "move", "attack", "move_attack")
 PROFILE_KEYS = ("deathTradeThresholdPercent", "threatAversionPercent", "nextTurnApproachPercent")
-TERM_KEYS = ("attack", "hazard", "playerRisk", "progress", "followup", "nextTurn", "bind")
+# selfDestructPosition: 자폭 보유자의 이동 위치 항(Core 20649fe65 EnemySelfDestructPosition, 2026-11-29 추가).
+# 상황 파일에는 이 사실이 없어 늘 0이다. 시뮬레이터의 게임 AI 복제(sim/game_ai.py)만 채운다.
+TERM_KEYS = ("attack", "hazard", "playerRisk", "progress", "followup", "nextTurn", "bind", "selfDestructPosition")
 HOLD_ID = "(hold)"   # 대기 후보가 없는 상황에서 "아무것도 안 함"을 뜻하는 이름
 
 
@@ -133,6 +135,7 @@ def terms(facts, weights):
         "followup": FOLLOWUP_WEIGHT * max(0, facts["followup"]),
         "nextTurn": weights["nextTurnPercent"] * max(0, facts["nextTurnStrike"]) // 100,
         "bind": -RESTRICTION_WEIGHT * RESTRICTION_UNIT_PERMILLE if facts["bind"] else 0,
+        "selfDestructPosition": facts.get("selfDestructPosition", 0),
     }
     value["total"] = sum(value[key] for key in TERM_KEYS)
     return value
