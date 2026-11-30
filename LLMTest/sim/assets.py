@@ -195,7 +195,8 @@ class StageDef:
     terrain: tuple[TerrainPlacement, ...]
     reinforcement: Reinforcement | None
     rail_cells: tuple[Cell, ...]
-    gimmicks: frozenset[str]        # 켜져 있는 기믹 이름: railway, rockfall, haboob, tornado, meteor, lavaChain, lavaEruption, whiteFlame
+    gimmicks: frozenset[str]        # 판에 있지만 시뮬레이터가 돌리지 않는 것: railway, rockfall, haboob, tornado, meteor,
+                                    # lavaChain, lavaEruption, whiteFlame, movingPlatforms(이동 플랫폼)
     corner_cut_ticks: int
 
     def headquarters_cells(self) -> tuple[Cell, ...]:
@@ -224,6 +225,25 @@ def _known_to(raw) -> tuple[int, ...]:
     if len(text) % 8:
         raise AssetError(f"knownTo 값을 읽을 수 없습니다: {text}")
     return tuple(int.from_bytes(bytes.fromhex(text[i:i + 8]), "little") for i in range(0, len(text), 8))
+
+
+# 스테이지 environment 칸의 분류. 읽는 것 / 값이 있으면 거절하는 것 / 돌리지 않고 이름만 기록하는 것(StageDef.gimmicks).
+# 여기 없는 칸에 값이 있으면 읽기를 멈춘다: 게임에 새 환경 기능이 생겼는데 시뮬레이터가 조용히 지나치지 않게
+# (2026-11-30, 이동 플랫폼을 모르고 지나쳐 갈라진 판을 잰 일이 있었다).
+ENVIRONMENT_READ = frozenset({"terrainPlacements"})
+ENVIRONMENT_REFUSED = ("obstaclePlacements", "objectPlacements")
+ENVIRONMENT_RECORDED_OFF = frozenset({"movingPlatforms"})
+
+
+def check_environment_keys(name: str, environment: dict) -> None:
+    for key in ENVIRONMENT_REFUSED:
+        if environment.get(key):
+            raise AssetError(f"{name}: {key}는 아직 시뮬레이터가 다루지 않습니다")
+    known = ENVIRONMENT_READ | ENVIRONMENT_RECORDED_OFF | frozenset(ENVIRONMENT_REFUSED)
+    for key in sorted(environment):
+        if key not in known and environment[key]:
+            raise AssetError(f"{name}: environment.{key}는 시뮬레이터가 모르는 칸입니다"
+                             "(sim/assets.py의 ENVIRONMENT_* 분류에 넣을 것)")
 
 
 class GameAssets:
@@ -361,9 +381,7 @@ class GameAssets:
             inside(cell, "배치 칸")
 
         environment = data.get("environment") or {}
-        for key in ("obstaclePlacements", "objectPlacements"):
-            if environment.get(key):
-                raise AssetError(f"{name}: {key}는 아직 시뮬레이터가 다루지 않습니다")
+        check_environment_keys(name, environment)
         for key in ("initialWallCells", "staticTerrainPlacements", "initialEnemyStructurePlacements"):
             if data.get(key):
                 raise AssetError(f"{name}: {key}는 아직 시뮬레이터가 다루지 않습니다")
@@ -388,6 +406,10 @@ class GameAssets:
                 gimmicks.add(key)
         if any(placement.terrain.kind is TerrainKind.TORNADO for placement in terrain):
             gimmicks.add("tornado")
+        # 이동 플랫폼(낭떠러지 위를 오가는 발판, Core MovingPlatformSpec)도 돌리지 않고 이름만 기록한다
+        # (2026-11-30 사용자 "기록만 하고 진행"). 플랫폼이 없으면 그 자리는 낭떠러지로만 남는다 — 측정 15판 중 P31에 2개 있다.
+        if environment.get("movingPlatforms"):
+            gimmicks.add("movingPlatforms")
         rails = tuple(inside(_cell(cell), "레일") for cell in (data.get("railway") or {}).get("railCells") or [])
 
         return StageDef(name=name, width=width, height=height, objective=objective,

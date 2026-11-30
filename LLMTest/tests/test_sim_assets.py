@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from sim.assets import (AssetError, Category, ChoiceAngle, ChoiceMode, GameAssets, Objective, Shape,  # noqa: E402
-                        Splash, TerrainKind, WallDelivery, _known_to)
+                        Splash, TerrainKind, WallDelivery, _known_to, check_environment_keys)
 from sim.render import render_stage, stage_problems  # noqa: E402
 from sim.unity_yaml import UnityYamlError, parse  # noqa: E402
 
@@ -146,6 +146,22 @@ class GameAssetTests(unittest.TestCase):
         self.assertIn("whiteFlame", self.assets.stage("Combat_LD_P55").gimmicks)
         self.assertIn("meteor", self.assets.stage("Combat_LD_P59").gimmicks)
         self.assertTrue({"meteor", "whiteFlame"} <= self.assets.stage("Combat_LD_P64").gimmicks)
+
+    def test_moving_platforms_are_recorded_as_off(self):
+        # 이동 플랫폼은 돌리지 않고 이름만 기록한다(2026-11-30). 측정 15판 중에는 P31에만 있다(2개).
+        measured = {f"Combat_LD_P{i}": self.assets.stage(f"Combat_LD_P{i}").gimmicks for i in range(20, 35)}
+        self.assertEqual([name for name, gimmicks in measured.items() if "movingPlatforms" in gimmicks],
+                         ["Combat_LD_P31"])
+        self.assertIn("movingPlatforms", self.assets.stage("Combat_LD_P64").gimmicks)
+
+    def test_unknown_environment_key_stops_loading(self):
+        check_environment_keys("T", {"terrainPlacements": [1], "movingPlatforms": [1], "newFeature": []})   # 빈 칸은 통과
+        with self.assertRaises(AssetError) as caught:
+            check_environment_keys("T", {"terrainPlacements": [1], "newFeature": [{"sourceId": 1}]})
+        self.assertIn("environment.newFeature는 시뮬레이터가 모르는 칸입니다", str(caught.exception))
+        with self.assertRaises(AssetError) as caught:
+            check_environment_keys("T", {"obstaclePlacements": [1]})
+        self.assertIn("obstaclePlacements는 아직 시뮬레이터가 다루지 않습니다", str(caught.exception))
 
     def test_movement_comes_from_category(self):
         moves = self.assets.movement_by_category
