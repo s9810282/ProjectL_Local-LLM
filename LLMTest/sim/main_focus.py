@@ -87,6 +87,8 @@ class Opportunity:
 
 def _main_options(state: BattleState, uid: int, main_uid: int) -> list[tuple[int, BattleState]]:
     """그 적 유닛의 공격 조합 중 메인을 줄이는 것: [(줄인 양, 그 뒤 판)]. 엔진으로 돌린다."""
+    if state.outcome is not None:
+        return []       # 끝난 판(예: 앞 유닛의 범위 피해가 자기 본부를 부숨)에서는 더 둘 수 없다
     unit = state.units[uid]
     if not unit.alive or not can_attack(state, unit):
         return []

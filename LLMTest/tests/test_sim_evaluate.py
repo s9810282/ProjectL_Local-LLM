@@ -23,15 +23,15 @@ class AssetTests(unittest.TestCase):
     # 20649fe65 에셋으로 다시 손 계산했다(그 전: 플레이어 1590, 적 유닛 878, 증원 8마리 745).
     def test_p20_start_assets(self):
         # 플레이어: Akimbo 10×30×3 = 900, Cowboy 13×17 = 221, ShotGun 7×25 = 175, Ballista 15×15 = 225 → 1521
-        # 적 유닛: Gravekeeper 12×17 = 204, 자폭 Demon 10×20 = 200, Cannon 13×15 = 195 → 599
-        # 본진 값 = 599(시작 적 전력), 증원 UndeadHeavy 1마리 전력 7×25 = 175 × 0.5 = 87.5 → 적 자산 1285.5
+        # 적 유닛: Gravekeeper 12×17 = 204, Demon 7×20 = 140(게임에서는 자폭 악마 에셋이 표의 일반 악마로 풀린다), Cannon 13×15 = 195 → 539
+        # 본진 값 = 539(시작 적 전력), 증원 UndeadHeavy 1마리 전력 7×25 = 175 × 0.5 = 87.5 → 적 자산 1165.5
         stage = ASSETS.stage("Combat_LD_P20")
         loadout = ASSETS.player_loadout()
         state = start_battle(new_battle(stage, loadout, deployment(stage, loadout)))
         evaluator = Evaluator(state)
         self.assertEqual(evaluator.assets(state, Side.PLAYER), 1521)
-        self.assertEqual(evaluator.hq_value, 599)
-        self.assertEqual(evaluator.assets(state, Side.ENEMY), 599 + 599 + 87.5)
+        self.assertEqual(evaluator.hq_value, 539)
+        self.assertEqual(evaluator.assets(state, Side.ENEMY), 539 + 539 + 87.5)
 
     def test_headquarters_and_pool_drop_with_damage(self):
         stage = ASSETS.stage("Combat_LD_P20")
@@ -39,10 +39,10 @@ class AssetTests(unittest.TestCase):
         state = start_battle(new_battle(stage, loadout, deployment(stage, loadout)))
         evaluator = Evaluator(state)
         hq = next(iter(state.structures.values()))
-        hq.hp = 15                                 # 본진 체력 30의 절반 → 본진 값 599 × 15/30 = 299.5
-        self.assertEqual(evaluator.assets(state, Side.ENEMY), 599 + 299.5 + 87.5)
+        hq.hp = 15                                 # 본진 체력 30의 절반 → 본진 값 539 × 15/30 = 269.5
+        self.assertEqual(evaluator.assets(state, Side.ENEMY), 539 + 269.5 + 87.5)
         hq.hp = 0                                  # 본진이 무너지면 증원 몫도 사라진다
-        self.assertEqual(evaluator.assets(state, Side.ENEMY), 599)
+        self.assertEqual(evaluator.assets(state, Side.ENEMY), 539)
 
 
 class RiskOpportunityTests(unittest.TestCase):

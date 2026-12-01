@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT))
 
 from test_sim_rules import U, battle, to_enemy_turn, unit_named  # noqa: E402
 from sim.assets import Reinforcement, TerrainKind  # noqa: E402
-from sim.rules import Attack, EndTurn, Move, apply, can_attack, can_move, reachable  # noqa: E402
+from sim.rules import (Attack, EndTurn, Move, apply, can_attack, can_move, effective_defense, has_trait,  # noqa: E402
+                       reachable)
 from sim.state import ActionUse, Outcome  # noqa: E402
 from sim.targeting import Side  # noqa: E402
 
@@ -118,12 +119,37 @@ class TraitTests(unittest.TestCase):
         state = apply(state, EndTurn())
         self.assertFalse(can_move(state, unit_named(state, "Unit_Akimbo")))
 
+    def test_category_traits_apply_to_enemies_too(self):
+        # 게임은 전투의 모든 유닛 정의에 병과 기본 특성을 붙인다(BattlePreparationCalculator): 적 기병도 도약, 적 중장도 굳건한 의지.
+        # Gravekeeper(기병, (4,6))는 ㄷ자 벽과 Demon(4,5)에 갇혀 있어도 Demon을 넘어 (4,4)에 갈 수 있다. Demon(일반)은 못 나간다.
+        walls = [(TerrainKind.WALL, cell) for cell in ((3, 5), (3, 6), (3, 7), (4, 7), (5, 7), (5, 6), (5, 5))]
+        state = to_enemy_turn(battle([("Unit_Akimbo", (0, 0))],
+                                     [("Unit_Gravekeeper", (4, 6)), ("Unit_Demon", (4, 5)), ("Unit_UndeadHeavy", (8, 8))],
+                                     terrain=walls))
+        keeper, heavy = unit_named(state, "Unit_Gravekeeper"), unit_named(state, "Unit_UndeadHeavy")
+        self.assertTrue(has_trait(keeper, "Leap"))
+        self.assertTrue(has_trait(heavy, "SteadfastWill"))
+        self.assertFalse(has_trait(unit_named(state, "Unit_Demon"), "Leap"))
+        self.assertIn((4, 4), reachable(state, keeper))
+        swapped = to_enemy_turn(battle([("Unit_Akimbo", (0, 0))], [("Unit_Demon", (4, 6)), ("Unit_Gravekeeper", (4, 5))],
+                                       terrain=walls))
+        self.assertEqual(reachable(swapped, unit_named(swapped, "Unit_Demon")), {})
+
+    def test_armor_break_cuts_defense_by_percent(self):
+        # 방어 감소는 %다(CombatDebuffCalculator): 방어 10에 10% → 9, 30% → 7, 100% 이상 → 0.
+        state = battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon", (8, 8))])
+        akimbo = unit_named(state, "Unit_Akimbo")
+        akimbo.defense = 10
+        for percent, expected in ((0, 10), (10, 9), (30, 7), (100, 0), (130, 0)):
+            akimbo.statuses["armor"] = percent
+            self.assertEqual(effective_defense(akimbo), expected)
+
     def test_solo_action_shield_only_when_alone(self):
-        # Sniper(공 5) → Demon_SoloAction(방 5): 5×95/100 = 4. 혼자면 보호막 10이 다 막는다.
+        # Sniper(공 5) → Demon_SoloAction(방 5): 5×95/100 = 4. 혼자면 보호막 7이 다 막는다.
         alone = battle([("Unit_Akimbo", (0, 0)), ("Unit_Sniper", (4, 2))], [("Unit_Demon_SoloAction", (4, 6))])
         alone = attack(alone, "Unit_Sniper", (4, 6))
         solo = unit_named(alone, "Unit_Demon_SoloAction")
-        self.assertEqual((solo.hp, solo.shield), (20, 6))
+        self.assertEqual((solo.hp, solo.shield), (20, 3))
         crowded = battle([("Unit_Akimbo", (0, 0)), ("Unit_Sniper", (4, 2))],
                          [("Unit_Demon_SoloAction", (4, 6)), ("Unit_Demon", (5, 6))])
         crowded = attack(crowded, "Unit_Sniper", (4, 6))

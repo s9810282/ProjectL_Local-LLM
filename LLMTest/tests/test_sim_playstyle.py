@@ -89,18 +89,18 @@ class ThreatTests(unittest.TestCase):
 
     def test_shield_counts_only_while_active(self):
         # 검토 L2: 단독 행동 보호막은 반경 안에 다른 유닛이 없을 때만 막는다.
-        # Akimbo 9 + Sniper 4 = 13. HP 13 + 보호막 10: 홀로면 13 < 23이라 안 잡히고, 옆에 제 편이 붙으면 13 ≥ 13이라 잡힌다
+        # Akimbo 9 + Sniper 4 = 13. HP 13 + 보호막 7: 홀로면 13 < 20이라 안 잡히고, 옆에 제 편이 붙으면 13 ≥ 13이라 잡힌다
         alone = battle([("Unit_Akimbo", (4, 1)), ("Unit_Sniper", (0, 0))],
                        [("Unit_Demon_SoloAction", (4, 3)), ("Unit_Demon", (8, 8))])
         solo = unit_named(alone, "Unit_Demon_SoloAction")
         solo.hp = 13
-        self.assertEqual(solo.shield, 10)
+        self.assertEqual(solo.shield, 7)
         self.assertFalse(kill_threatened(alone, solo, reach_table(alone, Side.PLAYER)))
         paired = battle([("Unit_Akimbo", (4, 1)), ("Unit_Sniper", (0, 0))],
                         [("Unit_Demon_SoloAction", (4, 3)), ("Unit_Demon", (4, 4))])
         solo = unit_named(paired, "Unit_Demon_SoloAction")
         solo.hp = 13
-        self.assertEqual(solo.shield, 10)
+        self.assertEqual(solo.shield, 7)
         self.assertTrue(kill_threatened(paired, solo, reach_table(paired, Side.PLAYER)))
 
 

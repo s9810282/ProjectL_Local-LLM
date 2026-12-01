@@ -259,6 +259,8 @@ class GameAssets:
             if guid:
                 self._paths[guid] = meta.with_suffix("")
         self._cache: dict[Path, object] = {}
+        # 유닛 표에 없어 같은 키의 등록된 에셋으로 바꿔 읽은 것: 가리킨 에셋 이름 → 실제로 쓴 에셋 이름
+        self.replaced_units: dict[str, str] = {}
 
     # ---- 참조 ----
     def _path(self, ref) -> Path | None:
@@ -289,7 +291,63 @@ class GameAssets:
                              ChoiceAngle(data.get("choiceAngle", 0)))
         return self._cached(self._require(ref, "지정 방식"), build)
 
-    def unit(self, ref) -> UnitDef:
+    @cached_property
+    def registered_units(self) -> dict[int, Path]:
+        """유닛 표(UnitDataTable)에 등록된 에셋: 키 → 경로."""
+        table = load_asset(self.db_root / "Unit" / "UnitDataTable.asset")
+        found: dict[int, Path] = {}
+        for ref in table.get("databaseItems") or []:
+            path = self._path(ref)
+            if path is None:
+                continue
+            key = int(load_asset(path)["key"])
+            if key in found:
+                raise AssetError(f"유닛 표에 키 {key}가 둘입니다: {found[key].stem}, {path.stem}")
+            found[key] = path
+        return found
+
+    @cached_property
+    def trained_trait_values(self) -> dict[str, dict]:
+        """훈련할 수 있는 특성(특성 성장 표에 2등급이 있는 정의)의 1등급 수치: 특성 종류 → {칸: 값}.
+
+        게임은 전투의 모든 유닛 정의에서 이런 특성의 등급 수치를 유닛 에셋 값이 아니라 특성 성장 정의의 기본(normal) 값으로
+        바꾼다(OwnedUnitSpecResolver.Compose → TraitGrowthDefinition.ResolveRank(…, 1) → TraitRankValues.Apply).
+        등급마다 바뀌는 칸은 2등급 데이터에 적힌 칸으로 본다(단독 행동 shieldAmount, 방어구 부수기 defenseReductionPercentPerHit 등).
+        """
+        table = load_asset(self.db_root / "TraitGrowth" / "TraitGrowthDefinitionTable.asset")
+        found: dict[str, dict] = {}
+        for ref in table.get("databaseItems") or []:
+            path = self._path(ref)
+            if path is None:
+                continue
+            data = load_asset(path)
+            entries = {entry.get("rid"): entry for entry in (data.get("references") or {}).get("RefIds") or []
+                       if isinstance(entry, dict)}
+            normal = entries.get((data.get("normal") or {}).get("rid"))
+            rank2 = entries.get((data.get("rank2") or {}).get("rid"))
+            if not normal or not rank2 or not isinstance(normal.get("type"), dict) or not isinstance(rank2.get("data"), dict):
+                continue
+            kind = str(normal["type"].get("class") or "").removesuffix("TraitAuthoring")
+            base = normal.get("data") or {}
+            values = {key: base[key] for key in rank2["data"] if key in base}
+            if kind and values:
+                found[kind] = values
+        return found
+
+    def unit(self, ref, by_key: bool = True) -> UnitDef:
+        """유닛 정의. 게임은 스테이지·아군 구성의 유닛 참조를 키로 바꾼 뒤 유닛 표에서 찾는다
+        (CombatStageData → EntityPlacement(key), UnitTable.GetUnit). 그래서 참조한 에셋이 표에 없고 같은 키의 다른 에셋이
+        표에 있으면 게임에는 표의 것이 나온다(바꿔 읽은 것은 replaced_units에 남긴다). by_key=False면 가리킨 에셋 그대로."""
+        if by_key:
+            path = self._require(ref, "유닛")
+            key = int(load_asset(path)["key"])
+            registered = self.registered_units.get(key)
+            if registered is None:
+                raise AssetError(f"{path.stem}: 키 {key}가 유닛 표에 없습니다(게임에서 쓸 수 없는 유닛)")
+            if registered != path:
+                self.replaced_units[path.stem] = registered.stem
+                ref = {"guid": read_guid(registered.with_name(registered.name + ".meta"))}
+
         def build(path, data):
             if not data.get("targetingMethod", {}).get("guid"):
                 raise AssetError(f"{path.stem}: 지정 방식이 없습니다")
@@ -299,7 +357,9 @@ class GameAssets:
                 if not isinstance(entry, dict) or not isinstance(entry.get("type"), dict):
                     continue
                 kind = str(entry["type"]["class"]).removesuffix("TraitAuthoring")
-                traits.append(Trait(kind, dict(entry.get("data") or {})))
+                values = dict(entry.get("data") or {})
+                values.update(self.trained_trait_values.get(kind, {}))     # 훈련 특성의 등급 수치는 성장 정의의 1등급 값
+                traits.append(Trait(kind, values))
             return UnitDef(
                 name=path.stem, key=int(data["key"]), owner=Owner(data["ownerEligibility"]), category=category,
                 max_hp=int(data["maxHealth"]), defense=int(data["physicalDefense"]), attack=int(data["attackPower"]),
@@ -334,7 +394,7 @@ class GameAssets:
         if len(matches) != 1:
             raise AssetError(f"유닛 {name}을(를) 하나로 찾지 못했습니다: {matches}")
         guid = read_guid(matches[0].with_name(matches[0].name + ".meta"))
-        return self.unit({"guid": guid})
+        return self.unit({"guid": guid}, by_key=False)
 
     # ---- 스테이지·구성 ----
     def combat_stage_names(self) -> list[str]:

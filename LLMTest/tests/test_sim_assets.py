@@ -118,13 +118,25 @@ class GameAssetTests(unittest.TestCase):
                 self.assertEqual(stage_problems(stage), [])
                 self.assertTrue(render_stage(stage))
 
+    def test_trainable_trait_values_come_from_the_growth_table(self):
+        # 훈련 특성의 등급 수치는 유닛 에셋이 아니라 특성 성장 정의의 1등급 값이다(게임 OwnedUnitSpecResolver.Compose).
+        solo = self.assets.unit_named("Unit_Demon_SoloAction").trait("SoloAction")
+        self.assertEqual(solo.data["shieldAmount"], 7)                          # 유닛 에셋에는 10
+        self.assertEqual(solo.data["radiusCells"], 1)                           # 등급과 무관한 칸은 유닛 에셋 그대로
+        breaker = self.assets.unit_named("Unit_UndeadCannon_ArmorBreaker").trait("ArmorBreaker")
+        self.assertEqual(breaker.data["defenseReductionPercentPerHit"], 10)     # 유닛 에셋에는 1
+
     def test_p20_matches_asset(self):
         stage = self.assets.stage("Combat_LD_P20")
         self.assertEqual((stage.width, stage.height), (13, 13))
         self.assertIs(stage.objective, Objective.HEADQUARTERS)
+        # (8,7)은 에셋이 Unit_Demon_SelfDestruct를 가리키지만 그 에셋은 유닛 표에 없고 키가 Unit_Demon과 같아(13),
+        # 게임에서는 표의 Unit_Demon이 나온다(2026-11-30 Core 결정 맞대 보기에서 확인).
         self.assertEqual([(e.unit.name, e.cell) for e in stage.enemies],
-                         [("Unit_Gravekeeper", (6, 9)), ("Unit_Demon_SelfDestruct", (8, 7)),
+                         [("Unit_Gravekeeper", (6, 9)), ("Unit_Demon", (8, 7)),
                           ("Unit_UndeadCannon", (2, 8))])
+        self.assertEqual(self.assets.replaced_units.get("Unit_Demon_SelfDestruct"), "Unit_Demon")
+        self.assertIsNotNone(self.assets.unit_named("Unit_Demon_SelfDestruct").trait("SelfDestruct"))   # 이름으로는 그대로
         self.assertEqual(stage.headquarters.name, "Structure_Headquarters")
         self.assertEqual(stage.headquarters.footprint, (3, 3))   # 2026-11-27부터 3x3(그 전 2x2)
         self.assertEqual(stage.headquarters_cells(), tuple((x, y) for y in range(10, 13) for x in range(5, 8)))

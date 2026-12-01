@@ -3,7 +3,7 @@
 손 판은 test_sim_rules.battle()로 만든다(players[0]이 메인, 적이 먼저 번호를 받는다).
 피해 손 계산(hit_damage): (공격 × 상성 + 5) // 10, × (100 − 방어) // 100.
 - Demon(본체, 공 8) → Sniper(본체, 방 5, HP 10): (8 × 10 + 5) // 10 = 8, 8 × 95 // 100 = 7
-- UndeadCannon(대포, 공 15) → Demon_SoloAction(본체, 방 5, HP 20, 보호막 10): 15 × 95 // 100 = 14
+- UndeadCannon(대포, 공 15) → Demon_SoloAction(본체, 방 5, HP 20, 보호막 7): 15 × 95 // 100 = 14
 """
 
 from __future__ import annotations
@@ -21,10 +21,12 @@ from sim.assets import TerrainKind  # noqa: E402
 from sim.enemy import make_enemy_policy  # noqa: E402
 from sim.main_focus import (KILL, MISSED_ATTACK, MISSED_ATTACK_UNCONFIRMED, MISSED_KILL, NO_CHANCE,  # noqa: E402
                             OUTSIDE_HIT, OUTSIDE_KILL, SHORT, SHORT_UNCONFIRMED, Opportunity, TurnResult, classify,
-                            idle_walk, opportunity, replay_checked, summarize, toughness, turn_result)
+                            _main_options, idle_walk, opportunity, replay_checked, summarize, toughness,
+                            turn_result)
 from sim.player import make_player_policy  # noqa: E402
 from sim.rules import Attack, EndTurn, Move, apply, reachable  # noqa: E402
 from sim.run import _action_json  # noqa: E402
+from sim.state import Outcome  # noqa: E402
 from sim.targeting import Side  # noqa: E402
 
 
@@ -100,16 +102,24 @@ class OpportunityTests(unittest.TestCase):
         self.assertEqual(category, MISSED_ATTACK_UNCONFIRMED)
 
     def test_shield_counts_in_what_the_main_loses(self):
-        # 단독 행동 메인: 반경 1에 아무도 없어 보호막 10이 막는다. 대포 14 → 보호막 10 + HP 4.
+        # 단독 행동 메인: 반경 1에 아무도 없어 보호막 7이 막는다(게임 값 = 특성 성장 1등급). 대포 14 → 보호막 7 + HP 7.
         start = to_enemy_turn(battle([("Unit_Demon_SoloAction", (4, 4))], [("Unit_UndeadCannon", (4, 7))]))
         main = start.main_character()
-        self.assertEqual((main.hp, main.shield, toughness(start, main.uid)), (20, 10, 30))
+        self.assertEqual((main.hp, main.shield, toughness(start, main.uid)), (20, 7, 27))
         opp = opportunity(start)
         self.assertEqual(opp.reach, {1: 14})
         end = apply(start, Attack(1, (4, 4)))
         _, result, category = turn(start, end)
-        self.assertEqual((end.units[main.uid].hp, end.units[main.uid].shield), (16, 0))
+        self.assertEqual((end.units[main.uid].hp, end.units[main.uid].shield), (13, 0))
         self.assertEqual((result.main_lost, category), (14, SHORT))
+
+    def test_finished_branch_is_not_expanded(self):
+        # 처치 탐색의 가지에서 전투가 끝날 수 있다(예: 적 대포의 범위 피해가 자기 본부를 부숨). 끝난 판은 더 펼치지 않는다.
+        start = to_enemy_turn(battle([("Unit_Sniper", (4, 2))], [("Unit_Demon", (4, 6))]))
+        main = start.main_character()
+        self.assertTrue(_main_options(start, 1, main.uid))
+        start.outcome = Outcome.PLAYER_WIN
+        self.assertEqual(_main_options(start, 1, main.uid), [])
 
     def test_does_not_touch_the_live_random_state(self):
         start = self.three_demons()

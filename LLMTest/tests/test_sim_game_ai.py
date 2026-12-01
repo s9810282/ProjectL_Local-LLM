@@ -30,7 +30,44 @@ class ThreatFieldTests(unittest.TestCase):
         self.assertNotIn((4, 0), threat_field(state))
 
 
+    def test_pull_range_is_not_a_threat(self):
+        # Cowboy(사거리 1, 끌어오기 +2): 조준은 3칸까지 고를 수 있지만 위협 필드는 공통 사거리(1)까지만 센다.
+        state = battle([("Unit_Akimbo", (0, 0)), ("Unit_Cowboy", (4, 2))], [("Unit_Demon", (8, 8))])
+        field = threat_field(state)
+        self.assertIn((4, 3), field)
+        self.assertNotIn((4, 4), field)
+        self.assertNotIn((4, 5), field)
+
+
 class EngagementFieldTests(unittest.TestCase):
+    def test_leap_crosses_allies_without_extra_cost(self):
+        # 적 기병(Gravekeeper)은 도약이라 아군이 선 칸을 지나도 비용이 더 들지 않는다(일반 유닛은 +2, 위 시험).
+        blocked = to_enemy_turn(battle([("Unit_Akimbo", (4, 4))], [("Unit_Gravekeeper", (0, 4)), ("Unit_Demon", (1, 4))]))
+        free = to_enemy_turn(battle([("Unit_Akimbo", (4, 4))], [("Unit_Gravekeeper", (0, 4)), ("Unit_Demon", (8, 8))]))
+        costs = [EngagementField(s, unit_named(s, "Unit_Gravekeeper")).costs[(0, 4)] for s in (blocked, free)]
+        self.assertEqual(costs[0], costs[1])
+
+    def test_origin_on_collapsing_ground_is_not_an_attack_position(self):
+        # 다음 진입에 무너질 약한 지반(한도 2, 이미 1번) 위에 선 Demon: Akimbo가 사거리 안이어도 그 칸은 공격 위치(비용 0)가 아니다.
+        from sim.assets import TerrainKind
+        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon", (4, 4))],
+                                     terrain=[(TerrainKind.WEAK_GROUND, (4, 4))]))
+        demon = unit_named(state, "Unit_Demon")
+        self.assertTrue(EngagementField(state, demon).is_attack_position((4, 4)))
+        state.weak_entries[(4, 4)] = 1
+        self.assertFalse(EngagementField(state, demon).is_attack_position((4, 4)))
+
+    def test_leaping_enemy_lands_past_a_blocker(self):
+        # 벽과 Demon에 갇힌 Gravekeeper(도약)는 Demon(4,5)을 넘어 (4,4)에 내릴 수 있다. 유닛이 선 칸에는 못 내린다.
+        from sim.assets import TerrainKind
+        walls = [(TerrainKind.WALL, cell) for cell in ((3, 5), (3, 6), (3, 7), (4, 7), (5, 7), (5, 6), (5, 5))]
+        state = to_enemy_turn(battle([("Unit_Akimbo", (0, 0))], [("Unit_Gravekeeper", (4, 6)), ("Unit_Demon", (4, 5))],
+                                     terrain=walls))
+        landings = _Decision(state, GameAIPolicy())._landings(unit_named(state, "Unit_Gravekeeper"))
+        self.assertIn((4, 4), landings)
+        self.assertNotIn((4, 5), landings)
+        self.assertEqual(landings[(4, 4)], ((4, 6), (4, 5), (4, 4)))
+
     def test_passing_an_ally_costs_three(self):
         # Demon (0,4) → 목표 Akimbo (4,4). 바로 가면 3칸이지만 (1,4)에 아군이 있어, 그 칸을 지나면 1+3+1 = 5,
         # 돌아가면 (0,5)→(1,5)→(2,5)→(3,5) 4칸. 그래서 비용은 4.

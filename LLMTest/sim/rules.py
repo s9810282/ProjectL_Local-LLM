@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import heapq
 
 from .assets import Category, Cell, ChoiceMode, Objective, Shape, WallDelivery, WallPropagation
-from .state import ActionUse, BattleState, Outcome, Structure, Unit, player_traits
+from .state import ActionUse, BattleState, Outcome, Structure, Unit, category_traits
 from .targeting import (DIRECTIONS, Side, all_offsets, angle_contains, base_contains, direction_offsets, splash_offsets,
                         supported_directions)
 
@@ -196,7 +196,7 @@ def _check_outcome(state: BattleState) -> None:
 def has_trait(unit: Unit, kind: str) -> bool:
     if unit.defn.trait(kind) is not None:
         return True
-    return unit.side is Side.PLAYER and kind in player_traits(unit.defn)
+    return kind in category_traits(unit.defn)
 
 
 # 엔진이 규칙을 가진 특성 종류. 여기 없는 특성은 시뮬레이터에서 아무 일도 안 한다
@@ -555,8 +555,9 @@ def _pull_plan(state: BattleState, unit: Unit, contact: Cell, hits, cells) -> At
 
 
 def effective_defense(unit: Unit) -> int:
-    """방어구 부수기는 맞을 때마다 방어를 깎고 스테이지 끝까지 남는다(ArmorBreakerTraitRule, 근사: 방어 점수에서 뺌)."""
-    return max(0, unit.defense - unit.statuses.get("armor", 0))
+    """방어구 부수기는 맞을 때마다 방어 감소 %를 쌓고 스테이지 끝까지 남는다(DefenseDecreaseStatus, 합 100%까지).
+    방어 = 방어 × (100 − 감소 %) / 100 내림(CombatDebuffCalculator). 2026-11-30 전에는 %를 방어 점수에서 뺐다."""
+    return unit.defense * (100 - min(100, unit.statuses.get("armor", 0))) // 100
 
 
 def common_damage(unit: Unit) -> int:
@@ -698,7 +699,8 @@ def _apply_hit_statuses(attacker: Unit, victim: Unit) -> None:
             victim.statuses[key] = max(victim.statuses.get(key, 0), int(trait.data.get("durationAffectedSideTurnEnds", 1)))
     armor = attacker.defn.trait("ArmorBreaker")
     if armor is not None:
-        victim.statuses["armor"] = victim.statuses.get("armor", 0) + int(armor.data.get("defenseReductionPercentPerHit", 0))
+        victim.statuses["armor"] = min(100, victim.statuses.get("armor", 0)
+                                       + int(armor.data.get("defenseReductionPercentPerHit", 0)))
     mark = attacker.defn.trait("HuntersMark")
     if mark is not None:
         victim.statuses["mark"] = int(mark.data.get("durationAffectedSideTurnEnds", 1))

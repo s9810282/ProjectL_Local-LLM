@@ -156,8 +156,10 @@ def _make_unit(state: BattleState, defn: UnitDef, side: Side, cell: Cell, *, is_
     return unit
 
 
-def player_traits(defn: UnitDef) -> tuple[str, ...]:
-    """플레이어 소유 유닛이 병과로 받는 기본 특성(OwnedUnitSpecResolver): 기병 도약, 중장 굳건한 의지."""
+def category_traits(defn: UnitDef) -> tuple[str, ...]:
+    """유닛이 병과로 받는 기본 특성: 기병 도약, 중장 굳건한 의지. 아군·적 모두 받는다
+    (BattlePreparationCalculator가 전투의 모든 유닛 정의에 OwnedUnitSpecResolver.ResolveBase를 적용한다.
+    2026-11-30 Core 결정 맞대 보기에서 확인 — 그 전에는 아군에게만 줬다)."""
     if defn.category is Category.RIDER:
         return ("Leap",)
     if defn.category is Category.HEAVY:

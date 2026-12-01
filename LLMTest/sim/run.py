@@ -257,8 +257,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.log:
         (out / "battles").mkdir(exist_ok=True)
     records = []
+    told: set[str] = set()
     for name in args.stages:
         stage = assets.stage(name)
+        for unit_name, actual in sorted(assets.replaced_units.items()):
+            if unit_name not in told:       # 게임처럼 키로 풀어 읽은 유닛(유닛 표에 없는 에셋)은 한 번 알린다
+                told.add(unit_name)
+                print(f"[알림] {unit_name}: 유닛 표에 없어 게임처럼 같은 키의 {actual}(으)로 읽습니다")
         for enemy_name in args.enemy.split(","):
             for style in args.player.split(","):
                 for seed in range(args.seed_start, args.seed_start + args.seeds):

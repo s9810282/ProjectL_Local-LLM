@@ -44,12 +44,13 @@ class EngineRiskTests(unittest.TestCase):
         self.assertEqual(evaluator.risk(state, Side.PLAYER), 110.0)
 
     def test_solo_shield_blocks_what_the_table_counts(self):
-        # Demon_SoloAction(보호막 10, 반경 1에 아무도 없을 때)을 Akimbo(공 10, 사거리 2, 이동 3)가 옆까지는 못 온다.
-        # 두 칸 떨어져 치면 10 × 95% = 9가 보호막에 다 막힌다 → 엔진 0. 표는 9 × 공 10 = 90.
-        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon_SoloAction", (4, 8))]))
+        # Demon_SoloAction(보호막 7 = 게임 값, 반경 1에 아무도 없을 때)을 Sniper(이동 3)가 옆까지는 못 온다.
+        # 떨어져 치면 피해 4가 보호막에 다 막힌다 → 엔진 0. 표는 4 × 10 = 40.
+        # (2026-11-30 전에는 보호막을 10으로 읽어 Akimbo의 9도 다 막혔다. 지금은 Akimbo면 2가 들어간다.)
+        state = to_enemy_turn(battle([("Unit_Sniper", (4, 3))], [("Unit_Demon_SoloAction", (4, 8))]))
         evaluator = Evaluator(state)
         self.assertEqual(engine_risk(state, Side.ENEMY, evaluator, SEED), 0.0)
-        self.assertEqual(evaluator.risk(state, Side.ENEMY), 90.0)
+        self.assertEqual(evaluator.risk(state, Side.ENEMY), 40.0)
 
     def test_two_attackers_on_one_target_are_capped_by_its_hp(self):
         # Gravekeeper 둘이 각각 Cowboy(HP 15)에 11씩: 22 → HP 15로 잘려 15 × 10 = 150.
@@ -101,10 +102,10 @@ class ReplyChoiceTests(unittest.TestCase):
         self.assertEqual(engine_risk(state, Side.ENEMY, evaluator, SEED), 50.0)
 
     def test_unit_whose_options_gain_nothing_is_left_out(self):
-        # 공격 후보는 있지만 모두 보호막에 막혀 순이득 0인 Akimbo는 응수 목록에서 빠진다(아무것도 안 한다고 봄).
-        state = to_enemy_turn(battle([("Unit_Akimbo", (4, 3))], [("Unit_Demon_SoloAction", (4, 8))]))
+        # 공격 후보는 있지만 모두 보호막(7)에 막혀 순이득 0인 Sniper(피해 4)는 응수 목록에서 빠진다(아무것도 안 한다고 봄).
+        state = to_enemy_turn(battle([("Unit_Sniper", (4, 3))], [("Unit_Demon_SoloAction", (4, 8))]))
         risk_board, _ = reply_boards(state, Side.ENEMY, SEED)
-        self.assertTrue(attack_results(risk_board, unit_named(risk_board, "Unit_Akimbo")))
+        self.assertTrue(attack_results(risk_board, unit_named(risk_board, "Unit_Sniper")))
         self.assertEqual(best_replies(risk_board, Side.PLAYER, Evaluator(state)), [])
 
 

@@ -24,11 +24,11 @@ import sys
 
 from .assets import Cell, ChoiceMode
 from .policy import Policy
-from .rules import (Attack, EndTurn, Move, RuleError, apply, attack_aims, can_attack, can_move, common_damage,
-                    coverage_parts, hit_damage, policy_of, resolve_attack, selection_range, self_destruct_damage,
-                    surrounding_cells)
+from .rules import (Attack, EndTurn, Move, RuleError, apply, attack_aims, attack_range, can_attack, can_move,
+                    common_damage, coverage_parts, has_trait, hit_damage, policy_of, pull_extra, resolve_attack,
+                    selection_range, self_destruct_damage, surrounding_cells)
 from .state import ActionUse, BattleState, Outcome, Structure, Unit
-from .targeting import DIRECTIONS, Side, splash_offsets, supported_directions
+from .targeting import DIRECTIONS, Side, base_contains, splash_offsets, supported_directions
 
 _TOOLS = Path(__file__).resolve().parents[1] / "tools"
 if str(_TOOLS) not in sys.path:
@@ -255,7 +255,13 @@ def threat_field(state: BattleState, attacker_side: Side = Side.PLAYER) -> dict[
         damage = common_damage(unit)
         splash = damage * unit.defn.targeting.splash_percent // 100
         policy = policy_of(unit)
+        # 끌어오기의 추가 사거리는 세지 않는다: 조준 후보는 선택 사거리까지 나오지만 지정 칸은 공통 사거리로만 푼다
+        # (EnemyThreatField.Prepare의 SelectionCellSteps(…, basicRange, …)). 2026-11-30 Core 결정 맞대 보기에서 고침.
+        method, basic = unit.defn.targeting, attack_range(state, unit)
+        beyond_basic = method.choice is ChoiceMode.SINGLE and pull_extra(unit) > 0
         for aim in attack_aims(state, unit):
+            if beyond_basic and not base_contains(method.shape, basic, aim[0] - unit.cell[0], aim[1] - unit.cell[1]):
+                continue
             try:
                 primary, direct, extra = coverage_parts(state, unit, aim)
             except RuleError:
@@ -295,10 +301,13 @@ class EngagementField:
         hostiles = {u.cell for u in state.living(side.other)}
         self.ally_cells = {u.cell for u in state.living(side) if u.uid != actor.uid}
         structures = {c for s in state.structures.values() if s.alive for c in s.cells}
+        # 도약(LeapTraitRule.AllowsIntermediate): 중간 칸의 유닛·벽·낭떠러지를 건너고 아군 칸의 추가 비용도 없다.
+        # 멈출 수 있는 칸은 그대로다(EnemyEngagementField Passable·Landable·StepCost).
+        self.leap = has_trait(actor, "Leap")
 
         def passable(cell):
-            return (board.inside(cell) and cell not in structures and not state.blocks_entry(cell)
-                    and cell not in hostiles)
+            return (board.inside(cell) and cell not in structures
+                    and (self.leap or (not state.blocks_entry(cell) and cell not in hostiles)))
 
         def collapsing(cell):
             return cell in state.weak_entries and state.weak_entries[cell] + 1 >= board.weak_threshold[cell]
@@ -315,7 +324,10 @@ class EngagementField:
                         self.truncated = True
                         return
         self._area = area
-        self._landable = {c for c in area if (c not in self.ally_cells and not collapsing(c)) or c == actor.cell}
+        # 출발 칸도 예외가 아니다: 다음 진입에 무너질 약한 지반 위에 서 있으면 그 칸은 공격 위치(비용 0)가 못 된다
+        # (EnemyEngagementField.Landable). 2026-11-30 전에는 출발 칸을 늘 넣었다.
+        self._landable = {c for c in area if c not in self.ally_cells and not collapsing(c) and c not in hostiles
+                          and not state.blocks_entry(c)}
         self._common = common_damage(actor)
         probe = state.clone()
         probe.turn_side = side
@@ -369,7 +381,7 @@ class EngagementField:
             cell = (x, y)
             if costs.get(cell) != cost:
                 continue
-            step = 1 + (ALLY_STEP_EXTRA if cell in self.ally_cells else 0)
+            step = 1 + (ALLY_STEP_EXTRA if cell in self.ally_cells and not self.leap else 0)
             for dx, dy in BFS_ORDER:
                 nxt = (x + dx, y + dy)
                 if nxt in self._area and cost + step < costs.get(nxt, 1 << 30):
@@ -538,7 +550,9 @@ class _Decision:
             kept = []
         self.trace[actor.uid] = {"unit": actor.name, "hold": hold.total, "holdLethal": hold.lethal,
                                  "options": [(o.kind, getattr(o.action, "aim", None) or o.endpoint, o.total,
-                                              o.precise, o.lethal) for o in options]}
+                                              o.precise, o.lethal) for o in options],
+                                 # 항별 점수(Core 결정 맞대 보기 tools/core_compare.py가 읽는다)
+                                 "holdDetail": hold.detail, "details": [o.detail for o in options]}
         if not kept:
             self.reasons[actor.uid] = ("no_option" if not options else
                                        "lethal_only" if not safe else "exchange_loss")
@@ -557,20 +571,35 @@ class _Decision:
             return (board.inside(cell) and not state.blocks_entry(cell) and cell not in occupied
                     and cell not in structures)
 
+        # 도약이면 중간 칸의 유닛·벽·낭떠러지를 지나간다(구조물은 못 지나간다). 멈추는 칸은 열린 칸뿐이다
+        # (EnemyActionCandidates.MoveSteps의 canTraverse·canLand). 처음 닿은 길이 그 칸의 경로다.
+        leap = has_trait(actor, "Leap")
+
+        def through(cell):
+            return board.inside(cell) and cell not in structures if leap else open_(cell)
+
         parents = {actor.cell: None}
+        landable = set()
         frontier = [actor.cell]
         for _ in range(actor.defn.move):
             nxt_frontier = []
             for cell in frontier:
                 for dx, dy in BFS_ORDER:
                     nxt = (cell[0] + dx, cell[1] + dy)
-                    if nxt not in parents and open_(nxt):
-                        parents[nxt] = cell
+                    if nxt in parents or not board.inside(nxt):
+                        continue
+                    can_pass, can_land = through(nxt), open_(nxt)
+                    if not can_pass and not can_land:
+                        continue
+                    parents[nxt] = cell
+                    if can_pass:
                         nxt_frontier.append(nxt)
+                    if can_land:
+                        landable.add(nxt)
             frontier = nxt_frontier
         paths = {}
         for cell in parents:
-            if cell == actor.cell:
+            if cell == actor.cell or cell not in landable:
                 continue
             path, step = [], cell
             while step is not None:

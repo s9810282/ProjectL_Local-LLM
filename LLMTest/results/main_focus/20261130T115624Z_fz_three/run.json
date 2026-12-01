@@ -1,0 +1,24 @@
+{
+  "folders": [
+    "results\\sim\\20261130T115624Z_fz_i025vb_nol1_g1",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nol1_g2",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nol1_g3",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nol1_g4",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nol1_g5",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1_g1",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1_g2",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1_g3",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1_g4",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1_g5",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1l1_g1",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1l1_g2",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1l1_g3",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1l1_g4",
+    "results\\sim\\20261130T115624Z_fz_i025vb_nog1l1_g5"
+  ],
+  "battles": 1080,
+  "replay_only": false,
+  "mismatched": 0,
+  "kill_beam": 16,
+  "seconds": 57.5
+}
