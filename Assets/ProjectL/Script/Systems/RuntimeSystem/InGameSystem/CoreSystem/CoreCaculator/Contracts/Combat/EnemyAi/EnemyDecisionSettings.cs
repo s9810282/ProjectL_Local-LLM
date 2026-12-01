@@ -34,6 +34,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         public const double DefaultMustAct = 0.0;
         public const bool DefaultStepAnchor = false;
         public const bool DefaultPooledChance = false;
+        public const double DefaultHazardWeight = 1.0;
 
         public static EnemyTurnPlannerStyle Default { get; } = new EnemyTurnPlannerStyle();
 
@@ -74,13 +75,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         /// false면 유닛마다 따로 더한다(같은 대상을 노리는 유닛 수만큼 겹쳐 센다).
         /// </summary>
         public bool PooledChance { get; }
+        /// <summary>
+        /// 기믹 손실 무게(내보내기 -Style h): 공통 위험 예보(StageHazardForecast)가 답한 우리 유닛의 손실을 판 값에서 빼는 배수다.
+        /// 0이면 예보를 만들지 않는다(기믹 경고를 읽지 않던 때와 같다). 기믹이 없는 판에서는 값과 상관없이 결정이 같다.
+        /// LLMTest/docs/2026-12-01-planner-gimmick-forecast-design.md GF7.
+        /// </summary>
+        public double HazardWeight { get; }
 
         public EnemyTurnPlannerStyle(double fear = DefaultFear, double opportunity = DefaultOpportunity,
             double mainWeight = DefaultMainWeight, double goalStepPercent = DefaultGoalStepPercent,
             double stepPenalty = DefaultStepPenalty, double reinforcementDiscount = DefaultReinforcementDiscount,
             bool lookahead = DefaultLookahead, int beam = DefaultBeam, int perUnit = DefaultPerUnit,
             int moveOnly = DefaultMoveOnly, int rerank = DefaultRerank, double mustAct = DefaultMustAct,
-            bool stepAnchor = DefaultStepAnchor, bool pooledChance = DefaultPooledChance)
+            bool stepAnchor = DefaultStepAnchor, bool pooledChance = DefaultPooledChance,
+            double hazardWeight = DefaultHazardWeight)
         {
             Fear = NonNegative(fear, nameof(fear));
             Opportunity = NonNegative(opportunity, nameof(opportunity));
@@ -96,12 +104,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
             MustAct = NonNegative(mustAct, nameof(mustAct));
             StepAnchor = stepAnchor;
             PooledChance = pooledChance;
+            HazardWeight = NonNegative(hazardWeight, nameof(hazardWeight));
         }
 
         /// <summary>같은 값에 깊은 V 종류만 바꾼 값(측정 도구가 두 종류를 같은 실행에서 비교할 때).</summary>
         public EnemyTurnPlannerStyle WithLookahead(bool lookahead) => new EnemyTurnPlannerStyle(Fear, Opportunity, MainWeight,
             GoalStepPercent, StepPenalty, ReinforcementDiscount, lookahead, Beam, PerUnit, MoveOnly, Rerank,
-            MustAct, StepAnchor, PooledChance);
+            MustAct, StepAnchor, PooledChance, HazardWeight);
 
         private static double NonNegative(double value, string parameter) =>
             value >= 0 && !double.IsInfinity(value) ? value : throw new ArgumentOutOfRangeException(parameter);

@@ -1,5 +1,5 @@
 diff --git a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset
-index 701e19b0..c6d28b37 100644
+index 701e19b08..c6d28b371 100644
 --- a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset
 +++ b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset
 @@ -15,3 +15,5 @@ MonoBehaviour:
@@ -9,7 +9,7 @@ index 701e19b0..c6d28b37 100644
 +  decisionModel: 1
 +  plannerPreset: {fileID: 11400000, guid: 4172a88f9c734fab9c593c029259da6c, type: 2}
 diff --git a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningData.cs b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningData.cs
-index 4527a9ef..02ef7f2c 100644
+index 4527a9eff..02ef7f2c5 100644
 --- a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningData.cs
 +++ b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningData.cs
 @@ -18,19 +18,28 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
@@ -44,7 +44,7 @@ index 4527a9ef..02ef7f2c 100644
          public void Validate()
          {
 diff --git a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
-index b34684f2..b017925e 100644
+index b34684f2e..b017925e7 100644
 --- a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
 +++ b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
 @@ -47,9 +47,26 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
@@ -76,7 +76,7 @@ index b34684f2..b017925e 100644
              return data;
          }
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CombatSystem/CombatAdvanceService.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CombatSystem/CombatAdvanceService.cs
-index bbaed00d..5ff41c6d 100644
+index 4f6779c85..85e8a1dac 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CombatSystem/CombatAdvanceService.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CombatSystem/CombatAdvanceService.cs
 @@ -1,6 +1,7 @@
@@ -322,7 +322,7 @@ index bbaed00d..5ff41c6d 100644
          {
              long elapsed = end - start;
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
-index c971d76a..dabf01a2 100644
+index 864e3c833..ded1b92e9 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
 @@ -21,6 +21,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
@@ -357,10 +357,10 @@ index c971d76a..dabf01a2 100644
          internal string WorkPhase { get; private set; } = "DecisionInitialize";
          public EnemyDecision Decision => _selected ?? throw new InvalidOperationException("행동 선택이 끝나지 않았습니다.");
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
-index 7af342f2..1e99dd7e 100644
+index 0bdb1b20b..81cb0513b 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
-@@ -27,6 +27,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
+@@ -41,6 +41,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
          private EnemyThreatField.ReadSet _threatReads;
          private EnemyThreatField _threat;
  
@@ -373,7 +373,7 @@ index 7af342f2..1e99dd7e 100644
          // 시험·측정용 수치다. 결정에는 쓰지 않는다.
          internal int ScopeResets { get; private set; }
          internal int ForecastHits { get; private set; }
-@@ -49,6 +55,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
+@@ -63,6 +69,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
              _forecast = null;
              _threatReads = null;
              _threat = null;
@@ -382,10 +382,10 @@ index 7af342f2..1e99dd7e 100644
  
          /// <summary>놓친 이유별 횟수다(구조:처음 다른 항목, 측정용). 보관한 항목이 없으면 "empty"다.</summary>
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
-index 5ae529b5..c535a7f8 100644
+index 5ae529b56..abb5d4617 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
-@@ -2,6 +2,111 @@ using System;
+@@ -2,6 +2,120 @@ using System;
  
  namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi
  {
@@ -421,6 +421,7 @@ index 5ae529b5..c535a7f8 100644
 +        public const double DefaultMustAct = 0.0;
 +        public const bool DefaultStepAnchor = false;
 +        public const bool DefaultPooledChance = false;
++        public const double DefaultHazardWeight = 1.0;
 +
 +        public static EnemyTurnPlannerStyle Default { get; } = new EnemyTurnPlannerStyle();
 +
@@ -461,13 +462,20 @@ index 5ae529b5..c535a7f8 100644
 +        /// false면 유닛마다 따로 더한다(같은 대상을 노리는 유닛 수만큼 겹쳐 센다).
 +        /// </summary>
 +        public bool PooledChance { get; }
++        /// <summary>
++        /// 기믹 손실 무게(내보내기 -Style h): 공통 위험 예보(StageHazardForecast)가 답한 우리 유닛의 손실을 판 값에서 빼는 배수다.
++        /// 0이면 예보를 만들지 않는다(기믹 경고를 읽지 않던 때와 같다). 기믹이 없는 판에서는 값과 상관없이 결정이 같다.
++        /// LLMTest/docs/2026-12-01-planner-gimmick-forecast-design.md GF7.
++        /// </summary>
++        public double HazardWeight { get; }
 +
 +        public EnemyTurnPlannerStyle(double fear = DefaultFear, double opportunity = DefaultOpportunity,
 +            double mainWeight = DefaultMainWeight, double goalStepPercent = DefaultGoalStepPercent,
 +            double stepPenalty = DefaultStepPenalty, double reinforcementDiscount = DefaultReinforcementDiscount,
 +            bool lookahead = DefaultLookahead, int beam = DefaultBeam, int perUnit = DefaultPerUnit,
 +            int moveOnly = DefaultMoveOnly, int rerank = DefaultRerank, double mustAct = DefaultMustAct,
-+            bool stepAnchor = DefaultStepAnchor, bool pooledChance = DefaultPooledChance)
++            bool stepAnchor = DefaultStepAnchor, bool pooledChance = DefaultPooledChance,
++            double hazardWeight = DefaultHazardWeight)
 +        {
 +            Fear = NonNegative(fear, nameof(fear));
 +            Opportunity = NonNegative(opportunity, nameof(opportunity));
@@ -483,12 +491,13 @@ index 5ae529b5..c535a7f8 100644
 +            MustAct = NonNegative(mustAct, nameof(mustAct));
 +            StepAnchor = stepAnchor;
 +            PooledChance = pooledChance;
++            HazardWeight = NonNegative(hazardWeight, nameof(hazardWeight));
 +        }
 +
 +        /// <summary>같은 값에 깊은 V 종류만 바꾼 값(측정 도구가 두 종류를 같은 실행에서 비교할 때).</summary>
 +        public EnemyTurnPlannerStyle WithLookahead(bool lookahead) => new EnemyTurnPlannerStyle(Fear, Opportunity, MainWeight,
 +            GoalStepPercent, StepPenalty, ReinforcementDiscount, lookahead, Beam, PerUnit, MoveOnly, Rerank,
-+            MustAct, StepAnchor, PooledChance);
++            MustAct, StepAnchor, PooledChance, HazardWeight);
 +
 +        private static double NonNegative(double value, string parameter) =>
 +            value >= 0 && !double.IsInfinity(value) ? value : throw new ArgumentOutOfRangeException(parameter);
@@ -497,7 +506,7 @@ index 5ae529b5..c535a7f8 100644
      /// <summary>결정을 시작할 때 고정하는 선택적 평가 한도와 기획 조정값이다.</summary>
      public sealed class EnemyDecisionSettings
      {
-@@ -26,12 +131,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
+@@ -26,12 +140,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
          public int DeathTradeThresholdPercent { get; }
          public int ThreatAversionPercent { get; }
          public int NextTurnApproachPercent { get; }
@@ -520,10 +529,10 @@ index 5ae529b5..c535a7f8 100644
              ThreatAversionPercent = Percent(threatAversionPercent, nameof(threatAversionPercent));
              NextTurnApproachPercent = Percent(nextTurnApproachPercent, nameof(nextTurnApproachPercent));
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs
-index 1cf7ded7..306fa559 100644
+index 932df01f4..0c204aa8f 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs
-@@ -180,6 +180,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
+@@ -194,6 +194,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot
                  bool autoStartTutorial = true;
  #if UNITY_EDITOR
                  autoStartTutorial = !GameBootstrapEditorOverrides.Enabled || GameBootstrapEditorOverrides.UseTutorial;
@@ -537,10 +546,10 @@ index 1cf7ded7..306fa559 100644
                  _runtime = FrameworkRuntimeFactory.Create(CreateDevBattleSource(), _faults, autoStartTutorial);
                  _runtime.BindScene();
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs
-index cc8a36d4..10a32440 100644
+index 92f8fed7a..c2e5442b6 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs
-@@ -171,8 +171,15 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Plans
+@@ -175,8 +175,15 @@ namespace ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Plans
              }
  
              // 12. 연출이 남았으면 상태를 바꾸는 처리를 등록하지 않는다. 최신 결과가 확인 전에 덮이지 않게 한다.
@@ -558,10 +567,10 @@ index cc8a36d4..10a32440 100644
              if (facts.Phase == CombatFlowPhase.Automatic)
 diff --git a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs
 new file mode 100644
-index 00000000..cea073e4
+index 000000000..a4366ecd9
 --- /dev/null
 +++ b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,227 @@
 +using System;
 +using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 +using UnityEngine;
@@ -580,14 +589,17 @@ index 00000000..cea073e4
 +        /// <summary>판 점수 식(조정 에셋과 이 프리셋의 인스펙터에 설명 상자로 보인다). 식의 원본은 Assets/ResearchEnemyPlanner/PlannerEvaluator.cs·PlannerReply.cs다.</summary>
 +        internal const string Formula =
 +            "턴 계획 AI 판 점수 (적 입장, 클수록 좋은 판)\n" +
-+            "V = 적 전력 − 플레이어 전력 − 겁 × 위험 + 기회 × 기회 − 걸음 벌점 − 메인 거리 벌점\n\n" +
++            "V = 적 전력 − 플레이어 전력 − 겁 × 위험 + 기회 × 기회 − 걸음 벌점 − 메인 거리 벌점 − 기믹 무게 × 기믹 손실\n\n" +
 +            "· 전력 = 필드에 산 유닛마다 공격력 × 남은 HP의 합. 메인 캐릭터는 × 메인 배수.\n" +
 +            "   적 전력에는 본진(적 캐릭터 전원의 공격력 × 최대 HP 합 × 본진 남은 HP 비율)과 아직 안 나온 증원(× 증원 할인)도 들어갑니다.\n" +
 +            "· 위험 = 다음 플레이어 턴에 플레이어 유닛마다 우리에게 가장 아픈 공격 하나를 친다고 볼 때 우리가 잃는 전력(대상마다 피해를 더해 HP에서 자름).\n" +
 +            "· 기회 = 다음 적 턴에 우리 유닛마다 가장 좋은 공격 하나로 빼앗는 전력.\n" +
 +            "· 걸음 벌점 = 칠 대상이 아무도 닿지 않는 우리 유닛마다, 모자란 걸음 × 걸음 벌점.\n" +
 +            "· 메인 거리 벌점 = 다음 턴에 메인을 칠 수 없는 우리 유닛마다, 모자란 걸음 × 메인 거리 벌점(%) × 메인 가치 ÷ 100.\n" +
-+            "   메인 가치 = 메인 공격력 × 최대 HP × 메인 배수.\n\n" +
++            "   메인 가치 = 메인 공격력 × 최대 HP × 메인 배수.\n" +
++            "· 기믹 손실 = 우리 유닛마다, 지금 칸에 서 있으면 이번 적 턴 끝과 다음 플레이어 턴 끝의 기믹(열차·낙석·토네이도 등)으로 잃는 전력.\n" +
++            "   게임 AI가 쓰는 위험 예보의 답을 그대로 씁니다. 이동만 하는 행동의 빠른 이동 점수에서도 도착 칸의 기믹 손실을 뺍니다.\n" +
++            "   한 턴 더 본 판에는 넣지 않습니다(그 판은 기믹이 이미 일어난 판입니다).\n\n" +
 +            "계획: 적 행동을 하나씩 정하며 V가 큰 판을 '빔' 개만 남겨 이어 봅니다. 유닛 하나에서는 V 상위 '유닛당 후보' 개를 펼치고,\n" +
 +            "   이동만 하는 행동은 먼저 빠른 이동 점수(기회 × 그 칸에서 칠 수 있는 것 − 겁 × 그 칸에서 맞을 피해 − 메인 거리 벌점) 상위 '이동만 후보' 개로 거릅니다.\n" +
 +            "   끝난 계획 중 V 상위 '다시 매김' 개를 깊게 다시 봐서 가장 좋은 것을 고릅니다.\n" +
@@ -702,13 +714,22 @@ index 00000000..cea073e4
 +        [SerializeField]
 +        private bool pooledChance = EnemyTurnPlannerStyle.DefaultPooledChance;
 +
++        [Header("기믹")]
++        [Tooltip("기믹 손실 무게 (기본 1, 0 이상, 내보내기 -Style h)\n" +
++            "게임 AI가 쓰는 위험 예보(열차·낙석·토네이도·메테오 등)가 답한 우리 유닛의 손실을 판 점수에서 빼는 배수입니다.\n" +
++            "· 0: 끔. 계획 AI가 기믹 경고를 읽지 않습니다(2026-12-01 전의 동작).\n" +
++            "· 1: 경고가 뜬 손실을 실제 전력 손실과 같게 셉니다.\n" +
++            "기믹이 없는 판에서는 이 값과 상관없이 결정이 같습니다.")]
++        [SerializeField, Min(0f)]
++        private float hazardWeight = (float)EnemyTurnPlannerStyle.DefaultHazardWeight;
++
 +        /// <summary>프리셋 값을 Core가 받는 값 묶음으로 바꿉니다. 범위 밖이면 DB 생성에서 멈춥니다.</summary>
 +        internal EnemyTurnPlannerStyle ToStyle()
 +        {
 +            try
 +            {
 +                return new EnemyTurnPlannerStyle(fear, opportunity, mainWeight, goalStepPercent, stepPenalty, reinforcementDiscount,
-+                    lookahead, beam, perUnit, moveOnly, rerank, mustAct, stepAnchor, pooledChance);
++                    lookahead, beam, perUnit, moveOnly, rerank, mustAct, stepAnchor, pooledChance, hazardWeight);
 +            }
 +            catch (ArgumentOutOfRangeException exception)
 +            {
@@ -779,7 +800,7 @@ index 00000000..cea073e4
 +}
 diff --git a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs.meta b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs.meta
 new file mode 100644
-index 00000000..f5543ceb
+index 000000000..f5543cebf
 --- /dev/null
 +++ b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs.meta
 @@ -0,0 +1,11 @@
@@ -796,10 +817,10 @@ index 00000000..f5543ceb
 +  assetBundleVariant:
 diff --git a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset
 new file mode 100644
-index 00000000..1298cfb9
+index 000000000..99f84e048
 --- /dev/null
 +++ b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,29 @@
 +%YAML 1.1
 +%TAG !u! tag:unity3d.com,2011:
 +--- !u!114 &11400000
@@ -828,9 +849,10 @@ index 00000000..1298cfb9
 +  mustAct: 0.25
 +  stepAnchor: 1
 +  pooledChance: 1
++  hazardWeight: 1
 diff --git a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset.meta b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset.meta
 new file mode 100644
-index 00000000..8d11fc29
+index 000000000..8d11fc290
 --- /dev/null
 +++ b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset.meta
 @@ -0,0 +1,8 @@
@@ -844,10 +866,10 @@ index 00000000..8d11fc29
 +  assetBundleVariant:
 diff --git a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset
 new file mode 100644
-index 00000000..7ca750fb
+index 000000000..dc72712b4
 --- /dev/null
 +++ b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,29 @@
 +%YAML 1.1
 +%TAG !u! tag:unity3d.com,2011:
 +--- !u!114 &11400000
@@ -876,9 +898,10 @@ index 00000000..7ca750fb
 +  mustAct: 0
 +  stepAnchor: 0
 +  pooledChance: 0
++  hazardWeight: 0
 diff --git a/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset.meta b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset.meta
 new file mode 100644
-index 00000000..be995c9a
+index 000000000..be995c9a1
 --- /dev/null
 +++ b/Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset.meta
 @@ -0,0 +1,8 @@

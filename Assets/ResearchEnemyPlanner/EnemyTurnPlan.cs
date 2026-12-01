@@ -76,11 +76,23 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>확인 모드에서 기억한 답과 다시 계산한 답이 달랐던 수(확인 모드가 아니면 0).</summary>
         internal long DamageMismatches { get; }
         internal string LastDamageMismatch { get; }
+        /// <summary>기믹 예보의 사실 수(진단, 기믹 경고 읽기 계획 TP-9). 예보를 만들지 않았으면 0.</summary>
+        internal int HazardFacts { get; }
+        /// <summary>예보에 물은 수.</summary>
+        internal int HazardQueries { get; }
+        /// <summary>그중 기억한 답을 쓴 수.</summary>
+        internal int HazardMemoHits { get; }
+        /// <summary>예보를 만들고 묻는 데 쓴 시간(밀리초).</summary>
+        internal double HazardMilliseconds { get; }
 
         internal EnemyTurnPlanStats(int simulations, int replySimulations, int evaluations, int beamSteps,
             int failures, string lastFailure, bool reranked, bool flipped, double elapsedMilliseconds, int lookaheadReplies = 0,
-            PlannerDamageMemo damage = null)
+            PlannerDamageMemo damage = null, PlannerHazards hazards = null)
         {
+            HazardFacts = hazards?.FactCount ?? 0;
+            HazardQueries = hazards?.Queries ?? 0;
+            HazardMemoHits = hazards?.MemoHits ?? 0;
+            HazardMilliseconds = hazards?.Milliseconds ?? 0.0;
             DamageCalls = damage?.Calls ?? 0;
             DamageHits = damage?.Hits ?? 0;
             DamageBlocked = damage?.Blocked ?? 0;

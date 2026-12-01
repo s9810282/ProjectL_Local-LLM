@@ -16,14 +16,17 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
         /// <summary>판 점수 식(조정 에셋과 이 프리셋의 인스펙터에 설명 상자로 보인다). 식의 원본은 Assets/ResearchEnemyPlanner/PlannerEvaluator.cs·PlannerReply.cs다.</summary>
         internal const string Formula =
             "턴 계획 AI 판 점수 (적 입장, 클수록 좋은 판)\n" +
-            "V = 적 전력 − 플레이어 전력 − 겁 × 위험 + 기회 × 기회 − 걸음 벌점 − 메인 거리 벌점\n\n" +
+            "V = 적 전력 − 플레이어 전력 − 겁 × 위험 + 기회 × 기회 − 걸음 벌점 − 메인 거리 벌점 − 기믹 무게 × 기믹 손실\n\n" +
             "· 전력 = 필드에 산 유닛마다 공격력 × 남은 HP의 합. 메인 캐릭터는 × 메인 배수.\n" +
             "   적 전력에는 본진(적 캐릭터 전원의 공격력 × 최대 HP 합 × 본진 남은 HP 비율)과 아직 안 나온 증원(× 증원 할인)도 들어갑니다.\n" +
             "· 위험 = 다음 플레이어 턴에 플레이어 유닛마다 우리에게 가장 아픈 공격 하나를 친다고 볼 때 우리가 잃는 전력(대상마다 피해를 더해 HP에서 자름).\n" +
             "· 기회 = 다음 적 턴에 우리 유닛마다 가장 좋은 공격 하나로 빼앗는 전력.\n" +
             "· 걸음 벌점 = 칠 대상이 아무도 닿지 않는 우리 유닛마다, 모자란 걸음 × 걸음 벌점.\n" +
             "· 메인 거리 벌점 = 다음 턴에 메인을 칠 수 없는 우리 유닛마다, 모자란 걸음 × 메인 거리 벌점(%) × 메인 가치 ÷ 100.\n" +
-            "   메인 가치 = 메인 공격력 × 최대 HP × 메인 배수.\n\n" +
+            "   메인 가치 = 메인 공격력 × 최대 HP × 메인 배수.\n" +
+            "· 기믹 손실 = 우리 유닛마다, 지금 칸에 서 있으면 이번 적 턴 끝과 다음 플레이어 턴 끝의 기믹(열차·낙석·토네이도 등)으로 잃는 전력.\n" +
+            "   게임 AI가 쓰는 위험 예보의 답을 그대로 씁니다. 이동만 하는 행동의 빠른 이동 점수에서도 도착 칸의 기믹 손실을 뺍니다.\n" +
+            "   한 턴 더 본 판에는 넣지 않습니다(그 판은 기믹이 이미 일어난 판입니다).\n\n" +
             "계획: 적 행동을 하나씩 정하며 V가 큰 판을 '빔' 개만 남겨 이어 봅니다. 유닛 하나에서는 V 상위 '유닛당 후보' 개를 펼치고,\n" +
             "   이동만 하는 행동은 먼저 빠른 이동 점수(기회 × 그 칸에서 칠 수 있는 것 − 겁 × 그 칸에서 맞을 피해 − 메인 거리 벌점) 상위 '이동만 후보' 개로 거릅니다.\n" +
             "   끝난 계획 중 V 상위 '다시 매김' 개를 깊게 다시 봐서 가장 좋은 것을 고릅니다.\n" +
@@ -138,13 +141,22 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
         [SerializeField]
         private bool pooledChance = EnemyTurnPlannerStyle.DefaultPooledChance;
 
+        [Header("기믹")]
+        [Tooltip("기믹 손실 무게 (기본 1, 0 이상, 내보내기 -Style h)\n" +
+            "게임 AI가 쓰는 위험 예보(열차·낙석·토네이도·메테오 등)가 답한 우리 유닛의 손실을 판 점수에서 빼는 배수입니다.\n" +
+            "· 0: 끔. 계획 AI가 기믹 경고를 읽지 않습니다(2026-12-01 전의 동작).\n" +
+            "· 1: 경고가 뜬 손실을 실제 전력 손실과 같게 셉니다.\n" +
+            "기믹이 없는 판에서는 이 값과 상관없이 결정이 같습니다.")]
+        [SerializeField, Min(0f)]
+        private float hazardWeight = (float)EnemyTurnPlannerStyle.DefaultHazardWeight;
+
         /// <summary>프리셋 값을 Core가 받는 값 묶음으로 바꿉니다. 범위 밖이면 DB 생성에서 멈춥니다.</summary>
         internal EnemyTurnPlannerStyle ToStyle()
         {
             try
             {
                 return new EnemyTurnPlannerStyle(fear, opportunity, mainWeight, goalStepPercent, stepPenalty, reinforcementDiscount,
-                    lookahead, beam, perUnit, moveOnly, rerank, mustAct, stepAnchor, pooledChance);
+                    lookahead, beam, perUnit, moveOnly, rerank, mustAct, stepAnchor, pooledChance, hazardWeight);
             }
             catch (ArgumentOutOfRangeException exception)
             {

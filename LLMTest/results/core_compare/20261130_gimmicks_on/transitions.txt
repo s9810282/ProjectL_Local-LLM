@@ -1,0 +1,18 @@
+행동 1338개(공격 478, 이동 860): 결과 같음 1335 (99.8%), 시뮬레이터 거절 3
+다른 칸: {}
+     3 ('Unit_Gravekeeper', 'move', '거절')
+  - Combat_LD_P31/Advance/r1#3 Unit_Gravekeeper move (8, 8): 시뮬레이터가 거절 — Unit_Gravekeeper은(는) 그 경로로 갈 수 없습니다
+  - Combat_LD_P31/Advance/r5#3 Unit_Gravekeeper move (2, 7): 시뮬레이터가 거절 — Unit_Gravekeeper은(는) 그 경로로 갈 수 없습니다
+  - Combat_LD_P31/Fight/r1#3 Unit_Gravekeeper move (8, 8): 시뮬레이터가 거절 — Unit_Gravekeeper은(는) 그 경로로 갈 수 없습니다
+턴 경계 62개(Hold 각본): 같음 57, 거절 0
+     2 ('Unit_Akimbo', 'cell')
+     2 ('Unit_Ballista', 'cell')
+     2 ('Unit_Cowboy', 'cell')
+     2 ('Unit_ShotGun', 'cell')
+     2 ('Unit_Demon', 'cell')
+     1 ('Unit_Cowboy', 'hp')
+  - Combat_LD_P23/r1→r2: Unit_Akimbo.cell 시뮬레이터 (6, 1) / Core (5, 8); Unit_Ballista.cell 시뮬레이터 (8, 1) / Core (5, 7); Unit_Cowboy.cell 시뮬레이터 (6, 2) / Core (6, 7)
+  - Combat_LD_P23/r2→r3: Unit_ShotGun.cell 시뮬레이터 (5, 2) / Core (10, 0)
+  - Combat_LD_P29/r2→r3: Unit_Demon.cell 시뮬레이터 (10, 7) / Core (8, 4)
+  - Combat_LD_P30/r2→r3: Unit_Cowboy.hp 시뮬레이터 5 / Core 2
+  - Combat_LD_P31/r1→r2: Unit_Akimbo.cell 시뮬레이터 (7, 1) / Core (6, 2); Unit_Demon.cell 시뮬레이터 (9, 3) / Core (0, 1); Unit_ShotGun.cell 시뮬레이터 (6, 2) / Core (7, 6); Unit_Ballista.cell 시뮬레이터 (8, 2) / Core (4, 4); Unit_Cowboy.cell 시뮬레이터 (7, 2) / Core (3, 12)

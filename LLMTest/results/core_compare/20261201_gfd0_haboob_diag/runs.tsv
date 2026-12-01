@@ -1,0 +1,16 @@
+stage	script	rounds	decisions	finished	outcome	deployment	notes	error
+1127	Hold	4	30	True	Defeat	Unit_Akimbo@6,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1127	Advance	3	23	True	Defeat	Unit_Akimbo@6,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1127	Fight	2	10	True	Defeat	Unit_Akimbo@6,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1128	Hold	4	31	True	Defeat	Unit_Akimbo@5,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1128	Advance	4	29	True	Defeat	Unit_Akimbo@5,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1128	Fight	3	20	True	Defeat	Unit_Akimbo@5,1 Unit_ShotGun@5,2 Unit_Ballista@7,2 Unit_Cowboy@6,2		
+1131	Hold	3	24	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1131	Advance	4	29	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1131	Fight	6	33	False	InProgress	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1133	Hold	4	32	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1133	Advance	4	35	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1133	Fight	3	25	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1134	Hold	5	44	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1134	Advance	4	37	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		
+1134	Fight	4	29	True	Defeat	Unit_Akimbo@7,1 Unit_ShotGun@6,2 Unit_Ballista@8,2 Unit_Cowboy@7,2		

@@ -26,3 +26,4 @@ MonoBehaviour:
   mustAct: 0
   stepAnchor: 0
   pooledChance: 0
+  hazardWeight: 0

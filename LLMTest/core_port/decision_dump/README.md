@@ -1,0 +1,91 @@
+# 게임 Core 결정 내보내기 (연구 저장소 전용)
+
+게임 Core의 적 AI를 운영 스테이지에서 돌리며, 적 결정마다 "결정 직전 판 + 고른 행동 + 후보 점수"를 파일로 내보낸다. 쓰임은 둘이다.
+
+- 게임 AI(Utility)로 돌려, 시뮬레이터의 게임 AI 복제(`sim/game_ai.py`)와 엔진(`sim/rules.py`)이 게임과 같은지 맞대 본다. 방법·결과는 [맞대 보기 기록](../../docs/2026-11-30-core-replica-decision-compare.md).
+- 연구용 턴 계획 AI(`Assets/ResearchEnemyPlanner/`)로 돌려, 게임 Core 안에서 계획 AI를 재고 시뮬레이터의 계획 AI와 맞대 본다. 방법·결과는 [Core 안에서 계획 AI 재기](../../docs/2026-12-01-core-planner-in-core.md).
+
+## 1 파일
+
+| 자리 | 내용 |
+|---|---|
+| `Assets/ResearchEnemyPlanner/CoreDecisionDump/EnemyStageBehaviorCorpus.DecisionDump.cs` | 내보내기 시험 `ResearchDumpEnemyDecisions`. 천명님 시험 `EnemyStageBehaviorCorpus`의 partial 파일이라 그 파일의 전투 조립 도우미를 그대로 쓴다(그 파일은 고치지 않음) |
+| `Assets/ResearchEnemyPlanner/CoreDecisionDump/CoreDecisionDump.asmref` | 이 폴더를 시험 어셈블리 `ProjectL.Tests.CoreIntegration`에 붙인다 |
+| `LLMTest/core_port/decision_dump/run_dump.ps1` | Unity를 배치 모드로 띄워 시험 하나를 돌린다 |
+| `LLMTest/tools/core_compare.py` | 배치 칸 내보내기, 정의·결정·엔진 견주기 |
+
+환경 변수 `RESEARCH_DUMP_OUT`이 없으면 시험은 건너뛴다(평소 시험 실행에 영향 없음).
+
+## 2 돌리기
+
+Unity 에디터가 이 프로젝트를 열고 있으면 배치 모드가 돌지 않는다. 먼저 닫는다. 한 번에 게임 AI는 약 3분, 계획 AI는 약 15분이다(계획 하나에 평균 5초).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/decision_dump/run_dump.ps1 -Out <폴더> -NoGimmicks
+```
+
+- `-NoGimmicks`: 전투 정의에서 스테이지 기믹(철도·토네이도·낙석·하붑)을 뺀다. 시뮬레이터 측정 조건과 같다. 빼면 실제 게임 그대로다.
+- `-Stages 1120,1121`: 스테이지 키. 비우면 1120~1134(측정 15판).
+- `-Scripts Hold,Advance,Fight`: 플레이어 각본. `Hold` = 아무것도 안 함, `Advance` = 1라운드만 전진, `Fight` = 매 라운드 전진 뒤 칠 수 있으면 침.
+- `-Rounds 6`: 판마다 라운드 수.
+- 아군 구성은 측정과 같은 메인 Akimbo + Cowboy·ShotGun·Ballista, 배치 칸은 시뮬레이터의 `deployment`를 그대로 쓴다(스크립트가 `placements.tsv`를 만든다).
+- `-Model Utility`(기본) 또는 `-Model TurnPlanner`: 적 AI 종류. 이 저장소의 조정 에셋은 턴 계획 AI를 고르게 되어 있지만, 내보내기는 이 인자로만 정한다. 나머지 조정값은 운영 에셋 값이다.
+- `-Style "g0,l0"`: 계획 AI 성향을 프리셋에서 바꾼다(쉼표로 이음). `g<수>` = 승리 대상 걸음(%), `l0`/`l1` = 한 턴 더 보기, `i<수>` = 행동 규칙, `v0`/`v1` = 걸음 기준 고정, `b0`/`b1` = 증원 확률, `k<수>` = 빔 너비, `r<수>` = 다시 매길 계획 수, `h<수>` = 기믹 손실 무게(0이면 기믹 경고를 읽지 않음). 비우면 프리셋(= 시뮬레이터의 기준 `plan4:g1:l1:i0.25:v1:b1`)이다. 쓴 값은 `meta.json`의 `style`에 남는다.
+- 계획 AI로 돌리면 결정 줄에 `plan` 칸이 붙는다. 그 결정에서 계획을 새로 세웠으면 `plan.made`에 계획의 행동, 예측 씨앗, 시작 판의 값과 항, 본부 가치, 공격자마다의 예상 피해(`playerStrikes`·`enemyStrikes`), 다시 매김 후보(`rerank`), 시작 판의 기믹 노출(`hazards`), 하붑 진단(`haboob`), 탐색 통계(기믹 예보의 사실 수·물음 수·기억 적중·시간 포함)가 들어간다.
+  - `hazards`: 공통 위험 예보(`StageHazardForecast`)가 시작 판의 유닛마다 답한 것이다. 예보가 빈 판이면 `null`이다. `facts` = 예보 사실 수, `buildMs`·`askMs` = 만들고 묻는 데 쓴 시간, `units` = 노출이 있는 유닛(확정 `known`·가능 `possible`·점수용 `scored` 손실, 속박, 다음 공격을 예상할 수 있나, 표지, 근거 사실). 성향의 무게와 상관없이 적는다. 플레이어 유닛의 값은 두 경계를 합친 것이라 플레이어가 피할 수 있는 것이 섞여 있다. `stageEnds` = 예보 범위 안에서 메인·목표 대상이 기믹으로 확실히 죽어 전투가 끝나는 판인지, 유닛마다 `losesNextStrike` = 계획 AI가 그 우리 유닛의 다음 턴 기회를 빼는지(속박·위치 모름, 전투가 끝나는 판이면 늘 거짓).
+  - `haboob`: 하붑이 있는 판에서만 적는다(없으면 `null`). `forgetRisk`·`forgetChance` = 구름이 플레이어의 다음 공격 전(이번 적 턴 끝)·우리의 다음 공격 전(다음 플레이어 턴 끝)에 옮겨 가 계획 AI가 그 도달 표에서 구름을 빼는지, `pairs` = 시작 판에서 구름을 빼면 닿는 비율이 달라지는 (공격자, 대상) 짝, `best*` = 공격자마다 가장 좋은 공격으로 잃게 하는 자산의 합(지금 구름·구름 뺌). 성향의 무게와 상관없이 적는다.
+- 스크립트는 Unity 프로세스를 낮은 우선순위·논리 코어 10개로 띄운다.
+- `run_dump.ps1`은 BOM 있는 UTF-8로 저장해야 한다. BOM이 없으면 Windows PowerShell 5.1이 한글 주석을 잘못 읽어 인자 선언 한 줄을 삼킨다.
+
+나오는 파일: `decisions.jsonl`(적 결정마다 한 줄), `player_actions.jsonl`(플레이어 각본의 행동마다 앞 판·행동·뒤 판), `definitions.jsonl`(전투마다 Core가 읽은 유닛 정의), `runs.tsv`(판마다 라운드·결정 수·결과), `meta.json`(조정값), `results.xml`·`unity.log`.
+
+Unity가 배치 모드로 뜨면서 폰트·FMOD 목록·패키지 설정 에셋을 고쳐 쓸 때가 있다. 이 작업과 무관하므로 `git checkout`으로 되돌린다.
+
+## 3 견주기
+
+`LLMTest`에서:
+
+```bash
+python tools/core_compare.py definitions <폴더>
+```
+
+```bash
+python tools/core_compare.py compare <폴더>
+```
+
+```bash
+python tools/core_compare.py transitions <폴더>
+```
+
+- `definitions`: Core가 읽은 유닛 정의(능력치·병과·특성·특성 수치)와 시뮬레이터의 에셋 읽기.
+- `compare`: 내보낸 판을 시뮬레이터 상태로 옮겨 복제의 결정과 비교한다. 후보 목록과 점수 항(공격·위험·위협·접근·후속·다음 턴·묶임·자폭 위치)도 맞대 본다. `<폴더>/compare/summary.md`와 `mismatches.jsonl`을 쓴다.
+- `transitions`: Core가 고른 행동을 시뮬레이터 엔진에 넣어 다음 판과 같은지(행동 하나), `Hold` 각본의 턴 경계(재생·보호막·상태 지속), 플레이어 행동 하나의 결과를 본다. 처치 연쇄는 무작위 대상이라, 결과가 다르면 시뮬레이터 씨앗을 바꿔 Core와 같은 결과가 나오는지 찾아 "고른 대상만 다름"과 "규칙이 다름"을 가른다.
+
+계획 AI로 내보낸 폴더와 판 결과에는 이 셋을 쓴다.
+
+```bash
+python tools/core_compare.py runs <폴더> [<폴더2> …]
+```
+
+```bash
+python tools/core_compare.py outcomes <폴더> --seeds 6
+```
+
+```bash
+python tools/core_compare.py plans <폴더> --core-hq
+```
+
+- `same <폴더1> <폴더2>`: 두 내보내기의 결정이 줄마다 같은지 본다(회귀 확인). 계획을 새로 세운 줄은 계획의 행동 순서도 견준다. `--stages 1122,1129`를 주면 그 판만 본다.
+- `hazards <폴더> [<폴더2> …]`: 플레이어가 공격하지 않는 각본(`Hold`·`Advance`)에서 적이 잃은 유닛·체력과 선로 칸 위 사망을 센다. 폴더가 여럿이면 나란히 낸다.
+- `runs`: 판(스테이지 × 각본)마다 메인이 쓰러진 라운드, 턴당 공격·이동, 계획 수·다시 세운 계획·게임 AI로 넘어간 결정을 센다. 폴더를 둘 이상 주면 첫 폴더를 기준으로 같은 판끼리 짝 비교한다(부호 검정).
+- `outcomes`: 기믹을 끈 내보내기의 `Hold`·`Advance` 각본을 시뮬레이터에서 같은 적 AI로 돌려, 메인이 쓰러진 라운드를 Core와 견준다. `Advance`의 1라운드 이동은 Core가 기록한 것을 그대로 재생한다.
+- `plans`: Core가 턴마다 세운 계획과, 같은 판에서 시뮬레이터 계획 AI가 세운 계획을 견준다. 시작 판의 값과 항, 공격자마다의 예상 피해도 맞대 본다. 계획이 다르면 Core의 계획을 시뮬레이터 엔진으로 돌려 시뮬레이터의 식으로 값 매긴다. `--core-hq`는 본부 가치를 Core의 정의로 맞춘다. `--noise`는 시뮬레이터 계획을 예측 씨앗만 바꿔 다시 세워, 난수만으로 갈리는 정도를 함께 낸다. `<폴더>/plans/`(또는 `plans_corehq/`)에 `summary.md`와 `plans.jsonl`을 쓴다. 약 5분이다.
+
+저장소의 증거(`LLMTest/results/core_compare/`): 게임 AI `20261130_gimmicks_off`(기믹 끔)·`20261130_gimmicks_on`(실제 게임), 계획 AI `20261130_planner_gimmicks_off`·`20261201_planner_gimmicks_on`, 계획 AI에서 `g1`·`l1`을 뺀 것 `20261201_planner_g0l0_gimmicks_off`·`20261201_planner_g0l0_gimmicks_on`, 기믹 경고 읽기 작업의 `20261201_gf0_rerank_gimmicks_on`(다시 매김 진단)·`20261201_gfa_gimmicks_off`·`20261201_gfa_gimmicks_on`(예보 진단, 결정은 앞의 계획 AI 보관본과 같음), `20261201_gfb_*`(기믹 손실 항을 넣은 계획 AI: 기믹 켬 `h0`·`h1`, 기믹 끔 `h1`, `g0,l0,h1`), `20261201_gfc_*`(그 위에 속박·위치 모름 규칙), `20261201_gfd0_haboob_diag`(하붑 다섯 판의 하붑 진단, 결정은 GF-c와 같음), `20261201_gfd_*`(그 위에 하붑 구름 빼기 — 지금 계획 AI). 기믹 묶음별(낙석·토네이도·하붑·하붑 아닌 판) 짝 비교는 `group_compare.py <기준 폴더> <새 폴더>`. 결정 파일은 `.gz`로 두었고 도구가 그대로 읽는다.
+
+## 4 develop 갱신 때
+
+- 내보내기 시험은 `EnemyStageBehaviorCorpus`의 private 도우미(`ProductionStage`·`DefinitionRead`·`Board`·`WalkableParents` 등)와 `CoreIntegrationTestData`의 private 칸 `_loadout`에 기댄다. 그쪽이 바뀌면 컴파일 오류나 시험 실패가 난다. 고친 뒤 다시 내보내 견주기를 돌린다.
+- Unity를 띄우지 않고 컴파일만 보려면 `LLMTest/core_port/compile_check.py`를 쓴다. Unity가 만든 csproj에서 소스·참조·정의 기호를 읽어 `csc`를 부른다. 고친 어셈블리부터 차례로 적는다. 예: 계획 AI와 내보내기 시험을 고쳤으면 `python LLMTest/core_port/compile_check.py ProjectL.Core.Application ProjectL.Tests.CoreIntegration`.
+- 계획 AI로 내보낸 결정 줄의 `plan.made.rerank`는 다시 매김 후보마다 "적 턴 끝과 플레이어 턴 끝을 엔진으로 지났을 때 바뀐 유닛"이다. 읽는 도구는 `rerank_read.py`다(기믹 경고 읽기 계획 GF-0).
+- 견주기에서 일치율이 떨어지면 게임 쪽 변경이 복제나 엔진에 반영되지 않은 것이다. `compare`의 항별 표와 `mismatches.jsonl`에서 어느 항이 다른지부터 본다.

@@ -160,6 +160,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>
+        /// 측정 전용(기믹 경고 읽기 계획 TP-12): 다시 매김 후보마다 (끝 판, 계획 값 = 빠른 V − 행동 규칙 벌점, 깊은 V − 벌점)을 알린다.
+        /// 계획이 도는 스레드에서 부른다. 평소에는 null이라 아무 일도 하지 않는다(<see cref="PlannerSimulator.Observe"/>와 같은 꼴).
+        /// </summary>
+        internal static Action<PlannerState, double, double> ObserveRerank;
+
+        /// <summary>
         /// 턴 계획 하나: 공정 입력(설계 TP-3) → 빔 탐색 → 다시 매김(빠른 V 상위 <see cref="EnemyTurnPlannerStyle.Rerank"/>개를 깊은 V로).
         /// 행동 규칙(<see cref="EnemyTurnPlannerStyle.MustAct"/>)을 켜면 다시 매김 후보를 고를 때와 깊은 V를 견줄 때도
         /// 같은 벌점(<see cref="PlannerBeam.IdleCost"/>)을 뺀다(시뮬레이터 <c>_rerank</c>와 같다). 끄면 벌점이 0이라 값이 그대로다.
@@ -173,7 +179,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             style ??= EnemyTurnPlannerStyle.Default;
             var fair = PlannerBoard.Fair(input);
             var root = new PlannerState(fair, StageOutcome.InProgress);
-            var evaluator = new PlannerEvaluator(fair, style);
+            // 기믹 경고 읽기(설계 GF2): 예보는 계획마다 한 번, 계획이 보는 공정 입력에서 만든다. 무게 0이나 빈 예보면 null이다.
+            var hazards = PlannerHazards.Create(fair, style.HazardWeight);
+            var evaluator = new PlannerEvaluator(fair, style, hazards);
             var simulator = new PlannerSimulator(rules);
             var beam = new PlannerBeam(root, evaluator, simulator);
             foreach (var _ in beam.Run()) yield return 0;
@@ -196,6 +204,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                             (value, replies) => { deep = value; lookaheadReplies += replies; }))
                             yield return 0;
                         double total = deep - beam.IdleCost(node);
+                        ObserveRerank?.Invoke(node.State, beam.PlanValue(node), total);
                         if (pick == null || total > pickValue)
                         {
                             pick = node;
@@ -221,7 +230,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             completed(new EnemyTurnPlan(steps, before,
                 new EnemyTurnPlanStats(beamSimulations, simulator.Simulations - beamSimulations, evaluator.Evaluations, beam.BeamSteps,
                     simulator.Failures, simulator.LastFailure, reranked, !ReferenceEquals(chosen, beam.Best), watch.Elapsed.TotalMilliseconds,
-                    lookaheadReplies, evaluator.DamageMemo)));
+                    lookaheadReplies, evaluator.DamageMemo, hazards)));
         }
     }
 }

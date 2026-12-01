@@ -14,6 +14,7 @@
 | `LLMTest/core_port/nolambda/make.py` | Core 계산기의 람다(LINQ·단계 함수 콜백)를 같은 결과의 반복문·단계 없는 판으로 바꿔 넣는 스크립트(2026-11-19부터 이 저장소의 Core에 적용, 아래 §3의 4번, [`nolambda/README.md`](nolambda/README.md)) |
 | `LLMTest/core_port/autoplay/` + `Assets/ResearchEnemyPlanner/Editor/` | 열려 있는 에디터에서 재생·메인 배치·전투 진입·턴 종료를 스스로 돌려 계획 AI 콘솔 줄을 받는 자동 재생([`autoplay/README.md`](autoplay/README.md)) |
 | `LLMTest/core_port/harness/` | Unity 밖에서 Core를 묶어 계획 AI를 돌려 보는 측정 도구(저장소 시험이 아니다) |
+| `LLMTest/core_port/decision_dump/` + `Assets/ResearchEnemyPlanner/CoreDecisionDump/` | 게임 Core의 적 AI(Utility)를 운영 스테이지에서 돌려 결정 직전 판·고른 행동·후보 점수를 내보내는 시험과 실행 스크립트. 시뮬레이터의 게임 AI 복제·엔진을 게임과 맞대 본다(2026-11-30, [`decision_dump/README.md`](decision_dump/README.md)). 2026-12-01부터 이 폴더의 턴 계획 AI로도 돌릴 수 있다(`-Model TurnPlanner`): Core 안에서 계획 AI를 재고 시뮬레이터 계획 AI와 맞대 본 기록은 [`docs/2026-12-01-core-planner-in-core.md`](../docs/2026-12-01-core-planner-in-core.md) |
 | `LLMTest/core_port/check_stage/` | 재생 확인용 스테이지 `Combat_Research_AiCheck`를 만드는 스크립트(`make_check_stage.py`, `--remove`로 지움)와 시뮬레이터 미리 보기(`preview.py`). 스테이지 에셋 셋과 표 등록 둘을 만든다. 무엇을 보는 판인지는 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md) §8.6 |
 
 계획 AI 코드(`Assets/ResearchEnemyPlanner/`):
@@ -22,26 +23,27 @@
 |---|---|---|
 | `EnemyTurnPlanner.cs` | 세션이 부르는 입구. 보관 계획 확인, 계획, 2단 평가, 거절 처리, 예외가 나면 지금 AI로 | `planner.PlannerPolicy` |
 | `EnemyTurnPlannerConfig.cs` | 고정 값 둘(끝난 판 값, 계산 스레드 우선순위 Lowest). 성향·계산 크기 값은 조정 에셋 프리셋으로 옮김(아래 §2) | `PlannerConfig` |
-| `EnemyTurnPlan.cs` | 한 적 턴의 계획(행동마다 행동 전 판 서명)과 계획 수치 | — |
+| `EnemyTurnPlan.cs` | 한 적 턴의 계획(행동마다 행동 전 판 서명)과 계획 수치(2026-12-01부터 기믹 예보의 사실 수·물음 수·시간도) | — |
 | `PlannerBoard.cs` | 공정 입력(적이 모르는 칸 빼기 + 난수 씨앗), 판 서명, 입력 다시 만들기, 행동 돌리기(`PlannerSimulator`) | `planner.signature`, `prediction_seed` |
-| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19) | `evaluate.Evaluator` |
+| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19). 2026-12-01부터 기믹 손실 항(판 값·빠른 이동 점수), 기믹으로 다음 차례에 칠 수 없는 우리 유닛의 기회 빼기, 하붑 구름이 다음 공격 전에 옮겨 가면 구름을 뺀 도달 표([기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)) | `evaluate.Evaluator`(기믹 항은 Core 판에만) |
+| `PlannerHazards.cs` | 계획 하나 동안 게임 AI의 공통 위험 예보(`StageHazardForecast`)를 한 번 만들어, 판·칸마다 우리 유닛이 기믹으로 잃는 전력, 다음 차례에 칠 수 없는지, 전투가 기믹으로 끝나는지, 하붑 구름을 잊는지 답한다. 기믹 무게가 0이거나 예보가 비면 만들지 않는다(2026-12-01, [기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)) | — (Core 판에만) |
 | `PlannerDamageMemo.cs` | 예상 피해 기억(계획 하나 동안, 대표 객체 열쇠). 같은 답이 확실한 질문만 다시 쓴다([기억 설계](../docs/2026-11-18-planner-damage-memo-design.md) §12) | — (Core 판에만) |
 | `PlannerCandidates.cs` | 유닛 하나의 후보(제자리 공격·이동·이동 + 공격, 도발 규칙) | `analysis.unit_options` |
 | `PlannerBeam.cs` | 빔 탐색, 다시 매김 후보 모음. 행동 규칙 벌점(`IdleCost`·`PlanValue`, 프리셋 값이 0이면 0) | `PlannerPolicy._make_plan`·`idle_cost` |
-| `PlannerReply.cs` | 깊은 V: 한 턴 더 보기(위험 판에서 플레이어 유닛을 차례대로 둔 뒤 판의 빠른 V). 옛 깊은 V(위험 판·기회 판에서 따로 고른 응수)도 남김 | `reply.py` |
+| `PlannerReply.cs` | 깊은 V: 한 턴 더 보기(위험 판에서 플레이어 유닛을 차례대로 둔 뒤 판의 빠른 V). 옛 깊은 V(위험 판·기회 판에서 따로 고른 응수)도 남김. 한 턴 더 본 끝 판에는 기믹 손실 항을 넣지 않는다(기믹이 이미 일어난 판) | `reply.py` |
 
 기존 파일에 넣은 연결 줄(`hooks.patch`):
 
 | 파일 | 넣은 것 |
 |---|---|
-| `…/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs` | 열거형 `EnemyDecisionModel { Utility, TurnPlanner }`, 속성 `DecisionModel`·`PlannerStyle`, 생성자 끝 선택 인자, 성향 값 묶음 `EnemyTurnPlannerStyle`(기본값의 원본) |
+| `…/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs` | 열거형 `EnemyDecisionModel { Utility, TurnPlanner }`, 속성 `DecisionModel`·`PlannerStyle`, 생성자 끝 선택 인자, 성향 값 묶음 `EnemyTurnPlannerStyle`(기본값의 원본). 2026-12-01 기믹 손실 무게 `HazardWeight`(기본 1, 생성자 끝 선택 인자) |
 | `…/Application/Combat/EnemyAi/EnemyDecisionSession.cs` | 생성자 갈래: `TurnPlanner`면 `EnemyTurnPlanner.Steps`(설정의 성향 값을 넘김), 일 스레드를 기다리는 중 표시 `IsWaiting` |
 | `…/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs` | 턴 계획 보관 칸 `TurnPlan`, 범위가 바뀌면 비움 |
 | `…/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningData.cs` | 값 `DecisionModel`·`PlannerStyle`, `ToSettings()`가 넘김 |
 | `…/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs` | 인스펙터 칸 "적 AI 종류 (연구용)", 성향 프리셋 칸과 그 위 판 점수 식 상자 |
-| `…/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs`(새 파일) | 성향 프리셋 입력 SO, 판 점수 식 `Formula`, 설명 상자 속성·그리기. "자연스러움" 칸 셋(행동 규칙·걸음 벌점 대상 고정·기회 모으기, 새 프리셋은 끔) |
-| `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset`(새 파일) | 기본 프리셋. 성향·계산 크기는 코드 기본값, "자연스러움" 셋은 켬(행동 규칙 0.25·걸음 벌점 대상 고정·기회 모으기, 2026-11-19 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md)) |
-| `…/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset`(새 파일) | 옛 값 프리셋: 위와 같되 "자연스러움" 셋이 꺼져 있다(2026-11-19 전의 적). 견줄 때 조정 에셋에 끼운다 |
+| `…/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyTurnPlannerPresetSO.cs`(새 파일) | 성향 프리셋 입력 SO, 판 점수 식 `Formula`, 설명 상자 속성·그리기. "자연스러움" 칸 셋(행동 규칙·걸음 벌점 대상 고정·기회 모으기, 새 프리셋은 끔). 2026-12-01 "기믹" 칸 `hazardWeight`(새 프리셋은 1), 판 점수 식에 기믹 손실 항 |
+| `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset`(새 파일) | 기본 프리셋. 성향·계산 크기는 코드 기본값, "자연스러움" 셋은 켬(행동 규칙 0.25·걸음 벌점 대상 고정·기회 모으기, 2026-11-19 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md)), 기믹 손실 무게 1(2026-12-01) |
+| `…/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset`(새 파일) | 옛 값 프리셋: 위와 같되 "자연스러움" 셋이 꺼져 있고 기믹 손실 무게가 0이다(2026-11-19 전의 적, 기믹 경고를 읽지 않음). 견줄 때 조정 에셋에 끼운다 |
 | `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset` | `decisionModel: 1`(TurnPlanner), `plannerPreset` = 기본 프리셋 |
 | `…/CoreSystem/CombatSystem/CombatAdvanceService.cs` | 계획 AI가 일 스레드를 기다리는 동안 그 프레임 준비를 멈춤, 새 계획이 나오면 콘솔에 시간·쓴 성향 값 한 줄(2026-11-18 BG-a. 그 전의 12ms 예산 줄은 걷음, 예산은 모두 1ms). 기다리는 동안 프레임마다 시간과 GC 수집 여부를 모아 계획이 끝날 때 한 줄로 냄(프레임 진단, 병렬 설계 §13.1. 그 전의 GC 조각 1ms 실험은 걷음) |
 | `…/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs` | 판단 12행: 연출이 남아 있어도 자동 국면의 적 결정 준비(`PrepareAdvance`)는 등록한다(2026-11-19 속도 방향 A, 병렬 설계 §20). 준비된 결정의 실행·그 밖의 자동 진행은 그대로 연출 끝 뒤 |
@@ -100,7 +102,7 @@ git apply --3way LLMTest/core_port/hooks.patch
 4. **Core 람다 걷기를 다시 넣는다**(2026-11-19부터). develop 판 Core는 람다가 그대로이므로, 3번 뒤에 `python -I LLMTest/core_port/nolambda/make.py --apply`를 돌린다. 고칠 문장이 develop에서 바뀌었으면 스크립트가 멈춘다 — 그 자리를 `make.py`에서 고치거나 빼고 다시 돌린 뒤 사용자에게 보고한다. 새 파일 `Contracts/Common/TraitStatusScan.cs`(+ `.meta`)는 develop에 없는 파일이라 1번에서 지워져도 스크립트가 다시 만든다.
 5. 재생 확인용 스테이지를 쓰려면 다시 만든다(develop에 없는 에셋이라 1번에서 지워진다): `python -I LLMTest/core_port/check_stage/make_check_stage.py`.
 6. Unity 배치 컴파일(오류 0)과 측정 도구(아래)로 확인한다. **예상 피해 기억 확인 `memocheck`(아래 §4)를 꼭 돌린다.** 기억은 "Core 피해 식이 두 유닛 사실 말고 판에서 읽는 것"을 설계 시점에 확인한 목록에 기댄다. develop에서 피해 식이 새로 읽는 것이 생기면 어긋남이 나온다. 어긋남이 0이 아니면 멈추고 보고한다.
-7. 연결 줄을 고쳤으면 패치를 다시 만든다: 위 표의 고친 파일(코드 여덟 + 조정 에셋)은 `git diff <갱신 기준 판> -- <파일>`(2026-11-27부터 `20649fe65`, 그 전은 `07561fc7`), 새 파일 여섯(프리셋 SO·기본 프리셋·옛 값 프리셋과 그 `.meta`)도 커밋된 뒤에는 같은 명령을 파일마다 이어 붙인다(아직 커밋 전인 새 파일은 줄 끝을 LF로 바꾼 내용으로 새 파일 꼴을 직접 만든다 — 2026-11-19 옛 값 프리셋을 그렇게 넣었다). `git apply -R --check`로 확인한다.
+7. 연결 줄을 고쳤으면 패치를 다시 만든다: 위 표의 고친 파일(코드 여덟 + 조정 에셋)은 `git diff <갱신 기준 판> -- <파일>`(2026-11-27부터 `20649fe65`, 그 전은 `07561fc7`), 새 파일 여섯(프리셋 SO·기본 프리셋·옛 값 프리셋과 그 `.meta`)도 커밋된 뒤에는 같은 명령을 파일마다 이어 붙인다(아직 커밋 전인 새 파일은 줄 끝을 LF로 바꾼 내용으로 새 파일 꼴을 직접 만든다 — 2026-11-19 옛 값 프리셋을 그렇게 넣었다). `git apply -R --check`로 확인한다. 2026-12-01에 이 방식으로 `20649fe65` 기준으로 다시 만들었다(기믹 손실 무게 칸 넷을 더함. 그 전 패치는 줄 번호가 `07561fc7` 기준이었지만 내용은 같아 자리를 옮겨 붙었다). 갱신 기준 판에 그대로 붙는지는 그 판을 읽은 임시 인덱스에서 `git apply --cached --check`로 본다.
 
 ## 4 측정 도구
 

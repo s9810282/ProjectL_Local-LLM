@@ -1,0 +1,28 @@
+유닛 정의 25종(키·소유 구분)
+  Unit_Akimbo                Unit_Akimbo                적   HP  30 공 10 방 10 사거리 2 MAIN    특성 KillChainAttack
+  Unit_Akimbo                Unit_Akimbo                아군 HP  30 공 10 방 10 사거리 2 MAIN    특성 KillChainAttack
+  Unit_Ballista              Unit_Ballista              적   HP  15 공 15 방  5 사거리 4 CANNON  특성 ImpactBolt
+  Unit_Ballista              Unit_Ballista              아군 HP  15 공 15 방  5 사거리 4 CANNON  특성 ImpactBolt
+  Unit_CactusCannon          Unit_CactusCannon          적   HP  15 공 15 방  5 사거리 3 CANNON  특성 ThornBomb
+  Unit_Cowboy                Unit_Cowboy                적   HP  17 공 13 방  7 사거리 1 RIDER   특성 Leap,Pull
+  Unit_Cowboy                Unit_Cowboy                아군 HP  17 공 13 방  7 사거리 1 RIDER   특성 Leap,Pull
+  Unit_Demon                 Unit_Demon                 적   HP  20 공  7 방  5 사거리 1 MAIN    특성 -
+  Unit_DemonAxe              Unit_DemonAxe              적   HP  23 공 10 방 10 사거리 2 MAIN    특성 Bleeding
+  Unit_DemonCannon           Unit_DemonCannon           적   HP  17 공 15 방  8 사거리 3 CANNON  특성 LavaCannon
+  Unit_DemonGauntlet         Unit_DemonGauntlet         적   HP  27 공  7 방 23 사거리 1 HEAVY   특성 Disarm,SteadfastWill
+  Unit_DemonScythe           Unit_DemonScythe           적   HP  20 공 13 방 10 사거리 1 RIDER   특성 Leap,Rampage
+  Unit_Demon_AnkleBreaker    Unit_Demon_AnkleBreaker    적   HP  20 공  7 방  5 사거리 1 MAIN    특성 AnkleBreaker
+  Unit_Demon_SoloAction      Unit_Demon_SoloAction      적   HP  20 공  7 방  5 사거리 1 MAIN    특성 SoloAction
+  Unit_Gravekeeper           Unit_Gravekeeper           적   HP  17 공 12 방  7 사거리 1 RIDER   특성 Knockback,Leap
+  Unit_ShotGun               Unit_ShotGun               적   HP  25 공  7 방 20 사거리 2 HEAVY   특성 HuntersMark,SteadfastWill
+  Unit_ShotGun               Unit_ShotGun               아군 HP  25 공  7 방 20 사거리 2 HEAVY   특성 HuntersMark,SteadfastWill
+  Unit_Sniper                Unit_Sniper                적   HP  20 공 15 방  2 사거리 4 MAIN    특성 PiercingFalloff
+  Unit_UndeadCannonCart      Unit_UndeadCannon          적   HP  15 공 13 방  5 사거리 3 CANNON  특성 -
+  Unit_UndeadCannon_ArmorBreaker Unit_UndeadCannon_ArmorBreaker 적   HP  15 공 13 방  5 사거리 3 CANNON  특성 ArmorBreaker
+  Unit_UndeadCannon_SoloAction Unit_UndeadCannon_SoloAction 적   HP  15 공 13 방  5 사거리 3 CANNON  특성 SoloAction
+  Unit_UndeadCannon_StationaryFire Unit_UndeadCannon_StationaryFire 적   HP  15 공 13 방  5 사거리 3 CANNON  특성 StationaryFire
+  Unit_UndeadHeavy           Unit_UndeadHeavy           적   HP  25 공  7 방 20 사거리 1 HEAVY   특성 Regeneration,SteadfastWill
+  Unit_UndeadHeavy_SoloAction Unit_UndeadHeavy_SoloAction 적   HP  25 공  7 방 20 사거리 1 HEAVY   특성 SoloAction,SteadfastWill
+  Unit_UndeadRider_Disarm    Unit_UndeadRider_Disarm    적   HP  17 공 12 방  7 사거리 1 RIDER   특성 Disarm,Knockback,Leap
+다른 곳:
+  정의 없음: 'Unit_SoulEater(27) 정의를 하나로 찾지 못했습니다: []' (전투 45)

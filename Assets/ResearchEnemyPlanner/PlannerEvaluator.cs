@@ -35,8 +35,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// </summary>
     internal sealed class PlannerEvaluator
     {
-        private readonly Dictionary<(long id, CellCoord cell), Dictionary<CellCoord, int>> _reach =
-            new Dictionary<(long, CellCoord), Dictionary<CellCoord, int>>();
+        private readonly Dictionary<(long id, CellCoord cell, bool forget), Dictionary<CellCoord, int>> _reach =
+            new Dictionary<(long, CellCoord, bool), Dictionary<CellCoord, int>>();
+        private CombatCommandState _haboobFree;
         private readonly Dictionary<string, Dictionary<CellCoord, int>> _fields = new Dictionary<string, Dictionary<CellCoord, int>>();
         private readonly Dictionary<EntityKey, double> _poolPower = new Dictionary<EntityKey, double>();
         private readonly CombatEffectEngine _engine = new CombatEffectEngine();
@@ -53,10 +54,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal double HeadquartersValue { get; }
         /// <summary>빠른 V로 매긴 판 수(진단).</summary>
         internal int Evaluations { get; private set; }
+        /// <summary>
+        /// 이번 계획의 기믹 경고 읽기. 무게가 0이거나 예보가 빈 판이면 null이다(기믹 경고 읽기 설계 GF2).
+        /// 판 값(<see cref="Value"/>)과 빠른 이동 점수(<see cref="QuickMoveScore"/>)가 손실 항으로 묻는다(GF3·GF4).
+        /// </summary>
+        internal PlannerHazards Hazards { get; }
+        /// <summary>
+        /// 플레이어의 다음 공격(위험 항·빠른 이동 점수의 맞을 피해)에서 하붑 구름을 잊나: 구름이 이번 적 턴 끝에 옮겨 가 새 구름을 모를 때
+        /// (기믹 경고 읽기 계획 TP-15). 계획 시작 판의 예보로 한 번 정하고 계획 안의 모든 판에 같게 쓴다(TP-16). 예보가 없으면 false다.
+        /// </summary>
+        internal bool ForgetsHaboobForRisk { get; }
+        /// <summary>우리의 다음 공격(기회 항·빠른 이동 점수의 칠 수 있는 것·승리 대상 걸음)에서 하붑 구름을 잊나: 다음 플레이어 턴 끝까지 옮겨 갈 때.</summary>
+        internal bool ForgetsHaboobForChance { get; }
 
-        internal PlannerEvaluator(CombatCommandInput root, EnemyTurnPlannerStyle style = null)
+        internal PlannerEvaluator(CombatCommandInput root, EnemyTurnPlannerStyle style = null, PlannerHazards hazards = null)
         {
             Base = root ?? throw new ArgumentNullException(nameof(root));
+            Hazards = hazards;
+            ForgetsHaboobForRisk = hazards != null && hazards.ForgetsHaboob(1);
+            ForgetsHaboobForChance = hazards != null && hazards.ForgetsHaboob(2);
             Style = style ?? EnemyTurnPlannerStyle.Default;
             _damage = new PlannerDamageMemo(ComputeDamage);
             HeadquartersValue = root.Characters.Where(c => c.Owner == Owner.Enemy)
@@ -132,11 +148,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>그 피해로 잃는 자산.</summary>
-        internal double Loss(PlannerTarget target, int damage)
+        internal double Loss(PlannerTarget target, int damage) => Loss(target, (double)damage);
+
+        /// <summary>
+        /// 잃는 체력이 실수일 때의 같은 식(기믹의 점수용 손실은 착지 기대값이라 분수다). 정수를 넣으면 위 함수와 값이 같다.
+        /// </summary>
+        internal double Loss(PlannerTarget target, double damage)
         {
             if (target.IsUnit)
             {
-                double lost = (double)Math.Min(damage, target.Unit.Health.CurrentHealth) * target.Unit.Stats.EffectiveAttackPower;
+                double lost = Math.Min(damage, target.Unit.Health.CurrentHealth) * target.Unit.Stats.EffectiveAttackPower;
                 return IsMain(target.Unit) ? lost * Style.MainWeight : lost;
             }
             var health = target.Structure.Health;
@@ -148,16 +169,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 그 유닛이 cell에 있으면 다음 턴에 (이동해서) 공격이 닿는 칸 → 적용 비율(지정 칸 100, 스플래시 칸 스플래시 %).
         /// 칸 규칙은 게임의 공격 범위 표시와 같은 <see cref="CombatAttackQueries.RangeCells"/>이고, 스플래시는 그 칸 둘레 모양이다.
         /// </summary>
-        internal Dictionary<CellCoord, int> Reach(CharacterCombatFacts unit, CellCoord cell)
+        /// <param name="forgetHaboob">
+        /// 참이면 하붑 구름을 뺀 판으로 만든다(기믹 경고 읽기 계획 TP-17): 구름이 그 공격 전에 옮겨 가 누구를 지정할 수 있는지 모를 때.
+        /// 구름이 없는 판에서는 거짓과 같은 답이다. 공격 범위 칸만 구하고 정산에는 쓰지 않는다.
+        /// </param>
+        internal Dictionary<CellCoord, int> Reach(CharacterCombatFacts unit, CellCoord cell, bool forgetHaboob = false)
         {
-            var key = (unit.EntityId.Value, cell);
+            var key = (unit.EntityId.Value, cell, forgetHaboob);
             if (_reach.TryGetValue(key, out var cached)) return cached;
             var result = new Dictionary<CellCoord, int>();
             _reach.Add(key, result);
             var moved = CombatMovementCalculator.MoveTo(unit, cell);
             var characters = Base.Characters.Select(c => c.EntityId == unit.EntityId ? moved : c).ToArray();
             if (characters.All(c => c.EntityId != unit.EntityId)) return result;     // 계획 중에 생긴 유닛
-            var probe = Base.WithWorld(Base.State, characters, Base.Main, Base.SoulCounts, Base.Souls, Base.EnvironmentBindings);
+            var state = forgetHaboob ? HaboobFree() : Base.State;
+            var probe = Base.WithWorld(state, characters, Base.Main, Base.SoulCounts, Base.Souls, Base.EnvironmentBindings);
             var environment = Base.State.Environment.VisibleTo(unit.Owner);
             var profile = CombatCommandCalculator.RequiredProfile(Base, unit);
             var policy = _engine.EvaluateAttackTargeting(CombatCommandEffects.Capture(unit, profile)).Policy;
@@ -181,6 +207,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     }
             }
             return result;
+        }
+
+        /// <summary>계획 시작 판에서 하붑 구름만 뺀 상태(TP-17). 엔진이 하붑을 보는 곳은 칸 지정 공격의 지정 검사 하나다.</summary>
+        private CombatCommandState HaboobFree()
+        {
+            if (_haboobFree != null) return _haboobFree;
+            var gimmicks = Base.State.Gimmicks;
+            foreach (var entry in Base.State.Gimmicks.Entries)
+                if (entry.Key == StageGimmickKey.Haboob) gimmicks = gimmicks.Without(entry.Id);
+            _haboobFree = ReferenceEquals(gimmicks, Base.State.Gimmicks) ? Base.State : Base.State.With(gimmicks: gimmicks);
+            return _haboobFree;
         }
 
         /// <summary>다음 턴 공격 한 번의 예상 피해(엔진 피해 식: 상성·방어·지형). 지형 판정 출발 칸은 공격자의 지금 칸.</summary>
@@ -227,7 +264,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             (PlannerTarget? target, int damage, double value) best = (null, 0, 0.0);
             if (!CanStrike(board, attacker, own)) return best;
-            var reach = Reach(attacker, attacker.Anchor.Value);
+            // 그 편의 다음 공격 때 구름을 모르면 구름을 뺀 도달 표(TP-15). own = 우리(적) 편의 다음 공격, 아니면 플레이어의 다음 공격.
+            var reach = Reach(attacker, attacker.Anchor.Value, own ? ForgetsHaboobForChance : ForgetsHaboobForRisk);
             int? baseDamage = null;
             foreach (var target in targets)
             {
@@ -264,7 +302,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 기회 모으기(<see cref="EnemyTurnPlannerStyle.PooledChance"/>)를 켜면 <see cref="Risk"/>처럼 대상마다 피해를 모아 그 대상의 남은 HP에서 자른다.
         /// 끈 식은 같은 대상을 노리는 유닛 수만큼 남은 HP를 겹쳐 세어, 지금 쳐서 HP를 깎으면 얻는 것(한 번)보다 기회(여러 번)가 더 줄었다.
         /// </summary>
-        internal (double gain, double penalty) Opportunity(CombatCommandInput board, Owner side)
+        /// <param name="hazards">
+        /// 우리(적) 편이고 예보가 있으면, 기믹 때문에 다음 자기 차례에 칠 수 없는 유닛(속박·위치 모름)의 기회를 0으로 본다
+        /// (설계 GF5, 계획 TP-7). 걸음 벌점은 그대로다: 닿는 대상이 있던 유닛은 벌점도 0이다.
+        /// </param>
+        internal (double gain, double penalty) Opportunity(CombatCommandInput board, Owner side, bool hazards = true)
         {
             var targets = Targets(board, side);
             if (targets.Count == 0) return (0.0, 0.0);
@@ -272,11 +314,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             bool pooled = Style.PooledChance;
             var incoming = pooled ? new Dictionary<long, (PlannerTarget target, int damage)>() : null;
             Dictionary<CellCoord, int> field = null;
+            bool reads = hazards && side == Owner.Enemy && Hazards != null;
             foreach (var unit in Living(board, side))
             {
                 var (target, damage, value) = BestStrike(board, unit, targets, own: true);
                 if (target.HasValue)
                 {
+                    if (reads && Hazards.LosesNextStrike(board, unit)) continue;
                     if (pooled)
                     {
                         long key = target.Value.Key;
@@ -356,7 +400,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal int GoalSteps(CombatCommandInput board, CharacterCombatFacts unit, CellCoord cell, IReadOnlyList<PlannerTarget> targets)
         {
             if (targets.Count == 0 || !UnitBehaviorRules.CanBasicAttack(board, unit)) return 0;
-            var reach = Reach(unit, cell);
+            var reach = Reach(unit, cell, ForgetsHaboobForChance);
             foreach (var target in targets)
                 if (target.Cells.Any(c => reach.TryGetValue(c, out var percent) && percent > 0)) return 0;
             var field = DistanceField(board, targets);
@@ -387,16 +431,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             outcome == StageOutcome.Defeat ? EnemyTurnPlannerConfig.Win : -EnemyTurnPlannerConfig.Win;
 
         /// <summary>적 입장의 빠른 V.</summary>
-        internal double Value(PlannerState state)
+        /// <param name="hazards">
+        /// 기믹 손실 항을 뺄지. 한 턴 더 본 끝 판은 예보의 두 경계를 엔진으로 이미 지난 판이라 끈다(두 번 세지 않게, 설계 GF6).
+        /// </param>
+        internal double Value(PlannerState state, bool hazards = true)
         {
             Evaluations++;
             if (state.IsEnded) return Terminal(state.Outcome);
             var board = state.Input;
             double total = Assets(board, Owner.Enemy) - Assets(board, Owner.Player);
             total -= Style.Fear * Risk(board, Owner.Enemy);
-            var (gain, penalty) = Opportunity(board, Owner.Enemy);
+            var (gain, penalty) = Opportunity(board, Owner.Enemy, hazards);
             total += Style.Opportunity * gain - penalty;
+            if (hazards && Hazards != null) total -= HazardLoss(board);
             return total + GoalTerm(board);
+        }
+
+        /// <summary>
+        /// 기믹 손실 항(설계 GF3): 그 판에서 필드에 산 우리 유닛마다, 지금 칸에 서 있으면 이번 적 턴 끝과 다음 플레이어 턴 끝의 기믹으로
+        /// 잃는 자산의 합 × 기믹 손실 무게. 자산으로 바꾸는 식은 <see cref="Loss(PlannerTarget, double)"/> 하나다. 예보가 없으면 0.
+        /// </summary>
+        internal double HazardLoss(CombatCommandInput board)
+        {
+            if (Hazards == null) return 0.0;
+            double total = 0.0;
+            foreach (var unit in Living(board, Owner.Enemy))
+                total += Loss(new PlannerTarget(unit), Hazards.ScoredLoss(board, unit));
+            return Hazards.Weight * total;
         }
 
         /// <summary>
@@ -413,7 +474,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             foreach (var attacker in Living(board, Owner.Player))
             {
                 if (!CanStrike(board, attacker, own: false)) continue;
-                if (!Reach(attacker, attacker.Anchor.Value).TryGetValue(destination, out var percent) || percent <= 0) continue;
+                if (!Reach(attacker, attacker.Anchor.Value, ForgetsHaboobForRisk).TryGetValue(destination, out var percent) ||
+                    percent <= 0) continue;
                 danger += Estimate(board, attacker, self, percent);
             }
             double loss = (double)Math.Min(danger, unit.Health.CurrentHealth) * unit.Stats.EffectiveAttackPower *
@@ -424,7 +486,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var field = DistanceField(board, StepTargets(board, Owner.Enemy));
                 gain = -Style.StepPenalty * (field.TryGetValue(destination, out var steps) ? steps : 99);
             }
+            // 그 칸에서 기믹 때문에 다음 차례에 칠 수 없으면 그 칸의 기회는 0이다(설계 GF5, 계획 TP-6). 걸음 벌점 갈래는 그대로다.
+            else if (Hazards != null && Hazards.LosesNextStrikeAt(moved, destination)) gain = 0;
             double score = Style.Opportunity * gain - Style.Fear * loss;
+            // 도착 칸의 기믹 손실(설계 GF4): 판 값과 같은 무게·같은 식. 다른 유닛은 계획 시작 판의 자리에 있다고 본다.
+            if (Hazards != null) score -= Hazards.Weight * Loss(self, Hazards.ScoredLossAt(moved, destination));
             return score - GoalPenalty(board, moved, destination, WinTargets(board));
         }
     }

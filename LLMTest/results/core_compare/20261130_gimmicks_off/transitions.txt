@@ -1,0 +1,19 @@
+행동 1328개(공격 495, 이동 833): 결과 같음 1325 (99.8%), 시뮬레이터 거절 3
+다른 칸: {}
+     2 ('Unit_Gravekeeper', 'move', '거절')
+     1 ('Unit_UndeadHeavy', 'move', '거절')
+  - Combat_LD_P31/Advance/r1#3 Unit_Gravekeeper move (8, 8): 시뮬레이터가 거절 — Unit_Gravekeeper은(는) 그 경로로 갈 수 없습니다
+  - Combat_LD_P31/Advance/r3#8 Unit_UndeadHeavy move (8, 6): 시뮬레이터가 거절 — Unit_UndeadHeavy은(는) 그 경로로 갈 수 없습니다
+  - Combat_LD_P31/Fight/r1#3 Unit_Gravekeeper move (8, 8): 시뮬레이터가 거절 — Unit_Gravekeeper은(는) 그 경로로 갈 수 없습니다
+턴 경계 61개(Hold 각본): 같음 61, 거절 0
+플레이어 행동 342개(공격 127, 이동 215): 결과 같음 334 (97.7%), 처치 연쇄가 고른 대상만 다름 8(시뮬레이터 난수 씨앗을 바꾸면 Core와 같은 결과가 나옴), 규칙이 다름 0, 시뮬레이터 거절 0
+다른 칸: {}
+    35 ('Unit_Akimbo', 'attack', '같음')
+     8 ('Unit_Akimbo', 'attack', '연쇄 대상만 다름')
+    67 ('Unit_Akimbo', 'move', '같음')
+    42 ('Unit_Ballista', 'attack', '같음')
+    54 ('Unit_Ballista', 'move', '같음')
+    12 ('Unit_Cowboy', 'attack', '같음')
+    40 ('Unit_Cowboy', 'move', '같음')
+    30 ('Unit_ShotGun', 'attack', '같음')
+    54 ('Unit_ShotGun', 'move', '같음')

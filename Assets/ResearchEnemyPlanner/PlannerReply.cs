@@ -84,7 +84,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
             var played = TurnToEnemy(board, simulator, seed);
             yield return 0;
-            completed(evaluator.Value(played ?? new PlannerState(board, StageOutcome.InProgress)), replies);
+            // 끝 판은 예보의 두 경계(적 턴 끝·플레이어 턴 끝)를 엔진으로 지난 판이다. 기믹 손실 항을 다시 빼지 않는다(설계 GF6).
+            completed(evaluator.Value(played ?? new PlannerState(board, StageOutcome.InProgress), hazards: false), replies);
         }
 
         /// <summary>옛 깊은 V: 위험 판·기회 판에서 유닛마다 같은 판에서 따로 고른 응수(시뮬레이터 <c>engine_terms</c>).</summary>
@@ -93,6 +94,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         {
             var board = state.Input;
             double total = evaluator.Assets(board, Owner.Enemy) - evaluator.Assets(board, Owner.Player);
+            // 자산은 경계 전 판에서 센다. 그 판에서 기믹으로 잃을 몫을 빠른 V와 같은 항으로 뺀다(기믹 경고 읽기 계획 TP-5).
+            total -= evaluator.HazardLoss(board);
             double risk = 0.0, gain = 0.0, penalty = 0.0;
             var riskBoard = TurnToPlayer(state, simulator, seed);
             yield return 0;
