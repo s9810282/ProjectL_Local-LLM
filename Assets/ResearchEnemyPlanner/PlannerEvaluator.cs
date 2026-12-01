@@ -6,6 +6,7 @@ using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contr
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects;
@@ -38,6 +39,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private readonly Dictionary<(long id, CellCoord cell, bool forget), Dictionary<CellCoord, int>> _reach =
             new Dictionary<(long, CellCoord, bool), Dictionary<CellCoord, int>>();
         private CombatCommandState _haboobFree;
+        // 선 칸 하나의 덮는 칸(평가식 맞추기 계획 TP-2), 벽 형상·고지대 값(TP-5), 도달 표 진단(TP-12).
+        private readonly Dictionary<(long id, CellCoord spot, bool forget), Dictionary<CellCoord, int>> _cover =
+            new Dictionary<(long, CellCoord, bool), Dictionary<CellCoord, int>>();
+        private WallGeometry _walls;
+        private readonly Dictionary<Owner, AttackElevation> _elevations = new Dictionary<Owner, AttackElevation>();
+        private readonly System.Diagnostics.Stopwatch _reachWatch = new System.Diagnostics.Stopwatch();
+
+        /// <summary>도달 표를 새로 만든 수(진단, 평가식 맞추기 계획 TP-12).</summary>
+        internal int ReachComputations { get; private set; }
+        /// <summary>선 칸 하나의 덮는 칸을 새로 계산한 수.</summary>
+        internal int CoverComputations { get; private set; }
+        /// <summary>도달 표를 새로 만드는 데 쓴 시간(밀리초).</summary>
+        internal double ReachMilliseconds => _reachWatch.Elapsed.TotalMilliseconds;
         private readonly Dictionary<string, Dictionary<CellCoord, int>> _fields = new Dictionary<string, Dictionary<CellCoord, int>>();
         private readonly Dictionary<EntityKey, double> _poolPower = new Dictionary<EntityKey, double>();
         private readonly CombatEffectEngine _engine = new CombatEffectEngine();
@@ -50,7 +64,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal CombatCommandInput Base { get; }
         /// <summary>이번 계획의 성향·계산 크기 값(조정 에셋 프리셋, 비어 있으면 기본값).</summary>
         internal EnemyTurnPlannerStyle Style { get; }
-        /// <summary>본진 값(설계 TP-1): 입력의 모든 적 캐릭터(죽은 유닛 포함)의 공격력 × 최대 HP 합.</summary>
+        /// <summary>
+        /// 본진 값: 스테이지에 처음 배치된 적 캐릭터(죽은 유닛 포함)의 공격력 × 최대 HP 합. 증원으로 나온 유닛은 빼므로 전투 내내 같다.
+        /// 시뮬레이터 <c>Evaluator.hq_value</c>와 같은 정의다(평가식 맞추기 설계 AL1, 2026-12-01). 그 전에는 증원도 더했다(이식 설계 TP-1).
+        /// 나온 증원은 살아 있는 유닛으로, 남은 증원은 증원 할인 항으로 따로 센다(<see cref="Assets"/>).
+        /// </summary>
         internal double HeadquartersValue { get; }
         /// <summary>빠른 V로 매긴 판 수(진단).</summary>
         internal int Evaluations { get; private set; }
@@ -75,7 +93,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             ForgetsHaboobForChance = hazards != null && hazards.ForgetsHaboob(2);
             Style = style ?? EnemyTurnPlannerStyle.Default;
             _damage = new PlannerDamageMemo(ComputeDamage);
-            HeadquartersValue = root.Characters.Where(c => c.Owner == Owner.Enemy)
+            var reinforcements = root.State.Reinforcements;
+            HeadquartersValue = root.Characters.Where(c => c.Owner == Owner.Enemy && !reinforcements.Contains(c.EntityId))
                 .Sum(c => (double)c.Stats.AttackPower * c.Health.MaxHealth);
             foreach (var profile in root.Profiles)
                 if (!_poolPower.ContainsKey(profile.Definition.Key))
@@ -166,12 +185,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         // ---------------------------------------------------------------- 도달 표·피해 예상
         /// <summary>
-        /// 그 유닛이 cell에 있으면 다음 턴에 (이동해서) 공격이 닿는 칸 → 적용 비율(지정 칸 100, 스플래시 칸 스플래시 %).
-        /// 칸 규칙은 게임의 공격 범위 표시와 같은 <see cref="CombatAttackQueries.RangeCells"/>이고, 스플래시는 그 칸 둘레 모양이다.
+        /// 그 유닛이 cell에 있으면 다음 턴에 (이동해서) 공격이 실제로 맞는 칸 → 적용 비율(지정 칸 100, 스플래시 칸 스플래시 %).
+        /// cell과 거기서 걸어 갈 수 있는 칸마다 <see cref="Cover"/>를 모은다. 같은 칸이면 큰 비율을 남긴다.
+        /// 2026-12-01 전에는 게임의 공격 범위 표시 칸(<see cref="CombatAttackQueries.RangeCells"/>)을 모아 벽 가림을 보지 않았다
+        /// (평가식 맞추기 설계 AL2). 지금은 시뮬레이터 <c>Evaluator.reach</c>와 같은 뜻이다.
         /// </summary>
         /// <param name="forgetHaboob">
         /// 참이면 하붑 구름을 뺀 판으로 만든다(기믹 경고 읽기 계획 TP-17): 구름이 그 공격 전에 옮겨 가 누구를 지정할 수 있는지 모를 때.
-        /// 구름이 없는 판에서는 거짓과 같은 답이다. 공격 범위 칸만 구하고 정산에는 쓰지 않는다.
+        /// 구름이 없는 판에서는 거짓과 같은 답이다. 공격 칸만 구하고 정산에는 쓰지 않는다.
         /// </param>
         internal Dictionary<CellCoord, int> Reach(CharacterCombatFacts unit, CellCoord cell, bool forgetHaboob = false)
         {
@@ -182,29 +203,99 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var moved = CombatMovementCalculator.MoveTo(unit, cell);
             var characters = Base.Characters.Select(c => c.EntityId == unit.EntityId ? moved : c).ToArray();
             if (characters.All(c => c.EntityId != unit.EntityId)) return result;     // 계획 중에 생긴 유닛
-            var state = forgetHaboob ? HaboobFree() : Base.State;
-            var probe = Base.WithWorld(state, characters, Base.Main, Base.SoulCounts, Base.Souls, Base.EnvironmentBindings);
-            var environment = Base.State.Environment.VisibleTo(unit.Owner);
-            var profile = CombatCommandCalculator.RequiredProfile(Base, unit);
-            var policy = _engine.EvaluateAttackTargeting(CombatCommandEffects.Capture(unit, profile)).Policy;
-            var spots = new List<CellCoord> { cell };
-            spots.AddRange(CombatMovementCalculator.UnitMoveCells(probe, moved, environment));
-            var direct = new HashSet<CellCoord>();
-            foreach (var spot in spots)
-                foreach (var target in CombatAttackQueries.RangeCells(probe, CombatMovementCalculator.MoveTo(moved, spot), profile, policy, environment))
-                    direct.Add(target);
-            foreach (var target in direct) result[target] = 100;
-            int splash = profile.Method.SplashPercent;
-            if (splash > 0)
+            _reachWatch.Start();
+            try
             {
-                var offsets = AppointShapeCalculator.CreateSplashOffsets(profile.Method.Splash);
-                foreach (var target in direct)
-                    foreach (var offset in offsets)
-                    {
-                        var around = new CellCoord(target.X + offset.X, target.Y + offset.Y);
-                        if (!Base.State.IsInside(around) || direct.Contains(around)) continue;
-                        if (!result.TryGetValue(around, out var percent) || percent < splash) result[around] = splash;
-                    }
+                ReachComputations++;
+                var state = forgetHaboob ? HaboobFree() : Base.State;
+                var probe = Base.WithWorld(state, characters, Base.Main, Base.SoulCounts, Base.Souls, Base.EnvironmentBindings);
+                var environment = Base.State.Environment.VisibleTo(unit.Owner);
+                var profile = CombatCommandCalculator.RequiredProfile(Base, unit);
+                var policy = _engine.EvaluateAttackTargeting(CombatCommandEffects.Capture(unit, profile)).Policy;
+                var spots = new List<CellCoord> { cell };
+                spots.AddRange(CombatMovementCalculator.UnitMoveCells(probe, moved, environment));
+                foreach (var spot in spots)
+                    foreach (var pair in Cover(unit.EntityId.Value, forgetHaboob, probe, CombatMovementCalculator.MoveTo(moved, spot),
+                                 profile, policy, environment))
+                        if (!result.TryGetValue(pair.Key, out var percent) || percent < pair.Value) result[pair.Key] = pair.Value;
+            }
+            finally
+            {
+                _reachWatch.Stop();
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// actor가 지금 칸(선 칸)에서 이번에 공격하면 실제로 맞는 칸 → 적용 비율(평가식 맞추기 설계 AL2, 계획 TP-2~TP-6).
+        /// 조준 후보마다 지정 칸을 구하고(<see cref="AttackSelectionResolver"/>) 벽 가림을 적용한다(<see cref="AttackOcclusionResolver"/>).
+        /// 실제 공격 판정이 지나는 같은 두 함수다. 그 칸에 대상이 있는지는 보지 않는다(시뮬레이터 <c>coverage_parts</c>와 같은 뜻).
+        /// 답은 시작 칸과 상관없다: 조준 후보를 거르는 검사(하붑·직접 조준 보호)는 다른 유닛의 자리만 보고, 그 자리는 계획 시작 판의 자리다.
+        /// 그래서 (유닛, 선 칸, 구름을 잊나)마다 기억해 도달 표들이 함께 쓴다.
+        /// </summary>
+        private Dictionary<CellCoord, int> Cover(long id, bool forgetHaboob, CombatCommandInput probe, CharacterCombatFacts actor,
+            CombatAttackProfile profile, AttackTargetingPolicy policy, MovementEnvironmentFacts environment)
+        {
+            var spot = actor.Anchor.Value;
+            var key = (id, spot, forgetHaboob);
+            if (_cover.TryGetValue(key, out var cached)) return cached;
+            CoverComputations++;
+            var result = new Dictionary<CellCoord, int>();
+            _cover.Add(key, result);
+            int splash = profile.Method.SplashPercent;
+            if (profile.UsesPiercingShot)
+            {
+                // 관통은 2026-12-01 전 규칙(공격 범위 표시 칸 + 그 둘레 스플래시)을 남긴다. 측정 판에 관통 유닛이 없어
+                // 새 규칙을 검증할 수 없기 때문이다(평가식 맞추기 계획 TP-6).
+                var direct = new HashSet<CellCoord>(CombatAttackQueries.RangeCells(probe, actor, profile, policy, environment));
+                foreach (var target in direct) result[target] = 100;
+                if (splash > 0)
+                    foreach (var target in direct)
+                        foreach (var offset in AppointShapeCalculator.CreateSplashOffsets(profile.Method.Splash))
+                        {
+                            var around = new CellCoord(target.X + offset.X, target.Y + offset.Y);
+                            if (!Base.State.IsInside(around) || direct.Contains(around)) continue;
+                            if (!result.TryGetValue(around, out var percent) || percent < splash) result[around] = splash;
+                        }
+                return result;
+            }
+            int range = CombatAttackQueries.SelectionRange(probe, actor, profile, environment);
+            _walls ??= WallGeometryBuilder.Build(Base.State.BoardWidth, Base.State.BoardHeight, Base.State.Environment,
+                Base.EnvironmentBindings, Base.State.WallBlocking);
+            if (!_elevations.TryGetValue(actor.Owner, out var elevation))
+                _elevations.Add(actor.Owner, elevation = AttackElevation.From(environment, Base.EnvironmentBindings));
+            var designated = new List<CellCoord>();
+            var additional = new List<CellCoord>();
+            foreach (var candidate in CombatAttackQueries.AiRangeCandidates(probe, actor, profile, environment))
+            {
+                if (!(candidate is AttackAim aim)) continue;
+                var (raw, failure) = AttackSelectionResolver.ResolveDirect(profile.Method, range, spot, actor.Owner, aim);
+                if (failure != AttackFailureReason.None || raw == null) continue;
+                // CombatAttackQueries.SelectionCellsDirect(비공개)의 칸 거르기와 같다: 판 밖 칸과, 주 칸이 없는 지정의 대포 옆 칸을 뺀다.
+                // 주 칸 검사(판 안·하붑·직접 조준 보호·대포 옆 칸)는 조준 후보(AiRangeCandidates의 범위 칸 검사)가 이미 했다.
+                designated.Clear();
+                additional.Clear();
+                for (int i = 0; i < raw.DesignatedCells.Length; i++)
+                {
+                    var cell = raw.DesignatedCells.Span[i];
+                    if ((!policy.ExcludesAdjacentDirectCells || raw.PrimaryCell.HasValue ||
+                         !CannonAppointExclusionCalculator.IsForbidden(actor.OccupiedCells, cell)) && Base.State.IsInside(cell))
+                        designated.Add(cell);
+                }
+                for (int i = 0; i < raw.AdditionalCells.Length; i++)
+                {
+                    var cell = raw.AdditionalCells.Span[i];
+                    if (Base.State.IsInside(cell)) additional.Add(cell);
+                }
+                var (reachable, _) = AttackOcclusionResolver.ResolveCellsDirect(spot,
+                    new AttackCellSelection(raw.PrimaryCell, designated.ToArray(), additional.ToArray()), _walls, elevation, profile.Occlusion);
+                for (int i = 0; i < reachable.DesignatedCells.Length; i++)
+                    result[reachable.DesignatedCells.Span[i]] = 100;
+                for (int i = 0; i < reachable.AdditionalCells.Length; i++)
+                {
+                    var cell = reachable.AdditionalCells.Span[i];
+                    if (!result.TryGetValue(cell, out var percent) || percent < splash) result[cell] = splash;
+                }
             }
             return result;
         }

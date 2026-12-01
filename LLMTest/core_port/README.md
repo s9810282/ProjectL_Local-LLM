@@ -25,7 +25,7 @@
 | `EnemyTurnPlannerConfig.cs` | 고정 값 둘(끝난 판 값, 계산 스레드 우선순위 Lowest). 성향·계산 크기 값은 조정 에셋 프리셋으로 옮김(아래 §2) | `PlannerConfig` |
 | `EnemyTurnPlan.cs` | 한 적 턴의 계획(행동마다 행동 전 판 서명)과 계획 수치(2026-12-01부터 기믹 예보의 사실 수·물음 수·시간도) | — |
 | `PlannerBoard.cs` | 공정 입력(적이 모르는 칸 빼기 + 난수 씨앗), 판 서명, 입력 다시 만들기, 행동 돌리기(`PlannerSimulator`) | `planner.signature`, `prediction_seed` |
-| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19). 2026-12-01부터 기믹 손실 항(판 값·빠른 이동 점수), 기믹으로 다음 차례에 칠 수 없는 우리 유닛의 기회 빼기, 하붑 구름이 다음 공격 전에 옮겨 가면 구름을 뺀 도달 표([기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)) | `evaluate.Evaluator`(기믹 항은 Core 판에만) |
+| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19). 2026-12-01부터 기믹 손실 항(판 값·빠른 이동 점수), 기믹으로 다음 차례에 칠 수 없는 우리 유닛의 기회 빼기, 하붑 구름이 다음 공격 전에 옮겨 가면 구름을 뺀 도달 표([기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)). 2026-12-01 평가식 맞추기([설계](../docs/2026-12-01-planner-evaluator-alignment-design.md)): 본부 가치는 처음 배치된 적만, 도달 표는 선 칸마다 조준별 지정 칸 + 벽 가림(`Cover`, 실제 공격 판정의 두 함수) | `evaluate.Evaluator`(기믹 항은 Core 판에만) |
 | `PlannerHazards.cs` | 계획 하나 동안 게임 AI의 공통 위험 예보(`StageHazardForecast`)를 한 번 만들어, 판·칸마다 우리 유닛이 기믹으로 잃는 전력, 다음 차례에 칠 수 없는지, 전투가 기믹으로 끝나는지, 하붑 구름을 잊는지 답한다. 기믹 무게가 0이거나 예보가 비면 만들지 않는다(2026-12-01, [기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)) | — (Core 판에만) |
 | `PlannerDamageMemo.cs` | 예상 피해 기억(계획 하나 동안, 대표 객체 열쇠). 같은 답이 확실한 질문만 다시 쓴다([기억 설계](../docs/2026-11-18-planner-damage-memo-design.md) §12) | — (Core 판에만) |
 | `PlannerCandidates.cs` | 유닛 하나의 후보(제자리 공격·이동·이동 + 공격, 도발 규칙) | `analysis.unit_options` |
@@ -166,6 +166,8 @@ dotnet run --project LLMTest/core_port/harness/Harness --no-build -- seq N5,N8 w
 ```
 
 위험 판에서 플레이어 유닛마다 따로 고른 응수와 차례대로 둔 응수를 나란히 적는다. `style N8`은 기본값이 아닌 성향 값이 결정 설정·세션을 거쳐 계획 AI에 닿는지 본다. `weak`면 첫 유닛이 노린 적의 HP를 그 한 방으로 낮춰, 차례대로 둘 때 뒤 유닛이 다른 적을 노리는지 본다.
+
+하네스는 `Assets/ResearchEnemyPlanner/CoreDecisionDump/`(Unity 시험 어셈블리용 내보내기 시험)를 묶음에서 뺀다(2026-12-01, 그 전에는 11-30부터 빌드되지 않았다).
 
 다른 세션과 같이 쓸 때 `bin`이 잠기면 빌드 출력을 따로 둔다: `dotnet build LLMTest/core_port/harness/Harness --artifacts-path <다른 폴더>` 뒤 `<다른 폴더>/bin/Harness/debug/ProjectL.Tests.Core.exe <모드>`.
 

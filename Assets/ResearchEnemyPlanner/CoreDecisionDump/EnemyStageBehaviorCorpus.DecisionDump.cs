@@ -540,7 +540,9 @@ namespace ProjectL.Tests.CoreIntegration
                     "lastFailure", DumpStr(stats.LastFailure), "reranked", DumpBool(stats.Reranked), "flipped", DumpBool(stats.Flipped),
                     "ms", DumpReal(stats.ElapsedMilliseconds), "lookaheadReplies", DumpNum(stats.LookaheadReplies),
                     "hazardFacts", DumpNum(stats.HazardFacts), "hazardQueries", DumpNum(stats.HazardQueries),
-                    "hazardMemoHits", DumpNum(stats.HazardMemoHits), "hazardMs", DumpReal(stats.HazardMilliseconds)));
+                    "hazardMemoHits", DumpNum(stats.HazardMemoHits), "hazardMs", DumpReal(stats.HazardMilliseconds),
+                    "reachComputations", DumpNum(stats.ReachComputations), "coverComputations", DumpNum(stats.CoverComputations),
+                    "reachMs", DumpReal(stats.ReachMilliseconds)));
         }
 
         // 시작 판의 기믹 노출(기믹 경고 읽기 계획 TP-9): 필드에 산 유닛마다 공통 위험 예보의 답. 성향의 무게와 상관없이 무게 1로 만들어 적는다.

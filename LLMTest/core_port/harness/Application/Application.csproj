@@ -11,9 +11,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)../../../../Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/**/*.cs" />
-    <!-- Editor 폴더(Unity 에디터 전용 스크립트)는 Unity 밖에서 빌드할 수 없어 뺀다. -->
+    <!-- Editor 폴더(Unity 에디터 전용 스크립트)는 Unity 밖에서 빌드할 수 없어 뺀다.
+         CoreDecisionDump는 Unity 시험 어셈블리(ProjectL.Tests.CoreIntegration)에 붙는 내보내기 시험이라 뺀다(2026-12-01). -->
     <Compile Include="$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/**/*.cs"
-             Exclude="$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/Editor/**/*.cs;$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/Runtime/**/*.cs" />
+             Exclude="$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/Editor/**/*.cs;$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/Runtime/**/*.cs;$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/CoreDecisionDump/**/*.cs" />
     <ProjectReference Include="../Contracts/Contracts.csproj" />
     <ProjectReference Include="../Domain/Domain.csproj" />
   </ItemGroup>

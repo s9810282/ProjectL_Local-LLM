@@ -189,14 +189,16 @@ class Evaluator:
 
     # ---------------------------------------------------------------- 피해 예상
     @staticmethod
-    def estimate(state: BattleState, attacker: Unit, target: Unit | Structure, percent: int) -> int:
-        """다음 턴 공격 한 번의 예상 피해(엔진 피해 식: 상성·방어·지형). 지형 판정 출발 칸은 공격자의 지금 칸."""
+    def estimate(state: BattleState, attacker: Unit, target: Unit | Structure, percent: int, mark: bool = False) -> int:
+        """다음 턴 공격 한 번의 예상 피해(엔진 피해 식: 상성·방어·지형). 지형 판정 출발 칸은 공격자의 지금 칸.
+        표식 증폭은 기본으로 넣지 않는다: 표식은 걸린 쪽의 턴 끝에 사라지므로 다음 턴 공격 때는 없다(Unity 계획 AI와 같음,
+        평가식 맞추기 설계 AL3). 이번 턴 공격(strike_value)만 mark=True를 넘긴다."""
         role = "primary" if percent >= 100 else "additional"
         if isinstance(target, Unit):
             hit = Hit("unit", target.uid, role, percent, attacker.cell)
         else:
             hit = Hit("structure", target.sid, role, percent, attacker.cell)
-        return hit_damage(state, attacker, hit, attacker.attack)
+        return hit_damage(state, attacker, hit, attacker.attack, mark=mark)
 
     def _loss(self, target: Unit | Structure, damage: int) -> float:
         """그 피해로 잃는 자산(전력 점). 자산(unit_power)과 같은 규칙: 죽이면 살아 있음 덩어리까지(CV1).
@@ -272,7 +274,7 @@ class Evaluator:
             cells = (target.cell,) if isinstance(target, Unit) else target.cells
             percent = max((cover.get(c, 0) for c in cells), default=0)
             if percent > 0:
-                best = max(best, self._loss(target, self.estimate(state, moved, target, percent)))
+                best = max(best, self._loss(target, self.estimate(state, moved, target, percent, mark=True)))
         return best
 
     def danger_loss(self, state: BattleState, unit: Unit, cell: Cell) -> float:

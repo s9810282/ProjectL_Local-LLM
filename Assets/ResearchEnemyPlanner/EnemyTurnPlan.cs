@@ -84,11 +84,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal int HazardMemoHits { get; }
         /// <summary>예보를 만들고 묻는 데 쓴 시간(밀리초).</summary>
         internal double HazardMilliseconds { get; }
+        /// <summary>도달 표를 새로 만든 수(진단, 평가식 맞추기 계획 TP-12).</summary>
+        internal int ReachComputations { get; }
+        /// <summary>선 칸 하나의 덮는 칸을 새로 계산한 수.</summary>
+        internal int CoverComputations { get; }
+        /// <summary>도달 표를 새로 만드는 데 쓴 시간(밀리초).</summary>
+        internal double ReachMilliseconds { get; }
 
         internal EnemyTurnPlanStats(int simulations, int replySimulations, int evaluations, int beamSteps,
             int failures, string lastFailure, bool reranked, bool flipped, double elapsedMilliseconds, int lookaheadReplies = 0,
-            PlannerDamageMemo damage = null, PlannerHazards hazards = null)
+            PlannerDamageMemo damage = null, PlannerHazards hazards = null, PlannerEvaluator evaluator = null)
         {
+            ReachComputations = evaluator?.ReachComputations ?? 0;
+            CoverComputations = evaluator?.CoverComputations ?? 0;
+            ReachMilliseconds = evaluator?.ReachMilliseconds ?? 0.0;
             HazardFacts = hazards?.FactCount ?? 0;
             HazardQueries = hazards?.Queries ?? 0;
             HazardMemoHits = hazards?.MemoHits ?? 0;

@@ -1,0 +1,6 @@
+# P28: 다음 턴 예상 피해의 표식 규칙을 편마다 옛(넣음)·새(뺌)로 두고 다시 돌린 결과 (2026-12-01, 적 plan4:g1:l1:i0.25:v1:b1)
+# 스크립트: 평가식 맞추기 계획 §7.5 (Evaluator.__init__에서 편마다 estimate의 기본 mark 값을 바꿔 끼움)
+둘 다 새 plan8/0:player_win(4) plan8/1:player_win(3) plan8:r0/0:player_win(5) plan8:r0/1:player_win(5)
+적만 옛 plan8/0:player_win(4) plan8/1:player_win(3) plan8:r0/0:player_win(5) plan8:r0/1:player_win(5)
+플레이어만 옛 plan8/0:enemy_win(5) plan8/1:enemy_win(5) plan8:r0/0:enemy_win(5) plan8:r0/1:enemy_win(5)
+둘 다 옛 plan8/0:enemy_win(5) plan8/1:enemy_win(5) plan8:r0/0:enemy_win(5) plan8:r0/1:enemy_win(5)

@@ -84,6 +84,37 @@ class RiskOpportunityTests(unittest.TestCase):
         self.assertEqual(Evaluator(state).risk(state, Side.PLAYER), 0)
 
 
+class MarkTests(unittest.TestCase):
+    """평가식 맞추기 설계 AL3: 표식(약점 노출)은 걸린 쪽의 턴 끝에 사라진다. 그래서 다음 턴 예상 피해(위험·기회)에는
+    넣지 않고, 이번 턴 공격의 점수(strike_value)에는 넣는다."""
+
+    def setUp(self):
+        # Akimbo(공 10, 사거리 2) → Demon: 표식이 없으면 9, 있으면(+30%) 11
+        self.state = battle([("Unit_Akimbo", (4, 1))], [("Unit_Demon", (4, 3))])
+        self.akimbo = unit_named(self.state, "Unit_Akimbo")
+        self.demon = unit_named(self.state, "Unit_Demon")
+
+    def mark(self):
+        self.demon.statuses.update(mark=1, mark_pct=30)
+
+    def test_next_turn_estimate_ignores_mark(self):
+        plain = Evaluator.estimate(self.state, self.akimbo, self.demon, 100)
+        opportunity = Evaluator(self.state).opportunity(self.state, Side.PLAYER)
+        self.mark()
+        self.assertEqual(Evaluator.estimate(self.state, self.akimbo, self.demon, 100), plain)
+        self.assertGreater(Evaluator.estimate(self.state, self.akimbo, self.demon, 100, mark=True), plain)
+        self.assertEqual(Evaluator(self.state).opportunity(self.state, Side.PLAYER), opportunity)
+
+    def test_this_turn_strike_counts_mark(self):
+        def strike():
+            evaluator = Evaluator(self.state)
+            return evaluator.strike_value(self.state, self.akimbo, self.akimbo.cell,
+                                          evaluator._targets(self.state, Side.PLAYER))
+        plain = strike()
+        self.mark()
+        self.assertGreater(strike(), plain)
+
+
 class TotalTests(unittest.TestCase):
     def test_total_combines_terms(self):
         state = battle([("Unit_Akimbo", (4, 1))], [("Unit_Demon", (4, 4))])

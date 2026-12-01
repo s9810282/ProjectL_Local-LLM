@@ -599,8 +599,10 @@ def coverage(state: BattleState, unit: Unit, aim) -> set[Cell]:
     return direct | splash
 
 
-def hit_damage(state: BattleState, attacker: Unit, hit: Hit, common: int) -> int:
-    """대상 하나가 받는 피해(TargetDamagePipeline + CombatDamageCalculator.Attack). 보호막 흡수는 그다음."""
+def hit_damage(state: BattleState, attacker: Unit, hit: Hit, common: int, mark: bool = True) -> int:
+    """대상 하나가 받는 피해(TargetDamagePipeline + CombatDamageCalculator.Attack). 보호막 흡수는 그다음.
+    mark=False면 사냥꾼의 표식 증폭을 넣지 않는다(계획 AI의 다음 턴 예상: 표식은 그 공격 전에 사라진다,
+    docs/2026-12-01-planner-evaluator-alignment-design.md AL3). 엔진 정산은 늘 기본값 True다."""
     base = common * hit.percent // 100 if hit.role == "additional" else common
     if hit.kind == "structure":     # 구조물: 상성·방어·지형 없음
         return max(1, base) if base > 0 else base
@@ -613,7 +615,7 @@ def hit_damage(state: BattleState, attacker: Unit, hit: Hit, common: int) -> int
         percent = 80
     elif victim.cell in board.high_ground and hit.origin not in board.high_ground:
         percent = 70
-    if "mark_pct" in victim.statuses:   # 사냥꾼의 표식(약점 노출): 근사로 마지막에 +%
+    if mark and "mark_pct" in victim.statuses:   # 사냥꾼의 표식(약점 노출): 근사로 마지막에 +%
         damage = damage * percent * (100 + victim.statuses["mark_pct"]) // 10000
     else:
         damage = damage * percent // 100
