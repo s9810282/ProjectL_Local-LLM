@@ -14,6 +14,7 @@ from test_sim_rules import ASSETS, battle, to_enemy_turn, unit_named  # noqa: E4
 from sim.analysis import threat_cells  # noqa: E402
 from sim.enemy import make_enemy_policy  # noqa: E402
 from sim.player import PlayerPolicy, deployment  # noqa: E402
+from sim.policy import Policy  # noqa: E402
 from sim.rules import Attack, EndTurn, Move, apply  # noqa: E402
 from sim.run import run_battle  # noqa: E402
 from sim.targeting import Side  # noqa: E402
@@ -99,7 +100,7 @@ class RunnerTests(unittest.TestCase):
     def test_timeout_counts_rounds(self):
         stage = ASSETS.stage("Combat_LD_P20")
 
-        class Idle:
+        class Idle(Policy):
             name = "idle"
 
             def act(self, state):

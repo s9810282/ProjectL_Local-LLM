@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P23', 'Combat_LD_P24', 'Combat_LD_P25']",
+    "seeds": "2",
+    "seed_start": "0",
+    "player": "plan8,plan8:r0",
+    "enemy": "plan4:g1:l1:i0.25:v1:b1",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261201T233810Z_msc_c0_g2"
+  },
+  "battles": 12
+}

@@ -18,6 +18,9 @@
 - 하한의 "한 번도 공격 안 한 판"은 같은 씨앗의 기준에도 똑같이 있는 판이면 세지 않는다(§14: 판·상대의 생김새).
   판정 = 드러남(기준과 짝 비교) + 절대 기준 + 자연스러움 + 하한. 스테이지·상대별 "기준보다 성격 쪽" 수는 참고로만 낸다.
   판정 뒤에는 통과 후보의 판 셋을 턴마다 따라가 본 기록을 문서에 붙여야 통과로 적는다(§12, 도구 밖).
+- 자연스러움 상대별(첫 수 민감 판 측정 계획 TP-13): 판별 값은 상대 셋의 분자·분모를 합친 것이라 판 길이로 무게가 달린다.
+  그래서 상대별 분자/분모를 함께 낸다(`stages`의 둘째 표, `compare`의 못 미친 곳). 선을 못 넘은 상대가 하나뿐이면
+  "상대 하나에서만"이다. 분모가 0인 상대는 세지 않는다. 판정 선은 그대로다.
 """
 
 from __future__ import annotations
@@ -156,12 +159,48 @@ def absolute(rows: dict, keys: list, name: str, line: float, strict: bool = Fals
     met, missed = 0, []
     for label, ks in sorted(groups.items()):
         v = pooled([rows[k] for k in ks], name)
-        gap = None if v is None else direction * (v - line)
-        if gap is not None and (gap > 1e-12 if strict else gap >= -1e-12):
+        if v is not None and meets(v, name, line, strict):
             met += 1
         else:
             missed.append((label.replace("Combat_LD_", ""), v))
     return met, len(groups), missed
+
+
+def meets(v: float, name: str, line: float, strict: bool = False) -> bool:
+    """값이 선을 만족하나(METRICS의 방향, strict면 선과 같은 값은 못 미침)."""
+    gap = METRICS[name][0] * (v - line)
+    return gap > 1e-12 if strict else gap >= -1e-12
+
+
+def player_breakdown(rows: dict, keys: list, name: str, line: float, strict: bool = False) -> dict:
+    """스테이지(짧은 이름)마다 상대별 [(상대, 분자, 분모, 값, 선을 만족하나)]. 분모 0이면 값·만족이 None(TP-13)."""
+    groups = defaultdict(lambda: defaultdict(list))
+    for k in keys:
+        groups[k[0].replace("Combat_LD_", "")][k[2]].append(rows[k])
+    out = {}
+    for stage, players in sorted(groups.items()):
+        entries = []
+        for player, items in sorted(players.items()):
+            num = sum(float(r[f"{name}_num"]) for r in items)
+            den = sum(float(r[f"{name}_den"]) for r in items)
+            v = num / den if den else None
+            entries.append((player.replace("player-", ""), num, den, v, None if v is None else meets(v, name, line, strict)))
+        out[stage] = entries
+    return out
+
+
+def spread_note(entries: list) -> str:
+    """판별 값이 선을 못 넘었을 때 상대별로는 어떤가."""
+    missing = [e[0] for e in entries if e[4] is False]
+    if not missing:
+        return "상대별로는 모두 넘음"
+    if len(missing) == 1:
+        return f"상대 하나에서만: {missing[0]}"
+    return f"상대 {len(missing)}개에서: {', '.join(missing)}"
+
+
+def count_text(num: float, den: float) -> str:
+    return f"{num:g}/{den:g}"
 
 
 def stage_values(rows: dict, keys: list, name: str) -> list:
@@ -218,6 +257,8 @@ def compare(base: dict, new: dict) -> dict:
                           else (None, None, stage_values(new, own, name)))
                          for name, line, strict in NATURAL]
     is_natural = all(line is None or met[0] == met[1] for _, line, _, met in result["natural"])
+    result["natural_players"] = {name: player_breakdown(new, own, name, line, strict)
+                                 for name, line, strict in NATURAL if line is not None}
     for persona, names in PERSONAS.items():
         metrics = [result["metrics"][n] for n in names]
         shown = all(m["toward"] > m["away"] and m["p"] < 0.05 for m in metrics)
@@ -250,7 +291,11 @@ def print_compare(folder: Path, res: dict) -> None:
             low = f"스테이지 최소 {min(values):.3f}, 최대 {max(values):.3f}" if values else "값 없음"
             print(f"  자연스러움: {METRICS[name][1]} {name} — 선 미정({low})")
             continue
-        missed = ", ".join(f"{label} {fmt(v)}" for label, v in met[2]) or "없음"
+        players = res["natural_players"][name]
+        missed = ", ".join(
+            f"{label} {fmt(v)}({spread_note(players[label])}; "
+            + " · ".join(f"{e[0]} {count_text(e[1], e[2])}" for e in players[label]) + ")"
+            for label, v in met[2]) or "없음"
         print(f"  자연스러움: {METRICS[name][1]} {name} {sign} {line} 스테이지 {met[0]}/{met[1]}  못 미친 곳: {missed}")
     for persona, verdict in res["personas"].items():
         met = verdict["absolute"]
@@ -294,6 +339,35 @@ def stage_table(rows: dict) -> tuple[list[str], list[list]]:
     return header, table
 
 
+def natural_table(rows: dict) -> tuple[list[str], list[list]]:
+    """스테이지마다 자연스러움 판별 값과 상대별 분자/분모(같은 판은 하나로, TP-13). 선이 정해진 지표만."""
+    keys = distinct_keys(list(rows), rows)
+    groups = defaultdict(list)
+    for k in keys:
+        groups[k[0].replace("Combat_LD_", "")].append(k)
+    natural = [(name, line, strict) for name, line, strict in NATURAL if line is not None]
+    header = ["스테이지"]
+    for name, line, strict in natural:
+        sign = ((">" if METRICS[name][0] > 0 else "<") if strict else ("≥" if METRICS[name][0] > 0 else "≤"))
+        header.append(f"{name} ({sign} {line})")
+    breakdowns = {name: player_breakdown(rows, keys, name, line, strict) for name, line, strict in natural}
+    table = []
+    for stage, ks in sorted(groups.items()):
+        row = [stage]
+        for name, line, strict in natural:
+            v = pooled([rows[k] for k in ks], name)
+            entries = breakdowns[name][stage]
+            parts = " · ".join(f"{e[0]} {count_text(e[1], e[2])}" for e in entries)
+            if v is None:
+                row.append(f"- ({parts})")
+            elif meets(v, name, line, strict):
+                row.append(f"{v:.3f} ({parts})")
+            else:
+                row.append(f"**{v:.3f} 못 넘음, {spread_note(entries)}** ({parts})")
+        table.append(row)
+    return header, table
+
+
 def markdown(header: list[str], table: list[list]) -> str:
     def cell(v):
         if v is None:
@@ -319,10 +393,12 @@ def main(argv: list[str] | None = None) -> int:
         for folder in args.new:
             print_compare(folder, compare(base, load(folder)))
     else:
-        text = markdown(*stage_table(load(args.folder)))
+        rows = load(args.folder)
+        text = (markdown(*stage_table(rows)) + "\n\n자연스러움 상대별(같은 판은 하나로, 분자/분모):\n\n"
+                + markdown(*natural_table(rows)))
         print(text)
         if args.md:
-            args.md.write_text(text + "\n", encoding="utf-8")
+            args.md.write_bytes((text + "\n").encode("utf-8"))     # Windows에서도 LF로
     return 0
 
 

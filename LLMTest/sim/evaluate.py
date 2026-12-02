@@ -64,6 +64,8 @@ class PlannerConfig:
                                           # (이번 계획에서 잡은 대상의 칸도 "닿은 곳"으로 남아 잡아도 벌점이 늘지 않는다, 0 = 끔)
     pooled_chance: int = 0                # 판 값 고치기 VF2: 1이면 다음 턴 기회를 대상마다 피해를 모아 남은 HP까지만 센다
                                           # (위험과 같은 방식. 같은 대상을 노리는 유닛 수만큼 겹쳐 세지 않는다, 0 = 끔)
+    seeded_ties: int = 0                  # 동점 깨기 MS2(플레이어 전용): 1이면 계획을 고를 때 가장 좋은 값이 둘 이상이면 그중 하나를
+                                          # 판 씨앗으로 고른다(0 = 먼저 모은 것). 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md
 
     @property
     def rerank_count(self) -> int:

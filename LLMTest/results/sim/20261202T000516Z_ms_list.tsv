@@ -1,0 +1,10 @@
+# 첫 수 민감 판 측정 계획 MS-e Te.2·Te.3: 새 측정(:c1 상대)의 기준 대 복제, 그리고 같은 비교의 12-01 측정(:c0 상대)
+이름	기준	새	플레이어
+복제 → 기준 (12-02, :c1 상대)	20261202T000516Z_ms_game_g*	20261202T000516Z_ms_i025vb_g*	
+　그중 rush	20261202T000516Z_ms_game_g*	20261202T000516Z_ms_i025vb_g*	rush
+　그중 plan8:r0:c1	20261202T000516Z_ms_game_g*	20261202T000516Z_ms_i025vb_g*	plan8:r0:c1
+　그중 plan8:c1	20261202T000516Z_ms_game_g*	20261202T000516Z_ms_i025vb_g*	plan8:c1
+복제 → 기준 (12-01, :c0 상대)	20261201T113847Z_al_game_g*	20261201T113847Z_al_i025vb_g*	
+　그중 rush	20261201T113847Z_al_game_g*	20261201T113847Z_al_i025vb_g*	rush
+　그중 plan8:r0	20261201T113847Z_al_game_g*	20261201T113847Z_al_i025vb_g*	plan8:r0
+　그중 plan8	20261201T113847Z_al_game_g*	20261201T113847Z_al_i025vb_g*	plan8

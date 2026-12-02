@@ -4,6 +4,10 @@
   python LLMTest/sim/run.py                                   일반 15판 × 시드 3, 돌진형·신중형, 단순 탐욕 적
   python LLMTest/sim/run.py --stages Combat_LD_P20 --seeds 1 --log   한 판, 행동 기록까지
   python LLMTest/sim/run.py --seeds 4 --seed-start 4               시드 4~7(앞서 잰 시드 0~3에 판을 더할 때)
+  python LLMTest/sim/run.py --player rush,plan8:c1,plan8:r0:c1 --enemy plan4:g1:l1:i0.25:v1:b1 --seeds 8 --log
+                                                              지금 측정의 상대 셋(12-02부터, :c1 = 플레이어 동점 깨기를 씨앗으로)
+  짝 비교 판정은 python -m sim.outcome_compare, 첫 수 민감도는 python -m sim.opening_probe
+  (설계 docs/2026-12-01-first-move-sensitive-measurement-design.md)
 결과: LLMTest/results/sim/<UTC>/ (battles.csv, summary.json, run.json, --log면 battles/*.json)
 """
 
@@ -98,6 +102,8 @@ def run_battle(stage: StageDef, assets: GameAssets, player: Policy, enemy: Polic
     actions_log, hold_ratios, gaps = [], [], []
     reasons: dict[str, int] = {}
     policies = {Side.PLAYER: player, Side.ENEMY: enemy}
+    for policy in policies.values():
+        policy.begin_battle(seed)
     turn_actions = 0
     acted: set[int] = set()
     ready = {u.uid for u in state.living(Side.PLAYER) if u.use is ActionUse.AVAILABLE}
@@ -147,6 +153,7 @@ def run_battle(stage: StageDef, assets: GameAssets, player: Policy, enemy: Polic
                                           "deep_evals": stats.deep_evals, "flips": stats.flips,
                                           "beam_steps": stats.beam_steps, "beam_nodes": stats.beam_nodes,
                                           "beam_results": stats.beam_results,
+                                          "ties": stats.ties, "tie_changes": stats.tie_changes,
                                           "seconds": round(stats.seconds, 3),
                                           "deep_seconds": round(stats.deep_seconds, 3)}
     record.seconds = round(time.perf_counter() - started, 2)

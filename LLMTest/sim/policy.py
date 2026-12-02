@@ -17,6 +17,9 @@ class Policy:
     def act(self, state: BattleState) -> Action:
         raise NotImplementedError
 
+    def begin_battle(self, seed: int) -> None:
+        """판 시작에 한 번(판 씨앗). 기본은 아무것도 하지 않는다. 계획 AI의 동점 깨기(`:c1`)가 쓴다."""
+
     def begin_turn(self, state: BattleState) -> None:
         """턴 시작에 한 번(턴 동안 쓸 계산을 준비할 때)."""
 

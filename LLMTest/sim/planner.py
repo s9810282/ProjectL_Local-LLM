@@ -13,6 +13,9 @@
   있고, 아니면 그 성격의 판 값(V)이 가장 좋게 보는 행동을 한다. 판 값 자체(V)는 바꾸지 않는다. 끄면(0) 옛 동작.
 - 승리 대상 노림(설계 docs/2026-11-14-planner-goal-pressure-design.md): V의 G1·G2는 evaluate.py가 더한다.
   여기서는 이동만 하는 후보 점수에 G1의 유닛 하나 몫을 더한다(P5). 끄면(0) 옛 동작.
+- 동점 깨기(설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2, `:c1`, 플레이어 전용): 켜면 계획을 고르는
+  순간 가장 좋은 값이 둘 이상이면(차이 TIE_EPSILON 이하) 그중 하나를 판 씨앗·라운드·진영·계획 번호로 만든 따로 된 난수로
+  고른다. 판 씨앗은 판 시작 알림(`begin_battle`)으로 받는다. 끄면(0) 먼저 모은 것(옛 동작).
 """
 
 from __future__ import annotations
@@ -33,11 +36,12 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
     """이름으로 계획 AI를 만든다:
     plan{K}[:f{겁}][:o{기회}][:n{유닛당 후보}][:r{다시 매김}][:d{결과마다 빔 수}][:g{승리 대상 걸음}][:t{함께 닿음}]
         [:m{이동 + 공격 도착 칸 수}][:q{응수 도착 칸 수}][:l{한 턴 더 보기}][:s{살아 있음}][:a{걸음 포화}][:w{자산 비율}][:k{걸음 로그}][:p{자기 보존}][:i{행동 규칙}]
-        [:v{걸음 벌점 대상 고정 0|1}][:b{기회 모으기 0|1}][:y{다친 유닛 살리기}]
+        [:v{걸음 벌점 대상 고정 0|1}][:b{기회 모으기 0|1}][:y{다친 유닛 살리기}][:c{동점 깨기 0|1, 플레이어만}]
     (예: plan4 = 다시 매김 4, plan4:r0 = 다시 매김 끔(옛 동작), plan4:d1 = 빔 다양성 켬, plan4:f0.8:o0.3:r8,
     plan4:g1:t0.5 = 승리 대상 노림 켬 — 설계 docs/2026-11-14-planner-goal-pressure-design.md,
     plan4:g1:m3:q2 = 이동 + 공격 도착 칸 거름 — 설계 docs/2026-11-18-planner-candidate-pruning-design.md,
-    plan4:g1:l1 = 한 턴 더 보기 — 설계 docs/2026-11-18-planner-two-turn-lookahead-design.md)."""
+    plan4:g1:l1 = 한 턴 더 보기 — 설계 docs/2026-11-18-planner-two-turn-lookahead-design.md,
+    plan8:c1 = 플레이어 동점 깨기를 씨앗으로 — 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2)."""
     head, *rest = name.split(":")
     values = {"beam": int(head[4:] or PlannerConfig().beam)}
     for part in rest:
@@ -45,14 +49,14 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
                "g": "goal_step", "t": "goal_together", "m": "move_attack_cells",
                "q": "reply_move_attack_cells", "l": "lookahead", "s": "survival", "a": "approach",
                "w": "ratio", "k": "log_approach", "p": "preserve", "i": "must_act",
-               "v": "step_anchor", "b": "pooled_chance", "y": "preserve_hurt"}.get(part[:1])
+               "v": "step_anchor", "b": "pooled_chance", "y": "preserve_hurt", "c": "seeded_ties"}.get(part[:1])
         if key is None:
             raise ValueError(f"모르는 계획 AI 설정: {part} "
                              "(f겁, o기회, n유닛당 후보, r다시 매김, d빔 다양성, g승리 대상 걸음, t함께 닿음, "
                              "m이동 + 공격 도착 칸, q응수 도착 칸, l한 턴 더 보기, s살아 있음, a걸음 포화, w자산 비율, k걸음 로그, p자기 보존, i행동 규칙, "
-                             "v걸음 벌점 대상 고정, b기회 모으기, y다친 유닛 살리기)")
+                             "v걸음 벌점 대상 고정, b기회 모으기, y다친 유닛 살리기, c동점 깨기)")
         integer = key in ("per_unit", "rerank", "distinct", "move_attack_cells", "reply_move_attack_cells", "lookahead",
-                          "approach", "log_approach", "step_anchor", "pooled_chance")
+                          "approach", "log_approach", "step_anchor", "pooled_chance", "seeded_ties")
         values[key] = int(part[1:]) if integer else float(part[1:])
     if values.get("rerank", 0) < 0:
         raise ValueError(f"다시 매김 수는 0 이상이어야 합니다: {name}")
@@ -73,9 +77,24 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
         raise ValueError(f"한 턴 더 보기는 0 또는 1이어야 합니다: {name}")
     if values.get("step_anchor", 0) not in (0, 1) or values.get("pooled_chance", 0) not in (0, 1):
         raise ValueError(f"판 값 고치기(v·b)는 0 또는 1이어야 합니다: {name}")
+    if values.get("seeded_ties", 0) not in (0, 1):
+        raise ValueError(f"동점 깨기(c)는 0 또는 1이어야 합니다: {name}")
+    if values.get("seeded_ties", 0) and side is Side.ENEMY:
+        raise ValueError(f"동점 깨기(c)는 플레이어 계획 AI에만 씁니다(적은 Core 판과 같은 차례로 깬다): {name}")
     config = PlannerConfig(**values)
     prefix = "enemy" if side is Side.ENEMY else "player"
     return PlannerPolicy(side, config, name=f"{prefix}-{name}")
+
+
+TIE_EPSILON = 1e-6    # 계획 값이 이만큼 이하로 다르면 같은 값(동점)으로 본다(MS-0: 실제 동점은 정확히 같고, 다른 값은 0.5 이상 다르다)
+
+
+def tie_seed(battle_seed: int, state: BattleState, side: Side, plan_number: int) -> int:
+    """동점 깨기 난수의 씨앗(판 씨앗·라운드·진영·이 정책의 계획 번호). 전투 난수·판 미리보기 난수와 따로다.
+    문자열 hash는 프로세스마다 달라 쓰지 않는다."""
+    side_index = 0 if side is Side.PLAYER else 1
+    mixed = ((battle_seed * 1_000_003 + state.round) * 2 + side_index) * 1_000_033 + plan_number
+    return (mixed ^ 0x5DEECE66D) & 0xFFFFFFFF
 
 
 def prediction_seed(state: BattleState, side: Side) -> int:
@@ -122,6 +141,8 @@ class PlanStats:
     beam_steps: int = 0     # 빔 단계 수(남긴 판이 있는 단계)
     beam_nodes: int = 0     # 빔에 남긴 판 수(단계 합)
     beam_results: int = 0   # 그중 결과 열쇠가 다른 것의 수(단계 합) — 빔 다양성 지표
+    ties: int = 0           # 계획을 고를 때 가장 좋은 값이 둘 이상이었던 수(동점 깨기를 끈 때도 센다)
+    tie_changes: int = 0    # 그중 동점 깨기가 먼저 모은 것과 다른 것을 고른 수
 
 
 class PlannerPolicy(Policy):
@@ -132,7 +153,12 @@ class PlannerPolicy(Policy):
         self.stats = PlanStats()
         self._plan: list = []
         self._turn_key = None
+        self._battle_seed: int | None = None
         self.last_plan: dict = {}
+
+    def begin_battle(self, seed: int) -> None:
+        """판 시작: 판 씨앗을 기억한다(동점 깨기용)."""
+        self._battle_seed = seed
 
     def act(self, state: BattleState):
         if state.turn_side is not self.side:
@@ -153,9 +179,11 @@ class PlannerPolicy(Policy):
     # ---------------------------------------------------------------- 계획
     def _make_plan(self, state: BattleState) -> list:
         """[(행동, 행동 전 판 서명, 행동 뒤 판 서명)]. 실행 때 행동 전 서명이 다르면 다시 계획한다."""
+        config = self.config
+        if config.seeded_ties and self._battle_seed is None:
+            raise ValueError(f"{self.name}: 동점 깨기(c1)는 판 씨앗이 필요합니다(판 시작 알림 begin_battle을 먼저 부르세요)")
         started = time.perf_counter()
         self.stats.plans += 1
-        config = self.config
         seed = prediction_seed(state, self.side)
         root = state.clone()
         root.rng = random.Random(seed)
@@ -198,9 +226,13 @@ class PlannerPolicy(Policy):
             if frontier and frontier[0].state.outcome is not None:
                 break
         fast_best = best           # 빠른 V 1등(다시 매김을 끄면 이것을 둔다)
-        deep = self._rerank(pool, evaluator, seed) if config.rerank_count > 0 else None
+        deep = self._rerank(pool, evaluator, seed, state) if config.rerank_count > 0 else None
         if deep is not None:
             best = deep[0]
+        else:                      # 빠른 V 길: 모은 판 중 계획 값이 빠른 V 1등과 같은 것(모은 차례)이 동점 묶음
+            best_value = self._plan_value(fast_best)
+            tied = [n for n in pool if abs(self._plan_value(n) - best_value) <= TIE_EPSILON]
+            best = self._choose(tied, fast_best, state)
         self.stats.seconds += time.perf_counter() - started
         self.last_plan = {"value": fast_best.value, "start": start.value, "actions": len(best.steps),
                           "breakdown": evaluator.breakdown(best.state, self.side)}
@@ -250,28 +282,51 @@ class PlannerPolicy(Policy):
                 break
         return kept
 
-    def _rerank(self, pool: list[_Node], evaluator: Evaluator, seed: int) -> tuple[_Node, dict, bool] | None:
+    def _rerank(self, pool: list[_Node], evaluator: Evaluator, seed: int,
+                state: BattleState) -> tuple[_Node, dict, bool] | None:
         """빠른 V 상위 M개를 깊은 평가로 다시 매겨 (고른 판, 그 깊은 평가 내역, 빠른 V 1등과 다른가).
-        후보가 하나뿐이면 None.
-        같으면 빠른 V가 큰 것, 그것도 같으면 먼저 모은 것(정렬이 안정적이라 앞에 있는 것)."""
+        후보가 하나뿐이면 None. 고르기는 `_pick_deep`(동점이면 먼저 모은 것, 동점 깨기를 켜면 씨앗으로)."""
         top = sorted(pool, key=lambda n: -self._plan_value(n))[:self.config.rerank_count]
         if len(top) < 2:
             return None
         started = time.perf_counter()
-        chosen, chosen_breakdown = None, None
-        for node in top:
-            breakdown = evaluator.deep_breakdown(node.state, self.side, seed)
-            idle = self.idle_cost(node)
-            if idle:     # 행동 규칙: 깊은 평가 값에서도 같은 벌점을 뺀다(끄면 옛 내역 그대로)
-                breakdown = dict(breakdown, idleCost=idle, total=breakdown["total"] - idle)
-            if chosen is None or breakdown["total"] > chosen_breakdown["total"]:
-                chosen, chosen_breakdown = node, breakdown
+        chosen, chosen_breakdown = self._pick_deep(self._deep_ranked(top, evaluator, seed), state)
         self.stats.reranks += 1
         self.stats.deep_evals += len(top)
         flipped = chosen is not top[0]
         self.stats.flips += flipped
         self.stats.deep_seconds += time.perf_counter() - started
         return chosen, chosen_breakdown, flipped
+
+    def _deep_ranked(self, top: list[_Node], evaluator: Evaluator, seed: int) -> list[tuple[_Node, dict]]:
+        """후보마다 (판, 깊은 평가 내역)을 깊은 값이 큰 차례로. 같으면 모은 차례(정렬이 안정적이다).
+        1등은 옛 규칙("더 클 때만 바꿈")과 같다. 고르기와 첫 수 탐침(sim/opening_probe.py)이 함께 쓴다."""
+        scored = []
+        for node in top:
+            breakdown = evaluator.deep_breakdown(node.state, self.side, seed)
+            idle = self.idle_cost(node)
+            if idle:     # 행동 규칙: 깊은 평가 값에서도 같은 벌점을 뺀다(끄면 옛 내역 그대로)
+                breakdown = dict(breakdown, idleCost=idle, total=breakdown["total"] - idle)
+            scored.append((node, breakdown))
+        return sorted(scored, key=lambda item: -item[1]["total"])
+
+    def _pick_deep(self, ranked: list[tuple[_Node, dict]], state: BattleState) -> tuple[_Node, dict]:
+        """깊은 평가 순위 목록에서 둘 것: 1등과 같은 값(차이 TIE_EPSILON 이하)이 동점 묶음."""
+        best_total = ranked[0][1]["total"]
+        tied = [item for item in ranked if best_total - item[1]["total"] <= TIE_EPSILON]
+        return self._choose(tied, ranked[0], state)
+
+    def _choose(self, tied: list, default, state: BattleState):
+        """동점 묶음에서 하나: 끄면 default(먼저 모은 것), 켜면 동점 깨기 난수로. 묶음이 둘 이상이면 통계에 센다."""
+        if len(tied) < 2:
+            return default
+        self.stats.ties += 1
+        if not self.config.seeded_ties:
+            return default
+        rng = random.Random(tie_seed(self._battle_seed, state, self.side, self.stats.plans))
+        chosen = tied[rng.randrange(len(tied))]
+        self.stats.tie_changes += chosen is not default
+        return chosen
 
     def _step_signatures(self, state: BattleState, option: Option):
         """옵션의 행동마다 (행동, 그 뒤 판 서명)."""
