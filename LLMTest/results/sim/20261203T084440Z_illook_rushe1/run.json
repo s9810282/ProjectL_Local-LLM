@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P22', 'Combat_LD_P25', 'Combat_LD_P30', 'Combat_LD_P34']",
+    "seeds": "1",
+    "seed_start": "1",
+    "player": "plan8:c1",
+    "enemy": "plan4:g1:l1:i0.25:v1:b1:rush:e1",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261203T084440Z_illook_rushe1"
+  },
+  "battles": 4
+}
