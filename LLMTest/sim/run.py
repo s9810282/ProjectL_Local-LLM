@@ -156,6 +156,8 @@ def run_battle(stage: StageDef, assets: GameAssets, player: Policy, enemy: Polic
                                           "ties": stats.ties, "tie_changes": stats.tie_changes,
                                           "seconds": round(stats.seconds, 3),
                                           "deep_seconds": round(stats.deep_seconds, 3)}
+            if policy.intent is not None:      # 의도 층이 있을 때만: 국면 시간표(없으면 기록 꼴이 옛것과 같다)
+                record.planner[side.value]["intent"] = policy.intent.timetable()
     record.seconds = round(time.perf_counter() - started, 2)
     return record, actions_log + [{"log": state.log}] if keep_actions else []
 

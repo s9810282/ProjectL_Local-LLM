@@ -6,6 +6,7 @@
   python -m sim.playstyle_compare stages <playstyle 폴더> [--md <파일>]
   python -m sim.playstyle_compare profile 기준=<폴더> A=<폴더> B=<폴더> C=<폴더> [--md <파일>]   (처음 것이 기준)
   python -m sim.playstyle_compare intent 기준=<폴더> [복제=<폴더>] A_<이름>=<폴더> B_<이름>=<폴더> C_<이름>=<폴더> ... [--md <파일>]
+  python -m sim.playstyle_compare prototype 기준=<폴더> [가중치=<폴더> ...] 의도=<폴더> [--md <파일>]
 
 - 같은 판은 하나로 센다(F1): 조합(스테이지 × 상대) 안에서 기록이 같은 판은 씨앗이 가장 작은 것만 남긴다.
   짝 비교(드러남)는 기준·새 값이 **둘 다** 같은 짝을 하나로, 절대 기준·자연스러움·하한은 **새 값만으로** 같은 판을 하나로
@@ -40,6 +41,13 @@
     다른 성격의 열이 하나라도 없으면 판정 못함(기록 없음)이고 통과하지 않는다.
   - 열 이름의 첫 글자(A·B·C, 그다음 '_' 또는 끝)가 그 열이 볼 성격이다. `기준`은 비교 대상, `복제`는 값만 싣는다.
   - 통과(도구) = 공통 모두 + 하한 + 그 성격 핵심 모두 + 구별됨. 눈 점검(EV4)은 도구 밖이다.
+- 의도 층 실증 판정 `prototype`(2026-12-03, 설계 docs/2026-12-03-enemy-intent-layer-prototype-design.md §3, 계획 TP-14):
+  - 판정은 `의도` 열에만 한다. `기준`은 비교 대상이고 그 밖의 열(예: `가중치`)은 값만 싣는다. 선은 재기 전에 설계에서 정했다.
+  - P1 때를 맞추나: 돌입 파도 B7이 기준보다 묶음째로 성격 쪽(p < 0.05)이고 전체 0.60 이상 + 값이 있는 스테이지의 12/15 이상.
+  - P2 모이나: 뭉침 B1·홀로 앞섬 B2의 묶음 검정. 보고만 한다.
+  - P3 돌입 중에는 자연스러운가: 돌입 턴만 센 D1r ≤ 0.35, D3r ≥ 0.75(값이 있는 스테이지 모두).
+  - P4 멈추지 않나: D2 < 0.10·D6 ≤ 0.25(스테이지 모두), 시간 초과 ≤ 0.10, 적이 한 번도 공격하지 않은 판 0.
+  - 실증됨 = P1 + P3 + P4.
 """
 
 from __future__ import annotations
@@ -55,6 +63,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "sim"
 
+from .intent import is_word_token  # noqa: E402
 from .outcome_compare import flip_p  # noqa: E402
 from .playstyle import ALL_METRICS, FEW_ATTACKS, METRICS, ROLE_PARTS, STREAK_TURNS  # noqa: E402
 
@@ -103,6 +112,13 @@ INTENT_PERSONAS = {
           ("C1", "C2n", "C2a"), ("C2v",)),
 }
 INTENT_STAGE_SHARE = 12 / 15     # 핵심 항목 R1·구별됨 S8: 15판이면 12판
+
+# ---------------------------------------------------------------- 의도 층 실증 판정의 선(설계 2026-12-03 §3, 재기 전에 정함)
+PROTO_WAVE = ("B7", 0.60)                                 # P1: 돌입 파도
+PROTO_GATHER = ("B1", "B2")                               # P2: 뭉침·홀로 앞섬(보고만)
+PROTO_RUSH_NATURAL = (("D1r", 0.35), ("D3r", 0.75))        # P3: 돌입 턴만 센 자연스러움(값이 있는 스테이지 모두)
+PROTO_FLOOR = (("D2", 0.10, True), ("D6", 0.25, False))    # P4: (지표, 선, 선과 같으면 못 미침) — 스테이지 모두
+PROTO_VALUES = ("B7", "B1", "B2", "B8", "B5", "D1", "D3", "D1r", "D3r", "D2", "D5", "D6")   # 값 표에 싣는 지표
 
 
 def load(folder: Path) -> dict:
@@ -194,6 +210,8 @@ def cluster_toward(metric: dict) -> bool:
 def knob(name: str, letter: str) -> float:
     """계획 AI 이름(plan4:…)에서 그 글자 설정의 값(없으면 0)."""
     for part in name.split(":")[1:]:
+        if is_word_token(part):     # 낱말 토큰(의도 층 `rush`)은 글자 설정이 아니다
+            continue
         if part[:1] == letter:
             try:
                 return float(part[1:])
@@ -673,6 +691,97 @@ def intent_text(named: list[tuple[str, dict]], result: dict) -> str:
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------- 의도 층 실증 판정(설계 2026-12-03 §3, 계획 TP-14)
+def judge_prototype(base: dict, new: dict) -> dict:
+    """의도 층 실증 판정 P1~P4. new = 의도 열. 같은 판을 하나로 세는 법은 의도 판정(judge_intent)과 같다:
+    기준과의 묶음 비교는 둘 다 같은 짝을 하나로, 선 판정과 하한은 새 값만으로 같은 판을 하나로."""
+    shared = sorted(set(base) & set(new))
+    keys = distinct_keys(shared, base, new)
+    own = distinct_keys(shared, new)
+    name, line = PROTO_WAVE
+    cl = clusters(base, new, keys, name)
+    wave = core_line(new, own, name, line)
+    toward = cluster_toward({"clusters": cl})
+    p1 = dict(name=name, line=line, clusters=cl, toward=toward, new=wave, ok=toward and wave["ok"])
+    p2 = []
+    for metric in PROTO_GATHER:
+        metric_clusters = clusters(base, new, keys, metric)
+        p2.append(dict(name=metric, value=pooled([new[k] for k in own], metric), clusters=metric_clusters,
+                       toward=cluster_toward({"clusters": metric_clusters})))
+    p3 = []
+    for metric, metric_line in PROTO_RUSH_NATURAL:
+        met, total, missed = present_line(new, own, metric, metric_line)
+        p3.append(dict(name=metric, line=metric_line, value=pooled([new[k] for k in own], metric), met=met, total=total,
+                       missed=missed, ok=total > 0 and met == total))
+    floor = []
+    for metric, metric_line, strict in PROTO_FLOOR:
+        met, total, missed = present_line(new, own, metric, metric_line, strict)
+        floor.append(dict(name=metric, line=metric_line, strict=strict, value=pooled([new[k] for k in own], metric),
+                          met=met, total=total, missed=missed, ok=met == total))
+    timeout, never = broken(new, own)[:2]
+    p4 = dict(lines=floor, timeout=timeout, never=never,
+              ok=all(item["ok"] for item in floor) and timeout <= TIMEOUT_CAP and never == 0)
+    p3_ok = all(item["ok"] for item in p3)
+    return dict(p1=p1, p2=p2, p3=p3, p3_ok=p3_ok, p4=p4, proven=p1["ok"] and p3_ok and p4["ok"],
+                battles=len(own), pairs=len(keys))
+
+
+def _missed_text(missed: list) -> str:
+    return ", ".join(f"{label} {fmt(v)}" for label, v in missed) or "없음"
+
+
+def prototype_text(named: list[tuple[str, dict]]) -> str:
+    """의도 층 실증의 값 표와 판정 표(마크다운). named에 `기준`과 `의도`가 있어야 한다. 그 밖의 열은 값만 싣는다."""
+    table_of = dict(named)
+    base, new = table_of.get("기준"), table_of.get("의도")
+    if base is None or new is None:
+        raise ValueError("`기준=<폴더>`와 `의도=<폴더>`가 있어야 합니다")
+    result = judge_prototype(base, new)
+    own_keys = {name: distinct_keys(list(rows), rows) for name, rows in named}
+    lines = ["의도 층 실증 판정(같은 판은 하나로 모은 값). 판정은 `의도` 열에만 한다. 선은 재기 전에 정했다(설계 §3).",
+             "괄호 = 기준과 묶음째 비교(성격 쪽/반대 쪽/같음 묶음 수, 부호 뒤집기 p). ▲ 묶음째로 성격 쪽 · ▽ 반대 쪽 · · 뚜렷하지 않음(p < 0.05).", ""]
+    header = ["지표", "방향"] + [name for name, _ in named]
+    table = []
+    for metric in PROTO_VALUES:
+        row = [f"{metric} {ALL_METRICS[metric][1]}", "↑" if ALL_METRICS[metric][0] > 0 else "↓"]
+        for name, rows in named:
+            text = fmt(pooled([rows[k] for k in own_keys[name]], metric))
+            if name != "기준" and text != "-":
+                shared = sorted(set(base) & set(rows))
+                toward, away, same, p = clusters(base, rows, distinct_keys(shared, base, rows), metric)
+                if toward + away + same:
+                    mark = "▲" if toward > away and p < CLUSTER_P else ("▽" if away > toward and p < CLUSTER_P else "·")
+                    text += f" {mark} ({toward}/{away}/{same}, p {p:.3f})"
+            row.append(text)
+        table.append(row)
+    for label, index in (("적 승률", 2), ("시간 초과 비율", 0)):
+        table.append([label, ""] + [f"{broken(rows, own_keys[name])[index]:.3f}" for name, rows in named])
+    table.append(["적이 한 번도 공격하지 않은 판", ""] + [str(broken(rows, own_keys[name])[1]) for name, rows in named])
+    table.append(["판 수(같은 판은 하나로)", ""] + [str(len(own_keys[name])) for name, _ in named])
+    lines += ["### 값", "", markdown(header, table), ""]
+
+    p1, p4 = result["p1"], result["p4"]
+    toward, away, same, p = p1["clusters"]
+    verdicts = [["P1 때를 맞추나", f"{p1['name']} 기준보다 묶음째 성격 쪽(p < 0.05) + 전체 ≥ {p1['line']:.2f} + 12/15",
+                 f"묶음 {toward}/{away}/{same}, p {p:.3f} · 전체 {fmt(p1['new']['value'])} · 스테이지 {p1['new']['met']}/{p1['new']['total']}"
+                 f" (못 미친 곳: {_missed_text(p1['new']['missed'])})",
+                 "넘음" if p1["ok"] else "걸림"]]
+    gather = " · ".join(f"{i['name']} {fmt(i['value'])} ({i['clusters'][0]}/{i['clusters'][1]}/{i['clusters'][2]}, p {i['clusters'][3]:.3f})"
+                        f"{' 성격 쪽' if i['toward'] else ''}" for i in result["p2"])
+    verdicts.append(["P2 모이나", "B1·B2가 기준보다 묶음째 성격 쪽", gather, "(보고만)"])
+    rush = " · ".join(f"{i['name']} {fmt(i['value'])}, 스테이지 {i['met']}/{i['total']} (못 미친 곳: {_missed_text(i['missed'])})"
+                      for i in result["p3"])
+    verdicts.append(["P3 돌입 중에는 자연스러운가", "D1r ≤ 0.35 · D3r ≥ 0.75(값이 있는 스테이지 모두)", rush,
+                     "넘음" if result["p3_ok"] else "걸림"])
+    floor = " · ".join(f"{i['name']} {fmt(i['value'])}, 스테이지 {i['met']}/{i['total']} (못 미친 곳: {_missed_text(i['missed'])})"
+                       for i in p4["lines"])
+    verdicts.append(["P4 멈추지 않나", "D2 < 0.10 · D6 ≤ 0.25(스테이지 모두) · 시간 초과 ≤ 0.10 · 공격 없는 판 0",
+                     f"{floor} · 시간 초과 {p4['timeout']:.3f} · 공격 없는 판 {p4['never']}", "넘음" if p4["ok"] else "걸림"])
+    lines += ["### 판정", "", markdown(["항목", "넘는 조건", "값", "판정"], verdicts), "",
+              f"**실증됨 = P1 + P3 + P4 → {'실증됨' if result['proven'] else '아님'}**"]
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------- 스테이지별 값
 STAGE_COLUMNS = ("Astar", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9",
                  "B1", "B2", "B3", "B4", "B5", "C1", "C1t", "C2", "C2n", "C2a", "C2v", "C3", "C4", "D1", "D2", "D3")
@@ -750,6 +859,9 @@ def main(argv: list[str] | None = None) -> int:
     intent_parser = sub.add_parser("intent")
     intent_parser.add_argument("named", nargs="+", help="기준=폴더 [복제=폴더] A_이름=폴더 B_이름=폴더 C_이름=폴더 ...")
     intent_parser.add_argument("--md", type=Path, default=None)
+    proto_parser = sub.add_parser("prototype")
+    proto_parser.add_argument("named", nargs="+", help="기준=폴더 [가중치=폴더 ...] 의도=폴더")
+    proto_parser.add_argument("--md", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.command == "compare":
         base = load(args.base)
@@ -763,6 +875,19 @@ def main(argv: list[str] | None = None) -> int:
                 raise SystemExit(f"이름=폴더 꼴이어야 합니다: {item}")
             named.append((name, load(Path(folder))))
         text = intent_text(named, intent(named))
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+        if args.md:
+            args.md.write_bytes((text + "\n").encode("utf-8"))     # Windows에서도 LF로
+    elif args.command == "prototype":
+        named = []
+        for item in args.named:
+            name, sep, folder = item.partition("=")
+            if not sep:
+                raise SystemExit(f"이름=폴더 꼴이어야 합니다: {item}")
+            named.append((name, load(Path(folder))))
+        text = prototype_text(named)
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         print(text)

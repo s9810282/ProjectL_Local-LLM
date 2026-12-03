@@ -18,6 +18,8 @@
   고른다. 판 씨앗은 판 시작 알림(`begin_battle`)으로 받는다. 끄면(0) 먼저 모은 것(옛 동작).
 - 성격 세팅(설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md, `:j`·`:u`·`:x`·`:h`·`:z`): 판 값 항은 evaluate.py가
   더한다. 빠른 판 값에만 들므로 한 턴 더 보기(`:l1`)와 함께만 받는다(계획 TP-2·TP-13). 끄면(0) 옛 동작.
+- 의도 층(설계 docs/2026-12-03-enemy-intent-layer-prototype-design.md, 낱말 토큰 `:rush`): intent.py가 턴 시작에 국면을 정하고
+  유닛의 후보를 국면의 규칙으로 거른다. 판 값과 탐색은 그대로다. 없으면 `act`·`_candidates`는 옛 길을 그대로 탄다.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ import time
 
 from .analysis import Option, attack_destinations, simulate, unit_options
 from .evaluate import Evaluator, PlannerConfig
+from .intent import INTENT_NAMES, is_word_token, make_intent
 from .policy import Policy
 from .rules import EndTurn
 from .state import ActionUse, BattleState, Unit
@@ -40,29 +43,40 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
         [:m{이동 + 공격 도착 칸 수}][:q{응수 도착 칸 수}][:l{한 턴 더 보기}][:s{살아 있음}][:a{걸음 포화}][:w{자산 비율}][:k{걸음 로그}][:p{자기 보존}][:i{행동 규칙}]
         [:v{걸음 벌점 대상 고정 0|1}][:b{기회 모으기 0|1}][:y{다친 유닛 살리기}][:c{동점 깨기 0|1, 플레이어만}]
         [:j{뭉침}][:u{홀로 노출}][:x{역할 배수 0~1}][:h{전열}][:z{별동대}](성격 세팅, :l1과 함께만)
+        [:rush](의도 층 — 글자만으로 된 두 글자 이상 토큰은 낱말 토큰이다. 글자 토큰은 늘 숫자가 붙는다)
+        [:e{모으기 상한 턴 수}](`:rush`와 함께만. 없으면 2 = 설계 값 — 계획 docs/2026-12-03-enemy-intent-layer-prototype-plan.md §7.4)
     (예: plan4 = 다시 매김 4, plan4:r0 = 다시 매김 끔(옛 동작), plan4:d1 = 빔 다양성 켬, plan4:f0.8:o0.3:r8,
     plan4:g1:t0.5 = 승리 대상 노림 켬 — 설계 docs/2026-11-14-planner-goal-pressure-design.md,
     plan4:g1:m3:q2 = 이동 + 공격 도착 칸 거름 — 설계 docs/2026-11-18-planner-candidate-pruning-design.md,
     plan4:g1:l1 = 한 턴 더 보기 — 설계 docs/2026-11-18-planner-two-turn-lookahead-design.md,
     plan8:c1 = 플레이어 동점 깨기를 씨앗으로 — 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2,
-    plan4:g1:l1:i0.25:v1:b1:j1:u1 = 집단 돌입형, …:x1:h1:z1 = 역할 정적형 — 설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md)."""
+    plan4:g1:l1:i0.25:v1:b1:j1:u1 = 집단 돌입형, …:x1:h1:z1 = 역할 정적형 — 설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md,
+    plan4:g1:l1:i0.25:v1:b1:rush = 집단 돌입형을 의도 층으로 — 설계 docs/2026-12-03-enemy-intent-layer-prototype-design.md)."""
     head, *rest = name.split(":")
     values = {"beam": int(head[4:] or PlannerConfig().beam)}
     for part in rest:
+        if is_word_token(part):     # 낱말 토큰은 글자 표보다 먼저 읽는다(`rush`의 r은 다시 매김이 아니다)
+            if part not in INTENT_NAMES:
+                raise ValueError(f"모르는 의도 층 {part}(있는 것: {', '.join(INTENT_NAMES)}): {name}")
+            if "intent" in values:
+                raise ValueError(f"의도 층은 하나만 씁니다: {name}")
+            values["intent"] = part
+            continue
         key = {"f": "fear", "o": "opportunity", "n": "per_unit", "r": "rerank", "d": "distinct",
                "g": "goal_step", "t": "goal_together", "m": "move_attack_cells",
                "q": "reply_move_attack_cells", "l": "lookahead", "s": "survival", "a": "approach",
                "w": "ratio", "k": "log_approach", "p": "preserve", "i": "must_act",
                "v": "step_anchor", "b": "pooled_chance", "y": "preserve_hurt", "c": "seeded_ties",
-               "j": "cohesion", "u": "lone_exposure", "x": "role_weight", "h": "front_line", "z": "detachment"}.get(part[:1])
+               "j": "cohesion", "u": "lone_exposure", "x": "role_weight", "h": "front_line", "z": "detachment",
+               "e": "gather_cap"}.get(part[:1])
         if key is None:
             raise ValueError(f"모르는 계획 AI 설정: {part} "
                              "(f겁, o기회, n유닛당 후보, r다시 매김, d빔 다양성, g승리 대상 걸음, t함께 닿음, "
                              "m이동 + 공격 도착 칸, q응수 도착 칸, l한 턴 더 보기, s살아 있음, a걸음 포화, w자산 비율, k걸음 로그, p자기 보존, i행동 규칙, "
                              "v걸음 벌점 대상 고정, b기회 모으기, y다친 유닛 살리기, c동점 깨기, "
-                             "j뭉침, u홀로 노출, x역할 배수, h전열, z별동대)")
+                             "j뭉침, u홀로 노출, x역할 배수, h전열, z별동대, e모으기 상한)")
         integer = key in ("per_unit", "rerank", "distinct", "move_attack_cells", "reply_move_attack_cells", "lookahead",
-                          "approach", "log_approach", "step_anchor", "pooled_chance", "seeded_ties")
+                          "approach", "log_approach", "step_anchor", "pooled_chance", "seeded_ties", "gather_cap")
         values[key] = int(part[1:]) if integer else float(part[1:])
     if values.get("rerank", 0) < 0:
         raise ValueError(f"다시 매김 수는 0 이상이어야 합니다: {name}")
@@ -94,6 +108,10 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
         raise ValueError(f"역할 배수(x)는 1 이하여야 합니다: {name}")
     if any(values.get(k, 0) > 0 for k in persona) and values.get("lookahead", 0) != 1:
         raise ValueError(f"성격 세팅 값(j·u·x·h·z)은 한 턴 더 보기(l1)와 함께만 씁니다(성격 세팅 계획 TP-2): {name}")
+    if "gather_cap" in values and not values.get("intent"):
+        raise ValueError(f"모으기 상한(e)은 의도 층 rush와 함께만 씁니다: {name}")
+    if values.get("gather_cap", 0) < 0:
+        raise ValueError(f"모으기 상한(e)은 0 이상이어야 합니다: {name}")
     config = PlannerConfig(**values)
     prefix = "enemy" if side is Side.ENEMY else "player"
     return PlannerPolicy(side, config, name=f"{prefix}-{name}")
@@ -168,10 +186,13 @@ class PlannerPolicy(Policy):
         self._turn_key = None
         self._battle_seed: int | None = None
         self.last_plan: dict = {}
+        self.intent = make_intent(config.intent, side, config.gather_cap)     # 의도 층(없으면 None = 옛 동작)
 
     def begin_battle(self, seed: int) -> None:
-        """판 시작: 판 씨앗을 기억한다(동점 깨기용)."""
+        """판 시작: 판 씨앗을 기억한다(동점 깨기용). 의도 층이 있으면 국면 기억을 지운다."""
         self._battle_seed = seed
+        if self.intent is not None:
+            self.intent.reset()
 
     def act(self, state: BattleState):
         if state.turn_side is not self.side:
@@ -180,6 +201,8 @@ class PlannerPolicy(Policy):
         expected = self._plan[0][1] if self._plan else None
         if key != self._turn_key:
             self._turn_key = key
+            if self.intent is not None:     # 턴 시작에 한 번: 국면·집결 칸·주 대상 순서(같은 턴의 다시 계획은 그대로 쓴다)
+                self.intent.begin_turn(state, self.config)
             self._plan = self._make_plan(state)
         elif self._plan and expected != signature(state):
             self.stats.replans += 1
@@ -350,6 +373,8 @@ class PlannerPolicy(Policy):
 
     def _candidates(self, state: BattleState, unit: Unit, evaluator: Evaluator):
         """유닛 하나의 확장 후보: 공격 조합 전부 + 이동만 상위 move_only개 → V 상위 per_unit개."""
+        if self.intent is not None:
+            return self._intent_candidates(state, unit, evaluator)
         config = self.config
         attacks, moves = [], []
         # 속도 개선 SP1: 이동 + 공격은 빠른 점수 상위 도착 칸에서만 만든다(끄면 None = 옛 동작)
@@ -363,6 +388,37 @@ class PlannerPolicy(Policy):
             moves = moves[:config.move_only]
         scored = []
         for option in attacks + moves:
+            after = simulate(state, option.actions())
+            self.stats.nodes += 1
+            scored.append((option, after, evaluator.value(after, self.side)))
+        scored.sort(key=lambda item: -item[2])
+        return scored[:config.per_unit]
+
+    def _intent_candidates(self, state: BattleState, unit: Unit, evaluator: Evaluator):
+        """의도 층이 있을 때의 후보. 만들고 매기는 방법은 `_candidates`와 같고, 이동만 하는 후보를 상위 move_only개로
+        자르기 **전에** 국면의 규칙으로 거른다(설계 §1). 모으는 턴에는 공격 후보를 만들지 않는다(G1)."""
+        config, intent = self.config, self.intent
+        if intent.gathering:
+            attack_cells = set()        # 이동 + 공격을 만들지 않는다(제자리 공격은 아래에서 버린다)
+        else:
+            attack_cells = Evaluator.best_cells(
+                attack_destinations(state, unit) if config.move_attack_cells > 0 else [],
+                lambda cell: evaluator.move_attack_score(state, unit, cell), config.move_attack_cells)
+        attacks, moves = [], []
+        for option in unit_options(state, unit, attack_cells=attack_cells):
+            (attacks if option.attack is not None else moves).append(option)
+        scored = []
+        if intent.gathering:
+            moves = intent.gather_moves(state, unit, moves, evaluator)
+        else:
+            for option in attacks:      # 공격 후보는 옛 길에서도 모두 엔진으로 돌린다. 돌린 판으로 주 대상을 맞혔는지 본다
+                after = simulate(state, option.actions())
+                self.stats.nodes += 1
+                scored.append((option, after, evaluator.value(after, self.side)))
+            scored, moves = intent.rush_options(state, unit, scored, moves)
+        if moves:
+            moves = sorted(moves, key=lambda o: -self._quick_move_score(state, unit, o, evaluator))[:config.move_only]
+        for option in moves:
             after = simulate(state, option.actions())
             self.stats.nodes += 1
             scored.append((option, after, evaluator.value(after, self.side)))

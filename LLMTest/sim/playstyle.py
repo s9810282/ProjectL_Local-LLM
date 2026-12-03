@@ -18,6 +18,9 @@
   METRICS와 따로 INTENT_METRICS에 둔다(세는 것은 ALL_METRICS).
   D4 처치 놓침 · D5 자멸 · D6 공격 없는 왕복 · A11/A12 HEAVY/CANNON 맞은 몫 · B6 첫 진입 동시성 · B7 돌입 파도 · B8 화력 집중 ·
   C5 교환비. A11·A12·C5는 판 전체 사건 기록을 턴 표지로 갈라 센다(계획 TP-3).
+- 국면이 있는 성격의 자연스러움(2026-12-03, docs/2026-12-03-enemy-intent-layer-prototype-design.md IL8, 계획 TP-13):
+  PHASE_METRICS의 D1r·D3r은 판 기록의 국면 시간표(planner.enemy.intent)에서 돌입으로 적힌 적 턴만 D1·D3과 같은 식으로 센다.
+  시간표가 없는 기록은 분모가 0이다. 옛 지표의 값은 바뀌지 않는다.
 
 사용:
   python -m sim.playstyle <결과 폴더> [...] [--jobs 15] [--out <폴더>]
@@ -104,7 +107,12 @@ INTENT_METRICS = {
     # 적이 준 정규화 피해 ÷ 받은 정규화 피해(정규화 = 남은 체력까지만 센 피해 ÷ 최대 체력, 공격·처치 연쇄·자폭)
     "C5": (+1, "교환비(준 피해 ÷ 받은 피해)"),
 }
-ALL_METRICS = {**METRICS, **INTENT_METRICS}
+# 국면이 있는 성격(의도 층 실증)의 자연스러움: 돌입 턴만 센 D1·D3. 모으는 성격은 모으는 턴에 일부러 치지 않고 다가가지 않는다.
+PHASE_METRICS = {
+    "D1r": (-1, "돌입 턴에 칠 수 있는데 안 침"),
+    "D3r": (+1, "돌입 턴에 칠 수 없을 때 접근(안 다친 유닛)"),
+}
+ALL_METRICS = {**METRICS, **INTENT_METRICS, **PHASE_METRICS}
 # 역할 한 값 A*에 들어가는 (카테고리, 지표) — 작을수록 좋은 지표는 1 − 값으로 맞춘다(설계 §4.1).
 # RIDER 몫은 2026-12-02부터 넉백(A3·A4) 대신 별동대 A9 하나다(성격 세팅 계획 TP-9). A3·A4는 그대로 세어 내기만 한다.
 ROLE_PARTS = {Category.MAIN: ("A1", "A2"), Category.RIDER: ("A9",),
@@ -275,6 +283,15 @@ def declined_attackers(turn: EnemyTurn, steps: list, attackers: set[int]) -> set
     return declined
 
 
+def rush_rounds(record: dict) -> set[int]:
+    """판 기록의 국면 시간표에서 돌입으로 적힌 라운드. 시간표가 없으면(의도 층이 없는 설정·옛 기록) 빈 집합."""
+    planner = record.get("planner") or {}
+    if isinstance(planner, str):       # battles.csv에서 읽은 기록은 JSON 문자열이다
+        planner = json.loads(planner) if planner else {}
+    turns = ((planner.get(Side.ENEMY.value) or {}).get("intent") or {}).get("turns", [])
+    return {int(turn["round"]) for turn in turns if turn.get("phase") == "rush"}
+
+
 # ---------------------------------------------------------------- 판 하나
 def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list[list], record: dict,
                    final: BattleState | None = None) -> dict:
@@ -289,6 +306,7 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
     entry_done = False                 # B6: 첫 진입 턴을 셌나
     wave = None                        # B7: (첫 교전 턴의 분모 유닛, 그 턴까지 공격한 유닛) — 다음 적 턴에 마무리
     last_moves: dict[int, tuple] = {}  # D6: 유닛마다 바로 앞 적 턴의 공격 없는 자기 이동 (처음 칸, 끝 칸, 걸음 수, 턴 번호)
+    rushing = rush_rounds(record)      # D1r·D3r: 국면 시간표에서 돌입인 라운드(없으면 빈 집합)
     for index, (turn, steps) in enumerate(zip(turns, all_steps)):
         start, end, segment = turn.start, turn.end, turn.segment
         attacks = [e for e in segment if e["type"] in ATTACK_TYPES]
@@ -363,6 +381,8 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
             # 자연스러움: 칠 수 있었던 유닛(친 유닛 + 행동한 순간 칠 수 있었는데 안 친 유닛) 중 안 친 비율, 제자리 비율
             if unit.defn.can_attack and (acted or unit.uid in declined):
                 counts["D1"].add(not acted)
+                if turn.round in rushing:
+                    counts["D1r"].add(not acted)
             if last.alive and ongoing:     # 전투가 턴 중간에 끝나면 아직 행동하지 않은 유닛이 제자리로 보이므로 뺀다
                 counts["D2"].add(not acted and unit.uid not in movers)
             # 칠 수 없을 때 접근: 다치지 않았고, 움직일 수 있고, 그 턴에 칠 수 없었고(공격도 안 했고 칠 기회도 없었다),
@@ -371,6 +391,8 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
             if (unit.defn.can_attack and can_move and not acted and unit.uid not in declined and last.alive
                     and not waiting and unit.hp > HURT_RATIO * unit.max_hp and measured and dist_before >= 2):
                 counts["D3"].add(dist_after < dist_before)
+                if turn.round in rushing:
+                    counts["D3r"].add(dist_after < dist_before)
         for entry in attacks:
             unit = start.units.get(entry["uid"])
             if unit is None:

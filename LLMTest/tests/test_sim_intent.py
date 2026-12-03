@@ -17,8 +17,8 @@ sys.path.insert(0, str(ROOT))
 
 from test_sim_rules import battle, to_enemy_turn, unit_named  # noqa: E402
 from test_sim_playstyle import turn_of  # noqa: E402
-from sim.playstyle import (ALL_METRICS, INTENT_METRICS, METRICS, battle_metrics, reach_table,  # noqa: E402
-                           threat_cells)
+from sim.playstyle import (ALL_METRICS, INTENT_METRICS, METRICS, PHASE_METRICS, battle_metrics,  # noqa: E402
+                           reach_table, threat_cells)
 from sim.playstyle_compare import distinct_wins, intent, judge_intent, persona_letter  # noqa: E402
 from sim.look import BLIND_LETTERS, blind_labels, render  # noqa: E402
 from sim.rules import apply, legal_attacks  # noqa: E402
@@ -45,7 +45,8 @@ class TableTests(unittest.TestCase):
         # 옛 명령(compare·profile·stages)은 METRICS만 돌아 옛 결과를 그대로 다시 만든다(계획 검증 4)
         self.assertEqual(set(INTENT_METRICS), {"D4", "D5", "D6", "A11", "A12", "B6", "B7", "B8", "C5"})
         self.assertFalse(set(INTENT_METRICS) & set(METRICS))
-        self.assertEqual(ALL_METRICS, {**METRICS, **INTENT_METRICS})
+        # 2026-12-03: 돌입 턴만 센 D1r·D3r(PHASE_METRICS)도 옛 표 밖에 따로 둔다(의도 층 실증 계획 TP-13)
+        self.assertEqual(ALL_METRICS, {**METRICS, **INTENT_METRICS, **PHASE_METRICS})
 
     def test_row_has_columns_for_all_metrics(self):
         state = to_enemy_turn(battle([("Unit_Akimbo", (4, 0))], [("Unit_Demon", (4, 8))]))

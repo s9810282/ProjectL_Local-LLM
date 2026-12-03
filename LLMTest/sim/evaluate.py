@@ -81,6 +81,9 @@ class PlannerConfig:
     front_line: float = 0.0               # PA2 전열(:h): 같은 편 CANNON보다 상대에 가까이(같아도) 선 HEAVY마다 그 전력 × FRONT_SHARE × 값을 더한다
     detachment: float = 0.0               # PA3 별동대(:z): 우리 RIDER가 다음 턴에 홀로 선 HEAVY 아닌 상대를 칠 값 × 값을 더하고,
                                           # 아무도 못 칠 때는 거리 벌점을 그 대상까지로 잰다
+    # 의도 층(설계 docs/2026-12-03-enemy-intent-layer-prototype-design.md): 이름만 든다. 판 값 식은 이 칸을 읽지 않는다.
+    intent: str = ""                      # 의도 층 이름(낱말 토큰, 지금은 "rush"). 비면 의도 층이 없다(옛 동작)
+    gather_cap: int = 2                   # 의도 층 `rush`의 모으기 상한 턴 수(`:e`, 설계 값 2). 의도 층이 없으면 쓰지 않는다
 
     @property
     def persona_on(self) -> bool:
