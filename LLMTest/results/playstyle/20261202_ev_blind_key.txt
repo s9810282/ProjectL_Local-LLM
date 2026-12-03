@@ -1,0 +1,5 @@
+이름 가리기 답(난수 씨앗 229592, 상대 plan8:c1, 씨앗 1)
+
+P22: W = C_p1y1, X = 기준, Y = B_j1u1, Z = A_x1h1
+P30: W = C_p1y1, X = 기준, Y = B_j1u1, Z = A_x1h1
+P34: W = A_x1h1, X = C_p1y1, Y = B_j1u1, Z = 기준

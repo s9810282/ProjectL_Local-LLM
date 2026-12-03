@@ -1,0 +1,63 @@
+기준 설정: enemy-plan4:g1:l1:i0.25:v1:b1
+
+[4] 판 구성(첫 적 턴 시작 판, 씨앗 0 · plan8-c1)
+P20 13x13 적 {'CANNON': 1, 'HEAVY': 1} 플레이어 4 가장 가까운 거리 6 증원 HEAVYx1
+P21 13x13 적 {'RIDER': 1, 'MAIN': 1, 'CANNON': 2} 플레이어 4 가장 가까운 거리 5 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P22 13x13 적 {'RIDER': 1, 'MAIN': 1, 'HEAVY': 1, 'CANNON': 2} 플레이어 4 가장 가까운 거리 3 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P23 13x13 적 {'RIDER': 2, 'MAIN': 1, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 6 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P24 13x13 적 {'RIDER': 1, 'HEAVY': 2, 'CANNON': 1} 플레이어 4 가장 가까운 거리 4 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P25 13x13 적 {'RIDER': 2, 'MAIN': 1, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 3 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P26 13x13 적 {'RIDER': 1, 'MAIN': 1, 'CANNON': 1, 'HEAVY': 1} 플레이어 4 가장 가까운 거리 5 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P27 13x13 적 {'RIDER': 1, 'MAIN': 1, 'HEAVY': 2, 'CANNON': 2} 플레이어 4 가장 가까운 거리 2 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P28 13x13 적 {'RIDER': 1, 'MAIN': 1, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 5 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P29 15x15 적 {'RIDER': 2, 'MAIN': 2, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 1 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P30 15x15 적 {'RIDER': 3, 'MAIN': 1, 'CANNON': 2} 플레이어 4 가장 가까운 거리 2 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P31 15x15 적 {'RIDER': 3, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 4 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P32 15x15 적 {'RIDER': 2, 'MAIN': 2, 'HEAVY': 1, 'CANNON': 2} 플레이어 4 가장 가까운 거리 5 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P33 15x15 적 {'RIDER': 2, 'MAIN': 3, 'HEAVY': 1, 'CANNON': 1} 플레이어 4 가장 가까운 거리 1 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+P34 15x15 적 {'RIDER': 2, 'HEAVY': 2, 'CANNON': 2} 플레이어 4 가장 가까운 거리 4 증원 CANNONx1,CANNONx1,CANNONx1,HEAVYx1,RIDERx1,MAINx1,MAINx1,MAINx1,HEAVYx1
+
+[5] A_x1h1: enemy-plan4:g1:l1:i0.25:v1:b1:x1:h1
+끝 판의 항 크기(절댓값 중앙값): 전력차 1380, 위험 238, 기회 274, 거리 20, 목표 153, 뭉침 0, 전열 14, 별동대 0, 합 1196
+첫 적 턴 끝 판이 기준과 다른 판 146/360, 그중 모든 유닛의 체력이 같은 판(자리만 다름) 89
+다른 판에서 항별 차이(P 끝 판 − 기준 끝 판, P의 판 값으로) 중앙값 / 절댓값 중앙값:
+  전력차: +0 / 0
+  위험: +0 / 9
+  기회: -12 / 24
+  거리: +0 / 0
+  목표: -9 / 9
+  뭉침: +0 / 0
+  전열: +0 / 0
+  별동대: +0 / 0
+  합: -4 / 22
+기준의 판 값으로 본 차이(P 끝 − 기준 끝): 중앙 -19, P가 더 낮은 판 123/146
+
+[5] B_j1u1: enemy-plan4:g1:l1:i0.25:v1:b1:j1:u1
+끝 판의 항 크기(절댓값 중앙값): 전력차 1382, 위험 193, 기회 274, 거리 20, 목표 144, 뭉침 80, 전열 0, 별동대 0, 합 1040
+첫 적 턴 끝 판이 기준과 다른 판 281/360, 그중 모든 유닛의 체력이 같은 판(자리만 다름) 174
+다른 판에서 항별 차이(P 끝 판 − 기준 끝 판, P의 판 값으로) 중앙값 / 절댓값 중앙값:
+  전력차: +0 / 0
+  위험: +42 / 42
+  기회: +0 / 0
+  거리: +0 / 0
+  목표: -9 / 9
+  뭉침: +30 / 30
+  전열: +0 / 0
+  별동대: +0 / 0
+  합: +49 / 54
+기준의 판 값으로 본 차이(P 끝 − 기준 끝): 중앙 -9, P가 더 낮은 판 184/281
+
+[5] C_p1y1: enemy-plan4:g1:l1:i0.25:v1:b1:p1:y1
+끝 판의 항 크기(절댓값 중앙값): 전력차 3249, 위험 270, 기회 220, 거리 60, 목표 162, 뭉침 0, 전열 0, 별동대 0, 합 2830
+첫 적 턴 끝 판이 기준과 다른 판 297/360, 그중 모든 유닛의 체력이 같은 판(자리만 다름) 203
+다른 판에서 항별 차이(P 끝 판 − 기준 끝 판, P의 판 값으로) 중앙값 / 절댓값 중앙값:
+  전력차: +0 / 0
+  위험: +0 / 4
+  기회: -21 / 28
+  거리: -10 / 10
+  목표: -27 / 27
+  뭉침: +0 / 0
+  전열: +0 / 0
+  별동대: +0 / 0
+  합: -18 / 28
+기준의 판 값으로 본 차이(P 끝 − 기준 끝): 중앙 -74, P가 더 낮은 판 248/297
