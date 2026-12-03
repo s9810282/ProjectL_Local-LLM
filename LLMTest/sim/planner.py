@@ -16,6 +16,8 @@
 - 동점 깨기(설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2, `:c1`, 플레이어 전용): 켜면 계획을 고르는
   순간 가장 좋은 값이 둘 이상이면(차이 TIE_EPSILON 이하) 그중 하나를 판 씨앗·라운드·진영·계획 번호로 만든 따로 된 난수로
   고른다. 판 씨앗은 판 시작 알림(`begin_battle`)으로 받는다. 끄면(0) 먼저 모은 것(옛 동작).
+- 성격 세팅(설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md, `:j`·`:u`·`:x`·`:h`·`:z`): 판 값 항은 evaluate.py가
+  더한다. 빠른 판 값에만 들므로 한 턴 더 보기(`:l1`)와 함께만 받는다(계획 TP-2·TP-13). 끄면(0) 옛 동작.
 """
 
 from __future__ import annotations
@@ -37,11 +39,13 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
     plan{K}[:f{겁}][:o{기회}][:n{유닛당 후보}][:r{다시 매김}][:d{결과마다 빔 수}][:g{승리 대상 걸음}][:t{함께 닿음}]
         [:m{이동 + 공격 도착 칸 수}][:q{응수 도착 칸 수}][:l{한 턴 더 보기}][:s{살아 있음}][:a{걸음 포화}][:w{자산 비율}][:k{걸음 로그}][:p{자기 보존}][:i{행동 규칙}]
         [:v{걸음 벌점 대상 고정 0|1}][:b{기회 모으기 0|1}][:y{다친 유닛 살리기}][:c{동점 깨기 0|1, 플레이어만}]
+        [:j{뭉침}][:u{홀로 노출}][:x{역할 배수 0~1}][:h{전열}][:z{별동대}](성격 세팅, :l1과 함께만)
     (예: plan4 = 다시 매김 4, plan4:r0 = 다시 매김 끔(옛 동작), plan4:d1 = 빔 다양성 켬, plan4:f0.8:o0.3:r8,
     plan4:g1:t0.5 = 승리 대상 노림 켬 — 설계 docs/2026-11-14-planner-goal-pressure-design.md,
     plan4:g1:m3:q2 = 이동 + 공격 도착 칸 거름 — 설계 docs/2026-11-18-planner-candidate-pruning-design.md,
     plan4:g1:l1 = 한 턴 더 보기 — 설계 docs/2026-11-18-planner-two-turn-lookahead-design.md,
-    plan8:c1 = 플레이어 동점 깨기를 씨앗으로 — 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2)."""
+    plan8:c1 = 플레이어 동점 깨기를 씨앗으로 — 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md MS2,
+    plan4:g1:l1:i0.25:v1:b1:j1:u1 = 집단 돌입형, …:x1:h1:z1 = 역할 정적형 — 설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md)."""
     head, *rest = name.split(":")
     values = {"beam": int(head[4:] or PlannerConfig().beam)}
     for part in rest:
@@ -49,12 +53,14 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
                "g": "goal_step", "t": "goal_together", "m": "move_attack_cells",
                "q": "reply_move_attack_cells", "l": "lookahead", "s": "survival", "a": "approach",
                "w": "ratio", "k": "log_approach", "p": "preserve", "i": "must_act",
-               "v": "step_anchor", "b": "pooled_chance", "y": "preserve_hurt", "c": "seeded_ties"}.get(part[:1])
+               "v": "step_anchor", "b": "pooled_chance", "y": "preserve_hurt", "c": "seeded_ties",
+               "j": "cohesion", "u": "lone_exposure", "x": "role_weight", "h": "front_line", "z": "detachment"}.get(part[:1])
         if key is None:
             raise ValueError(f"모르는 계획 AI 설정: {part} "
                              "(f겁, o기회, n유닛당 후보, r다시 매김, d빔 다양성, g승리 대상 걸음, t함께 닿음, "
                              "m이동 + 공격 도착 칸, q응수 도착 칸, l한 턴 더 보기, s살아 있음, a걸음 포화, w자산 비율, k걸음 로그, p자기 보존, i행동 규칙, "
-                             "v걸음 벌점 대상 고정, b기회 모으기, y다친 유닛 살리기, c동점 깨기)")
+                             "v걸음 벌점 대상 고정, b기회 모으기, y다친 유닛 살리기, c동점 깨기, "
+                             "j뭉침, u홀로 노출, x역할 배수, h전열, z별동대)")
         integer = key in ("per_unit", "rerank", "distinct", "move_attack_cells", "reply_move_attack_cells", "lookahead",
                           "approach", "log_approach", "step_anchor", "pooled_chance", "seeded_ties")
         values[key] = int(part[1:]) if integer else float(part[1:])
@@ -81,6 +87,13 @@ def planner_from_name(side: Side, name: str) -> "PlannerPolicy":
         raise ValueError(f"동점 깨기(c)는 0 또는 1이어야 합니다: {name}")
     if values.get("seeded_ties", 0) and side is Side.ENEMY:
         raise ValueError(f"동점 깨기(c)는 플레이어 계획 AI에만 씁니다(적은 Core 판과 같은 차례로 깬다): {name}")
+    persona = ("cohesion", "lone_exposure", "role_weight", "front_line", "detachment")
+    if any(values.get(k, 0) < 0 for k in persona):
+        raise ValueError(f"성격 세팅 값(j·u·x·h·z)은 0 이상이어야 합니다: {name}")
+    if values.get("role_weight", 0) > 1:
+        raise ValueError(f"역할 배수(x)는 1 이하여야 합니다: {name}")
+    if any(values.get(k, 0) > 0 for k in persona) and values.get("lookahead", 0) != 1:
+        raise ValueError(f"성격 세팅 값(j·u·x·h·z)은 한 턴 더 보기(l1)와 함께만 씁니다(성격 세팅 계획 TP-2): {name}")
     config = PlannerConfig(**values)
     prefix = "enemy" if side is Side.ENEMY else "player"
     return PlannerPolicy(side, config, name=f"{prefix}-{name}")
@@ -358,16 +371,28 @@ class PlannerPolicy(Policy):
 
     def _quick_move_score(self, state: BattleState, unit: Unit, option: Option, evaluator: Evaluator) -> float:
         """이동만 하는 후보를 엔진 없이 빠르게: 그 칸에서의 다음 턴 기회 − 겁 × 그 칸에서 맞을 피해
-        − 그 칸의 G1 몫(승리 대상 걸음을 켰을 때, 설계 goal-pressure P5)."""
+        − 그 칸의 G1 몫(승리 대상 걸음을 켰을 때, 설계 goal-pressure P5).
+        성격 세팅 손잡이를 켰으면 판 값과 같은 성격 항을 유닛 하나 몫으로 건다(성격 세팅 계획 §7.5, 12-02 사용자 결정):
+        기회 × 역할 기회 배수, 맞을 피해 × 겁 배수(홀로 노출·역할), RIDER 거리는 별동대 대상, 그리고 전열 + 별동대 기회 − 뭉침."""
         cell = option.move.path[-1]
         moved = replace(unit, cell=cell)
         targets = evaluator._targets(state, self.side)
         _, _, gain = evaluator._best_strike(state, moved, targets, own=True)
         loss = evaluator.danger_loss(state, unit, cell)
+        persona = self.config.persona_on
         if gain == 0:   # 칠 대상이 없으면 가까워지는 쪽(거리 대상은 판 값과 같은 것: VF1을 켜면 잡은 대상의 칸도)
-            field = evaluator._distance_field(state, evaluator.step_targets(state, self.side))
+            step_targets = evaluator.step_targets(state, self.side)
+            if persona:
+                step_targets = evaluator.move_step_targets(state, moved, self.side, step_targets)
+            field = evaluator._distance_field(state, step_targets)
             gain = -self.config.step_penalty * self.config.step_units(field.get(cell, 99))
+        elif persona:
+            gain *= evaluator.chance_weight(unit)
+        if persona:
+            loss *= evaluator.fear_weight(state, moved, self.side)
         score = self.config.opportunity * gain - self.config.fear * loss
         if self.config.goal_step > 0:
             score -= evaluator.goal_penalty(state, moved, cell, evaluator.win_targets(state, self.side))
+        if persona:
+            score += evaluator.persona_move_share(state, moved, self.side)
         return score

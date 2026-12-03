@@ -160,6 +160,29 @@ def distance_field(state: BattleState, sources: list[Cell], *, through_units: bo
     return dist
 
 
+# "홀로": 이 걸음(맨해튼) 안에 같은 편 다른 유닛이 없다. 성격 지표(B2·A9)와 판 평가(홀로 노출 :u·별동대 :z)가
+# 함께 쓴다. 설계 docs/2026-11-18-enemy-playstyle-consistency-design.md Q-PS3 A, 성격 세팅 계획 TP-1.
+LONE_RADIUS = 2
+
+
+def cluster_center(cells) -> Cell:
+    """무리 중심: 칸들의 x 중앙값·y 중앙값(따로 고른다, 짝수 개면 위쪽 가운데 값). 지표 B1과 판 평가 뭉침(:j)이
+    함께 쓴다(성격 세팅 계획 TP-1·TP-3). 칸이 없으면 ValueError."""
+    cells = list(cells)
+    if not cells:
+        raise ValueError("무리 중심을 잡을 칸이 없습니다")
+    xs = sorted(cell[0] for cell in cells)
+    ys = sorted(cell[1] for cell in cells)
+    return xs[len(xs) // 2], ys[len(ys) // 2]
+
+
+def is_lone(unit: Unit, others) -> bool:
+    """unit 둘레 LONE_RADIUS 걸음(맨해튼) 안에 others의 다른 유닛이 없나. others에 unit 자신이 들어 있어도 된다(uid로 뺀다)."""
+    x, y = unit.cell
+    return not any(other.uid != unit.uid and abs(other.cell[0] - x) + abs(other.cell[1] - y) <= LONE_RADIUS
+                   for other in others)
+
+
 def neighbors_of(cells) -> list[Cell]:
     result = set()
     for x, y in cells:

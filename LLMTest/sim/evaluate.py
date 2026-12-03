@@ -15,6 +15,9 @@ V = 자산(우리) − 자산(상대) − 겁 × 위험(우리) + 기회 × 기�
 - 승리 대상 노림 G1·G2(goal_terms): 상대가 잃으면 지는 것(적 → 플레이어 메인, 플레이어 → 적 본진·격파 대상)을
   멀리서는 걸어 다가가고(G1) 가까이서는 함께 닿게(G2) 한다. 빠른 V·깊은 V 모두 같은 판·같은 도달 표로 더한다.
   손잡이를 끄면(0) 옛 V와 같다. 설계 docs/2026-11-14-planner-goal-pressure-design.md §2.
+- 성격 세팅(설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md PA1~PA3, 계획 TP-2~TP-8): 집단 돌입형 뭉침 `:j`·
+  홀로 노출 `:u`, 역할 정적형 역할 배수 `:x`·전열 `:h`·별동대 `:z`. 빠른 판 값(breakdown)에만 들어가므로 깊은 평가는
+  한 턴 더 보기(lookahead = 1)와 함께만 쓴다(그 판의 breakdown이라 같은 항이 든다). 모두 끄면(0) 옛 V와 같다.
 """
 
 from __future__ import annotations
@@ -24,7 +27,8 @@ import math
 from collections import deque
 from dataclasses import dataclass, replace
 
-from .assets import Cell, Objective
+from .analysis import cluster_center, distance_field, is_lone
+from .assets import Category, Cell, Objective
 from .reply import engine_terms, lookahead_board
 from .rules import RuleError, attack_aims, coverage_parts, hit_damage, reachable, Hit
 from .state import ActionUse, BattleState, Outcome, Structure, Unit
@@ -32,6 +36,10 @@ from .targeting import Side
 
 WIN = 1e9
 HURT_RATIO = 0.5        # PK0b: 계획을 시작할 때 HP가 최대의 이 비율 이하면 "다친 유닛"
+# 성격 세팅 역할 배수 표(설계 PA2, 계획 TP-4·TP-6): 카테고리 → (기회 배수, 겁 배수). 표에 없는 카테고리(보스)는 (1, 1).
+ROLE_TABLE = {Category.MAIN: (1.5, 1.0), Category.RIDER: (1.0, 1.0), Category.HEAVY: (1.0, 0.5), Category.CANNON: (1.0, 1.5)}
+COHESION_SLACK = 2      # 뭉침(:j): 무리 중심에서 이 걸음까지는 벌점 없음(계획 TP-3)
+FRONT_SHARE = 0.10      # 전열(:h): 앞에 선 HEAVY 하나마다 그 HEAVY 전력의 이 몫(계획 TP-7)
 
 
 @dataclass(frozen=True)
@@ -66,6 +74,19 @@ class PlannerConfig:
                                           # (위험과 같은 방식. 같은 대상을 노리는 유닛 수만큼 겹쳐 세지 않는다, 0 = 끔)
     seeded_ties: int = 0                  # 동점 깨기 MS2(플레이어 전용): 1이면 계획을 고를 때 가장 좋은 값이 둘 이상이면 그중 하나를
                                           # 판 씨앗으로 고른다(0 = 먼저 모은 것). 설계 docs/2026-12-01-first-move-sensitive-measurement-design.md
+    # 성격 세팅(설계 docs/2026-12-02-enemy-personas-role-and-rush-design.md, 계획 TP-2~TP-8). 모두 0이면 옛 V와 같다.
+    cohesion: float = 0.0                 # PA1 뭉침(:j): 우리 유닛마다 무리 중심에서 COHESION_SLACK 걸음 넘게 떨어진 걸음 × 걸음 벌점 × 값을 뺀다
+    lone_exposure: float = 0.0            # PA1 홀로 노출(:u): 홀로 선(LONE_RADIUS 안에 같은 편이 없는) 우리 유닛의 위험 손실 × (1 + 값)
+    role_weight: float = 0.0              # PA2 역할 배수(:x, 0~1): 역할 표(ROLE_TABLE)의 기회·겁 배수를 이 몫만큼 섞는다
+    front_line: float = 0.0               # PA2 전열(:h): 같은 편 CANNON보다 상대에 가까이(같아도) 선 HEAVY마다 그 전력 × FRONT_SHARE × 값을 더한다
+    detachment: float = 0.0               # PA3 별동대(:z): 우리 RIDER가 다음 턴에 홀로 선 HEAVY 아닌 상대를 칠 값 × 값을 더하고,
+                                          # 아무도 못 칠 때는 거리 벌점을 그 대상까지로 잰다
+
+    @property
+    def persona_on(self) -> bool:
+        """성격 세팅 손잡이가 하나라도 켜졌나."""
+        return any(value > 0 for value in (self.cohesion, self.lone_exposure, self.role_weight, self.front_line,
+                                           self.detachment))
 
     @property
     def rerank_count(self) -> int:
@@ -120,6 +141,7 @@ class Evaluator:
         self._reach: dict[tuple[int, Cell], dict[Cell, int]] = {}
         self._strike: dict[tuple[int, Cell], dict[Cell, int]] = {}
         self._fields: dict[tuple, dict[Cell, int]] = {}
+        self._base_lone: dict[Side, frozenset[int]] = {}     # 별동대: 계획 시작 판에서 홀로 선 HEAVY 아닌 상대(편마다)
 
     # ---------------------------------------------------------------- 자산
     def keep_value(self, unit: Unit) -> float:
@@ -322,6 +344,9 @@ class Evaluator:
             ident = id(target)
             incoming[ident] = incoming.get(ident, 0) + damage
             objects[ident] = target
+        if self.config.lone_exposure > 0 or self.config.role_weight > 0:     # 성격 세팅: 대상별 손실에 겁 배수(TP-4)
+            return sum(self._loss(objects[ident], damage) * self.fear_weight(state, objects[ident], side)
+                       for ident, damage in incoming.items())
         return sum(self._loss(objects[ident], damage) for ident, damage in incoming.items())
 
     def opportunity(self, state: BattleState, side: Side) -> tuple[float, float]:
@@ -337,19 +362,27 @@ class Evaluator:
         incoming: dict[int, int] = {}
         objects: dict[int, object] = {}
         field = None
+        detached = None          # 별동대(:z): RIDER의 거리 벌점 대상까지의 거리 표(대상이 있을 때만, TP-8)
+        detached_targets = self.detachment_step_targets(state, side) if self.config.detachment > 0 else []
         for unit in state.living(side):
             target, damage, value = self._best_strike(state, unit, targets, own=True)
             if target is not None:
+                weight = self.chance_weight(unit)     # 역할 배수(:x)의 기회 쪽: 모으기 전에 공격자 피해에(TP-6). 끄면 1
                 if pooled:
                     ident = id(target)
-                    incoming[ident] = incoming.get(ident, 0) + damage
+                    incoming[ident] = incoming.get(ident, 0) + (damage * weight if weight != 1.0 else damage)
                     objects[ident] = target
                 else:
-                    gain += value
+                    gain += value * weight if weight != 1.0 else value
                 continue
-            if field is None:
-                field = self._distance_field(state, self.step_targets(state, side))
-            steps = field.get(unit.cell)
+            if detached_targets and unit.defn.category is Category.RIDER:
+                if detached is None:
+                    detached = self._distance_field(state, detached_targets)
+                steps = detached.get(unit.cell)
+            else:
+                if field is None:
+                    field = self._distance_field(state, self.step_targets(state, side))
+                steps = field.get(unit.cell)
             if steps is None:
                 continue
             beyond = max(0, steps - unit.defn.move - max(0, unit.defn.attack_range - 1))
@@ -386,6 +419,133 @@ class Evaluator:
                 queue.append(nxt)
         self._fields[key] = dist
         return dist
+
+    # ---------------------------------------------------------------- 성격 세팅(설계 personas-role-and-rush PA1~PA3)
+    def fear_weight(self, state: BattleState, target, side: Side) -> float:
+        """위험의 대상별 손실 배수(TP-4): 홀로 노출(:u, 그 우리 유닛이 홀로면 × (1 + u)) × 역할 겁 배수(:x,
+        × (1 + x × (표의 겁 배수 − 1))). 구조물은 1. "홀로"는 같은 편 산 유닛(방금 온 증원 포함, 지표 B2와 같음)으로 본다."""
+        if not isinstance(target, Unit):
+            return 1.0
+        weight = 1.0
+        if self.config.lone_exposure > 0 and is_lone(target, state.living(side)):
+            weight *= 1 + self.config.lone_exposure
+        if self.config.role_weight > 0:
+            weight *= 1 + self.config.role_weight * (ROLE_TABLE.get(target.defn.category, (1.0, 1.0))[1] - 1)
+        return weight
+
+    def chance_weight(self, unit: Unit) -> float:
+        """역할 배수(:x)의 기회 쪽(TP-6): 공격하는 우리 유닛의 피해에 × (1 + x × (표의 기회 배수 − 1)). 끄면 1."""
+        if self.config.role_weight <= 0:
+            return 1.0
+        return 1 + self.config.role_weight * (ROLE_TABLE.get(unit.defn.category, (1.0, 1.0))[0] - 1)
+
+    def cohesion_penalty(self, state: BattleState, side: Side) -> float:
+        """뭉침(:j, TP-3): j × 걸음 벌점 × Σ max(0, 무리 중심까지 맨해튼 − COHESION_SLACK). 무리 = 이번 턴에 행동할 수 있는
+        우리 유닛(방금 온 증원 제외, 지표 B1과 같음). 둘 미만이면 0. 빼는 양(0 이상)."""
+        if self.config.cohesion <= 0:
+            return 0.0
+        group = [u for u in state.living(side) if u.use is not ActionUse.DEFERRED]
+        if len(group) < 2:
+            return 0.0
+        cx, cy = cluster_center(u.cell for u in group)
+        spread = sum(max(0, abs(u.cell[0] - cx) + abs(u.cell[1] - cy) - COHESION_SLACK) for u in group)
+        return self.config.cohesion * self.config.step_penalty * spread
+
+    def front_line_value(self, state: BattleState, side: Side) -> float:
+        """전열(:h, TP-7): 우리 HEAVY(방금 온 증원 제외)마다, 가장 가까운 상대 유닛까지 걷는 거리가 우리 CANNON들(증원 포함)의
+        같은 거리 최솟값 이하면 h × FRONT_SHARE × 그 HEAVY 전력. 지표 A5와 같은 판정. CANNON·상대가 없으면 0."""
+        if self.config.front_line <= 0:
+            return 0.0
+        living = state.living(side)
+        heavies = [u for u in living if u.defn.category is Category.HEAVY and u.use is not ActionUse.DEFERRED]
+        cannons = [u for u in living if u.defn.category is Category.CANNON]
+        opponents = state.living(side.other)
+        if not heavies or not cannons or not opponents:
+            return 0.0
+        near = self._near_field(state, [u.cell for u in opponents])
+        cannon_steps = [near[c.cell] for c in cannons if c.cell in near]
+        if not cannon_steps:
+            return 0.0
+        limit = min(cannon_steps)
+        power = sum(unit_power(h, self.config) for h in heavies if h.cell in near and near[h.cell] <= limit)
+        return self.config.front_line * FRONT_SHARE * power
+
+    def _near_field(self, state: BattleState, cells: list[Cell]) -> dict[Cell, int]:
+        """그 칸들(상대 유닛 칸)에서 걷는 거리(유닛은 지나감, analysis.distance_field — 지표 A5와 같은 거리). 계획 한 번 동안 기억한다."""
+        alive = tuple(sorted(s.sid for s in state.structures.values() if s.alive))
+        key = ("near", tuple(sorted(cells)), len(state.cliffs), alive)
+        if key not in self._fields:
+            self._fields[key] = distance_field(state, cells)
+        return self._fields[key]
+
+    def detachment_targets(self, state: BattleState, side: Side) -> list:
+        """별동대 대상(TP-8): 홀로 선(같은 편 산 유닛 기준) HEAVY 아닌 상대 유닛. 구조물은 넣지 않는다."""
+        opponents = state.living(side.other)
+        return [u for u in opponents if u.defn.category is not Category.HEAVY and is_lone(u, opponents)]
+
+    def detachment_step_targets(self, state: BattleState, side: Side) -> list:
+        """별동대 거리 벌점의 대상. 지금 대상에, VF1(step_anchor)을 켰으면 계획 시작 판에서 대상이었다가 이 판에서 죽은 유닛을
+        **시작 판의 칸에** 더한다(step_targets와 같은 까닭: 잡았다고 남은 RIDER의 거리 벌점이 한꺼번에 늘지 않게)."""
+        targets = self.detachment_targets(state, side)
+        if self.config.step_anchor <= 0:
+            return targets
+        if side not in self._base_lone:
+            self._base_lone[side] = frozenset(u.uid for u in self.detachment_targets(self.base, side))
+        for unit in self.base.living(side.other):
+            if unit.uid in self._base_lone[side]:
+                now = state.units.get(unit.uid)
+                if now is None or not now.alive:
+                    targets.append(unit)
+        return targets
+
+    def move_step_targets(self, state: BattleState, unit: Unit, side: Side, fallback: list) -> list:
+        """이동만 하는 후보 점수의 거리 대상(성격 세팅 계획 §7.5): 별동대를 켰고 RIDER이고 별동대 대상이 있으면 그 대상,
+        아니면 fallback(판 값과 같은 step_targets). 판 값의 RIDER 거리 벌점(opportunity)과 같은 규칙."""
+        if self.config.detachment > 0 and unit.defn.category is Category.RIDER:
+            targets = self.detachment_step_targets(state, side)
+            if targets:
+                return targets
+        return fallback
+
+    def persona_move_share(self, state: BattleState, unit: Unit, side: Side) -> float:
+        """이동만 하는 후보 점수에 더하는 성격 항의 유닛 하나 몫(성격 세팅 계획 §7.5, 12-02 사용자 결정). unit은 옮긴 뒤의 유닛.
+        = 전열(:h, HEAVY면 front_line_value와 같은 판정) + 별동대 기회(:z, RIDER면 detachment_value와 같은 값)
+          − 뭉침(:j, 그 유닛을 옮긴 무리의 중심에서 COHESION_SLACK 걸음 넘게 떨어진 몫). 위험 배수·기회 배수·별동대 거리는
+        계획 AI의 빠른 이동 점수가 따로 건다."""
+        config = self.config
+        share = 0.0
+        living = [unit if u.uid == unit.uid else u for u in state.living(side)]
+        if config.cohesion > 0 and unit.use is not ActionUse.DEFERRED:
+            group = [u for u in living if u.use is not ActionUse.DEFERRED]
+            if len(group) >= 2:
+                cx, cy = cluster_center(u.cell for u in group)
+                far = abs(unit.cell[0] - cx) + abs(unit.cell[1] - cy) - COHESION_SLACK
+                share -= config.cohesion * config.step_penalty * max(0, far)
+        if config.front_line > 0 and unit.defn.category is Category.HEAVY and unit.use is not ActionUse.DEFERRED:
+            cannons = [u for u in living if u.defn.category is Category.CANNON]
+            opponents = state.living(side.other)
+            if cannons and opponents:
+                near = self._near_field(state, [u.cell for u in opponents])
+                cannon_steps = [near[c.cell] for c in cannons if c.cell in near]
+                if cannon_steps and unit.cell in near and near[unit.cell] <= min(cannon_steps):
+                    share += config.front_line * FRONT_SHARE * unit_power(unit, config)
+        if config.detachment > 0 and unit.defn.category is Category.RIDER:
+            targets = self.detachment_targets(state, side)
+            if targets:
+                share += config.detachment * self._best_strike(state, unit, targets, own=True)[2]
+        return share
+
+    def detachment_value(self, state: BattleState, side: Side) -> float:
+        """별동대 기회(:z, TP-8): 우리 RIDER마다 대상만 놓고 고른 다음 턴 가장 좋은 공격의 값(_best_strike) × z의 합.
+        기회 모으기와 따로 센다."""
+        if self.config.detachment <= 0:
+            return 0.0
+        targets = self.detachment_targets(state, side)
+        if not targets:
+            return 0.0
+        total = sum(self._best_strike(state, unit, targets, own=True)[2]
+                    for unit in state.living(side) if unit.defn.category is Category.RIDER)
+        return self.config.detachment * total
 
     # ---------------------------------------------------------------- 승리 대상 노림(설계 goal-pressure §2)
     @staticmethod
@@ -491,8 +651,15 @@ class Evaluator:
         goal_step, goal_together = self.goal_terms(state, side)
         if config.goal_step > 0 or config.goal_together > 0:     # 끄면 옛 합을 그대로(P6)
             total += goal_step + goal_together
-        return {"assets": mine, "opponentAssets": theirs, "risk": risk, "opportunity": gain,
-                "stepPenalty": penalty, "goalStep": goal_step, "goalTogether": goal_together, "total": total}
+        result = {"assets": mine, "opponentAssets": theirs, "risk": risk, "opportunity": gain,
+                  "stepPenalty": penalty, "goalStep": goal_step, "goalTogether": goal_together, "total": total}
+        if config.persona_on:     # 성격 세팅: 끄면 옛 내역 그대로(칸도 더하지 않는다)
+            cohesion = self.cohesion_penalty(state, side)
+            front = self.front_line_value(state, side)
+            detachment = self.detachment_value(state, side)
+            result.update(cohesion=cohesion, frontLine=front, detachment=detachment,
+                          total=total - cohesion + front + detachment)
+        return result
 
     def value(self, state: BattleState, side: Side) -> float:
         return self.breakdown(state, side)["total"]
@@ -505,6 +672,9 @@ class Evaluator:
         if state.outcome is not None:
             value = WIN if state.outcome is win else -WIN
             return {"outcome": state.outcome.value, "total": value}
+        if self.config.persona_on and self.config.lookahead != 1:
+            raise ValueError("성격 세팅 손잡이(j·u·x·h·z)는 한 턴 더 보기(l1)와 함께만 씁니다: "
+                             "엔진 응수 깊은 평가에는 성격 항이 없습니다(성격 세팅 계획 TP-2)")
         if self.config.lookahead == 1:
             board, replies = lookahead_board(state, side, self, seed)
             if board.outcome is not None:

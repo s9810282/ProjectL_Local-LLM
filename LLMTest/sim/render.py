@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from typing import TYPE_CHECKING
 
-from .assets import StageDef, TerrainKind
+from .assets import Category, StageDef, TerrainKind
+from .targeting import Side
+
+if TYPE_CHECKING:
+    from .state import BattleState
 
 TERRAIN_MARK = {
     TerrainKind.WALL: "#",
@@ -49,6 +54,35 @@ def usable_deployment_cells(stage: StageDef) -> frozenset:
     """배치 칸 중 벽·낭떠러지가 아닌 칸(CombatPlacementCalculator: 벽·낭떠러지에는 놓을 수 없다)."""
     blocked = {p.cell for p in stage.terrain if p.terrain.kind in (TerrainKind.WALL, TerrainKind.CLIFF)}
     return stage.deployment_cells - blocked
+
+
+UNIT_MARK = {Category.MAIN: "m", Category.RIDER: "r", Category.HEAVY: "h", Category.CANNON: "c", Category.BOSS: "b"}
+STATE_LEGEND = ("적 유닛 소문자 · 플레이어 유닛 대문자(m 메인 직군, r 기병, h 중장, c 포병, b 보스)  Q 적 본진  "
+                "# 벽  v 낭떠러지  ~ 약한 지반  ^ 고지대  . 빈 칸")
+
+
+def render_state(state: BattleState) -> list[str]:
+    """전투 중 판을 글자 줄 목록으로(위쪽이 y가 큰 쪽, 맨 위·아래 줄은 x 자리). 성격 눈으로 보기용(성격 세팅 계획 Te.2).
+    유닛은 카테고리 글자(적 소문자, 플레이어 대문자), 산 구조물은 Q, 무너진 칸은 v."""
+    stage = state.board.stage
+    grid: dict = {}
+    for placement in stage.terrain:
+        grid[placement.cell] = TERRAIN_MARK[placement.terrain.kind]
+    for cell in state.cliffs:
+        grid[cell] = "v"
+    for structure in state.structures.values():
+        if structure.alive:
+            for cell in structure.cells:
+                grid[cell] = "Q"
+    for unit in state.living():
+        mark = UNIT_MARK.get(unit.defn.category, "?")
+        grid[unit.cell] = mark.upper() if unit.side is Side.PLAYER else mark
+    header = "   " + "".join(str(x % 10) for x in range(stage.width))
+    lines = [header]
+    for y in range(stage.height - 1, -1, -1):
+        lines.append(f"{y:>2} " + "".join(grid.get((x, y), ".") for x in range(stage.width)))
+    lines.append(header)
+    return lines
 
 
 def render_stage(stage: StageDef) -> str:

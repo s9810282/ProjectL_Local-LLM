@@ -3,7 +3,7 @@
 저장된 전투 기록(run.py --log)을 처음부터 다시 돌려(main_focus.replay와 같은 방법) 적 턴마다 사실을 세고,
 판(전투)마다 지표의 분자·분모를 낸다. 판단이 아니라 사실 계산이다. 엔진·정책 코드는 바꾸지 않는다.
 
-- A 역할 정적형: 카테고리별 역할 지표 A1~A8, 한 값 A*
+- A 역할 정적형: 카테고리별 역할 지표 A1~A9, 한 값 A*(2026-12-02부터 RIDER 몫은 별동대 A9 — 성격 세팅 계획 TP-9)
 - B 집단 돌입형: B1 뭉침, B2 홀로 앞섬, B3 첫 교전 동시성, B4 따로 들어감, B5 돌입 뒤 후퇴
 - C 안정 운영형: C1 잃은 적, C2 노출(처치 위협 칸), C3 다친 유닛 빼기, C4 무리한 교환
 - 자연스러움(성격 공통): D1 칠 수 있는데 안 침(모든 카테고리), D2 제자리(그 턴에 이동도 공격도 안 한 유닛),
@@ -14,6 +14,10 @@
   접근·후퇴는 시작 칸·끝 칸을 모두 **턴 시작의 플레이어 칸**까지로 잰다(M1) · 넉백은 밀 수 있는 대상이 있을 때만(M2) ·
   처치 위협은 적이 **턴을 넘긴 뒤** 판에서(M4) · "칠 수 있었다"는 제 편을 맞히지 않는 조준이 있을 때만(M5) ·
   판 열쇠는 사건 기록까지(L1) · 보호막은 켜져 있을 때만(L2) · 이웃·대포 목록에는 방금 온 증원도 넣는다(L3, 무리 중심은 아님).
+- 의도 평가 지표(2026-12-02, docs/2026-12-02-enemy-intent-evaluation-design.md EV5, 계획 EV-a): 옛 판정 출력이 바뀌지 않게
+  METRICS와 따로 INTENT_METRICS에 둔다(세는 것은 ALL_METRICS).
+  D4 처치 놓침 · D5 자멸 · D6 공격 없는 왕복 · A11/A12 HEAVY/CANNON 맞은 몫 · B6 첫 진입 동시성 · B7 돌입 파도 · B8 화력 집중 ·
+  C5 교환비. A11·A12·C5는 판 전체 사건 기록을 턴 표지로 갈라 센다(계획 TP-3).
 
 사용:
   python -m sim.playstyle <결과 폴더> [...] [--jobs 15] [--out <폴더>]
@@ -24,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import csv
 import hashlib
 from dataclasses import dataclass, replace
@@ -39,17 +44,16 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "sim"
 
-from .analysis import attack_destinations, distance_field  # noqa: E402
+from .analysis import attack_destinations, cluster_center, distance_field, is_lone  # noqa: E402
 from .assets import Category  # noqa: E402
 from .evaluate import Evaluator  # noqa: E402
 from .main_focus import EnemyTurn, _short, action_from_json, battle_files, initial_state, same_log  # noqa: E402
-from .rules import (EndTurn, Move, RuleError, _solo_shield_active, apply, can_attack, knockback_immune,  # noqa: E402
+from .rules import (Attack, EndTurn, Move, RuleError, _solo_shield_active, apply, can_attack, knockback_immune,  # noqa: E402
                     legal_attacks, reachable)
 from .state import ActionUse, BattleState, Unit  # noqa: E402
 from .targeting import Side  # noqa: E402
 
 RESULTS = Path(__file__).resolve().parents[1] / "results" / "playstyle"
-LONE_RADIUS = 2         # B2: 이 걸음(맨해튼) 안에 다른 적이 없으면 "홀로"(Q-PS3 A)
 HURT_RATIO = 0.5        # C3·D3: 턴 시작 HP가 최대의 이 비율 이하면 "다침"
 FEW_ATTACKS = 3         # 보고만: 적이 판 전체에서 공격한 유닛 턴이 이 수 이하인 채 진 판 = "거의 안 싸우고 진 판"
 STREAK_TURNS = 3        # 보고만: 한 유닛이 이 턴 수 이상 이어서 칠 수 있는데 안 친 판 = "공격을 계속 피한 판"
@@ -61,6 +65,9 @@ METRICS = {
     "A3": (+1, "RIDER 공격 중 넉백"), "A4": (+1, "RIDER 넉백이 위험으로 밂"),
     "A5": (+1, "HEAVY 대포보다 앞"), "A6": (-1, "HEAVY 교전 뒤 후퇴"),
     "A7": (+1, "CANNON 거리 2 이상 사격"), "A8": (-1, "CANNON 맞붙음"),
+    # 별동대(2026-12-02 사용자: 기병은 홀로 떨어진 HEAVY 아닌 적과 1대1): RIDER 공격 중, 맞은 플레이어 유닛 가운데 하나라도
+    # 공격 직전 판에서 홀로(analysis.LONE_RADIUS) 섰고 HEAVY가 아니었던 비율(성격 세팅 계획 TP-9). 1대1 지표(A10)는 두지 않는다.
+    "A9": (+1, "RIDER 별동대(홀로 선 비HEAVY 대상)"),
     "Astar": (+1, "역할 한 값"),
     "B1": (-1, "뭉침(중심까지 평균 걸음)"), "B2": (-1, "홀로 앞섬"),
     "B3": (+1, "첫 교전 동시성"), "B4": (-1, "교전 턴 따로 들어감"), "B5": (-1, "교전 뒤 후퇴"),
@@ -77,8 +84,30 @@ METRICS = {
     # 플레이어 쪽으로 다가간 비율. 멀리서 서성이는 적을 거른다.
     "D3": (+1, "칠 수 없을 때 접근(안 다친 유닛)"),
 }
+# 의도 평가 설계 EV5의 새 지표(2026-12-02). 옛 명령(playstyle_compare compare·profile·stages)은 METRICS만 돌아
+# 옛 결과를 그대로 다시 만든다. 판 기록(battles.csv)에는 둘 다 싣는다.
+INTENT_METRICS = {
+    # 턴 시작에 행동할 수 있는 적이 함께 쳐서 잡을 수 있던 플레이어 유닛이 있었는데, 그 턴에 플레이어 유닛을 하나도 못 잡은 턴
+    "D4": (-1, "처치 놓침"),
+    # 적 공격이 같은 편 유닛에 피해를 줬거나 적 유닛이 적 턴 안에 떨어진 턴(자폭은 사망 특성이라 세지 않는다)
+    "D5": (-1, "자멸(제 편 피해·추락)"),
+    # 이어진 두 자기 이동(두 턴 모두 공격 안 함, 사이에 밀려나지 않음, 처음 이동 2걸음 이상) 뒤 처음 칸에서 1걸음 안으로 돌아옴
+    "D6": (-1, "공격 없는 왕복"),
+    # 플레이어 공격이 그 카테고리를 맞힌 수 ÷ 몫대로라면 맞았을 수(적 턴 시작마다 살아 있던 유닛 몫). 1 = 몫대로
+    "A11": (+1, "HEAVY 맞은 몫(몫대로 = 1)"), "A12": (-1, "CANNON 맞은 몫(몫대로 = 1)"),
+    # 처음 적 유닛이 플레이어 위협 칸에서 턴을 끝낸 턴에, 위협 칸에 선 행동 가능 적 유닛 몫(공격하지 않아도 센다)
+    "B6": (+1, "첫 진입 동시성"),
+    # 첫 교전 턴과 다음 적 턴에 한 번이라도 공격한 유닛 ÷ 첫 교전 턴에 칠 수 있게 살아 있던 유닛(B3와 같은 분모)
+    "B7": (+1, "돌입 파도(첫 교전 두 턴)"),
+    # 교전 턴마다 플레이어 유닛을 맞힌 공격 중 가장 많이 맞은 유닛이 맞은 공격 몫(그런 공격이 2번 이상인 턴만)
+    "B8": (+1, "화력 집중"),
+    # 적이 준 정규화 피해 ÷ 받은 정규화 피해(정규화 = 남은 체력까지만 센 피해 ÷ 최대 체력, 공격·처치 연쇄·자폭)
+    "C5": (+1, "교환비(준 피해 ÷ 받은 피해)"),
+}
+ALL_METRICS = {**METRICS, **INTENT_METRICS}
 # 역할 한 값 A*에 들어가는 (카테고리, 지표) — 작을수록 좋은 지표는 1 − 값으로 맞춘다(설계 §4.1).
-ROLE_PARTS = {Category.MAIN: ("A1", "A2"), Category.RIDER: ("A3", "A4"),
+# RIDER 몫은 2026-12-02부터 넉백(A3·A4) 대신 별동대 A9 하나다(성격 세팅 계획 TP-9). A3·A4는 그대로 세어 내기만 한다.
+ROLE_PARTS = {Category.MAIN: ("A1", "A2"), Category.RIDER: ("A9",),
               Category.HEAVY: ("A5", "A6"), Category.CANNON: ("A7", "A8")}
 
 
@@ -247,15 +276,20 @@ def declined_attackers(turn: EnemyTurn, steps: list, attackers: set[int]) -> set
 
 
 # ---------------------------------------------------------------- 판 하나
-def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list[list], record: dict) -> dict:
-    counts = {name: Count() for name in METRICS if name != "Astar"}
+def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list[list], record: dict,
+                   final: BattleState | None = None) -> dict:
+    """판 하나의 지표 분자·분모. final = 판의 마지막 상태(사건 기록 전체, A11·A12·C5). 없으면 마지막 적 턴의 after를 쓴다."""
+    counts = {name: Count() for name in ALL_METRICS if name != "Astar"}
     engaged = False
     first_engagement_done = False
     idle_turns = 0
     attack_count = 0
     streaks: dict[int, int] = {}       # 유닛마다 지금 이어지고 있는 "칠 수 있는데 안 침" 턴 수(치거나 칠 수 없던 턴에 끊긴다)
     longest_streak = 0
-    for turn, steps in zip(turns, all_steps):
+    entry_done = False                 # B6: 첫 진입 턴을 셌나
+    wave = None                        # B7: (첫 교전 턴의 분모 유닛, 그 턴까지 공격한 유닛) — 다음 적 턴에 마무리
+    last_moves: dict[int, tuple] = {}  # D6: 유닛마다 바로 앞 적 턴의 공격 없는 자기 이동 (처음 칸, 끝 칸, 걸음 수, 턴 번호)
+    for index, (turn, steps) in enumerate(zip(turns, all_steps)):
         start, end, segment = turn.start, turn.end, turn.segment
         attacks = [e for e in segment if e["type"] in ATTACK_TYPES]
         attackers = {e["uid"] for e in attacks}
@@ -286,8 +320,22 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
         present_end = end.living(Side.ENEMY)                    # 이웃(B2)·대포 목록(A5)에는 방금 온 증원도 넣는다(L3)
         living_end = [u for u in present_end if u.uid in actable]
 
+        # ---- 의도 평가 공통(D4~D6, 설계 EV5)
+        # D4: 도달 표는 그 턴 행동할 수 있던 적만(계획 TP-4). 근사는 C2와 같다(유닛 순서·길 막기는 보지 않는다).
+        start_reach = {uid: cells for uid, cells in reach_table(start, Side.ENEMY).items() if uid in actable}
+        players_start = start.living(Side.PLAYER)
+        if start_reach and any(kill_threatened(start, p, start_reach) for p in players_start):
+            counts["D4"].add(not any(not end.units[p.uid].alive for p in players_start if p.uid in end.units))
+        counts["D5"].add(_self_harm(start, segment))
+        _count_back_and_forth(counts["D6"], segment, actable, attackers, last_moves, index)
+
         # ---- A·B5: 유닛마다
         positions = _attack_cells(turn)
+        # 공격 직전 판(A9): 그 턴의 다시 두기에서 그 유닛의 공격 행동 바로 전 판. 없으면(손으로 만든 사건) 턴 시작 판.
+        attack_boards = {}
+        for board, action in steps:
+            if isinstance(action, Attack) and action.uid not in attack_boards:
+                attack_boards[action.uid] = board
         for unit in start.living(Side.ENEMY):
             if unit.uid not in actable:
                 continue
@@ -349,6 +397,12 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
                             hunters = sum(1 for cells in enemy_reach.values() if cells.get(cell, 0) > 0)
                             counts["A4"].add(hunters >= 2)
                         # 그 턴에 다른 공격으로 죽은 대상은 세지 않는다(점검 R7)
+            if unit.defn.category is Category.RIDER and entry["type"] == "attack" and hits:
+                before = attack_boards.get(unit.uid, start)
+                players = before.living(Side.PLAYER)
+                counts["A9"].add(any(
+                    (target := before.units.get(h["target"])) is not None and target.alive
+                    and target.defn.category is not Category.HEAVY and is_lone(target, players) for h in hits))
         cannons = [u for u in present_end if u.defn.category is Category.CANNON]
         for unit in living_end:
             dist = after_near.get(unit.cell)
@@ -365,23 +419,38 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
         if living_end and ongoing:
             # 무리 중심은 이 턴에 행동할 수 있었던 유닛으로 잡는다: 방금 온 증원은 본진 옆에 놓여(AI의 선택이 아님)
             # 중심을 뒤로 끌어 뭉침을 나쁘게 보이게 한다. 이웃(B2)·대포 목록(A5)에는 넣는다.
-            xs = sorted(u.cell[0] for u in living_end)
-            ys = sorted(u.cell[1] for u in living_end)
-            center = (xs[len(xs) // 2], ys[len(ys) // 2])
+            center = cluster_center(u.cell for u in living_end)     # 판 평가 뭉침(:j)과 같은 함수(성격 세팅 계획 TP-1)
             counts["B1"].add(statistics.mean(manhattan(u.cell, center) for u in living_end), weight=1.0)
             if faced:
                 for unit in living_end:
-                    lone = not any(o.uid != unit.uid and manhattan(o.cell, unit.cell) <= LONE_RADIUS for o in present_end)
-                    counts["B2"].add(unit.cell in threat and lone)
+                    counts["B2"].add(unit.cell in threat and is_lone(unit, present_end))     # "홀로" = analysis.LONE_RADIUS
+        if wave is not None:              # B7: 첫 교전 다음 적 턴
+            members, struck = wave
+            counts["B7"].add(len(struck | (attackers & members)) / len(members), weight=1.0)
+            wave = None
         if first:
             # 도중에 끝난 턴이면 차례가 오지 않은 유닛은 분모에서 뺀다(H1)
             alive = [u for u in start.living(Side.ENEMY) if u.defn.can_attack and u.uid in actable
                      and (ongoing or u.uid in attackers or u.uid in movers)]
             if alive:
                 counts["B3"].add(len(attackers & {u.uid for u in alive}) / len(alive), weight=1.0)
+                members = {u.uid for u in alive}
+                wave = (members, attackers & members)
             first_engagement_done = True
         if turn_engaged and ongoing:
             counts["B4"].add(len(attackers) == 1 and bool(declined))
+        if faced and not entry_done:      # B6: 처음 위협 칸에서 턴을 끝낸 턴(위협 칸 = 턴을 넘긴 뒤 판의 플레이어 도달 표)
+            standing = [u for u in handed.living(Side.ENEMY) if u.uid in actable]
+            inside = [u for u in standing if u.cell in threat]
+            if inside:
+                counts["B6"].add(len(inside) / len(standing), weight=1.0)
+                entry_done = True
+        if turn_engaged:                  # B8: 플레이어 유닛을 맞힌 공격(자폭은 대상을 고른 것이 아니라 뺀다)
+            targets = [hit for entry in attacks if entry["type"] == "attack"
+                       for hit in [_player_targets(start, entry)] if hit]
+            if len(targets) >= 2:
+                tally = Counter(uid for hit in targets for uid in hit)
+                counts["B8"].add(max(tally.values()) / len(targets), weight=1.0)
 
         # ---- C (턴을 넘긴 뒤 판에서: 적의 재생·표식 만료·보호막 채우기가 끝난 상태, M4)
         if faced:
@@ -404,6 +473,21 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
                 killed = any(h.get("killed") for h in entry.get("hits", []))
                 counts["C4"].add(kill_threatened(handed, last, player_reach) and not killed)
 
+    if wave is not None:                  # B7: 첫 교전 뒤 적 턴이 없었으면 그 턴만
+        members, struck = wave
+        counts["B7"].add(len(struck) / len(members), weight=1.0)
+    if final is None and turns:
+        final = turns[-1].after
+    if final is not None and turns:
+        exposure = Counter(u.defn.category for turn in turns for u in turn.start.living(Side.ENEMY))
+        hits, total = _player_hits_by_category(final)
+        exposed = sum(exposure.values())
+        for name, category in (("A11", Category.HEAVY), ("A12", Category.CANNON)):
+            if total and exposure[category]:
+                counts[name].add(float(hits[category]), weight=total * exposure[category] / exposed)
+        dealt, received = _exchange(final)
+        if received > 0:
+            counts["C5"].add(dealt, weight=received)
     enemies_total = len(initial.living(Side.ENEMY)) + int(record["enemy_spawned"])
     counts["C1"].add(float(record["enemy_units_lost"]), weight=float(enemies_total))
     if turns:
@@ -414,6 +498,116 @@ def battle_metrics(initial: BattleState, turns: list[EnemyTurn], all_steps: list
         row[f"{name}_den"] = round(count.den, 4)
     row["Astar"] = role_score(counts)
     return row
+
+
+def _player_targets(start: BattleState, entry: dict) -> set[int]:
+    """공격 사건 하나가 맞힌 플레이어 유닛."""
+    found = set()
+    for hit in entry.get("hits", []):
+        target = start.units.get(hit["target"]) if hit.get("kind", "unit") == "unit" else None
+        if target is not None and target.side is Side.PLAYER:
+            found.add(hit["target"])
+    return found
+
+
+def _self_harm(start: BattleState, segment: list[dict]) -> bool:
+    """D5: 적 턴 사건 중 적 공격이 같은 편 유닛에 피해를 줬거나(보호막에 막힌 것도) 적 유닛이 떨어졌나.
+    자폭(self_destruct)은 사망 특성이라 AI의 선택이 아니어서 세지 않는다(설계 EV5)."""
+    for entry in segment:
+        actor = start.units.get(entry.get("uid"))
+        if actor is None or actor.side is not Side.ENEMY:
+            continue
+        if entry["type"] == "fall":
+            return True
+        if entry["type"] != "attack":
+            continue
+        for hit in entry.get("hits", []):
+            target = start.units.get(hit["target"]) if hit.get("kind", "unit") == "unit" else None
+            if target is not None and target.side is Side.ENEMY and hit.get("damage", 0) > 0:
+                return True
+    return False
+
+
+def _count_back_and_forth(count: Count, segment: list[dict], actable: set[int], attackers: set[int],
+                          last_moves: dict[int, tuple], index: int) -> None:
+    """D6: 그 턴 자기 이동을 앞 턴 이동과 이어 본다. 앞 턴과 이번 턴 모두 공격하지 않았고, 이번 이동이 앞 이동 끝 칸에서
+    시작했고(사이에 밀려나지 않음), 앞 이동이 2걸음 이상이면 센다. 이번 이동 끝이 앞 이동 처음 칸에서 1걸음 안이면 왕복."""
+    own: dict[int, tuple] = {}
+    for entry in segment:
+        if entry["type"] != "move" or not entry.get("path") or entry["uid"] not in actable:
+            continue
+        path = [tuple(cell) for cell in entry["path"]]
+        origin, walked = (own[entry["uid"]][0], own[entry["uid"]][2]) if entry["uid"] in own else (path[0], 0)
+        own[entry["uid"]] = (origin, path[-1], walked + len(path) - 1)
+    for uid in list(last_moves):
+        if uid not in own:
+            del last_moves[uid]        # 이번 턴에 움직이지 않았으면 이어짐이 끊긴다
+    for uid, (origin, finish, walked) in own.items():
+        attacked = uid in attackers
+        previous = last_moves.get(uid)
+        if (previous is not None and previous[3] == index - 1 and not attacked and previous[1] == origin
+                and previous[2] >= 2):
+            count.add(manhattan(finish, previous[0]) <= 1)
+        if attacked:
+            last_moves.pop(uid, None)
+        else:
+            last_moves[uid] = (origin, finish, walked, index)
+
+
+def _event_hits(entry: dict) -> list[dict]:
+    if entry["type"] in ("attack", "self_destruct"):
+        return entry.get("hits", [])
+    if entry["type"] == "kill_chain" and entry.get("hit"):
+        return [entry["hit"]]
+    return []
+
+
+def _hit_unit(final: BattleState, hit: dict) -> Unit | None:
+    """맞음 기록의 대상 유닛. 자폭 맞음에는 kind 칸이 없어 구조물 번호와 겹칠 수 있으므로 이름까지 맞춰 본다."""
+    if hit.get("kind", "unit") != "unit":
+        return None
+    unit = final.units.get(hit.get("target"))
+    return unit if unit is not None and unit.name == hit.get("name", unit.name) else None
+
+
+def _player_hits_by_category(final: BattleState) -> tuple[Counter, int]:
+    """A11·A12: 플레이어 턴의 플레이어 공격(attack)이 적 유닛을 맞힌 수, 카테고리별과 전체. 턴은 turn_begin의 side로 가른다."""
+    side, hits, total = None, Counter(), 0
+    for entry in final.log:
+        if entry["type"] == "turn_begin":
+            side = entry["side"]
+            continue
+        if entry["type"] != "attack" or side != Side.PLAYER.value:
+            continue
+        actor = final.units.get(entry.get("uid"))
+        if actor is None or actor.side is not Side.PLAYER:
+            continue
+        for hit in entry.get("hits", []):
+            target = _hit_unit(final, hit)
+            if target is not None and target.side is Side.ENEMY:
+                hits[target.defn.category] += 1
+                total += 1
+    return hits, total
+
+
+def _exchange(final: BattleState) -> tuple[float, float]:
+    """C5: (적이 플레이어 유닛에 준 정규화 피해, 받은 정규화 피해). 공격·처치 연쇄·자폭 모두(계획 TP-5), 같은 편 피해는 뺀다.
+    정규화 = 맞기 전·후 체력 차이 ÷ 최대 체력(남은 체력까지만)."""
+    dealt = received = 0.0
+    for entry in final.log:
+        actor = final.units.get(entry.get("uid"))
+        if actor is None:
+            continue
+        for hit in _event_hits(entry):
+            target = _hit_unit(final, hit)
+            if target is None or target.side is actor.side or "hp" not in hit or not target.max_hp:
+                continue
+            amount = (hit["hp"][0] - hit["hp"][1]) / target.max_hp
+            if actor.side is Side.ENEMY:
+                dealt += amount
+            else:
+                received += amount
+    return dealt, received
 
 
 def _following_knockbacks(segment: list[dict], attack: dict) -> list[dict]:
@@ -467,7 +661,7 @@ def analyze_file(path: str) -> dict:
     row = {"file": Path(path).name, "stage": record["stage"], "seed": record["seed"],
            "enemy": _short(record["enemy"]), "player": _short(record["player"]), "outcome": record["outcome"],
            "rounds": record["rounds"], "game": game_key(actions)}
-    row.update(battle_metrics(initial, turns, all_steps, record))
+    row.update(battle_metrics(initial, turns, all_steps, record, final))
     return {"file": path, "same": True, "row": row}
 
 
