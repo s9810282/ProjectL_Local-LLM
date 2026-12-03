@@ -1,0 +1,23 @@
+{
+ "stamp": "20261203T045733Z",
+ "jobs": {
+  "20261203T045733Z_ilv1_i025vb_g1": 0,
+  "20261203T045733Z_ilv1_j1u1_g1": 0,
+  "20261203T045733Z_ilv1_j1u1_g3": 0,
+  "20261203T045733Z_ilv1_i025vb_g2": 0,
+  "20261203T045733Z_ilv1_j1u1_g2": 0,
+  "20261203T045733Z_ilv1_j1u1_g4": 0,
+  "20261203T045733Z_ilv1_i025vb_g3": 0,
+  "20261203T045733Z_ilv1_i025vb_g5": 0,
+  "20261203T045733Z_ilv1_i025vb_g4": 0,
+  "20261203T045733Z_ilv1_j1u1_g5": 0
+ },
+ "seconds": 75,
+ "cpu_samples": 7,
+ "cpu_max": 88.4,
+ "cpu_mean": 80.1,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 10
+}

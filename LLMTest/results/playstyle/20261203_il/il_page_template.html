@@ -1,0 +1,489 @@
+<title>의도 층 실증 그림</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 배치: 맨 위에 판정 요약 줄. 그 아래 판(스테이지)마다 구역 하나. 구역 안은 기준·가중치·의도 층 세 칸이 나란히 서고, 칸마다 적 턴 1~4 그림이 위아래로 놓인다(행 높이는 서로 맞춤). */
+:root{
+  --bg:#f1f3f2; --surface:#fbfcfb; --ink:#1b2325; --muted:#5a686b; --line:#d3dad9;
+  --ground:#e3e8e4; --grid:#cdd5d1; --wall:#4a575c; --cliff:#1e2628; --cliff-hatch:#5c6b71;
+  --weak:#d9cfae; --weak-crack:#8a7a45; --tornado:#6b7a80;
+  --enemy:#c5412a; --enemy-ink:#fff8f5; --enemy-soft:#f0cdc4;
+  --ally:#2a6aa8; --ally-ink:#f4f9ff;
+  --hit:#1b2325; --hurt:#d08a00; --hp:#3f8f5f; --hp-bg:#b9c3c0;
+  --accent:#1e6a5a; --accent-ink:#f3fbf8; --warn:#a85a00; --warn-soft:#fbe9cf;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-data:"IBM Plex Mono",Consolas,"Malgun Gothic",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+    --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+    --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+    --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+    --ally:#62aee8; --ally-ink:#06131d;
+    --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+    --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+  --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+  --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+  --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+  --ally:#62aee8; --ally-ink:#06131d;
+  --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+  --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.65 var(--font-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+h1,h2{text-wrap:balance}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.defs{position:absolute}
+
+.gutter{max-width:1560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* 머리 */
+.top{padding-block:32px 24px;display:flex;flex-direction:column;gap:22px}
+.top h1{font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.lead{max-width:68ch;color:var(--ink)}
+.lead strong{font-weight:600}
+.how{display:flex;flex-direction:column;gap:6px;max-width:72ch;color:var(--muted);font-size:14px}
+.how li{padding-left:14px;position:relative}
+.how li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 24px}
+.guide div{min-width:0;border-top:2px solid var(--line);padding-top:10px}
+.guide dt{font-weight:600;font-size:15px}
+.guide dd{color:var(--muted);font-size:14px;line-height:1.6}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);align-items:center}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.legend .sep{width:1px;height:16px;background:var(--line)}
+
+/* 고정 줄 */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-block:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:8px}
+.jump,.dens{display:flex;gap:4px;align-items:center}
+.bar .cap{font-size:12px;color:var(--muted);margin-right:4px}
+.bar button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.5}
+.bar button:hover{border-color:var(--muted)}
+.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.progress{margin-left:auto;font:500 13px var(--font-data);color:var(--muted);font-variant-numeric:tabular-nums}
+.progress b{color:var(--ink);font-weight:500}
+
+/* 판 구역 */
+main{display:flex;flex-direction:column;gap:56px;padding-block:32px 72px}
+.stage{display:flex;flex-direction:column;gap:20px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 60px)}
+.stage-head{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 32px;align-items:end}
+@media (min-width:760px){.stage-head{grid-template-columns:minmax(0,1fr) minmax(0,300px)}}
+.stage-head h2{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.stage-head .meta{font:400 13px var(--font-data);color:var(--muted);margin-top:6px}
+.stage-head .note{color:var(--muted);font-size:14px;max-width:56ch;margin-top:10px}
+.start{display:flex;flex-direction:column;gap:6px;max-width:300px}
+.start figcaption{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:24px 14px}
+@media (min-width:640px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+main[data-cols="1"] .cols{grid-template-columns:minmax(0,1fr);max-width:760px}
+main[data-cols="2"] .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+main[data-cols="3"] .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.col{display:grid;grid-template-rows:subgrid;grid-row:span 9;row-gap:10px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.col-head{display:flex;align-items:center;gap:12px;min-width:0}
+.col-head{flex-direction:column;align-items:flex-start;gap:2px}
+.col-name{font:700 20px/1.2 var(--font-body)}
+.col-conf{font:400 12px var(--font-data);color:var(--muted);overflow-wrap:anywhere}
+.col-end{font-size:13px;color:var(--muted)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--muted);min-width:0}
+.phase .pill{font-weight:700;font-size:12px;line-height:1.6;padding:0 8px;border-radius:4px;flex:none}
+.phase .pill.gather{background:var(--accent);color:var(--accent-ink)}
+.phase .pill.rush{background:var(--ink);color:var(--bg)}
+.phase .loose{color:var(--warn);font-weight:500}
+.turn{display:flex;flex-direction:column;gap:6px;min-width:0}
+.turn h3{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.turn h3 span{font:400 12px var(--font-data);color:var(--muted)}
+.turn .over{color:var(--muted);font-size:13px}
+
+.acts{display:flex;flex-direction:column;gap:2px;min-width:0;counter-reset:act}
+.acts li{counter-increment:act}
+.acts button{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;text-align:left;background:transparent;border:0;border-radius:6px;padding:3px 6px;font-size:13px;line-height:1.5;cursor:pointer}
+.acts button::before{content:counter(act);font:400 11px var(--font-data);color:var(--muted);width:1.2em;flex:none}
+.acts button:hover,.acts button[aria-pressed="true"]{background:var(--ground)}
+.acts .xy{font:400 12.5px var(--font-data);font-variant-numeric:tabular-nums}
+.acts .tag{font-size:12px;color:var(--muted)}
+.acts .tag.own{color:var(--warn);font-weight:600}
+.acts .none{color:var(--muted);font-size:13px;padding:3px 6px}
+.chip{display:inline-flex;align-items:baseline;gap:1px;padding:0 6px;font-weight:700;font-size:12.5px;line-height:1.55;flex:none}
+.chip small{font:500 10.5px var(--font-data);opacity:.85}
+.chip.e{background:var(--enemy);color:var(--enemy-ink);border-radius:999px}
+.chip.p{background:var(--ally);color:var(--ally-ink);border-radius:4px}
+
+/* 판 그림 */
+.board{display:block;width:100%;height:auto}
+.board .ground{fill:var(--ground)}
+.board .grid{fill:none;stroke:var(--grid);stroke-width:.35}
+.board .wall{fill:var(--wall)}
+.board .cliff{fill:var(--cliff)}
+.board .cliff-hatch{fill:none;stroke:var(--cliff-hatch);stroke-width:.6;stroke-linecap:round}
+.board .weak{fill:var(--weak)}
+.board .weak-crack{fill:none;stroke:var(--weak-crack);stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
+.board .tornado{fill:none;stroke:var(--tornado);stroke-width:1.1;stroke-linecap:round}
+.board .other{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:1 1}
+.board .hq{fill:var(--enemy-soft)}
+.board .hq-frame{fill:none;stroke:var(--enemy);stroke-width:.7}
+.board .hq-label{fill:var(--enemy);font:700 4.4px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .axis{fill:var(--muted);font:400 3.2px var(--font-data);text-anchor:middle;dominant-baseline:central}
+.board .ghost{fill:none;stroke:var(--enemy);stroke-width:.7;stroke-dasharray:1.4 1.1}
+.board .path{fill:none;stroke:var(--enemy);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round;opacity:.75}
+.mv-head{fill:var(--enemy)}
+.board .shot{fill:none;stroke:var(--hit);stroke-width:.9;stroke-dasharray:2 1.5;stroke-linecap:round}
+.board .hitring{fill:none;stroke:var(--hit);stroke-width:1}
+.board .kill{fill:none;stroke:var(--hit);stroke-width:1.5;stroke-linecap:round}
+.board .unit .body{stroke:var(--ground);stroke-width:.5}
+.board .unit.e .body{fill:var(--enemy)}
+.board .unit.p .body{fill:var(--ally)}
+.board .unit.e .glyph{fill:var(--enemy-ink)}
+.board .unit.p .glyph{fill:var(--ally-ink)}
+.board .glyph{font:700 5.2px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .hpbg{fill:var(--hp-bg)}
+.board .hp{fill:var(--hp)}
+.board .hp.hurt{fill:var(--hurt)}
+.board.focus .act{opacity:.1}
+.board.focus .act.on{opacity:1}
+.board.focus .act.on .path{opacity:1;stroke-width:1.9}
+.board.focus .act.on .shot{stroke-width:1.4}
+.board .rally{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:2.2 1.4}
+.board .rally-label{fill:var(--accent);font:700 3.4px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .main-ring{fill:none;stroke:var(--warn);stroke-width:1.3}
+
+/* 판정 요약 */
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 24px}
+.verdict div{min-width:0;border-top:2px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:2px}
+.verdict div.pass{border-top-color:var(--accent)}
+.verdict div.fail{border-top-color:var(--warn)}
+.verdict dt{font-weight:600;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.verdict dt b{font:600 12px var(--font-body);padding:0 8px;border-radius:4px;line-height:1.7}
+.verdict .pass dt b{background:var(--accent);color:var(--accent-ink)}
+.verdict .fail dt b{background:var(--warn-soft);color:var(--warn)}
+.verdict .info dt b{background:var(--ground);color:var(--muted)}
+.verdict dd{color:var(--muted);font-size:13.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+.overall{font-size:17px;font-weight:600;max-width:68ch}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <marker id="mv-head" viewBox="0 0 6 6" refX="4.6" refY="3" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0.6 0.8L5.4 3L0.6 5.2Z" class="mv-head"/></marker>
+</defs></svg>
+
+<header class="gutter top">
+  <h1>의도 층 실증 그림</h1>
+  <p class="lead">집단 돌입형을 <strong>판 값에 더하는 항</strong>이 아니라 <strong>국면(모으기 → 돌입)과 후보 거르기</strong>로 넣으면 "모였다가 한 번에 들어온다"가 나오는지 본 측정입니다. 아래 그림은 같은 판, 같은 상대, 같은 씨앗에서 적 AI 설정만 바꾼 전투의 처음 네 적 턴입니다.</p>
+  <p class="overall" id="overall"></p>
+  <dl class="verdict" id="verdict"></dl>
+  <dl class="guide">
+    <div><dt>기준</dt><dd>성격을 조정하지 않은 계획 AI입니다.</dd></div>
+    <div><dt>가중치 j1:u1</dt><dd>12-02에 잰 집단 돌입형입니다. 뭉침과 홀로 노출을 판 값의 항으로 더했습니다.</dd></div>
+    <div><dt>의도 rush</dt><dd>이번에 만든 의도 층입니다. 모으는 턴에는 치지 않고 상대가 칠 수 없는 칸에서 집결 칸 쪽으로 모입니다. 칠 수 있는 유닛이 무리의 2/3 이상이거나 모으기를 2턴 쓰면 돌입하고, 돌입 턴에는 주 대상을 먼저 칩니다.</dd></div>
+  </dl>
+  <ul class="how">
+    <li>그림은 적 턴이 끝난 모습입니다. 빨간 화살표는 그 턴의 이동, 점선은 공격입니다. 아래 목록의 줄에 마우스를 올리거나 누르면 그 행동만 남습니다.</li>
+    <li>의도 층 칸에는 턴마다 국면이 붙습니다. 모으는 턴의 점선 네모는 집결 칸, 돌입 턴의 노란 고리는 그 턴의 주 대상입니다.</li>
+    <li>판과 씨앗은 재기 전에 정했습니다(P22·P30·P34, 상대 plan8:c1, 씨앗 1).</li>
+  </ul>
+  <ul class="legend" aria-label="그림 읽는 법">
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit e"><circle class="body" cx="5" cy="5" r="4.2"/><text class="glyph" x="5" y="5.2">포</text></g></svg>적 유닛</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit p"><rect class="body" x="1" y="1" width="8" height="8" rx="1.5"/><text class="glyph" x="5" y="5.2">메</text></g></svg>플레이어 유닛</li>
+    <li>메 메인 직군 · 기 기병 · 중 중장 · 포 포병</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><circle class="ghost" cx="4.5" cy="5" r="3.4"/><polyline class="path" points="8,5 19,5" marker-end="url(#mv-head)"/></svg>이동(점선 원이 출발 칸)</li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><line class="shot" x1="1" y1="5" x2="14" y2="5"/><circle class="hitring" cx="18.5" cy="5" r="4"/></svg>공격과 맞은 유닛</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><path class="kill" d="M2 2L8 8M8 2L2 8"/></svg>그 공격으로 잡힘</li>
+    <li><svg class="board" viewBox="0 0 16 6" width="34" height="12"><rect class="hpbg" x="0" y="0.5" width="16" height="2"/><rect class="hp" x="0" y="0.5" width="16" height="2"/><rect class="hpbg" x="0" y="3.5" width="16" height="2"/><rect class="hp hurt" x="0" y="3.5" width="9" height="2"/></svg>체력(다치면 노란색)</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="wall" width="10" height="10"/></svg>벽</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="cliff" width="10" height="10"/><path class="cliff-hatch" d="M1.5 8.5L8.5 1.5M1.5 4.5L4.5 1.5M5.5 8.5L8.5 5.5"/></svg>낭떠러지</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="weak" width="10" height="10"/><path class="weak-crack" d="M2 2.5l2.2 2-1 2.2 3 1.3"/></svg>약한 지반</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="ground" width="10" height="10"/><path class="tornado" d="M1.8 2.6h6.4M2.8 5h4.4M3.8 7.4h2.4"/></svg>토네이도</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="hq" width="10" height="10"/><rect class="hq-frame" x=".35" y=".35" width="9.3" height="9.3"/></svg>적 본진</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="rally" x="1" y="1" width="8" height="8"/></svg>집결 칸</li>
+    <li><svg class="board" viewBox="0 0 12 12" width="20" height="20"><circle class="main-ring" cx="6" cy="6" r="4.6"/></svg>주 대상</li>
+  </ul>
+</header>
+
+<nav class="bar" aria-label="판 이동과 보기 설정">
+  <div class="gutter bar-in">
+    <div class="jump" id="jump"><span class="cap">이동</span></div>
+    <div class="dens" id="dens" role="group" aria-label="한 줄에 놓을 그림 수">
+      <span class="cap">한 줄에</span>
+      <button type="button" data-cols="auto" aria-pressed="true">자동</button>
+      <button type="button" data-cols="3" aria-pressed="false">3</button>
+      <button type="button" data-cols="1" aria-pressed="false">1</button>
+    </div>
+  </div>
+</nav>
+
+<div class="gutter">
+  <main id="stages" data-cols="auto">
+  </main>
+</div>
+
+<script type="application/json" id="ev-data">__DATA__</script>
+<script>
+(function () {
+  const ALL = JSON.parse(document.getElementById('ev-data').textContent);
+  const DATA = ALL.stages;
+  const NS = 'http://www.w3.org/2000/svg';
+  const GLYPH = { MAIN: '메', RIDER: '기', HEAVY: '중', CANNON: '포', BOSS: '보' };
+  const CAT_NAME = { MAIN: '메인 직군', RIDER: '기병', HEAVY: '중장', CANNON: '포병', BOSS: '보스' };
+  const C = 10, ML = 7, MR = 1.5, MT = 1.5, MB = 7;
+  const TURNS = 4;
+  const OUTCOME = { enemy_win: '적 승', player_win: '플레이어 승', timeout: '시간 초과' };
+
+  function svgEl(name, attrs, parent) {
+    const node = document.createElementNS(NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const key in (attrs || {})) {
+      if (key === 'class') node.className = attrs[key];
+      else if (key === 'text') node.textContent = attrs[key];
+      else node.setAttribute(key, attrs[key]);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+
+  function terrain(svg, kind, x, y) {
+    if (kind === 'WALL') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'wall' }, svg);
+    } else if (kind === 'CLIFF') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'cliff' }, svg);
+      svgEl('path', { d: `M${x + 1.5} ${y + 8.5}L${x + 8.5} ${y + 1.5}M${x + 1.5} ${y + 4.5}L${x + 4.5} ${y + 1.5}M${x + 5.5} ${y + 8.5}L${x + 8.5} ${y + 5.5}`, class: 'cliff-hatch' }, svg);
+    } else if (kind === 'WEAK_GROUND') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'weak' }, svg);
+      svgEl('path', { d: `M${x + 2} ${y + 2.5}l2.2 2-1 2.2 3 1.3`, class: 'weak-crack' }, svg);
+    } else if (kind === 'TORNADO') {
+      svgEl('path', { d: `M${x + 1.8} ${y + 2.6}h6.4M${x + 2.8} ${y + 5}h4.4M${x + 3.8} ${y + 7.4}h2.4`, class: 'tornado' }, svg);
+    } else {
+      svgEl('rect', { x: x + 1, y: y + 1, width: C - 2, height: C - 2, class: 'other' }, svg);
+    }
+  }
+
+  function drawBoard(stage, board, actions, label, phase) {
+    const W = ML + stage.w * C + MR, H = MT + stage.h * C + MB;
+    const X = x => ML + x * C, Y = y => MT + (stage.h - 1 - y) * C;
+    const CX = x => X(x) + C / 2, CY = y => Y(y) + C / 2;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'board', role: 'img', 'aria-label': label });
+    svgEl('rect', { x: ML, y: MT, width: stage.w * C, height: stage.h * C, class: 'ground' }, svg);
+    let lines = '';
+    for (let i = 0; i <= stage.w; i++) lines += `M${ML + i * C} ${MT}V${MT + stage.h * C}`;
+    for (let j = 0; j <= stage.h; j++) lines += `M${ML} ${MT + j * C}H${ML + stage.w * C}`;
+    svgEl('path', { d: lines, class: 'grid' }, svg);
+
+    const cliffs = new Set(board.cliffs.map(c => c[0] + ',' + c[1]));
+    for (const [x, y, kind] of stage.terrain) {
+      if (!cliffs.has(x + ',' + y)) terrain(svg, kind, X(x), Y(y));
+    }
+    for (const [x, y] of board.cliffs) terrain(svg, 'CLIFF', X(x), Y(y));
+
+    if (board.hq.length) {
+      const xs = board.hq.map(c => c[0]), ys = board.hq.map(c => c[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      for (const [x, y] of board.hq) svgEl('rect', { x: X(x), y: Y(y), width: C, height: C, class: 'hq' }, svg);
+      svgEl('rect', { x: X(x0) + .35, y: Y(y1) + .35, width: (x1 - x0 + 1) * C - .7, height: (y1 - y0 + 1) * C - .7, class: 'hq-frame' }, svg);
+      svgEl('text', { x: (X(x0) + X(x1) + C) / 2, y: (Y(y1) + Y(y0) + C) / 2 + .2, class: 'hq-label' }, svg).textContent = '본진';
+    }
+
+    for (let x = 0; x < stage.w; x++) svgEl('text', { x: CX(x), y: MT + stage.h * C + 3.6, class: 'axis' }, svg).textContent = x;
+    for (let y = 0; y < stage.h; y++) svgEl('text', { x: ML - 3.5, y: CY(y) + .2, class: 'axis' }, svg).textContent = y;
+
+    if (phase && phase.phase === 'gather' && phase.rally) {
+      const [rx, ry] = phase.rally;
+      svgEl('rect', { x: X(rx) + .9, y: Y(ry) + .9, width: C - 1.8, height: C - 1.8, class: 'rally' }, svg);
+    }
+    const gMoves = svgEl('g', {}, svg), gShots = svgEl('g', {}, svg), gUnits = svgEl('g', {}, svg), gMarks = svgEl('g', {}, svg);
+    (actions || []).forEach((action, index) => {
+      if (action.t === 'move') {
+        const pts = action.path.map(p => [CX(p[0]), CY(p[1])]);
+        const g = svgEl('g', { class: 'act', 'data-a': index }, gMoves);
+        svgEl('circle', { cx: pts[0][0], cy: pts[0][1], r: 3.4, class: 'ghost' }, g);
+        const n = pts.length;
+        if (n >= 2) {
+          const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
+          const dEnd = Math.hypot(bx - ax, by - ay);
+          if (dEnd > 0) {
+            const cut = Math.min(4.8, Math.max(0, dEnd - 1));
+            pts[n - 1] = [bx - (bx - ax) / dEnd * cut, by - (by - ay) / dEnd * cut];
+          }
+          const [sx, sy] = pts[0], [tx, ty] = pts[1];
+          const dStart = Math.hypot(tx - sx, ty - sy);
+          if (dStart > 0) {
+            const cut = Math.min(3.4, Math.max(0, dStart - .5));
+            pts[0] = [sx + (tx - sx) / dStart * cut, sy + (ty - sy) / dStart * cut];
+          }
+          svgEl('polyline', { points: pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' '), class: 'path', 'marker-end': 'url(#mv-head)' }, g);
+        }
+      } else {
+        const g = svgEl('g', { class: 'act', 'data-a': index }, gShots);
+        const gm = svgEl('g', { class: 'act', 'data-a': index }, gMarks);
+        for (const hit of action.hits) {
+          const hx = CX(hit.x), hy = CY(hit.y);
+          svgEl('line', { x1: CX(action.x), y1: CY(action.y), x2: hx, y2: hy, class: 'shot' }, g);
+          svgEl('circle', { cx: hx, cy: hy, r: 4.9, class: 'hitring' }, gm);
+          if (hit.killed) svgEl('path', { d: `M${hx - 3} ${hy - 3}L${hx + 3} ${hy + 3}M${hx + 3} ${hy - 3}L${hx - 3} ${hy + 3}`, class: 'kill' }, gm);
+        }
+        if (action.self) svgEl('circle', { cx: CX(action.x), cy: CY(action.y), r: 4.9, class: 'hitring' }, gm);
+      }
+    });
+
+    for (const unit of board.units) {
+      const enemy = unit.side === 'E';
+      const g = svgEl('g', { class: 'unit ' + (enemy ? 'e' : 'p') }, gUnits);
+      const ux = CX(unit.x), uy = CY(unit.y) - .8;
+      svgEl('title', {}, g).textContent = `${enemy ? '적' : '플레이어'} ${CAT_NAME[unit.cat] || unit.cat} ${unit.id}번 · 체력 ${unit.hp}/${unit.max} · (${unit.x}, ${unit.y})`;
+      if (enemy) svgEl('circle', { cx: ux, cy: uy, r: 3.8, class: 'body' }, g);
+      else svgEl('rect', { x: ux - 3.6, y: uy - 3.6, width: 7.2, height: 7.2, rx: 1.4, class: 'body' }, g);
+      svgEl('text', { x: ux, y: uy + .25, class: 'glyph' }, g).textContent = GLYPH[unit.cat] || '?';
+      const ratio = Math.max(0, Math.min(1, unit.hp / unit.max));
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: 7.4, height: 1.1, class: 'hpbg' }, g);
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: (7.4 * ratio).toFixed(2), height: 1.1, class: 'hp' + (unit.hp < unit.max ? ' hurt' : '') }, g);
+    }
+    if (phase && phase.phase === 'rush' && phase.main) {
+      const target = board.units.find(unit => unit.id === phase.main.id);
+      if (target) svgEl('circle', { cx: CX(target.x), cy: CY(target.y) - .8, r: 5.2, class: 'main-ring' }, gMarks);
+    }
+    return svg;
+  }
+
+  function phaseLine(phase) {
+    if (!phase) return el('p', { class: 'phase' }, el('span', { text: '국면 없음(턴마다 판 값으로만 고름)' }));
+    const line = el('p', { class: 'phase' });
+    if (phase.phase === 'gather') {
+      line.append(el('span', { class: 'pill gather', text: '모으기' }),
+        el('span', { text: `칠 수 있던 유닛 ${phase.strikers}/${phase.group}` }),
+        el('span', { text: phase.rally ? `집결 칸 (${phase.rally[0]}, ${phase.rally[1]})` : '집결 칸 없음' }));
+    } else {
+      line.append(el('span', { class: 'pill rush', text: '돌입' }));
+      if (phase.triggers.length) line.append(el('span', { text: '조건 ' + phase.triggers.map(t => ({ T1: '2/3가 칠 수 있음', T2: '모으기 2턴', T3: '무리 1명 이하' })[t] || t).join(' · ') }));
+      line.append(el('span', { text: `칠 수 있던 유닛 ${phase.strikers}/${phase.group}` }));
+      if (phase.main) line.append(el('span', {}, '주 대상 ', chip(phase.main.cat, phase.main.id, 'P')));
+    }
+    const loose = Object.keys(phase.relaxed || {}).map(rule => `${rule} ${phase.relaxed[rule].join('·')}번`);
+    if (loose.length) line.append(el('span', { class: 'loose', text: '규칙 풀림: ' + loose.join(', ') }));
+    return line;
+  }
+
+  function chip(cat, id, side) {
+    return el('span', { class: 'chip ' + (side === 'E' ? 'e' : 'p'), title: (side === 'E' ? '적 ' : '플레이어 ') + (CAT_NAME[cat] || cat) + ' ' + id + '번' },
+      GLYPH[cat] || '?', el('small', { text: String(id) }));
+  }
+
+  function actionList(actions, svg) {
+    const list = el('ol', { class: 'acts' });
+    if (!actions.length) {
+      list.append(el('li', { class: 'none', text: '적 유닛이 움직이지도 공격하지도 않았습니다.' }));
+      return list;
+    }
+    let pinned = null;
+    const show = index => {
+      svg.classList.toggle('focus', index != null);
+      svg.querySelectorAll('.act').forEach(node => node.classList.toggle('on', index != null && node.getAttribute('data-a') === String(index)));
+    };
+    actions.forEach((action, index) => {
+      const button = el('button', { type: 'button', 'aria-pressed': 'false' });
+      button.append(chip(action.cat, action.id, 'E'));
+      if (action.t === 'move') {
+        const from = action.path[0], to = action.path[action.path.length - 1];
+        button.append(el('span', { class: 'xy', text: `(${from[0]}, ${from[1]}) → (${to[0]}, ${to[1]})` }),
+          el('span', { class: 'tag', text: `${action.path.length - 1}칸` }));
+      } else {
+        button.append(el('span', { class: 'tag', text: action.self ? '자폭 →' : '공격 →' }));
+        if (!action.hits.length) button.append(el('span', { class: 'tag', text: '맞은 유닛 없음' }));
+        for (const hit of action.hits) {
+          button.append(chip(hit.cat, hit.id, hit.side));
+          if (hit.side === 'E') button.append(el('span', { class: 'tag own', text: '제 편' }));
+          if (hit.killed) button.append(el('span', { class: 'tag', text: '잡음' }));
+        }
+      }
+      button.addEventListener('mouseenter', () => show(index));
+      button.addEventListener('mouseleave', () => show(pinned));
+      button.addEventListener('focus', () => show(index));
+      button.addEventListener('blur', () => show(pinned));
+      button.addEventListener('click', () => {
+        pinned = pinned === index ? null : index;
+        list.querySelectorAll('button').forEach((other, i) => other.setAttribute('aria-pressed', String(i === pinned)));
+        show(pinned);
+      });
+      list.append(el('li', {}, button));
+    });
+    return list;
+  }
+
+  const main = document.getElementById('stages');
+  const jump = document.getElementById('jump');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const go = id => document.getElementById(id).scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  const jumpButton = (text, id) => { const b = el('button', { type: 'button', text }); b.addEventListener('click', () => go(id)); jump.append(b); };
+
+  DATA.forEach(stage => {
+    const id = 'stage-' + stage.stage.toLowerCase();
+    const enemies = stage.first.units.filter(u => u.side === 'E').length;
+    const players = stage.first.units.length - enemies;
+    const head = el('header', { class: 'stage-head' },
+      el('div', {},
+        el('h2', { text: stage.stage }),
+        el('p', { class: 'meta', text: `${stage.w}×${stage.h} · 상대 ${stage.player} · 씨앗 ${stage.seed} · 적 ${enemies} · 플레이어 ${players}` }),
+        el('p', { class: 'note', text: '오른쪽은 첫 적 턴이 시작할 때의 판입니다. 플레이어 첫 턴이 끝난 뒤이고, 세 설정 모두 여기서 출발합니다. 위쪽이 적 본진 쪽입니다.' })),
+      el('figure', { class: 'start' },
+        drawBoard(stage, stage.first, [], `${stage.stage} 첫 적 턴 시작 판`),
+        el('figcaption', { text: '첫 적 턴 시작(셋 모두 같음)' })));
+    const cols = el('div', { class: 'cols' });
+    stage.columns.forEach(column => {
+      const card = el('article', { class: 'col' },
+        el('header', { class: 'col-head' },
+          el('span', { class: 'col-name', text: column.label }),
+          el('span', { class: 'col-conf', text: column.enemy }),
+          el('span', { class: 'col-end', text: `결과: ${OUTCOME[column.outcome] || column.outcome}, ${column.rounds}라운드` })));
+      for (let index = 0; index < TURNS; index++) {
+        const turn = column.turns[index];
+        if (!turn) {
+          card.append(el('div', { class: 'turn' }, el('h3', { text: `적 턴 ${index + 1}` }), el('p', { class: 'over', text: '전투가 이미 끝났습니다.' })), el('ol', { class: 'acts' }));
+          continue;
+        }
+        const svg = drawBoard(stage, turn, turn.actions, `${stage.stage} ${column.label} 적 턴 ${index + 1} 끝`, turn.phase);
+        card.append(
+          el('div', { class: 'turn' }, el('h3', {}, `적 턴 ${index + 1}`, el('span', { text: `${turn.round}라운드 끝` })), phaseLine(turn.phase), svg),
+          actionList(turn.actions, svg));
+      }
+      cols.append(card);
+    });
+    main.append(el('section', { class: 'stage', id }, head, cols));
+    jumpButton(stage.stage, id);
+  });
+  document.getElementById('overall').textContent = ALL.overall;
+  const verdict = document.getElementById('verdict');
+  for (const item of ALL.verdict) {
+    verdict.append(el('div', { class: item.state }, el('dt', {}, item.label, el('b', { text: item.mark })), el('dd', { text: item.rule }), el('dd', { text: item.value })));
+  }
+
+  const dens = document.getElementById('dens');
+  dens.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+    main.setAttribute('data-cols', button.getAttribute('data-cols'));
+    dens.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+  }));
+
+})();
+</script>

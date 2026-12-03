@@ -1,0 +1,18 @@
+{
+ "stamp": "20261203T050057Z",
+ "jobs": {
+  "20261203T050057Z_il_rush_g2": 0,
+  "20261203T050057Z_il_rush_g1": 0,
+  "20261203T050057Z_il_rush_g3": 0,
+  "20261203T050057Z_il_rush_g5": 0,
+  "20261203T050057Z_il_rush_g4": 0
+ },
+ "seconds": 733,
+ "cpu_samples": 72,
+ "cpu_max": 86.2,
+ "cpu_mean": 63.1,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 5
+}
