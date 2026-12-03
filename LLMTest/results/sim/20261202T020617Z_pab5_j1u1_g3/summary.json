@@ -1,0 +1,22 @@
+[
+  {
+    "enemy": "enemy-plan4:g1:l1:i0.25:v1:b1:j1:u1",
+    "player": "player-plan8:c1",
+    "battles": 6,
+    "enemy_win": 0.167,
+    "player_win": 0.833,
+    "timeout": 0.0,
+    "rounds": 5.17,
+    "first_enemy_attack_round": 1,
+    "never_attacked": 0,
+    "enemy_hold_ratio": 0.006,
+    "mean_gap": 5.08,
+    "player_units_lost": 1.33,
+    "enemy_units_lost": 3.83,
+    "seconds": 10.5,
+    "enemy_flip": 0.538,
+    "player_flip": 0.771,
+    "enemy_beam_results": 2.25,
+    "player_beam_results": 3.53
+  }
+]
