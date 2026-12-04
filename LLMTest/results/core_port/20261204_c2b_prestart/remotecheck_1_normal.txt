@@ -1,0 +1,13 @@
+drill normal, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | outside |    2770 |      same |   same | on (host workers 4, plans 1)
+p22/board_02   | outside |    1606 |      same |   same | on (host workers 4, plans 2)
+p22/board_03   | outside |     946 |      same |   same | on (host workers 4, plans 3)
+p22/board_04   | outside |     299 |      same |   same | on (host workers 4, plans 4)
+p30/board_01   | outside |    1648 |      same |   same | on (host workers 4, plans 5)
+p30/board_02   | outside |    1524 |      same |   same | on (host workers 4, plans 6)
+p30/board_03   | outside |     483 |      same |   same | on (host workers 4, plans 7)
+p57/board_01   | outside |     960 |      same |   same | on (host workers 4, plans 8)
+p57/board_02   | outside |     718 |      same |   same | on (host workers 4, plans 9)
+boards 9, planned outside 9, planned inside 0, plans that differ 0
+status at end: on (host workers 4, plans 9)

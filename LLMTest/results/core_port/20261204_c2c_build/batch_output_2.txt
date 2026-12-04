@@ -1,0 +1,150 @@
+## c2c_p22_off_a start 21:59:14 mode off rounds 6 hid 13 answered, waited for python 0 s
+## c2c_p22_off_a done=True cpu samples	15	over90	0	max	44.6
+## c2c_p22_off_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p22_off_a game start 21:59:15.051
+## c2c_p22_off_a host seen while running: pid 9372 parent 35608 game 35608 peakWorkingSetMB 84 args --parent 35608
+## c2c_p22_off_a host none
+## c2c_p22_off_a end close exitedAfterMs 0 closedByItself True
+## c2c_p22_off_a after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 3.4초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 267개: 중간 6.3ms, 90% 6.9ms, 가장 김 8.9ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=3.4s
+waitFrames count=797 median=6.2ms p99=8.8ms max=15.1ms over8.3=8 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.2초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 98개: 중간 6.5ms, 90% 6.8ms, 가장 김 8.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.3s
+[턴 계획 AI] 준비 시작부터 결정까지 1.1초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 90개: 중간 6.4ms, 90% 6.6ms, 가장 김 7.5ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 29개: 중간 6.3ms, 90% 6.9ms, 가장 김 9.7ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.4s
+waitFramesAll count=2277 median=6.3ms p99=8.4ms max=18.0ms over8.3=25 over16.7=1 over33=0
+## c2c_p22_off_a python cpu-seconds during run 0.1, run seconds 170, hid interfaces answered 13, waited for python 0 s
+## c2c_p22_off_a log: 21:59:46.939 plan 1 boardBytes 36806 startMs 245 writeMs 37.8 waitMs 3024 hostReadMs 69.8 hostPlanMs 2942 hostWriteMs 9.8 planBytes 2784 readMs 8.0 hostWorkers 6
+## c2c_p22_off_a player: [ResearchPlannerPrestart] prestart asked at 0.39s
+## c2c_p22_off_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p22_on_a start 22:02:34 mode on rounds 6 hid 13 answered, waited for python 0 s
+## c2c_p22_on_a done=True cpu samples	14	over90	0	max	54.7
+## c2c_p22_on_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p22_on_a game start 22:02:35.330
+## c2c_p22_on_a host seen while running: pid 33344 parent 6784 game 6784 peakWorkingSetMB 98 args --parent 6784 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\re
+## c2c_p22_on_a host none
+## c2c_p22_on_a end close exitedAfterMs 0 closedByItself True
+## c2c_p22_on_a after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.8초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 62개: 중간 6.5ms, 90% 7.2ms, 가장 김 8.7ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.9s
+waitFrames count=387 median=6.2ms p99=10.3ms max=14.2ms over8.3=7 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 83개: 중간 6.3ms, 90% 6.6ms, 가장 김 8.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.1s
+[턴 계획 AI] 준비 시작부터 결정까지 1.2초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 94개: 중간 6.4ms, 90% 7.1ms, 가장 김 8.4ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.2s
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 29개: 중간 6.4ms, 90% 6.8ms, 가장 김 7.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.4s
+waitFramesAll count=1858 median=6.3ms p99=8.4ms max=15.9ms over8.3=20 over16.7=0 over33=0
+## c2c_p22_on_a python cpu-seconds during run 0.1, run seconds 168, hid interfaces answered 13, waited for python 0 s
+## c2c_p22_on_a log: 22:02:36.302 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p22_on_a log: 22:02:36.538 prestart startMs 240
+## c2c_p22_on_a log: 22:02:43.240 warmed 3 of 3 ms 6746
+## c2c_p22_on_a log: 22:03:05.955 plan 1 boardBytes 36806 startMs 0 writeMs 32.7 waitMs 766 hostReadMs 2.9 hostPlanMs 752 hostWriteMs 9.2 planBytes 2784 readMs 9.4 hostWorkers 6
+## c2c_p22_on_a player: [ResearchPlannerPrestart] prestart asked at 0.37s
+## c2c_p22_on_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p22_on_b start 22:05:53 mode on rounds 1 hid 13 answered, waited for python 0 s
+## c2c_p22_on_b done=True cpu samples	4	over90	0	max	41.5
+## c2c_p22_on_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p22_on_b game start 22:05:53.899
+## c2c_p22_on_b host seen while running: pid 32880 parent 34976 game 34976 peakWorkingSetMB 94 args --parent 34976 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost
+## c2c_p22_on_b host none
+## c2c_p22_on_b end close exitedAfterMs 0 closedByItself True
+## c2c_p22_on_b after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 71개: 중간 6.3ms, 90% 6.7ms, 가장 김 7.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.9s
+waitFrames count=399 median=6.2ms p99=9.4ms max=14.6ms over8.3=7 over16.7=0 over33=0
+## c2c_p22_on_b python cpu-seconds during run 0.1, run seconds 52, hid interfaces answered 13, waited for python 0 s
+## c2c_p22_on_b log: 22:05:54.847 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p22_on_b log: 22:05:55.047 prestart startMs 203
+## c2c_p22_on_b log: 22:06:01.055 warmed 3 of 3 ms 6044
+## c2c_p22_on_b log: 22:06:23.694 plan 1 boardBytes 36806 startMs 0 writeMs 28.2 waitMs 837 hostReadMs 3.0 hostPlanMs 820 hostWriteMs 11.8 planBytes 2784 readMs 8.7 hostWorkers 6
+## c2c_p22_on_b player: [ResearchPlannerPrestart] prestart asked at 0.39s
+## c2c_p22_on_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p22_off_b start 22:07:15 mode off rounds 1 hid 13 answered, waited for python 0 s
+## c2c_p22_off_b done=True cpu samples	4	over90	0	max	45.5
+## c2c_p22_off_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p22_off_b game start 22:07:16.287
+## c2c_p22_off_b host seen while running: pid 10800 parent 36260 game 36260 peakWorkingSetMB 73 args --parent 36260
+## c2c_p22_off_b host none
+## c2c_p22_off_b end close exitedAfterMs 0 closedByItself True
+## c2c_p22_off_b after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 3.3초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 260개: 중간 6.3ms, 90% 6.8ms, 가장 김 8.6ms, 8.3ms 넘음 3개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=3.3s
+waitFrames count=784 median=6.2ms p99=8.4ms max=16.9ms over8.3=9 over16.7=1 over33=0
+## c2c_p22_off_b python cpu-seconds during run 0, run seconds 54, hid interfaces answered 13, waited for python 0 s
+## c2c_p22_off_b log: 22:07:47.879 plan 1 boardBytes 36806 startMs 242 writeMs 36.6 waitMs 2938 hostReadMs 66.9 hostPlanMs 2859 hostWriteMs 10.3 planBytes 2784 readMs 11.2 hostWorkers 6
+## c2c_p22_off_b player: [ResearchPlannerPrestart] prestart asked at 0.38s
+## c2c_p22_off_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## set p22 finished 22:08:09
+## c2c_p30_off_a start 22:08:40 mode off rounds 6 hid 13 answered, waited for python 0 s
+## c2c_p30_off_a done=True cpu samples	14	over90	0	max	61.9
+## c2c_p30_off_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p30_off_a game start 22:08:40.802
+## c2c_p30_off_a host seen while running: pid 33392 parent 18668 game 18668 peakWorkingSetMB 97 args --parent 18668
+## c2c_p30_off_a host none
+## c2c_p30_off_a end close exitedAfterMs 0 closedByItself True
+## c2c_p30_off_a after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 6.2초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 413개: 중간 7.6ms, 90% 8.7ms, 가장 김 10.6ms, 8.3ms 넘음 65개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 1개)
+lastSubmitToDecision=6.3s
+waitFrames count=1060 median=7.4ms p99=9.8ms max=18.5ms over8.3=141 over16.7=1 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.9초, 정산 2154번, 판 매김 319번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 129개: 중간 7.5ms, 90% 8.7ms, 가장 김 9.9ms, 8.3ms 넘음 17개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=2.0s
+[턴 계획 AI] 준비 시작부터 결정까지 0.6초, 정산 474번, 판 매김 146번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 39개: 중간 7.3ms, 90% 8.1ms, 가장 김 9.2ms, 8.3ms 넘음 2개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.6s
+waitFramesAll count=1560 median=7.3ms p99=9.7ms max=18.5ms over8.3=187 over16.7=1 over33=0
+## c2c_p30_off_a python cpu-seconds during run 0, run seconds 162, hid interfaces answered 13, waited for python 0 s
+## c2c_p30_off_a log: 22:09:17.188 plan 1 boardBytes 40941 startMs 266 writeMs 34.0 waitMs 5872 hostReadMs 56.9 hostPlanMs 5800 hostWriteMs 13.6 planBytes 3174 readMs 12.2 hostWorkers 6
+## c2c_p30_off_a player: [ResearchPlannerPrestart] prestart asked at 0.55s
+## c2c_p30_off_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p30_on_a start 22:11:52 mode on rounds 6 hid 13 answered, waited for python 0 s
+## c2c_p30_on_a done=True cpu samples	13	over90	0	max	52.4
+## c2c_p30_on_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p30_on_a game start 22:11:52.825
+## c2c_p30_on_a host seen while running: pid 7208 parent 26496 game 26496 peakWorkingSetMB 99 args --parent 26496 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\
+## c2c_p30_on_a host pid 7208 parent 26496 game 26496 peakWorkingSetMB 99 args --parent 26496 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm"
+## c2c_p30_on_a end close exitedAfterMs 15029 closedByItself False
+## c2c_p30_on_a after5s game 1 crashHandler 1 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.9초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 130개: 중간 7.4ms, 90% 8.6ms, 가장 김 10.7ms, 8.3ms 넘음 15개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=2.0s
+waitFrames count=502 median=6.9ms p99=10.2ms max=16.6ms over8.3=35 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.9초, 정산 2154번, 판 매김 319번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 125개: 중간 7.6ms, 90% 8.5ms, 가장 김 11.2ms, 8.3ms 넘음 16개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.9s
+[턴 계획 AI] 준비 시작부터 결정까지 0.6초, 정산 474번, 판 매김 146번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 42개: 중간 7.1ms, 90% 7.9ms, 가장 김 8.7ms, 8.3ms 넘음 3개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.6s
+waitFramesAll count=994 median=7.1ms p99=9.8ms max=16.6ms over8.3=80 over16.7=0 over33=0
+## c2c_p30_on_a python cpu-seconds during run 0.1, run seconds 166, hid interfaces answered 13, waited for python 0 s
+## c2c_p30_on_a log: 22:11:53.777 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p30_on_a log: 22:11:53.984 prestart startMs 209
+## c2c_p30_on_a log: 22:12:00.398 warmed 3 of 3 ms 6451
+## c2c_p30_on_a log: 22:12:17.968 plan 1 boardBytes 40941 startMs 0 writeMs 40.7 waitMs 1865 hostReadMs 2.0 hostPlanMs 1852 hostWriteMs 9.1 planBytes 3174 readMs 9.1 hostWorkers 6
+## c2c_p30_on_a player: [ResearchPlannerPrestart] prestart asked at 0.39s
+## c2c_p30_on_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p30_on_a ABORT: something was left after the game ended: [after5s game 1 crashHandler 1 plannerHost 0]. No more games.
+## STOPPED at set p30 with exit 5
+
+[exited with code 5]

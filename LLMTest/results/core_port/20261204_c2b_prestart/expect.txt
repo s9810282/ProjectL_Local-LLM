@@ -1,0 +1,18 @@
+다른 프로세스 설계 §14 C-2b — 게임 쪽 연결(미리 띄우기) 확인의 기대값 (2026-12-04 16:25쯤)
+이 파일은 확인을 돌리기 전에 적었다. 결과를 본 뒤 고치지 않는다.
+
+무엇을 보나 (게임을 띄우지 않는다)
+- 측정 도구 모드 remotecheck는 게임이 쓰는 것과 같은 연결 코드(PlannerRemote)를 도구 안에서 부른다. 판은 12-03 빌드가 내보낸 9개(P22 4, P30 3, P57 2)다.
+- 계획 프로그램은 이번에 빌드한 것(개발 빌드 조건)이고 그 옆 warm 폴더에 진짜 판 셋이 복사돼 있다.
+
+경우와 기대
+ 1 normal                 미리 띄우기를 부르지 않는다(지금 동작). 9개 모두 바깥에서 계획, 결정 같음, 상태 줄에 warmed가 없다. 문제 0.
+ 2 prestart               Prestart()를 부르고 "데움" 알림을 기다린 뒤 판을 맡긴다. 상태 줄에 warmed 3/3. 9개 모두 바깥, 결정 같음. 문제 0.
+                          첫 판(P22 첫 적 턴)의 시간이 경우 1의 첫 판보다 뚜렷이 짧다(경우 1은 차가운 첫 계획 + 띄우기. 3분의 1 안팎으로 본다).
+                          로그에 "warm folder <폴더>", "hello …", "prestart startMs …", "warmed 3 of 3 ms …" 줄이 있다.
+ 3 prestartearly          Prestart()를 부르자마자 첫 판을 맡긴다. 답이 오고 결정이 같다. 상태 줄에 warmed 0/3 interrupted(또는 1/3). 문제 0.
+ 4 prestart + off         -researchPlannerPrestart off. Prestart()가 아무 일도 하지 않는다(2초 뒤 상태 on (not started)). 그 뒤는 경우 1과 같다. 문제 0.
+ 5 prestartearly + 없는 폴더  -researchPlannerWarm 에 없는 폴더. 로그에 "warm folder not found"가 있고 프로그램은 --warm 없이 뜬다.
+                          "데움" 알림이 없으므로 도구는 이 시험을 PROBLEM 1로 적는다(예상된 것). 9개의 결정은 같아야 한다.
+ 6 --check-warm           계획 프로그램에 진짜 판 폴더를 주면 종료 값 0, 깨진 파일(0으로 채운 16바이트)이 든 폴더를 주면 그 파일을 PROBLEM으로 적고 종료 값 1.
+- CPU 90%를 넘는 표본 0.

@@ -1,0 +1,9 @@
+host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\host_dev_c2a\bin\PlannerHost\release\ProjectL.PlannerHost.exe --workers 6
+warm folder C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\warm_fixtures (11 files), rest 3000 ms, interrupt at 500 ms after hello, ratio line 1.20
+target         | cold trip / plan ms | warm-up            | warmed: first / steady ms, ratio | M1   | interrupt trip / plan ms | warm-up when interrupted      | M2   | decisions
+hello: runtime .NET 8.0.7, workers 6, fingerprint 1748:13ae19620f42d684 (same as this side)
+p22/board_01   |      4370 / 4251    | 0/11 in 67 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule |        4598 / 1267        3.63 | FAIL |         4337 / 4313      | 0/11 in 65 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule | FAIL | same
+p30/board_01   |      7351 / 7251    | 0/11 in 66 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule |        6189 / 2735        2.26 | FAIL |         6523 / 6497      | 0/11 in 64 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule | FAIL | same
+p57/board_01   |      5625 / 5549    | 0/11 in 54 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule |        5292 / 1670        3.17 | FAIL |         5703 / 5676      | 0/11 in 56 ms, problem: InvalidDataException: 읽는 쪽에 없는 형식: ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule | FAIL | same
+plan ms sums over the targets: cold 17051, first plan after warm-up 16079 (94% of cold), steady 5672
+problems 6

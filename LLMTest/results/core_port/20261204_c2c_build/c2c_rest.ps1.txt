@@ -1,0 +1,28 @@
+# C-2c, the rest, measured with the K68 keyboard unplugged: P57 (four runs), then the M7 exit tests (four runs).
+# Waits until the keyboard is gone (PnP presence only, no HID query), and checks again before every game start.
+$ErrorActionPreference = "Stop"
+$s = "C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad"
+$hostExe = Join-Path $env:TEMP "ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe"
+$build = Join-Path $env:TEMP "ProjectL_ResearchBuild_MONO_P22"
+function K68-Count { return @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match "VID_1B1C&PID_1B3F" }).Count }
+
+$deadline = (Get-Date).AddMinutes(15)
+while ((K68-Count) -gt 0) {
+    if ((Get-Date) -gt $deadline) { Write-Host "## ABORT: the keyboard was still plugged in after 15 minutes. Nothing started."; exit 6 }
+    Start-Sleep -Seconds 3
+}
+Write-Host "## keyboard unplugged at $(Get-Date -Format HH:mm:ss) (K68 device nodes: 0)"
+Start-Sleep -Seconds 5
+Write-Host "## stuck probe processes after unplug: $(@(Get-Process hid_probe -ErrorAction SilentlyContinue).Count)"
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "$s\c2c_batch.ps1" -Set p57 -KeyboardUnplugged
+if ($LASTEXITCODE -ne 0) { Write-Host "## STOPPED at set p57 with exit $LASTEXITCODE"; exit $LASTEXITCODE }
+
+foreach ($case in @(@("warming", "kill"), @("warming", "close"), @("warmed", "kill"), @("warmed", "close"))) {
+    if ((K68-Count) -gt 0) { Write-Host "## ABORT before M7 $($case[0]) $($case[1]): the keyboard is plugged in again."; exit 6 }
+    $label = "c2c_m7_$($case[0])_$($case[1])"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$s\exit_test3.ps1" -Build $build -Label $label -HostExe $hostExe -End $case[1] -When $case[0]
+    if ($LASTEXITCODE -ne 0) { Write-Host "## STOPPED at $label with exit $LASTEXITCODE"; exit $LASTEXITCODE }
+    Start-Sleep -Seconds 3
+}
+Write-Host "## all finished $(Get-Date -Format HH:mm:ss). The keyboard can be plugged back in."

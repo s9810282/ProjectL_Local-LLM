@@ -1,0 +1,6 @@
+before game 0 crashHandlerOfOthers 1 plannerHost 0
+game start 22:07:16.287
+host seen while running: pid 10800 parent 36260 game 36260 peakWorkingSetMB 73 args --parent 36260
+host none
+end close exitedAfterMs 0 closedByItself True
+after5s game 0 crashHandler 0 plannerHost 0

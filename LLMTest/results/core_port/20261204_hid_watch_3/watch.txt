@@ -1,0 +1,85 @@
+2026-12-04 22:23:45 watch started: every 10 s, up to 12 h, probe C:\Users\User\AppData\Local\Temp\ProjectL_HidWatch\hid_probe.exe
+2026-12-04 22:23:45 ok: all answered (check 1), front=claude
+2026-12-04 22:26:18 ONSET: a device did not answer (probe exited: False)
+2026-12-04 22:26:18   probe: interfaces 13 at 22:25:48
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_00                VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 2
+2026-12-04 22:26:18   probe: vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 maker [V:NO_NO_NONE] product [GM50U] ms 0
+2026-12-04 22:26:18   probe: vid_1b1c&pid_1b3f&mi_00&col03          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:26:18   probe: vid_1b1c&pid_1b3f&mi_00&col04          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:26:18   probe: vid_1b1c&pid_1b3f&mi_00&col01          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 22:26:18   probe: vid_1b1c&pid_1b3f&mi_01                NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:26:18   probe: vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:26:18   probe: vid_26ce&pid_01a2                      VID 26CE PID 01A2 maker [ASRock] product [LED Controller] ms 0
+2026-12-04 22:26:18   probe: vid_1b1c&pid_1b3f&mi_00&col02          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:26:18   probe: finished, no answer from 2
+2026-12-04 22:26:18 history (oldest first; front = program in front, new/gone = programs that appeared/went away since the previous check):
+2026-12-04 22:26:18   22:23:45 front=claude new=[] gone=[]
+2026-12-04 22:26:18   22:23:56 front=claude new=[] gone=[bash,python]
+2026-12-04 22:26:18   22:24:06 front=claude new=[] gone=[backgroundTaskHost,svchost]
+2026-12-04 22:26:18   22:24:16 front=claude new=[powershell] gone=[]
+2026-12-04 22:26:18   22:24:26 front=ProjectL_Research new=[ProjectL.PlannerHost,ProjectL_Research,SearchFilterHost,UnityCrashHandler64] gone=[SearchFilterHost]
+2026-12-04 22:26:18   22:24:36 front=ProjectL_Research new=[FileCoAuth] gone=[]
+2026-12-04 22:26:18   22:24:47 front=ProjectL_Research new=[bash,python] gone=[FileCoAuth]
+2026-12-04 22:26:18   22:24:57 front=claude new=[] gone=[bash,ProjectL.PlannerHost,ProjectL_Research,python,UnityCrashHandler64]
+2026-12-04 22:26:18   22:25:07 front=claude new=[powershell] gone=[powershell]
+2026-12-04 22:26:18   22:25:17 front=claude new=[] gone=[]
+2026-12-04 22:26:18   22:25:28 front=claude new=[svchost] gone=[svchost]
+2026-12-04 22:26:18   22:25:38 front=ProjectL_Research new=[powershell,ProjectL_Research,UnityCrashHandler64] gone=[]
+2026-12-04 22:26:18   22:26:18 front=claude new=[cmd,powershell] gone=[ProjectL_Research,svchost,UnityCrashHandler64,WmiPrvSE]
+2026-12-04 22:26:18 programs started in the last 10 minutes:
+2026-12-04 22:26:19   dotnet x1: 22:23:17
+2026-12-04 22:26:19   cmd x3: 22:23:39 22:23:45 22:26:12
+2026-12-04 22:26:19   powershell x6: 22:23:39 22:23:45 22:23:45 22:25:04 22:25:35 22:26:12
+2026-12-04 22:26:19 communication / security programs running (with start time):
+2026-12-04 22:26:19   AnySign4PC x1: first 12-04 12:14:29, latest 12-04 12:14:29
+2026-12-04 22:26:19   AnySign4PCLauncher x1: start time not readable
+2026-12-04 22:26:19   ASDSvc x1: start time not readable
+2026-12-04 22:26:19   chrome x18: first 12-04 12:29:39, latest 12-04 21:46:03
+2026-12-04 22:26:19   CrossEXService x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:26:19   delfino x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 22:26:19   Discord x6: first 12-04 12:28:57, latest 12-04 12:29:00
+2026-12-04 22:26:19   INISAFEAdminUtil x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:26:19   INISAFECrossWebEXSvc x1: first 12-04 12:14:33, latest 12-04 12:14:33
+2026-12-04 22:26:19   KakaoTalk x1: first 12-04 12:31:38, latest 12-04 12:31:38
+2026-12-04 22:26:19   msedgewebview2 x20: first 12-04 12:15:35, latest 12-04 21:08:08
+2026-12-04 22:26:19   ms-teams x2: first 12-04 12:39:35, latest 12-04 20:55:20
+2026-12-04 22:26:19   nosstarter.npe x1: start time not readable
+2026-12-04 22:26:19   nossvc x1: start time not readable
+2026-12-04 22:26:19   ObCrossEXService x1: start time not readable
+2026-12-04 22:26:19   steamservice x1: start time not readable
+2026-12-04 22:26:19   StSess x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:26:19   StSess32 x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 22:26:19   veraport x1: first 12-04 12:14:38, latest 12-04 12:14:38
+2026-12-04 22:26:19   veraport-x64 x1: first 12-04 12:14:39, latest 12-04 12:14:39
+2026-12-04 22:26:19 services and drivers:
+2026-12-04 22:26:19   service AnySign4PC Launcher Running
+2026-12-04 22:26:19   service CrossEX Live Checker Running
+2026-12-04 22:26:19   service INISAFEClientManager Running
+2026-12-04 22:26:19   service Interezen_service Running
+2026-12-04 22:26:19   service nossvc Running
+2026-12-04 22:26:19   service SafeTransactionSVC Running
+2026-12-04 22:26:19   service WizveraPMSvc Running
+2026-12-04 22:26:20   driver HidUsb Running
+2026-12-04 22:26:20   driver JRSUKD25 Running
+2026-12-04 22:26:20   driver kbdhid Running
+2026-12-04 22:26:20   driver Mkd2Nadr Running
+2026-12-04 22:26:20   driver Mkd3kfNt Running
+2026-12-04 22:26:20   driver noskp Running
+2026-12-04 22:26:20   driver nosku Running
+2026-12-04 22:26:20   driver np_ck64s Running
+2026-12-04 22:26:20   driver TKCtrl Running
+2026-12-04 22:26:20 system events in the last 10 minutes:
+2026-12-04 22:26:20   22:21:15 Microsoft-Windows-Time-Service #158: The time provider 'VMICTimeProvider' has indicated that the current hardware and operating environment is not supported and has stopped. Thi
+2026-12-04 22:26:20   22:21:17 Microsoft-Windows-Time-Service #37: The time provider NtpClient is currently receiving valid time data from time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123).
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #24: 표준 시간대 정보가 새로 고쳐졌습니다. 종료 이유: 0. 현재 표준 시간대 바이어스는 -540입니다.
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #1: 시스템 시간이 ‎2026‎-‎12‎-‎04T13:21:31.729444400Z에서 ‎2026‎-‎12‎-‎04T13:21:32.919299500Z(으)로 변경되었습니다. 변경 이유: An application or system component cha
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Time-Service #35: The time service is now synchronizing the system time with the time source time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->52.231.114.183:123) 
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #24: 표준 시간대 정보가 새로 고쳐졌습니다. 종료 이유: 0. 현재 표준 시간대 바이어스는 -540입니다.
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #1: 시스템 시간이 ‎2026‎-‎12‎-‎04T13:21:32.921894900Z에서 ‎2026‎-‎12‎-‎04T13:21:32.922395200Z(으)로 변경되었습니다. 변경 이유: An application or system component cha
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #24: 표준 시간대 정보가 새로 고쳐졌습니다. 종료 이유: 0. 현재 표준 시간대 바이어스는 -540입니다.
+2026-12-04 22:26:20   22:21:32 Microsoft-Windows-Kernel-General #1: 시스템 시간이 ‎2026‎-‎12‎-‎04T13:21:32.924863700Z에서 ‎2026‎-‎12‎-‎04T13:21:32.925221400Z(으)로 변경되었습니다. 변경 이유: An application or system component cha
+2026-12-04 22:26:20 watch stopped. Unplug the device and plug it back to release the stuck probe (and any stuck game process).

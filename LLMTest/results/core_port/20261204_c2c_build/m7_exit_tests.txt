@@ -1,0 +1,56 @@
+C-2c 끝내기 시험(M7): P22 Mono 개발 빌드, 미리 띄우기 켬, 키보드(K68)를 뽑아 둔 채로 돌렸다(2026-12-04 23:13~23:14).
+warming = 계획 프로그램이 데우는 중(프로그램 CPU 시간 3초를 넘긴 때, warmed 줄 없음), warmed = 게임 로그에 warmed 줄이 찍히고 1초 뒤.
+kill = TerminateProcess, close = WM_CLOSE. 시작 전부터 있던 충돌 처리기(LimbusCompany)는 세지 않는다.
+
+## keyboard unplugged at 23:02:14 (K68 device nodes: 0)
+## c2c_m7_warming_kill start 23:13:48 end=kill when=warming build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warming_kill hid probe: all answered (8 interfaces)
+## c2c_m7_warming_kill moment reached: True; seconds since game start: 2.2; warmed line present: False; host: pid 25676 cpu 3.02 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warming_kill TerminateProcess sent
+## c2c_m7_warming_kill gone after signal (ms, -1 = still there at 30 s): game 153, crash handler 153, planner host 153; host after game: 0 ms
+## c2c_m7_warming_kill left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warming_kill cpu samples: 23:13:55 18.3
+## c2c_m7_warming_kill host log: 23:13:49.498 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warming_kill host log: 23:13:49.697 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warming_kill host log: 23:13:49.698 prestart startMs 203
+## c2c_m7_warming_kill player log tail: 
+## c2c_m7_warming_kill player log tail: Using Windows.Gaming.Input
+## c2c_m7_warming_close start 23:14:01 end=close when=warming build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warming_close hid probe: all answered (8 interfaces)
+## c2c_m7_warming_close moment reached: True; seconds since game start: 2.2; warmed line present: False; host: pid 17524 cpu 3.16 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warming_close WM_CLOSE sent: True
+## c2c_m7_warming_close gone after signal (ms, -1 = still there at 30 s): game 1151, crash handler 1151, planner host 1151; host after game: 0 ms
+## c2c_m7_warming_close left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warming_close cpu samples: 23:14:10 21.1
+## c2c_m7_warming_close host log: 23:14:02.640 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warming_close host log: 23:14:02.838 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warming_close host log: 23:14:02.838 prestart startMs 201
+## c2c_m7_warming_close player log tail: Input System module state changed to: Shutdown.
+## c2c_m7_warming_close player log tail: PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1796393644969,"pro
+## c2c_m7_warmed_kill start 23:14:15 end=kill when=warmed build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warmed_kill hid probe: all answered (8 interfaces)
+## c2c_m7_warmed_kill moment reached: True; seconds since game start: 8.5; warmed line present: True; host: pid 31424 cpu 23.88 s workingSetMB 92; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warmed_kill TerminateProcess sent
+## c2c_m7_warmed_kill gone after signal (ms, -1 = still there at 30 s): game 259, crash handler 139, planner host 259; host after game: 0 ms
+## c2c_m7_warmed_kill left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warmed_kill cpu samples: 23:14:29 31.1
+## c2c_m7_warmed_kill host log: 23:14:16.617 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warmed_kill host log: 23:14:16.811 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warmed_kill host log: 23:14:16.811 prestart startMs 197
+## c2c_m7_warmed_kill host log: 23:14:23.103 warmed 3 of 3 ms 6327
+## c2c_m7_warmed_kill player log tail: Total: 13.764300 ms (FindLiveObjects: 5.223400 ms CreateObjectMapping: 2.165700 ms MarkObjects: 6.259200 ms  D
+## c2c_m7_warmed_kill player log tail: 
+## c2c_m7_warmed_close start 23:14:34 end=close when=warmed build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warmed_close hid probe: all answered (8 interfaces)
+## c2c_m7_warmed_close moment reached: True; seconds since game start: 9; warmed line present: True; host: pid 28140 cpu 25.75 s workingSetMB 88; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warmed_close WM_CLOSE sent: True
+## c2c_m7_warmed_close gone after signal (ms, -1 = still there at 30 s): game 789, crash handler 789, planner host 653; host after game: -136 ms
+## c2c_m7_warmed_close left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warmed_close cpu samples: 23:14:44 40.8 | 23:14:49 12.7
+## c2c_m7_warmed_close host log: 23:14:36.002 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warmed_close host log: 23:14:36.197 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warmed_close host log: 23:14:36.197 prestart startMs 198
+## c2c_m7_warmed_close host log: 23:14:42.989 warmed 3 of 3 ms 6827
+## c2c_m7_warmed_close player log tail: Input System module state changed to: Shutdown.
+## c2c_m7_warmed_close player log tail: PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1796393684729,"pro
+## all finished 23:14:53. The keyboard can be plugged back in.

@@ -1,0 +1,14 @@
+--- check-warm (real boards)
+ok       warm_01_p22.bin (36806 bytes)
+ok       warm_02_p30.bin (40941 bytes)
+ok       warm_03_p57.bin (37638 bytes)
+warm boards 3, unreadable 0
+exit 0
+--- check-warm (one broken file)
+ok       warm_01_p22.bin (36806 bytes)
+PROBLEM  warm_02_zero.bin (16 bytes): InvalidDataException: 판 바이트가 아닙니다.   (콘솔에서 한글이 깨져 적혀 이 줄의 문구만 손으로 다시 적었다)
+warm boards 2, unreadable 1
+exit 1
+--- check-warm (no folder)
+warm folder not found: C:/Users/User/AppData/Local/Temp/claude/614e553a36c43366/11f5a462-6426-4452-aac7-685ae7e6c9ec/scratchpad/nope
+exit 1

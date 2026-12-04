@@ -1,0 +1,59 @@
+다른 프로세스 설계 C-1c 빌드 측정 (2026-12-04). 설계와 판정 선: LLMTest/docs/2026-12-03-planner-out-of-process-design.md §6
+Mono 개발 빌드, 1920x1080 창, GC 자동, 자동 재생 6라운드 요청. 끔 = 게임 안 계산(일꾼 2명), 켬 = -researchPlannerHost(계획 프로그램 일꾼 6명).
+시간 = 게임 콘솔 줄 "준비 시작부터 결정까지"(0.1초 단위). 판마다 아래 순서로 쟀다. 재부팅 직후라 다른 프로그램의 부하는 거의 없었다.
+
+실행	적 턴별(초)	첫 적 턴	둘째부터 합	정산/판 매김	기다린 프레임 수	중간/p99/최대(ms)	8.3ms 넘음(몫)	16.7ms 넘음	33ms 넘음	CPU 표본/90% 넘음/최대(%)	끝난 뒤 5초(게임/충돌 처리기/계획 프로그램)
+c1c_p22_off_a	7.0 / 9.4 / 9.2 / 2.7	7.0	21.3	749/203 870/203 805/219 332/90	8847	3.8/6.6/14.2	8 (0.09%)	0	0	18/0/46.5	0/0/0
+c1c_p22_on_a	3.4 / 1.3 / 1.1 / 0.4	3.4	2.8	749/203 870/203 805/219 332/90	3520	4.0/6.2/16.1	5 (0.14%)	0	0	15/0/46.8	0/0/0
+c1c_p22_on_b	3.3 / 1.2 / 1.2 / 0.4	3.3	2.8	749/203 870/203 805/219 332/90	3537	3.9/5.7/17.8	5 (0.14%)	1	0	15/0/46.3	0/0/0
+c1c_p22_off_b	7.0 / 8.7 / 9.2 / 2.7	7.0	20.6	749/203 870/203 805/219 332/90	8638	3.9/6.6/14.7	4 (0.05%)	0	0	18/0/47	0/0/0
+
+c1c_p30_off_a	17.5 / 18.5 / 5.3	17.5	23.8	1482/282 2154/319 474/146	9097	4.6/7.3/14.6	24 (0.26%)	0	0	18/0/46.8	0/0/0
+c1c_p30_on_a	5.8 / 2.0 / 0.6	5.8	2.6	1482/282 2154/319 474/146	2303	4.7/7.5/14.1	5 (0.22%)	0	0	14/0/48.1	0/0/0
+c1c_p30_on_b	5.8 / 2.0 / 0.7	5.8	2.7	1482/282 2154/319 474/146	2274	4.7/8.1/13.8	18 (0.79%)	0	0	14/0/50.5	0/0/0
+c1c_p30_off_b	17.4 / 18.1 / 5.2	17.4	23.3	1482/282 2154/319 474/146	9016	4.6/7.2/14.3	20 (0.22%)	0	0	17/0/43.2	0/0/0
+
+c1c_p57_off_a	8.3 / 7.5	8.3	7.5	2588/1743 1871/1168	4530	4.8/7.2/20.4	11 (0.24%)	1	0	18/0/35.5	0/0/0
+c1c_p57_on_a	3.8 / 0.9	3.8	0.9	2588/1743 1871/1168	2339	4.4/6.5/21.8	4 (0.17%)	1	0	16/0/35.3	0/0/0
+c1c_p57_on_b	3.8 / 0.9	3.8	0.9	2588/1743 1871/1168	2351	4.4/6.4/22.7	4 (0.17%)	1	0	16/0/35.2	0/0/0
+c1c_p57_off_b	8.4 / 7.3	8.4	7.3	2588/1743 1871/1168	4561	4.7/6.9/19.8	7 (0.15%)	1	0	17/0/32.8	0/0/0
+
+판정 선에 맞대 보기(끔 두 번의 평균 대 켬 두 번의 평균):
+판	첫 적 턴 끔	첫 적 턴 켬	둘째부터 끔	둘째부터 켬	배수(둘째부터)	8.3ms 넘는 몫 끔	8.3ms 넘는 몫 켬	8.3ms 넘은 수 끔	8.3ms 넘은 수 켬	33ms 넘음(끔/켬)	정산·판 매김 수
+P22	7.00	3.35	20.95	2.80	7.48	0.07%	0.14%	8·4	5·5	0/0	같음
+P30	17.45	5.80	23.55	2.65	8.89	0.24%	0.50%	24·20	5·18	0/0	같음
+P57	8.35	3.80	7.40	0.90	8.22	0.20%	0.17%	11·7	4·4	0/0	같음
+합	32.80	12.95	51.90	6.35	8.17
+
+켬 실행의 로그(계획 프로그램에 맡긴 요청마다, ms): 띄우기 / 판 바꾸기 / 기다림 / 그 가운데 프로그램의 계획 / 계획 되살리기
+  c1c_p22_on_a: 266/35.9/3070/2993/8.7  0/5.0/1330/1325/0.4  0/3.9/1122/1118/0.5  0/4.9/345/343/0.2  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 2.81초, 일꾼 6명
+  c1c_p22_on_b: 249/35.7/2998/2921/10.0  0/3.6/1236/1232/0.4  0/4.0/1166/1163/0.4  0/4.6/357/354/0.3  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 2.77초, 일꾼 6명
+  c1c_p30_on_a: 236/32.4/5500/5435/9.2  0/4.7/1982/1978/0.6  0/5.4/618/613/0.4  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 2.61초, 일꾼 6명
+  c1c_p30_on_b: 265/35.5/5466/5394/10.0  0/4.8/1991/1986/0.4  0/6.4/671/662/0.3  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 2.67초, 일꾼 6명
+  c1c_p57_on_a: 241/30.4/3493/3431/8.5  0/4.5/884/879/0.4  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 0.89초, 일꾼 6명
+  c1c_p57_on_b: 216/29.8/3492/3432/8.9  0/4.5/909/903/0.4  | 둘째부터 합(바꾸기 + 기다림 + 되살리기) 0.91초, 일꾼 6명
+  세 판의 둘째 적 턴부터: 로그로 본 켬의 합(두 번 평균) 6.34초, 콘솔 줄로 본 합 6.35초, 끔 51.90초
+  배수: 콘솔 줄 기준 8.17배(판정에 쓰는 값), 로그 기준 8.19배(콘솔 줄에는 계획 말고 준비·넘겨받기 시간이 더 들어 있다)
+
+기다리는 동안 8.3ms 넘은 프레임(done.txt의 spike 줄): 실행 | 수 | GC가 있던 프레임 수 | 가장 큰 구간별 수
+  c1c_p22_off_a: 8 | gc 2 | PlayerLoop 8
+  c1c_p22_on_a: 5 | gc 0 | PlayerLoop 5
+  c1c_p22_on_b: 5 | gc 0 | PlayerLoop 5
+  c1c_p22_off_b: 4 | gc 0 | PlayerLoop 4
+  c1c_p30_off_a: 24 | gc 11 | PlayerLoop 24
+  c1c_p30_on_a: 5 | gc 1 | PlayerLoop 5
+  c1c_p30_on_b: 18 | gc 1 | PlayerLoop 18
+  c1c_p30_off_b: 20 | gc 15 | PlayerLoop 20
+  c1c_p57_off_a: 11 | gc 7 | PlayerLoop 11
+  c1c_p57_on_a: 4 | gc 1 | PlayerLoop 4
+  c1c_p57_on_b: 4 | gc 0 | PlayerLoop 4
+  c1c_p57_off_b: 7 | gc 3 | PlayerLoop 7
+
+그 밖의 실행:
+  c1c_exit_off_close: status=ok problems=0 | 적 턴별 6.9초 | 749/203 | 바깥 계획 0개 | 꺼짐 없음 | host none; end close exitedAfterMs 0 closedByItself True; after5s game 0 crashHandler 0 plannerHost 0
+  c1c_exit_on_close: status=ok problems=0 | 적 턴별 3.2초 | 749/203 | 바깥 계획 1개 | 꺼짐 없음 | host none; end close exitedAfterMs 0 closedByItself True; after5s game 0 crashHandler 0 plannerHost 0
+  c1c_p30_on_dump: status=ok-stalled problems=0 | 적 턴별 5.3 / 2.0 / 0.7초 | 1482/282 2154/319 474/146 | 바깥 계획 3개 | 꺼짐 없음 | host seen while running: pid 11148 parent 16444 game 16444 peakWorkingSetMB 99 args --parent 16444; host none; end close exitedAfterMs 0 closedByItself True; after5s game 0 crashHandler 0 plannerHost 0
+  c1c_p57_on_dump: status=ok-stalled problems=0 | 적 턴별 3.9 / 1.0초 | 2588/1743 1871/1168 | 바깥 계획 2개 | 꺼짐 없음 | host seen while running: pid 6972 parent 31304 game 31304 peakWorkingSetMB 91 args --parent 31304; host none; end close exitedAfterMs 0 closedByItself True; after5s game 0 crashHandler 0 plannerHost 0
+  c1c_drill_wrongpath: status=ok problems=0 | 적 턴별 7.1 / 8.8초 | 749/203 870/203 | 바깥 계획 0개 | disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe | host none; end close exitedAfterMs 15027 closedByItself False; after5s game 1 crashHandler 1 plannerHost 0
+  c1c_drill_killhost: status=ok problems=0 | 적 턴별 9.2 / 8.9초 | 749/203 870/203 | 바깥 계획 0개 | disabled: pipe closed | killed planner host 18392 at 13:32:47; host seen while running: pid 18392 parent 1056 game 1056 peakWorkingSetMB 54 args --parent 1056; host none; end close exitedAfterMs 15018 closedByItself False; after5s game 2 crashHandler 2 plannerHost 0
+  c1c_drill_fingerprint: status=ok problems=0 | 적 턴별 8.8 / 9.5초 | 749/203 870/203 | 바깥 계획 0개 | disabled: source fingerprint differs: game 1748:13ae19620f42d684, host 1737:3fdcfdf4bd63450e | host seen while running: pid 22020 parent 30400 game 30400 peakWorkingSetMB 24 args --parent 30400; host none; end close exitedAfterMs 15024 closedByItself False; after5s game 3 crashHandler 3 plannerHost 0

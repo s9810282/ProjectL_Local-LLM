@@ -1,0 +1,42 @@
+게임의 종료가 멈추는 조건을 가르는 실험 (2026-12-04 13:53~14:01). 게임이 끝날 때 건드리지 않고 지켜보기만 했다.
+
+--- 끔 1라운드, 끔 2라운드(보통 방식으로 띄움)
+parse errors: 0; non-ascii bytes: 0
+## quit_r1_off start 13:53:16 rounds 1; other programs: Discord x6, KakaoTalk x1, msedgewebview2 x19, ms-teams x2, nvcontainer x2
+## quit_r1_off done=True at 13:54:03; modules 98, suspicious: [nvspcap64.dll]
+## quit_r1_off STILL RUNNING 30 s after done: pid 24232 threads 69 handles 780 window 395296 responding False; cpu used in 3 s: 0 s; children: UnityCrashHandler64.exe
+## quit_r1_off thread states: Wait/UserRequest x62, Wait/Unknown x3, Wait/EventPairLow x2, Wait/Executive x1, Wait/ExecutionDelay x1
+## quit_r1_off log tail: Input System polling thread exited.
+## quit_r1_off log tail: Input System module state changed to: Shutdown.
+## quit_r1_off left now: game 4 crash handler 4 planner host 0
+## quit_r2_off start 13:54:36 rounds 2; other programs: Discord x6, KakaoTalk x1, msedgewebview2 x19, ms-teams x2, nvcontainer x2
+## quit_r2_off done=True at 13:55:50; modules 98, suspicious: [nvspcap64.dll]
+## quit_r2_off STILL RUNNING 30 s after done: pid 17964 threads 68 handles 776 window 330382 responding False; cpu used in 3 s: 0 s; children: UnityCrashHandler64.exe
+## quit_r2_off thread states: Wait/UserRequest x62, Wait/EventPairLow x2, Wait/Unknown x2, Wait/Executive x1, Wait/ExecutionDelay x1
+## quit_r2_off log tail: Input System polling thread exited.
+## quit_r2_off log tail: Input System module state changed to: Shutdown.
+## quit_r2_off left now: game 5 crash handler 5 planner host 0
+
+[exited with code 0]
+
+--- 끔 1라운드(cmd를 거쳐 표준 입력을 NUL로 주고 띄움)
+parse errors: 0
+memory free 10.6 GB, commit free 18.0 GB
+## quit_r1_off_nullinput start 14:00:08 rounds 1; other programs: Discord x6, KakaoTalk x1, msedgewebview2 x19, ms-teams x2, nvcontainer x2
+## quit_r1_off_nullinput started through cmd with NUL input: pid 12036
+## quit_r1_off_nullinput done=True at 14:00:55; modules 98, suspicious: [nvspcap64.dll]
+## quit_r1_off_nullinput EXITED by itself 24.5 s after done
+## quit_r1_off_nullinput log tail: Input System polling thread exited.
+## quit_r1_off_nullinput log tail: Input System module state changed to: Shutdown.
+## quit_r1_off_nullinput left now: game 6 crash handler 6 planner host 0
+
+[exited with code 0]
+
+--- 멈춘 프로세스의 대기 사슬(Windows Wait Chain Traversal)과 스레드 정보
+pid 24232: 주 스레드(tid 19072) Blocked -> ThreadWait -> 같은 프로세스의 tid 14724 Blocked. 나머지 65개 스레드는 Blocked, 1개 Running.
+pid 17964: 주 스레드(tid 22348) Blocked -> ThreadWait -> 같은 프로세스의 tid 26132 Blocked.
+주 스레드가 기다리는 스레드: 프로세스 시작 1초 뒤에 만들어짐, CPU 시간 0.00~0.02초, 상태 Wait/Executive, 시작 주소 UnityPlayer.dll+0xD39950.
+강제로 끝낸 프로세스(pid 1056)에 혼자 남은 스레드: 프로세스 시작 1초 뒤에 만들어짐, 시작 주소 끝자리가 같다(…9950).
+멈춘 프로세스의 스레드를 시작 모듈로 세면: nvwgf2umx.dll 44, UnityPlayer.dll 18, inputhost.dll 1, Windows.Gaming.Input.dll 1, ntdll.dll 1, mono 1, 실행 파일 1.
+게임 프로세스에 붙어 있던 모듈 가운데 눈에 띄는 것: nvspcap64.dll(NVIDIA 화면 캡처).
+그때 떠 있던 프로그램: Discord, KakaoTalk, ms-teams, msedgewebview2, nvcontainer.

@@ -1,0 +1,138 @@
+## keyboard unplugged at 23:02:14 (K68 device nodes: 0)
+## stuck probe processes after unplug: 0
+## c2c_p57_off_a start 23:02:52 mode off rounds 6 hid 8 answered, waited for python 0 s
+## c2c_p57_off_a done=True cpu samples	17	over90	0	max	43.9
+## c2c_p57_off_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p57_off_a game start 23:02:53.110
+## c2c_p57_off_a host seen while running: pid 32700 parent 24608 game 24608 peakWorkingSetMB 87 args --parent 24608
+## c2c_p57_off_a host none
+## c2c_p57_off_a end close exitedAfterMs 0 closedByItself True
+## c2c_p57_off_a after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 4.4초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 409개: 중간 5.4ms, 90% 6.5ms, 가장 김 8.4ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.4s
+waitFrames count=1142 median=5.1ms p99=7.4ms max=16.6ms over8.3=6 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 83개: 중간 5.7ms, 90% 6.6ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.7s
+waitFramesAll count=2217 median=5.0ms p99=7.2ms max=27.0ms over8.3=7 over16.7=1 over33=0
+## c2c_p57_off_a python cpu-seconds during run 0, run seconds 191, hid interfaces answered 8, waited for python 0 s
+## c2c_p57_off_a log: 23:04:13.158 plan 1 boardBytes 37638 startMs 259 writeMs 29.9 waitMs 4045 hostReadMs 55.5 hostPlanMs 3979 hostWriteMs 8.2 planBytes 3428 readMs 9.1 hostWorkers 6
+## c2c_p57_off_a player: [ResearchPlannerPrestart] prestart asked at 0.54s
+## c2c_p57_off_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p57_on_a start 23:06:35 mode on rounds 6 hid 8 answered, waited for python 0 s
+## c2c_p57_on_a done=True cpu samples	16	over90	0	max	40.6
+## c2c_p57_on_a before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p57_on_a game start 23:06:36.359
+## c2c_p57_on_a host seen while running: pid 34688 parent 34644 game 34644 peakWorkingSetMB 92 args --parent 34644 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost
+## c2c_p57_on_a host none
+## c2c_p57_on_a end close exitedAfterMs 0 closedByItself True
+## c2c_p57_on_a after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.3초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 116개: 중간 5.7ms, 90% 6.6ms, 가장 김 7.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.3s
+waitFrames count=552 median=5.1ms p99=7.9ms max=19.2ms over8.3=5 over16.7=1 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 76개: 중간 5.7ms, 90% 7.1ms, 가장 김 8.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.7s
+waitFramesAll count=1610 median=4.9ms p99=7.3ms max=27.8ms over8.3=6 over16.7=2 over33=0
+## c2c_p57_on_a python cpu-seconds during run 0, run seconds 182, hid interfaces answered 8, waited for python 0 s
+## c2c_p57_on_a log: 23:06:37.291 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p57_on_a log: 23:06:37.487 prestart startMs 198
+## c2c_p57_on_a log: 23:06:43.327 warmed 3 of 3 ms 5878
+## c2c_p57_on_a log: 23:07:45.060 plan 1 boardBytes 37638 startMs 0 writeMs 28.0 waitMs 1250 hostReadMs 2.3 hostPlanMs 1237 hostWriteMs 8.6 planBytes 3428 readMs 9.8 hostWorkers 6
+## c2c_p57_on_a player: [ResearchPlannerPrestart] prestart asked at 0.40s
+## c2c_p57_on_a player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p57_on_b start 23:10:09 mode on rounds 1 hid 8 answered, waited for python 0 s
+## c2c_p57_on_b done=True cpu samples	7	over90	0	max	37.6
+## c2c_p57_on_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p57_on_b game start 23:10:09.821
+## c2c_p57_on_b host seen while running: pid 22648 parent 28232 game 28232 peakWorkingSetMB 91 args --parent 28232 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost
+## c2c_p57_on_b host none
+## c2c_p57_on_b end close exitedAfterMs 0 closedByItself True
+## c2c_p57_on_b after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.3초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 115개: 중간 5.7ms, 90% 6.6ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.3s
+waitFrames count=566 median=4.9ms p99=7.6ms max=14.4ms over8.3=4 over16.7=0 over33=0
+## c2c_p57_on_b python cpu-seconds during run 0, run seconds 92, hid interfaces answered 8, waited for python 0 s
+## c2c_p57_on_b log: 23:10:10.742 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p57_on_b log: 23:10:10.937 prestart startMs 197
+## c2c_p57_on_b log: 23:10:17.063 warmed 3 of 3 ms 6159
+## c2c_p57_on_b log: 23:11:18.743 plan 1 boardBytes 37638 startMs 0 writeMs 27.8 waitMs 1236 hostReadMs 1.4 hostPlanMs 1223 hostWriteMs 9.6 planBytes 3428 readMs 10.3 hostWorkers 6
+## c2c_p57_on_b player: [ResearchPlannerPrestart] prestart asked at 0.39s
+## c2c_p57_on_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p57_off_b start 23:12:12 mode off rounds 1 hid 8 answered, waited for python 0 s
+## c2c_p57_off_b done=True cpu samples	8	over90	0	max	44.3
+## c2c_p57_off_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p57_off_b game start 23:12:13.485
+## c2c_p57_off_b host seen while running: pid 19992 parent 35540 game 35540 peakWorkingSetMB 86 args --parent 35540
+## c2c_p57_off_b host none
+## c2c_p57_off_b end close exitedAfterMs 0 closedByItself True
+## c2c_p57_off_b after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 4.4초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 408개: 중간 5.3ms, 90% 6.5ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.4s
+waitFrames count=1137 median=5.2ms p99=7.6ms max=15.8ms over8.3=6 over16.7=0 over33=0
+## c2c_p57_off_b python cpu-seconds during run 0, run seconds 93, hid interfaces answered 8, waited for python 0 s
+## c2c_p57_off_b log: 23:13:24.775 plan 1 boardBytes 37638 startMs 230 writeMs 32.3 waitMs 4054 hostReadMs 64.4 hostPlanMs 3978 hostWriteMs 9.5 planBytes 3428 readMs 8.3 hostWorkers 6
+## c2c_p57_off_b player: [ResearchPlannerPrestart] prestart asked at 0.37s
+## c2c_p57_off_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## set p57 finished 23:13:46
+## c2c_m7_warming_kill start 23:13:48 end=kill when=warming build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warming_kill hid probe: all answered (8 interfaces)
+## c2c_m7_warming_kill moment reached: True; seconds since game start: 2.2; warmed line present: False; host: pid 25676 cpu 3.02 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warming_kill TerminateProcess sent
+## c2c_m7_warming_kill gone after signal (ms, -1 = still there at 30 s): game 153, crash handler 153, planner host 153; host after game: 0 ms
+## c2c_m7_warming_kill left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warming_kill cpu samples: 23:13:55 18.3
+## c2c_m7_warming_kill host log: 23:13:49.498 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warming_kill host log: 23:13:49.697 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warming_kill host log: 23:13:49.698 prestart startMs 203
+## c2c_m7_warming_kill player log tail: 
+## c2c_m7_warming_kill player log tail: Using Windows.Gaming.Input
+## c2c_m7_warming_close start 23:14:01 end=close when=warming build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warming_close hid probe: all answered (8 interfaces)
+## c2c_m7_warming_close moment reached: True; seconds since game start: 2.2; warmed line present: False; host: pid 17524 cpu 3.16 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warming_close WM_CLOSE sent: True
+## c2c_m7_warming_close gone after signal (ms, -1 = still there at 30 s): game 1151, crash handler 1151, planner host 1151; host after game: 0 ms
+## c2c_m7_warming_close left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warming_close cpu samples: 23:14:10 21.1
+## c2c_m7_warming_close host log: 23:14:02.640 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warming_close host log: 23:14:02.838 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warming_close host log: 23:14:02.838 prestart startMs 201
+## c2c_m7_warming_close player log tail: Input System module state changed to: Shutdown.
+## c2c_m7_warming_close player log tail: PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1796393644969,"pro
+## c2c_m7_warmed_kill start 23:14:15 end=kill when=warmed build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warmed_kill hid probe: all answered (8 interfaces)
+## c2c_m7_warmed_kill moment reached: True; seconds since game start: 8.5; warmed line present: True; host: pid 31424 cpu 23.88 s workingSetMB 92; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warmed_kill TerminateProcess sent
+## c2c_m7_warmed_kill gone after signal (ms, -1 = still there at 30 s): game 259, crash handler 139, planner host 259; host after game: 0 ms
+## c2c_m7_warmed_kill left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warmed_kill cpu samples: 23:14:29 31.1
+## c2c_m7_warmed_kill host log: 23:14:16.617 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warmed_kill host log: 23:14:16.811 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warmed_kill host log: 23:14:16.811 prestart startMs 197
+## c2c_m7_warmed_kill host log: 23:14:23.103 warmed 3 of 3 ms 6327
+## c2c_m7_warmed_kill player log tail: Total: 13.764300 ms (FindLiveObjects: 5.223400 ms CreateObjectMapping: 2.165700 ms MarkObjects: 6.259200 ms  D
+## c2c_m7_warmed_kill player log tail: 
+## c2c_m7_warmed_close start 23:14:34 end=close when=warmed build=ProjectL_ResearchBuild_MONO_P22 crash handlers of other programs: 1
+## c2c_m7_warmed_close hid probe: all answered (8 interfaces)
+## c2c_m7_warmed_close moment reached: True; seconds since game start: 9; warmed line present: True; host: pid 28140 cpu 25.75 s workingSetMB 88; running now: game 1 crash handler 1 planner host 1
+## c2c_m7_warmed_close WM_CLOSE sent: True
+## c2c_m7_warmed_close gone after signal (ms, -1 = still there at 30 s): game 789, crash handler 789, planner host 653; host after game: -136 ms
+## c2c_m7_warmed_close left 5 s later: game 0 crash handler 0 planner host 0
+## c2c_m7_warmed_close cpu samples: 23:14:44 40.8 | 23:14:49 12.7
+## c2c_m7_warmed_close host log: 23:14:36.002 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_m7_warmed_close host log: 23:14:36.197 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c2c_m7_warmed_close host log: 23:14:36.197 prestart startMs 198
+## c2c_m7_warmed_close host log: 23:14:42.989 warmed 3 of 3 ms 6827
+## c2c_m7_warmed_close player log tail: Input System module state changed to: Shutdown.
+## c2c_m7_warmed_close player log tail: PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1796393684729,"pro
+## all finished 23:14:53. The keyboard can be plugged back in.
+
+[exited with code 0]

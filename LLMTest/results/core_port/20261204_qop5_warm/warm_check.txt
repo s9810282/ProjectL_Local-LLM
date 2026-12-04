@@ -1,0 +1,13 @@
+host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe --workers 6; boards D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261203_c0b_boards (board_01 of each stage)
+times in ms; plan = the host's own plan time; steady = smaller of two more plans of the target in the same process; ratio = plan / steady
+cold_p22             | hello   93 | (none)                                         | sleep 0 | target p22: round trip  1556, plan  1515 (read 33.0 write 4.7) [7de714d331] | steady   551 | ratio 2.75 | warm total     0 | same plan False
+cold_p30             | hello   84 | (none)                                         | sleep 0 | target p30: round trip  3314, plan  3274 (read 31.9 write 4.8) [95db0bdb48] | steady  1003 | ratio 3.27 | warm total     0 | same plan False
+cold_p57             | hello   85 | (none)                                         | sleep 0 | target p57: round trip  2014, plan  1976 (read 31.6 write 4.8) [cbbc14ae2c] | steady   782 | ratio 2.53 | warm total     0 | same plan False
+same_p30             | hello   85 | warm p30 3096 [def79188a1]                     | sleep 3 | target p30: round trip   962, plan   959 (read 2.2 write 0.3) [92af873e24] | steady   918 | ratio 1.04 | warm total  3135 | same plan False
+other2_p22           | hello   84 | warm p30 3100 [48aa687e5e]; warm p57 960 [d68b46da44] | sleep 3 | target p22: round trip   391, plan   388 (read 2.4 write 0.3) [6c8db73ef8] | steady   376 | ratio 1.03 | warm total  4104 | same plan False
+other2_p30           | hello   84 | warm p22 1518 [81ee687252]; warm p57 1739 [2f3659a5ba] | sleep 3 | target p30: round trip   981, plan   977 (read 3.1 write 0.4) [34204da136] | steady   955 | ratio 1.02 | warm total  3299 | same plan False
+other2_p57           | hello   84 | warm p22 1338 [820d12b5d7]; warm p30 2718 [5f8b8d4705] | sleep 3 | target p57: round trip   641, plan   638 (read 2.6 write 0.3) [4b0936839e] | steady   556 | ratio 1.15 | warm total  4098 | same plan False
+other2_nosleep_p30   | hello   83 | warm p22 1482 [05e9a6e5ad]; warm p57 1748 [ef82d2f2d4] | sleep 0 | target p30: round trip  1346, plan  1343 (read 2.2 write 0.4) [a031404070] | steady  1143 | ratio 1.18 | warm total  3272 | same plan False
+tc0_p30              | hello   92 | (none)                                         | sleep 0 | target p30: round trip  2041, plan  1975 (read 51.5 write 9.9) [d850d6660c] | steady  1178 | ratio 1.68 | warm total     0 | same plan False
+pgo0_p30             | hello   86 | (none)                                         | sleep 0 | target p30: round trip  1981, plan  1943 (read 30.5 write 5.0) [7bb2fa1d0a] | steady  1402 | ratio 1.39 | warm total     0 | same plan False
+done

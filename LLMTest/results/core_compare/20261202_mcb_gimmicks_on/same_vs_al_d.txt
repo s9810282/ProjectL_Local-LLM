@@ -1,0 +1,54 @@
+MC-b(여러 스레드로 나누기) 뒤 내보내기를 견준 결과 (2026-12-02)
+
+조건: 측정 15판(1120~1134) x Hold·Advance·Fight x 6라운드, TurnPlanner, 기믹 켬, Unity 배치 EditMode.
+일꾼 수는 식대로(이 PC 논리 코어 16 -> 6명). 프로세스는 논리 코어 10개로 묶었다(run_dump.ps1 기본값).
+
+python tools/core_compare.py same results/core_compare/20261201_al_d_gimmicks_on results/core_compare/20261202_mcb_gimmicks_on
+결정 줄 1195 / 1195, 같은 줄 1195/1195, 계획 175개 중 행동 순서가 같은 것 175
+MC-a 기록(20261202_mca_gimmicks_on, 일꾼 1명)과도 같다. runs.tsv도 같다(줄 끝만 LF로 바꿔 보관).
+
+계획(plan.made)을 줄마다 짝지어 본 것. 왼쪽 = MC-a(일꾼 1명), 오른쪽 = 이 실행(일꾼 6명):
+plans left 175 right 175 paired 175
+right workers/bundles: {(6, 2): 4, (6, 3): 2, (6, 4): 5, (6, 5): 4, (6, 6): 160}
+plan ms sum: left 761079 right 1012777 ratio 0.75
+  1120: plans  10 left    25.1s right    29.5s x0.85
+  1121: plans  14 left    38.1s right    43.1s x0.88
+  1122: plans  16 left    67.9s right    82.3s x0.83
+  1123: plans   6 left    35.5s right    46.9s x0.76
+  1124: plans  16 left    42.1s right    52.8s x0.80
+  1125: plans  13 left    37.1s right    49.0s x0.76
+  1126: plans   7 left    23.7s right    33.7s x0.70
+  1127: plans   8 left    27.6s right    42.6s x0.65
+  1128: plans  13 left    37.9s right    52.3s x0.72
+  1129: plans  18 left   103.4s right   134.5s x0.77
+  1130: plans   9 left    79.6s right    99.0s x0.80
+  1131: plans  13 left    29.7s right    49.2s x0.60
+  1132: plans  10 left    62.2s right    82.8s x0.75
+  1133: plans  10 left    83.0s right   114.2s x0.73
+  1134: plans  12 left    68.3s right   100.9s x0.68
+plans >= 3 s (left): 114 left 667.7s right 880.0s x0.76
+  per-plan ratio: min 0.52 median 0.77 max 1.25
+first plan of each enemy turn: 165 left 717.6s right 960.3s x0.75; longest left 15.8s right 18.6s
+same steps 175 same rerank 175 of 175
+  simulations: 116531 -> 116531 (same)
+  replySimulations: 79290 -> 79290 (same)
+  evaluations: 44044 -> 44044 (same)
+  beamSteps: 780 -> 780 (same)
+  failures: 44 -> 44 (same)
+  lookaheadReplies: 1462 -> 1462 (same)
+  reachComputations: 17804 -> 73913
+  coverComputations: 56412 -> 278000
+  hazardQueries: 400044 -> 400714
+  hazardMemoHits: 50833 -> 50833 (same)
+  hazardMs: 4910 -> 34055
+  reachMs: 43667 -> 779405
+other fields differing: ['hazards']
+
+읽기:
+- 고른 계획과 다시 매김 후보 값은 175개 모두 같다. 정산 수·판 매김 수·기믹 기억 적중 수도 같다.
+- 계획 시간 합은 761초 -> 1,013초로 늘었다(0.75배). 일꾼 6명이 1명보다 느리다.
+- reachMs·hazardMs는 묶음마다 쓴 시간의 합이다. 같은 일을 하는 데 스레드 하나가 쓴 시간이 크게 늘었다
+  (기믹 물음 수는 같은데 시간이 4.9초 -> 34초).
+- hazards 칸이 다른 것은 그 칸에 물음당 시간이 들어 있어서다.
+- 두 실행은 시각이 달라(15:49, 19:05) PC 부하가 같다고 볼 수 없다. 같은 조건에서 일꾼 수만 바꾼 측정은
+  20261202_mcb_workers_curve/에 있다.

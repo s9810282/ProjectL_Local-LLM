@@ -1,0 +1,98 @@
+# Research check for Q-OP5: how much of the planner host's cold first plan goes away when it is warmed with other boards,
+# and what the .NET JIT settings do. Drives the planner host over its standard input/output (same frames as the game).
+# usage: python warm_check.py <hostExe> <boardsRoot> <stderrFolder>
+import hashlib
+import os
+import struct
+import subprocess
+import sys
+import time
+
+HOST, ROOT, ERR = sys.argv[1], sys.argv[2], sys.argv[3]
+BOARDS = {name: open(os.path.join(ROOT, name, "board_01.bin"), "rb").read() for name in ("p22", "p30", "p57")}
+OTHERS = {"p22": ("p30", "p57"), "p30": ("p22", "p57"), "p57": ("p22", "p30")}
+
+
+def read_exact(stream, count):
+    data = b""
+    while len(data) < count:
+        part = stream.read(count - len(data))
+        if not part:
+            raise EOFError("host closed its output")
+        data += part
+    return data
+
+
+def read_frame(stream):
+    head = read_exact(stream, 9)
+    length, kind, ident = struct.unpack("<iBi", head)
+    return kind, ident, read_exact(stream, length - 5)
+
+
+class Host:
+    def __init__(self, label, env):
+        full = dict(os.environ)
+        full.update(env)
+        self.err = open(os.path.join(ERR, label + "_stderr.txt"), "wb")
+        started = time.perf_counter()
+        self.process = subprocess.Popen([HOST, "--workers", "6"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=self.err, env=full)
+        kind, _, _ = read_frame(self.process.stdout)
+        if kind != 1:
+            raise RuntimeError("first frame is not hello: %d" % kind)
+        self.hello_ms = (time.perf_counter() - started) * 1000.0
+        self.next_id = 0
+
+    def plan(self, name):
+        self.next_id += 1
+        body = BOARDS[name]
+        started = time.perf_counter()
+        self.process.stdin.write(struct.pack("<iBi", 5 + len(body), 2, self.next_id) + body)
+        self.process.stdin.flush()
+        while True:
+            kind, ident, reply = read_frame(self.process.stdout)
+            if ident == self.next_id:
+                break
+        trip = (time.perf_counter() - started) * 1000.0
+        if kind != 3:
+            raise RuntimeError("host answered kind %d: %s" % (kind, reply[:200].decode("utf-8", "replace")))
+        read_ms, plan_ms, write_ms = struct.unpack("<ddd", reply[:24])
+        return trip, read_ms, plan_ms, write_ms, hashlib.sha1(reply[24:]).hexdigest()[:10]
+
+    def close(self):
+        self.process.stdin.close()
+        self.process.wait(10)
+        self.err.close()
+
+
+def scenario(label, warm, target, sleep_seconds, env=None):
+    host = Host(label, env or {})
+    parts = []
+    warm_total = 0.0
+    for name in warm:
+        trip, _, plan_ms, _, digest = host.plan(name)
+        warm_total += trip
+        parts.append("warm %s %.0f [%s]" % (name, plan_ms, digest))
+    if sleep_seconds > 0:
+        time.sleep(sleep_seconds)
+    trip, read_ms, plan_ms, write_ms, digest = host.plan(target)
+    again = [host.plan(target) for _ in range(2)]
+    steady = min(item[2] for item in again)
+    same = all(item[4] == digest for item in again)
+    host.close()
+    print("%-20s | hello %4.0f | %-46s | sleep %d | target %s: round trip %5.0f, plan %5.0f (read %.1f write %.1f) [%s] | steady %5.0f | ratio %.2f | warm total %5.0f | same plan %s"
+          % (label, host.hello_ms, "; ".join(parts) if parts else "(none)", sleep_seconds, target, trip, plan_ms, read_ms,
+             write_ms, digest, steady, plan_ms / steady, warm_total, same), flush=True)
+
+
+print("host %s --workers 6; boards %s (board_01 of each stage)" % (HOST, ROOT), flush=True)
+print("times in ms; plan = the host's own plan time; steady = smaller of two more plans of the target in the same process; ratio = plan / steady", flush=True)
+for stage in ("p22", "p30", "p57"):
+    scenario("cold_" + stage, (), stage, 0)
+scenario("same_p30", ("p30",), "p30", 3)
+for stage in ("p22", "p30", "p57"):
+    scenario("other2_" + stage, OTHERS[stage], stage, 3)
+scenario("other2_nosleep_p30", OTHERS["p30"], "p30", 0)
+scenario("tc0_p30", (), "p30", 0, {"DOTNET_TieredCompilation": "0"})
+scenario("pgo0_p30", (), "p30", 0, {"DOTNET_TieredPGO": "0"})
+print("done", flush=True)

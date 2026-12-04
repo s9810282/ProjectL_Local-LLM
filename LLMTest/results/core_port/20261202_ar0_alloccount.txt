@@ -1,0 +1,58 @@
+fixture | plan ms | allocated MB | objects (M, est) | mean B | sims  evals | objects per sim+eval
+N5      |    1120 |          485 |             9.65 |     53 |  2480  1322 |     2538
+N8      |    1418 |          942 |            18.41 |     54 |  4516  2448 |     2644
+T8      |    1722 |         1260 |            28.66 |     46 |  2825  1432 |     6733
+G16     |    3191 |         2257 |            41.13 |     58 |  8014  5157 |     3123
+ALL     |    7451 |         4944 |            97.86 |     53 | 17835 10359 |     3471
+objects per ms (.NET): 13134
+size bucket (bytes) | objects %  bytes %
+  1..32            |     51.7     27.6
+  33..48           |     11.7      9.6
+  49..64           |     23.3     26.7
+  65..96           |      7.0     10.6
+  97..128          |      1.9      4.3
+  129..256         |      2.9     10.1
+  257..1024        |      1.3     10.3
+  1025..85000      |      0.0      0.8
+  > 85000          |      0.0      0.1
+top types by object count (all boards): objects %  bytes %  mean B
+    3.8    4.2       57  System.Int32[]
+    3.0    3.0       52  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord[]
+    3.0    1.4       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.TraitKey
+    2.6    1.6       32  System.SZGenericArrayEnumerator`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord]
+    2.5    1.5       32  System.Collections.Generic.List`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord]
+    2.5    1.5       32  System.ArrayEnumerator
+    2.5    1.1       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.EffectOwnerKind
+    2.4    1.4       32  System.SZGenericArrayEnumerator`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CharacterCombatFacts]
+    2.1    1.0       24  <>c__DisplayClass4_0
+    2.1    4.3      108  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CharacterCombatFacts[]
+    1.8    1.6       48  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results.AttackCellSelection
+    1.8    1.0       30  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.EffectRuleBinding[]
+    1.6    1.9       64  System.Collections.Generic.HashSet`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.EffectOriginKey]
+    1.5    0.7       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.TargetingShape
+    1.4    0.8       32  System.Collections.Generic.List`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CharacterCombatFacts]
+    1.3    1.5       64  System.Collections.Generic.HashSet`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord]
+    1.2    1.7       76  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.EffectOriginKey[]
+    1.1    0.7       32  System.Collections.Generic.List`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.StructureCombatFacts]
+    1.0    1.3       64  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.AttackSelectionEvaluation
+    1.0    0.8       40  Enumerator[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CharacterCombatFacts]
+    1.0    3.3      177  Entry[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId][]
+    1.0    2.5      135  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Artifact.ArtifactCombatUnitFact[]
+    0.9    1.0       64  System.Func`2[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord,System.Boolean]
+    0.9    0.6       40  System.Collections.Generic.SortedDictionary`2[System.ValueTuple`2[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId,ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.AttackContactPart],ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat.AttackTargetContact]
+    0.8    0.5       32  System.Collections.Generic.Stack`1[System.Collections.Generic.SortedSet`1+Node[System.Collections.Generic.KeyValuePair`2[System.ValueTuple`2[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId,ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.AttackContactPart],ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat.AttackTargetContact]]]
+    0.8    1.0       64  System.Collections.Generic.HashSet`1[System.Int64]
+    0.8    1.0       64  System.Collections.Generic.HashSet`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId]
+    0.8    0.7       48  System.Collections.Generic.TreeSet`1[System.Collections.Generic.KeyValuePair`2[System.ValueTuple`2[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Ids.EntityId,ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.AttackContactPart],ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat.AttackTargetContact]]
+    0.8    0.4       24  <>c__DisplayClass37_0
+    0.7    0.4       32  System.Collections.Generic.List`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Transitions.EffectStateExpectation]
+    0.7    0.4       32  System.Collections.Generic.List`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.EffectRuleBinding]
+    0.7    1.5      120  <Enumerate>d__14
+    0.6    0.3       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.AttackDirection
+    0.6    0.8       64  System.Func`2[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CharacterCombatFacts,System.Boolean]
+    0.6    0.3       26  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.CombatEffects.Transitions.EffectStateExpectation[]
+    0.6    0.3       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CategoryKey
+    0.6    0.3       24  System.Collections.ObjectModel.ReadOnlyCollection`1[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results.AttackBlockedContact]
+    0.6    1.0       89  Entry[ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Common.CellCoord][]
+    0.6    0.3       24  ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.HealthStateSnapshot
+    0.6    0.7       64  System.String

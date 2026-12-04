@@ -1,0 +1,36 @@
+## round 1 base
+N5   |      762 ms |      485 MB
+N8   |     1089 ms |      942 MB
+T8   |     1207 ms |     1260 MB
+G16  |     2507 ms |     2262 MB
+ALL  |     5565 ms |     4949 MB
+## round 1 new
+N5   |      768 ms |      485 MB
+N8   |     1105 ms |      942 MB
+T8   |     1275 ms |     1260 MB
+G16  |     2462 ms |     2257 MB
+ALL  |     5612 ms |     4944 MB
+## round 2 base
+N5   |      766 ms |      485 MB
+N8   |     1157 ms |      942 MB
+T8   |     1198 ms |     1260 MB
+G16  |     2478 ms |     2262 MB
+ALL  |     5600 ms |     4949 MB
+## round 2 new
+N5   |      733 ms |      485 MB
+N8   |     1121 ms |      942 MB
+T8   |     1217 ms |     1260 MB
+G16  |     2427 ms |     2257 MB
+ALL  |     5499 ms |     4944 MB
+## round 3 base
+N5   |      757 ms |      485 MB
+N8   |     1076 ms |      942 MB
+T8   |     1193 ms |     1260 MB
+G16  |     2403 ms |     2262 MB
+ALL  |     5429 ms |     4949 MB
+## round 3 new
+N5   |      743 ms |      485 MB
+N8   |     1063 ms |      942 MB
+T8   |     1199 ms |     1260 MB
+G16  |     2372 ms |     2257 MB
+ALL  |     5377 ms |     4944 MB

@@ -1,0 +1,152 @@
+# Research check (judgement line M7, design doc section 14.5): end the game while the planner host that was started at
+# game start is warming up, or just after it finished warming, and time how long the game, its crash handler and the
+# planner host stay. ASCII only (Windows PowerShell 5.1 misreads non-BOM text).
+#   -End kill  = TerminateProcess, -End close = WM_CLOSE (what the X button does)
+#   -When warming = the host is running warm-up plans (its CPU time passed -BusyCpuSeconds, no "warmed" line yet)
+#   -When warmed  = 1 s after the game logged the host's "warmed" line
+# Crash handlers that were there before the game started (another Unity game) are not counted.
+param(
+    [Parameter(Mandatory = $true)][string]$Build,
+    [Parameter(Mandatory = $true)][string]$Label,
+    [Parameter(Mandatory = $true)][string]$HostExe,
+    [string]$End = "kill",
+    [string]$When = "warming",
+    [double]$BusyCpuSeconds = 3.0,
+    [int]$TimeoutSeconds = 120
+)
+$ErrorActionPreference = "Stop"
+. "D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\autoplay\win.ps1"
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ExitTestCpu
+{
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+    static long _idle, _total;
+    public static double Next()
+    {
+        long idle, kernel, user;
+        GetSystemTimes(out idle, out kernel, out user);
+        long total = kernel + user;
+        double busy = _total == 0 || total == _total ? 0.0 : 100.0 * (1.0 - (double)(idle - _idle) / (total - _total));
+        _idle = idle; _total = total;
+        return busy;
+    }
+}
+"@
+$exe = Join-Path $Build "ProjectL_Research.exe"
+$out = Join-Path $env:TEMP "ProjectL_ResearchRun\$Label"
+if (Test-Path $out) { throw "run folder already there (labels are not reused): $Label" }
+New-Item -ItemType Directory -Force $out | Out-Null
+$script:samples = New-Object System.Collections.Generic.List[string]
+$script:lastSample = Get-Date
+[void][ExitTestCpu]::Next()
+$otherHandlers = @(Get-Process UnityCrashHandler64 -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+function Tick-Cpu {
+    if (((Get-Date) - $script:lastSample).TotalSeconds -ge 10) {
+        $script:samples.Add(("{0:HH:mm:ss} {1}" -f (Get-Date), [Math]::Round([ExitTestCpu]::Next(), 1)))
+        $script:lastSample = Get-Date
+    }
+}
+function Count-Left {
+    $g = @(Get-Process ProjectL_Research -ErrorAction SilentlyContinue).Count
+    $c = @(Get-Process UnityCrashHandler64 -ErrorAction SilentlyContinue | Where-Object { $otherHandlers -notcontains $_.Id }).Count
+    $h = @(Get-Process ProjectL.PlannerHost -ErrorAction SilentlyContinue).Count
+    return @($g, $c, $h)
+}
+Write-Host "## $Label start $(Get-Date -Format HH:mm:ss) end=$End when=$When build=$(Split-Path $Build -Leaf) crash handlers of other programs: $($otherHandlers.Count)"
+
+# 1. every HID device must answer, or the game must not be started (it would hang at quit)
+$probe = Join-Path $env:TEMP "ProjectL_HidWatch\hid_probe.exe"
+$probeOut = Join-Path $out "hid_probe.txt"
+$child = Start-Process -FilePath $probe -ArgumentList "3000" -RedirectStandardOutput $probeOut -WindowStyle Hidden -PassThru
+$exited = $child.WaitForExit(30000)
+$probeText = if (Test-Path $probeOut) { [System.IO.File]::ReadAllText($probeOut) } else { "" }
+if ((-not $exited) -or ($probeText -cmatch "NO ANSWER after")) {
+    Write-Host "## $Label ABORT: a HID device does not answer (probe exited=$exited). Game not started."
+    exit 2
+}
+Write-Host "## $Label hid probe: all answered ($(@($probeText -split "`n" | Where-Object { $_ -match 'VID ' }).Count) interfaces)"
+
+# 2. nothing may be left from earlier runs
+$left = Count-Left
+if (($left[0] + $left[1] + $left[2]) -gt 0) {
+    Write-Host "## $Label ABORT: left before start: game $($left[0]) crash handler $($left[1]) planner host $($left[2])"
+    exit 3
+}
+
+# 3. start the game and wait for the moment to end it
+$log = Join-Path $out "planner_host.log"
+$arguments = "-researchAutoPlay -researchNoTutorial -researchOut `"$out`" -researchGc auto -researchRounds 1 -researchPlannerHost `"$HostExe`" -researchPlannerHostLog `"$log`" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile `"$out\player.log`""
+$process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+$ready = $false
+$lastFront = (Get-Date).AddSeconds(-10)
+$hostInfo = "none"
+$hostCpu = 0.0
+function Log-Has($pattern) {
+    if (-not (Test-Path $log)) { return $false }
+    try {
+        $stream = New-Object System.IO.FileStream($log, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try { $reader = New-Object System.IO.StreamReader($stream); $text = $reader.ReadToEnd() } finally { $stream.Dispose() }
+        return [bool]($text -match $pattern)
+    } catch { return $false }
+}
+while ((Get-Date) -lt $deadline -and -not $process.HasExited) {
+    Tick-Cpu
+    if (((Get-Date) - $lastFront).TotalSeconds -ge 2) {
+        $p = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+        if ($p -and $p.MainWindowHandle -ne 0) { [void][ResearchWindow]::Front($p.MainWindowHandle) }
+        $lastFront = Get-Date
+    }
+    $warmed = Log-Has " warmed \d"
+    $h = Get-Process ProjectL.PlannerHost -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($h) {
+        try { $hostCpu = $h.TotalProcessorTime.TotalSeconds; $hostInfo = "pid $($h.Id) cpu $([Math]::Round($hostCpu, 2)) s workingSetMB $([int]($h.WorkingSet64 / 1MB))" } catch { }
+    }
+    if ($When -eq "warming") {
+        if ($warmed) { break }   # too late: warm-up already finished
+        if ($h -and $hostCpu -ge $BusyCpuSeconds) { $ready = $true; break }
+    } else {
+        if ($warmed) { Start-Sleep -Seconds 1; $ready = $true; break }
+    }
+    Start-Sleep -Milliseconds 50
+}
+$warmedAtEnd = Log-Has " warmed \d"
+$sinceStart = [Math]::Round(((Get-Date) - $process.StartTime).TotalSeconds, 1)
+$leftBefore = Count-Left
+Write-Host "## $Label moment reached: $ready; seconds since game start: $sinceStart; warmed line present: $warmedAtEnd; host: $hostInfo; running now: game $($leftBefore[0]) crash handler $($leftBefore[1]) planner host $($leftBefore[2])"
+
+# 4. end the game and watch what stays
+$watch = [System.Diagnostics.Stopwatch]::StartNew()
+if ($End -eq "close") {
+    $p = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+    $sent = $false
+    if ($p) { $sent = $p.CloseMainWindow() }
+    Write-Host "## $Label WM_CLOSE sent: $sent"
+} else {
+    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    Write-Host "## $Label TerminateProcess sent"
+}
+$gameGone = -1; $handlerGone = -1; $hostGone = -1
+while ($watch.Elapsed.TotalSeconds -lt 30) {
+    $now = [int]$watch.ElapsedMilliseconds
+    $left = Count-Left
+    if ($gameGone -lt 0 -and $left[0] -eq 0) { $gameGone = $now }
+    if ($handlerGone -lt 0 -and $left[1] -eq 0) { $handlerGone = $now }
+    if ($hostGone -lt 0 -and $left[2] -eq 0) { $hostGone = $now }
+    if ($gameGone -ge 0 -and $handlerGone -ge 0 -and $hostGone -ge 0) { break }
+    Tick-Cpu
+    Start-Sleep -Milliseconds 100
+}
+$after = "n/a"
+if ($gameGone -ge 0 -and $hostGone -ge 0) { $after = "$($hostGone - $gameGone)" }
+Write-Host "## $Label gone after signal (ms, -1 = still there at 30 s): game $gameGone, crash handler $handlerGone, planner host $hostGone; host after game: $after ms"
+Start-Sleep -Seconds 5
+$left = Count-Left
+Write-Host "## $Label left 5 s later: game $($left[0]) crash handler $($left[1]) planner host $($left[2])"
+$script:samples.Add(("{0:HH:mm:ss} {1}" -f (Get-Date), [Math]::Round([ExitTestCpu]::Next(), 1)))
+Write-Host "## $Label cpu samples: $($script:samples -join ' | ')"
+if (Test-Path $log) { Get-Content $log -Encoding UTF8 | Select-Object -Last 4 | ForEach-Object { $t = $_; if ($t.Length -gt 200) { $t = $t.Substring(0, 200) }; Write-Host "## $Label host log: $t" } } else { Write-Host "## $Label host log: (no file)" }
+if (Test-Path "$out\player.log") { Get-Content "$out\player.log" | Select-Object -Last 2 | ForEach-Object { $t = $_; if ($t.Length -gt 110) { $t = $t.Substring(0, 110) }; Write-Host "## $Label player log tail: $t" } }
+if (($left[0] + $left[1] + $left[2]) -gt 0) { exit 5 }

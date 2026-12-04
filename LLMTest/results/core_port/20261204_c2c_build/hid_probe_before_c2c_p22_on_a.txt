@@ -1,0 +1,15 @@
+interfaces 13 at 22:02:04
+vid_046d&pid_c07e&mi_00                VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 1
+vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 maker [V:NO_NO_NONE] product [GM50U] ms 0
+vid_1b1c&pid_1b3f&mi_00&col03          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_1b1c&pid_1b3f&mi_00&col04          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_1b1c&pid_1b3f&mi_00&col01          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+vid_1b1c&pid_1b3f&mi_01                VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_26ce&pid_01a2                      VID 26CE PID 01A2 maker [ASRock] product [LED Controller] ms 61
+vid_1b1c&pid_1b3f&mi_00&col02          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+finished, no answer from 0

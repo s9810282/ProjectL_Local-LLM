@@ -1,0 +1,38 @@
+host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\host_dev_c2a\bin\PlannerHost\release\ProjectL.PlannerHost.exe --workers 6
+hello after 1291 ms: runtime .NET 8.0.7, workers 6, fingerprint 1748:13ae19620f42d684 (same as this side)
+boards 9, passes 2
+pass board          |   bytes | unity planMs | round trip ms | host read/plan/write ms | outside the plan ms | unity/round trip | decisions | counts
+   1 p22/board_01   |   36806 |         9397 |          3956 |   70.1/  3861/  7.2 |                94.6 |             2.4x |      same | same
+   1 p22/board_02   |   36806 |        11402 |          1885 |    5.5/  1879/  0.6 |                 6.7 |             6.0x |      same | same
+   1 p22/board_03   |   36865 |        11508 |          1407 |    3.3/  1403/  0.4 |                 4.4 |             8.2x |      same | same
+   1 p22/board_04   |   37039 |         3549 |           427 |    3.5/   423/  0.1 |                 3.9 |             8.3x |      same | same
+   1 p30/board_01   |   40941 |        22624 |          2651 |    4.7/  2644/  0.8 |                 6.4 |             8.5x |      same | same
+   1 p30/board_02   |   41213 |        23014 |          2615 |    4.9/  2609/  0.5 |                 5.7 |             8.8x |      same | same
+   1 p30/board_03   |   41172 |         6398 |           781 |    2.8/   778/  0.4 |                 3.4 |             8.2x |      same | same
+   1 p57/board_01   |   37638 |        10115 |          1335 |    3.0/  1332/  0.3 |                 3.8 |             7.6x |      same | same
+   1 p57/board_02   |   39086 |         8852 |          1040 |    2.9/  1037/  0.4 |                 3.7 |             8.5x |      same | same
+   2 p22/board_01   |   36806 |         9397 |           866 |    2.3/   862/  0.6 |                 3.3 |            10.9x |      same | same
+   2 p22/board_02   |   36806 |        11402 |          1125 |    2.3/  1122/  0.4 |                 3.1 |            10.1x |      same | same
+   2 p22/board_03   |   36865 |        11508 |          1202 |    2.4/  1199/  0.4 |                 3.0 |             9.6x |      same | same
+   2 p22/board_04   |   37039 |         3549 |           441 |    2.5/   438/  0.1 |                 2.9 |             8.0x |      same | same
+   2 p30/board_01   |   40941 |        22624 |          2184 |    2.6/  2181/  0.6 |                 3.5 |            10.4x |      same | same
+   2 p30/board_02   |   41213 |        23014 |          2116 |    2.6/  2112/  0.4 |                 3.4 |            10.9x |      same | same
+   2 p30/board_03   |   41172 |         6398 |           757 |    2.7/   754/  0.3 |                 3.2 |             8.4x |      same | same
+   2 p57/board_01   |   37638 |        10115 |          1162 |    3.9/  1158/  0.3 |                 4.5 |             8.7x |      same | same
+   2 p57/board_02   |   39086 |         8852 |           972 |    1.4/   970/  0.3 |                 2.1 |             9.1x |      same | same
+pass 1: round trip sum 16098 ms; unity plan sum 106858 ms => 6.6x
+pass 2: round trip sum 10826 ms; unity plan sum 106858 ms => 9.9x
+outside the plan (pipe + reading the board + writing and reading the plan), worst after the first pass: 4.5 ms
+host memory: peak working set 101 MB
+bad body: ok — answer [host error: InvalidDataException: 판 바이트가 아닙니다.], next request planned
+cancel: ok — cancelled p30/board_01 (takes 2184 ms) after 150 ms, then p22/board_04 answered in 402 ms (alone 441 ms), stray answers 0
+kill: ok — noticed in 17 ms [pipe closed]
+input closed: ok — host exited in 27 ms
+problems 0
+host diagnostics (standard error), 26 lines, last 6:
+     at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerBoardCodec.Read(Byte[] bytes) in D:\Unity 6000
+     at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerRemoteHost.<>c__DisplayClass2_0.<Run>g__Work|2
+  plan 20 read 2.3 plan 413 write 0.1 bytes 1802
+  cancelled 21
+  plan 22 read 1.6 plan 379 write 0.1 bytes 1802
+  hello workers 6 fingerprint 1748:13ae19620f42d684

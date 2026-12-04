@@ -1,0 +1,14 @@
+folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchRun\c0b_p30\boards
+boards 3, runtime .NET 8.0.7, server GC True, logical cores 10, rounds 3
+board    |   bytes objects | unity: workers   planMs  writeMs first/median rewrite | net readMs first/median | net w1 ms (unity/net) | net w2 ms (unity/net) | net w6 ms (unity/net) | transfer ms (share of last) | decisions | counts
+board_01 |   40941     692 |              2    22624     65.5/7.0       same |       46.2/1.22   |      2868 (  7.9x) |      1672 ( 13.5x) |      1125 ( 20.1x) |      8.2 ( 0.7%) |      same | same
+board_02 |   41213     697 |              2    23014      6.5/6.7       same |        2.9/1.51   |      2538 (  9.1x) |      1580 ( 14.6x) |       965 ( 23.8x) |      8.2 ( 0.9%) |      same | same
+board_03 |   41172     696 |              2     6398      6.3/7.5       same |        3.5/2.18   |       775 (  8.3x) |       507 ( 12.6x) |       368 ( 17.4x) |      9.7 ( 2.6%) |      same | same
+
+plans that differ from the build (decisions or signatures): 0 of 3; with different counts: 0
+unity plan ms sum 52036; unity write ms sum (median per board) 21.1; net read ms sum 4.90
+net w1: plan ms sum 6181, plus read 6186 => unity/net 8.41x
+net w2: plan ms sum 3758, plus read 3763 => unity/net 13.83x
+net w6: plan ms sum 2459, plus read 2464 => unity/net 21.12x
+transfer (unity write median + net read median): worst board 9.7 ms, worst share of the last worker count's plan 2.6%
+first read in this process 46.2 ms, first plan in this process 5936 ms (not translated yet; workers 1)

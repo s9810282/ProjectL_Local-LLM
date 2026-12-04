@@ -1,0 +1,45 @@
+HID 장치 점검 (2026-12-04 14:31, 통화가 끝난 뒤). LLMTest/core_port/autoplay/hid_probe.ps1
+장치 인터페이스마다 Unity가 시작할 때 하는 것과 같은 질문(속성, 사용 용도, 제조사 이름, 제품 이름)을 3초 제한으로 던졌다.
+
+HID device interfaces present: 13 at 14:31:49
+vid_046d&pid_c07e&mi_00                VID 046D PID C07E usage 1:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 usage C:1 maker [V:NO_NO_NONE] product [GM50U] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col03          NO ANSWER after 3000 ms, stuck in: manufacturer string (done: attr 0, caps 0)
+vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E usage C:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E usage 1:80 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E usage FF00:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col04          NO ANSWER after 3000 ms, stuck in: manufacturer string (done: attr 0, caps 0)
+vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E usage FF00:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col01          NO ANSWER after 3000 ms, stuck in: manufacturer string (done: attr 0, caps 0)
+vid_1b1c&pid_1b3f&mi_01                NO ANSWER after 3000 ms, stuck in: manufacturer string (done: attr 0, caps 0)
+vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E usage 1:6 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_26ce&pid_01a2                      VID 26CE PID 01A2 usage 1:0 maker [ASRock] product [LED Controller] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col02          NO ANSWER after 3000 ms, stuck in: manufacturer string (done: attr 0, caps 0)
+probe finished
+
+대답하지 않은 다섯은 모두 한 장치다: USB\VID_1B1C&PID_1B3F = Corsair Gaming K68 Keyboard(버스가 알려 준 이름).
+이 키보드의 USB 인터페이스(MI_00, 서비스 HidUsb)에는 아래 필터 드라이버 둘이 끼어 있다(DEVPKEY_Device_LowerFilters = nosku, Mkd2Nadr):
+  nosku    C:\WINDOWS\syswow64\nosku64.sys  INCA Internet Co.,Ltd.  nProtect Online Security 1.0  (실행 중)
+  Mkd2Nadr C:\WINDOWS\system32\drivers\Mkd2Nadr.sys  AhnLab, Inc.  MyKeyDefense USB Keyboard Filter Driver  (실행 중)
+다른 장치(Logitech G402 마우스, USB 헤드셋 GM50U, ASRock LED Controller)는 모두 0ms에 대답했다. Corsair 소프트웨어(iCUE)나 Corsair 드라이버는 없다.
+점검 프로세스 자신도 그 질문에서 멈춘 스레드 때문에 끝나지 않았다(게임과 같은 증상).
+
+--- 키보드를 뽑았다 꽂은 뒤 (2026-12-04 14:39)
+남아 있던 게임 프로세스 여섯, 충돌 처리기 여섯, 멈춰 있던 점검 프로세스가 모두 사라졌다(메모리 여유 8.3GB -> 20.6GB).
+같은 점검을 다시 돌리니 13개 모두 대답했다(필터 드라이버 nosku·Mkd2Nadr는 그대로 붙어 있다):
+
+HID device interfaces present: 13 at 14:39:00
+vid_046d&pid_c07e&mi_00                VID 046D PID C07E usage 1:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 usage C:1 maker [V:NO_NO_NONE] product [GM50U] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col03          VID 1B1C PID 1B3F usage FFC0:2 maker [Corsair] product [Corsair Gaming K68 Keyboard] ms(attr 0, caps 0, maker 0, product 1)
+vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E usage C:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E usage 1:80 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E usage FF00:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col04          VID 1B1C PID 1B3F usage FFC2:3 maker [Corsair] product [Corsair Gaming K68 Keyboard] ms(attr 0, caps 0, maker 0, product 1)
+vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E usage FF00:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col01          VID 1B1C PID 1B3F usage 1:6 maker [Corsair] product [Corsair Gaming K68 Keyboard] ms(attr 0, caps 0, maker 0, product 1)
+vid_1b1c&pid_1b3f&mi_01                VID 1B1C PID 1B3F usage FFC2:4 maker [Corsair] product [Corsair Gaming K68 Keyboard] ms(attr 0, caps 0, maker 0, product 1)
+vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E usage 1:6 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_26ce&pid_01a2                      VID 26CE PID 01A2 usage 1:0 maker [ASRock] product [LED Controller] ms(attr 62, caps 0, maker 0, product 0)
+vid_1b1c&pid_1b3f&mi_00&col02          VID 1B1C PID 1B3F usage C:1 maker [Corsair] product [Corsair Gaming K68 Keyboard] ms(attr 0, caps 0, maker 0, product 1)
+probe finished

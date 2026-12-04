@@ -1,0 +1,16 @@
+MC-a(기억 값 고침) 뒤 내보내기를 12-01 보관본(20261201_al_d_gimmicks_on)과 견준 결과 (2026-12-02)
+
+python tools/core_compare.py same results/core_compare/20261201_al_d_gimmicks_on results/core_compare/20261202_mca_gimmicks_on
+결정 줄 1195 / 1195, 같은 줄 1195/1195, 계획 175개 중 행동 순서가 같은 것 175
+
+runs.tsv: 두 폴더가 같다.
+
+계획(plan.made)의 칸별 비교(시간 칸 제외):
+  steps·root·headquartersValue·playerStrikes·enemyStrikes·hazards·haboob·seed: 175개 모두 같음
+  rerank: 3개 계획에서 다름(고른 계획은 같음)
+    1133 Hold    R3 #1  후보 3: quick 2718 -> 2699, deep 2346.5 -> 2347.5 (다른 계획으로 바뀜)
+    1133 Advance R1 #1  후보 1(고른 것): deep 1109 -> 1100
+    1133 Fight   R1 #1  후보 1(고른 것): deep 1109 -> 1100
+  stats: simulations 116531, replySimulations 79290, evaluations 44044, reachComputations 17804, coverComputations 56412 — 모두 같음
+         hazardQueries 296125 -> 400044, hazardMemoHits 154752 -> 50833, hazardMs 3931 -> 4910
+         ms(계획 시간 합) 874323 -> 761079 (다른 날·다른 부하라 견주는 값이 아님)

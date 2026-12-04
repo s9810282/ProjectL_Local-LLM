@@ -1,0 +1,8 @@
+drill normal, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | inside  |    4116 |      same |   same | disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe
+p22/board_02   | inside  |    2243 |      same |   same | disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe
+p22/board_03   | inside  |    2113 |      same |   same | disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe
+p22/board_04   | inside  |     522 |      same |   same | disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe
+boards 4, planned outside 0, planned inside 4, plans that differ 0
+status at end: disabled: host file not found: C:\nope\ProjectL.PlannerHost.exe

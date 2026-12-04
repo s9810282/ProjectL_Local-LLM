@@ -1,0 +1,3 @@
+host none
+end close exitedAfterMs 15027 closedByItself False
+after5s game 1 crashHandler 1 plannerHost 0

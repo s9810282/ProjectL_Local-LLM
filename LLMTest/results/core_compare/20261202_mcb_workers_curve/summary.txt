@@ -1,0 +1,90 @@
+Unity 배치(EditMode)에서 일꾼 수만 바꿔 잰 계획 시간 (2026-12-02)
+
+조건: 스테이지 1129·1130·1133·1134 x Hold x 3라운드(계획 16개), TurnPlanner, 기믹 켬.
+코어 묶지 않음(-Affinity 0), 프로세스 우선순위 BelowNormal. 도는 순서: 일꾼 1 -> 6 -> 2 -> 3.
+명령: run_dump.ps1 -Out <폴더> -Model TurnPlanner -Stages "1129,1130,1133,1134" -Scripts "Hold" -Rounds 3 -Workers N -Affinity 0
+결정은 넷 다 같다(same: 결정 줄 118/118, 계획 16/16).
+
+요약(계획 16개의 시간 합):
+  일꾼 1명 139.1초
+  일꾼 2명 123.3초 (1.13배)
+  일꾼 3명 143.0초 (0.97배)
+  일꾼 6명 173.3초 (0.80배)
+
+---- 일꾼 1명(왼쪽) 대 2명(오른쪽)
+plans left 16 right 16 paired 16
+right workers/bundles: {(2, 2): 16}
+plan ms sum: left 139141 right 123281 ratio 1.13
+  1129: plans   7 left    48.7s right    40.7s x1.20
+  1130: plans   3 left    32.4s right    28.1s x1.15
+  1133: plans   3 left    36.0s right    34.3s x1.05
+  1134: plans   3 left    22.0s right    20.2s x1.09
+plans >= 3 s (left): 16 left 139.1s right 123.3s x1.13
+  per-plan ratio: min 0.86 median 1.16 max 1.30
+first plan of each enemy turn: 12 left 119.8s right 106.1s x1.13; longest left 15.0s right 14.2s
+same steps 16 same rerank 16 of 16
+  simulations: 15055 -> 15055 (same)
+  replySimulations: 11526 -> 11526 (same)
+  evaluations: 4866 -> 4866 (same)
+  beamSteps: 87 -> 87 (same)
+  failures: 0 -> 0 (same)
+  lookaheadReplies: 204 -> 204 (same)
+  reachComputations: 1938 -> 3741
+  coverComputations: 6427 -> 12685
+  hazardQueries: 55647 -> 55661
+  hazardMemoHits: 5371 -> 5371 (same)
+  hazardMs: 1012 -> 1821
+  reachMs: 6028 -> 16242
+other fields differing: ['hazards']
+
+---- 일꾼 1명(왼쪽) 대 3명(오른쪽)
+plans left 16 right 16 paired 16
+right workers/bundles: {(3, 3): 16}
+plan ms sum: left 139141 right 142962 ratio 0.97
+  1129: plans   7 left    48.7s right    47.2s x1.03
+  1130: plans   3 left    32.4s right    31.0s x1.04
+  1133: plans   3 left    36.0s right    40.3s x0.89
+  1134: plans   3 left    22.0s right    24.4s x0.90
+plans >= 3 s (left): 16 left 139.1s right 143.0s x0.97
+  per-plan ratio: min 0.81 median 1.02 max 1.21
+first plan of each enemy turn: 12 left 119.8s right 123.5s x0.97; longest left 15.0s right 15.2s
+same steps 16 same rerank 16 of 16
+  simulations: 15055 -> 15055 (same)
+  replySimulations: 11526 -> 11526 (same)
+  evaluations: 4866 -> 4866 (same)
+  beamSteps: 87 -> 87 (same)
+  failures: 0 -> 0 (same)
+  lookaheadReplies: 204 -> 204 (same)
+  reachComputations: 1938 -> 5270
+  coverComputations: 6427 -> 18343
+  hazardQueries: 55647 -> 55674
+  hazardMemoHits: 5371 -> 5371 (same)
+  hazardMs: 1012 -> 2867
+  reachMs: 6028 -> 33278
+other fields differing: ['hazards']
+
+---- 일꾼 1명(왼쪽) 대 6명(오른쪽)
+plans left 16 right 16 paired 16
+right workers/bundles: {(6, 6): 16}
+plan ms sum: left 139141 right 173285 ratio 0.80
+  1129: plans   7 left    48.7s right    55.2s x0.88
+  1130: plans   3 left    32.4s right    39.1s x0.83
+  1133: plans   3 left    36.0s right    47.2s x0.76
+  1134: plans   3 left    22.0s right    31.8s x0.69
+plans >= 3 s (left): 16 left 139.1s right 173.3s x0.80
+  per-plan ratio: min 0.66 median 0.82 max 1.33
+first plan of each enemy turn: 12 left 119.8s right 152.1s x0.79; longest left 15.0s right 17.8s
+same steps 16 same rerank 16 of 16
+  simulations: 15055 -> 15055 (same)
+  replySimulations: 11526 -> 11526 (same)
+  evaluations: 4866 -> 4866 (same)
+  beamSteps: 87 -> 87 (same)
+  failures: 0 -> 0 (same)
+  lookaheadReplies: 204 -> 204 (same)
+  reachComputations: 1938 -> 8941
+  coverComputations: 6427 -> 33411
+  hazardQueries: 55647 -> 55709
+  hazardMemoHits: 5371 -> 5371 (same)
+  hazardMs: 1012 -> 6676
+  reachMs: 6028 -> 119452
+other fields differing: ['hazards']

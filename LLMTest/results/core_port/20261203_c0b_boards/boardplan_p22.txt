@@ -1,0 +1,15 @@
+folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchRun\c0b_p22\boards
+boards 4, runtime .NET 8.0.7, server GC False, logical cores 10, rounds 3
+board    |   bytes objects | unity: workers   planMs  writeMs first/median rewrite | net readMs first/median | net w1 ms (unity/net) | net w2 ms (unity/net) | net w6 ms (unity/net) | transfer ms (share of last) | decisions | counts
+board_01 |   36806     548 |              2     9397     61.0/5.6       same |       61.0/1.24   |      1264 (  7.4x) |       821 ( 11.4x) |       550 ( 17.1x) |      6.8 ( 1.2%) |      same | same
+board_02 |   36806     548 |              2    11402      5.2/6.4       same |        2.8/1.19   |      1658 (  6.9x) |      1031 ( 11.1x) |       731 ( 15.6x) |      7.6 ( 1.0%) |      same | same
+board_03 |   36865     551 |              2    11508      5.8/5.6       same |        3.1/1.78   |      1736 (  6.6x) |      1118 ( 10.3x) |       894 ( 12.9x) |      7.4 ( 0.8%) |      same | same
+board_04 |   37039     552 |              2     3549      5.2/5.4       same |        2.8/0.57   |       428 (  8.3x) |       316 ( 11.2x) |       274 ( 12.9x) |      6.0 ( 2.2%) |      same | same
+
+plans that differ from the build (decisions or signatures): 0 of 4; with different counts: 0
+unity plan ms sum 35856; unity write ms sum (median per board) 22.9; net read ms sum 4.78
+net w1: plan ms sum 5086, plus read 5091 => unity/net 7.04x
+net w2: plan ms sum 3287, plus read 3292 => unity/net 10.89x
+net w6: plan ms sum 2450, plus read 2454 => unity/net 14.61x
+transfer (unity write median + net read median): worst board 7.6 ms, worst share of the last worker count's plan 2.2%
+first read in this process 61.0 ms, first plan in this process 3813 ms (not translated yet; workers 1)

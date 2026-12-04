@@ -1,0 +1,21 @@
+parse errors: 0
+exit_off_kill [before start] game 1 (pid 38620 threads 1 handles 778), crash handler 0, planner host 0
+exit_off_kill first plan seen: True
+exit_off_kill [running, before the end] game 2 (pid 32072 threads 136 handles 989; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_off_kill [2 s after kill] game 2 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_off_kill [5 s after kill] game 2 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_off_kill [10 s after kill] game 2 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_off_kill [20 s after kill] game 2 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_off_kill left from this run: game 1
+exit_on_kill [before start] game 2 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778), crash handler 1, planner host 0
+exit_on_kill first plan seen: True
+exit_on_kill [running, before the end] game 3 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778; pid 42356 threads 135 handles 992), crash handler 2, planner host 1
+exit_on_kill [2 s after kill] game 3 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778; pid 42356 threads 1 handles 974), crash handler 2, planner host 1
+exit_on_kill [5 s after kill] game 3 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778; pid 42356 threads 1 handles 974), crash handler 2, planner host 1
+exit_on_kill [10 s after kill] game 3 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778; pid 42356 threads 1 handles 974), crash handler 2, planner host 1
+exit_on_kill [20 s after kill] game 3 (pid 32072 threads 1 handles 973; pid 38620 threads 1 handles 778; pid 42356 threads 1 handles 974), crash handler 2, planner host 1
+exit_on_kill left from this run: game 1
+00:28:08.573 hello host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\host_dev_c1b\bin\PlannerHost\re
+00:28:11.865 plan 1 boardBytes 36806 startMs 314 writeMs 43.1 waitMs 3220 hostReadMs 75.9 hostPlanMs 3130 hostWriteMs 11.0 planBytes 2784 readMs 10.2 hostWorker
+
+[exited with code 0]

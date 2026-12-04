@@ -1,0 +1,118 @@
+2026-12-04 14:44:44 watch started: every 30 s, up to 12 h, probe C:\Users\User\AppData\Local\Temp\ProjectL_HidWatch\hid_probe.exe
+2026-12-04 14:44:44 ok: all answered (check 1), front=chrome
+2026-12-04 14:54:18 ok: all answered (check 20), front=chrome
+2026-12-04 15:04:22 ok: all answered (check 40), front=chrome
+2026-12-04 15:14:26 ok: all answered (check 60), front=chrome
+2026-12-04 15:24:30 ok: all answered (check 80), front=Discord
+2026-12-04 15:34:35 ok: all answered (check 100), front=LimbusCompany
+2026-12-04 15:44:40 ok: all answered (check 120), front=Discord
+2026-12-04 15:54:45 ok: all answered (check 140), front=KakaoTalk
+2026-12-04 16:04:50 ok: all answered (check 160), front=ms-teams
+2026-12-04 16:14:55 ok: all answered (check 180), front=chrome
+2026-12-04 16:25:00 ok: all answered (check 200), front=LimbusCompany
+2026-12-04 16:35:05 ok: all answered (check 220), front=claude
+2026-12-04 16:45:09 ok: all answered (check 240), front=claude
+2026-12-04 16:55:14 ok: all answered (check 260), front=LimbusCompany
+2026-12-04 17:03:17 ONSET: a device did not answer (probe exited: False)
+2026-12-04 17:03:17   probe: interfaces 13 at 17:02:47
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_00                VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 1
+2026-12-04 17:03:17   probe: vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 maker [V:NO_NO_NONE] product [GM50U] ms 0
+2026-12-04 17:03:17   probe: vid_1b1c&pid_1b3f&mi_00&col03          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 17:03:17   probe: vid_1b1c&pid_1b3f&mi_00&col04          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 17:03:17   probe: vid_1b1c&pid_1b3f&mi_00&col01          VID 1B1C PID 1B3F maker [Corsair] product [Corsair Gaming K68 Keyboard] ms 1
+2026-12-04 17:03:17   probe: vid_1b1c&pid_1b3f&mi_01                NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 17:03:17   probe: vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 17:03:17   probe: vid_26ce&pid_01a2                      VID 26CE PID 01A2 maker [ASRock] product [LED Controller] ms 62
+2026-12-04 17:03:17   probe: vid_1b1c&pid_1b3f&mi_00&col02          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 17:03:17   probe: finished, no answer from 2
+2026-12-04 17:03:17 history (oldest first; front = program in front, new/gone = programs that appeared/went away since the previous check):
+2026-12-04 17:03:17   16:43:08 front=LimbusCompany new=[] gone=[dotnet]
+2026-12-04 17:03:17   16:43:38 front=LimbusCompany new=[] gone=[]
+2026-12-04 17:03:17   16:44:09 front=claude new=[SearchFilterHost] gone=[SearchFilterHost,VBCSCompiler]
+2026-12-04 17:03:17   16:44:39 front=claude new=[backgroundTaskHost,FileCoAuth,RuntimeBroker] gone=[]
+2026-12-04 17:03:17   16:45:09 front=claude new=[] gone=[backgroundTaskHost,FileCoAuth]
+2026-12-04 17:03:17   16:45:39 front=claude new=[] gone=[backgroundTaskHost,RuntimeBroker]
+2026-12-04 17:03:17   16:46:10 front=claude new=[] gone=[RuntimeBroker]
+2026-12-04 17:03:17   16:46:40 front=explorer new=[dllhost,SearchFilterHost] gone=[SearchFilterHost]
+2026-12-04 17:03:17   16:47:10 front=LimbusCompany new=[updater] gone=[dllhost]
+2026-12-04 17:03:17   16:47:40 front=chrome new=[bash,chrome] gone=[chrome,updater]
+2026-12-04 17:03:17   16:48:11 front=chrome new=[] gone=[bash]
+2026-12-04 17:03:17   16:48:41 front=ms-teams new=[chrome,SearchFilterHost] gone=[chrome,SearchFilterHost]
+2026-12-04 17:03:17   16:49:11 front=claude new=[] gone=[chrome,dotnet]
+2026-12-04 17:03:17   16:49:41 front=chrome new=[] gone=[svchost]
+2026-12-04 17:03:17   16:50:12 front=claude new=[chrome] gone=[]
+2026-12-04 17:03:17   16:50:42 front=claude new=[] gone=[chrome,SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17   16:51:12 front=claude new=[SearchFilterHost,SearchProtocolHost] gone=[]
+2026-12-04 17:03:17   16:51:42 front=LimbusCompany new=[chrome] gone=[]
+2026-12-04 17:03:17   16:52:12 front=chrome new=[chrome] gone=[chrome]
+2026-12-04 17:03:17   16:52:43 front=chrome new=[bash,grep,python] gone=[chrome]
+2026-12-04 17:03:17   16:53:13 front=chrome new=[chrome] gone=[chrome]
+2026-12-04 17:03:17   16:53:43 front=chrome new=[SearchFilterHost] gone=[bash,grep,python,SearchFilterHost]
+2026-12-04 17:03:17   16:54:13 front=chrome new=[] gone=[chrome]
+2026-12-04 17:03:17   16:54:44 front=LimbusCompany new=[RuntimeBroker,svchost] gone=[SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17   16:55:14 front=LimbusCompany new=[chrome,SearchFilterHost,SearchProtocolHost,svchost] gone=[chrome,svchost]
+2026-12-04 17:03:17   16:55:44 front=LimbusCompany new=[] gone=[chrome,RuntimeBroker,svchost]
+2026-12-04 17:03:17   16:56:14 front=LimbusCompany new=[] gone=[]
+2026-12-04 17:03:17   16:56:44 front=LimbusCompany new=[] gone=[SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17   16:57:15 front=chrome new=[SearchFilterHost,SearchProtocolHost] gone=[]
+2026-12-04 17:03:17   16:57:45 front=LimbusCompany new=[chrome] gone=[]
+2026-12-04 17:03:17   16:58:15 front=LimbusCompany new=[] gone=[chrome]
+2026-12-04 17:03:17   16:58:45 front=LimbusCompany new=[] gone=[SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17   16:59:16 front=chrome new=[SearchFilterHost,SearchProtocolHost,svchost] gone=[]
+2026-12-04 17:03:17   16:59:46 front=claude new=[backgroundTaskHost,chrome,RuntimeBroker] gone=[svchost]
+2026-12-04 17:03:17   17:00:16 front=claude new=[] gone=[chrome]
+2026-12-04 17:03:17   17:00:46 front=LimbusCompany new=[SearchFilterHost,SearchProtocolHost] gone=[backgroundTaskHost,RuntimeBroker,SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17   17:01:16 front=LimbusCompany new=[] gone=[RuntimeBroker]
+2026-12-04 17:03:17   17:01:47 front=LimbusCompany new=[bash,ollama,python,sh] gone=[]
+2026-12-04 17:03:17   17:02:17 front=LimbusCompany new=[llama-server] gone=[ollama]
+2026-12-04 17:03:17   17:03:17 front=LimbusCompany new=[] gone=[SearchFilterHost,SearchProtocolHost]
+2026-12-04 17:03:17 programs started in the last 10 minutes:
+2026-12-04 17:03:18   bash x3: 17:01:43 17:01:43 17:01:43
+2026-12-04 17:03:18   python x2: 17:01:43 17:01:43
+2026-12-04 17:03:18   sh x2: 17:01:43 17:01:43
+2026-12-04 17:03:18   llama-server x1: 17:01:47
+2026-12-04 17:03:18 communication / security programs running (with start time):
+2026-12-04 17:03:19   AnySign4PC x1: first 12-04 12:14:29, latest 12-04 12:14:29
+2026-12-04 17:03:19   AnySign4PCLauncher x1: start time not readable
+2026-12-04 17:03:19   ASDSvc x1: start time not readable
+2026-12-04 17:03:19   chrome x17: first 12-04 12:29:39, latest 12-04 16:52:07
+2026-12-04 17:03:19   CrossEXService x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 17:03:19   delfino x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 17:03:19   Discord x6: first 12-04 12:28:57, latest 12-04 12:29:00
+2026-12-04 17:03:19   INISAFEAdminUtil x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 17:03:19   INISAFECrossWebEXSvc x1: first 12-04 12:14:33, latest 12-04 12:14:33
+2026-12-04 17:03:19   KakaoTalk x1: first 12-04 12:31:38, latest 12-04 12:31:38
+2026-12-04 17:03:19   msedgewebview2 x19: first 12-04 12:15:35, latest 12-04 12:39:43
+2026-12-04 17:03:19   ms-teams x2: first 12-04 12:39:35, latest 12-04 12:39:37
+2026-12-04 17:03:19   nosstarter.npe x1: start time not readable
+2026-12-04 17:03:19   nossvc x1: start time not readable
+2026-12-04 17:03:19   ObCrossEXService x1: start time not readable
+2026-12-04 17:03:19   steamservice x1: start time not readable
+2026-12-04 17:03:19   StSess x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 17:03:19   StSess32 x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 17:03:19   veraport x1: first 12-04 12:14:38, latest 12-04 12:14:38
+2026-12-04 17:03:19   veraport-x64 x1: first 12-04 12:14:39, latest 12-04 12:14:39
+2026-12-04 17:03:19 services and drivers:
+2026-12-04 17:03:19   service AnySign4PC Launcher Running
+2026-12-04 17:03:19   service CrossEX Live Checker Running
+2026-12-04 17:03:19   service INISAFEClientManager Running
+2026-12-04 17:03:19   service Interezen_service Running
+2026-12-04 17:03:19   service nossvc Running
+2026-12-04 17:03:19   service SafeTransactionSVC Running
+2026-12-04 17:03:19   service WizveraPMSvc Running
+2026-12-04 17:03:19   driver HidUsb Running
+2026-12-04 17:03:19   driver JRSUKD25 Running
+2026-12-04 17:03:19   driver kbdhid Running
+2026-12-04 17:03:19   driver Mkd2Nadr Running
+2026-12-04 17:03:19   driver Mkd3kfNt Running
+2026-12-04 17:03:19   driver noskp Running
+2026-12-04 17:03:19   driver nosku Running
+2026-12-04 17:03:19   driver np_ck64s Running
+2026-12-04 17:03:19   driver TKCtrl Running
+2026-12-04 17:03:19 system events in the last 10 minutes:
+2026-12-04 17:03:19   16:59:10 Microsoft-Windows-DistributedCOM #10016: 컴퓨터 기본값 권한 설정에서 CLSID가 {C2F03A33-21F5-47FA-B4BB-156362A2F239} 이고 APPID가 {316CDED5-E4AE-4B15-9113-7055D84DCC97} 인 COM 서버 응용 프로그램에 대한 로컬 활성화 사
+2026-12-04 17:03:19 watch stopped. Unplug the device and plug it back to release the stuck probe (and any stuck game process).

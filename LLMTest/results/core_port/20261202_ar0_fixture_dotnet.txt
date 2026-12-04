@@ -1,0 +1,11 @@
+logical cores 10, auto workers 4, server GC False, concurrent GC Interactive, rounds 3
+fixture | w1  ms    x   bundles | same
+N5      |      861  1.00     1 | yes
+        | reach 93 cover 303 hit 95.6% hazard 0
+N8      |     1374  1.00     1 | yes
+        | reach 140 cover 447 hit 97.4% hazard 0
+T8      |     1597  1.00     1 | yes
+        | reach 123 cover 410 hit 92.5% hazard 0
+G16     |     3095  1.00     1 | yes
+        | reach 240 cover 766 hit 98.9% hazard 0
+ALL     |     6927  1.00       | different 0

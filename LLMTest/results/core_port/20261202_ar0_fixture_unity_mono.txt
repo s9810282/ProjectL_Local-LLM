@@ -1,0 +1,6 @@
+fixture | mean ms | min ms | sims evals | gc collections (mean) | allocated MB (thread counter, 0 if unsupported)
+N5      |    2771 |   2706 | 2480 1322 | 3.0 | 0
+N8      |    6556 |   6502 | 4516 2448 | 7.0 | 0
+T8      |   10327 |   9870 | 2825 1432 | 11.0 | 0
+G16     |   14515 |  13506 | 8014 5157 | 18.0 | 0
+ALL     |   34169 |  32584

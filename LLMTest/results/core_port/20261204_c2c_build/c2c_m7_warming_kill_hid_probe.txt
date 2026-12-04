@@ -1,0 +1,10 @@
+interfaces 8 at 23:13:48
+vid_046d&pid_c07e&mi_00                VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 1
+vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 maker [V:NO_NO_NONE] product [GM50U] ms 0
+vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+vid_26ce&pid_01a2                      VID 26CE PID 01A2 maker [ASRock] product [LED Controller] ms 61
+finished, no answer from 0

@@ -1,0 +1,117 @@
+fixture seed |    bytes objects strings singletons | write ms  read ms | unsupported | rewrite | plan | plan summary
+N5         1 |    15857     127       8         99 |     0.82     0.48 |           0 |    same | same | sims=1924 reply=556 evals=1322 beam=5 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 22
+N5         7 |    15857     127       8         99 |     0.61     0.49 |           0 |    same | same | sims=1924 reply=556 evals=1322 beam=5 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 22
+N6         1 |    16012     132       8        107 |     0.59     0.57 |           0 |    same | same | sims=2594 reply=656 evals=1784 beam=6 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 26
+N6         7 |    16012     132       8        107 |     0.23     0.23 |           0 |    same | same | sims=2594 reply=656 evals=1784 beam=6 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 26
+N8         1 |    16322     142       8        123 |     0.20     0.20 |           0 |    same | same | sims=3698 reply=818 evals=2448 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 34
+N8         7 |    16322     142       8        123 |     0.37     0.25 |           0 |    same | same | sims=3698 reply=818 evals=2448 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 34
+W8         1 |    18776     231       9        123 |     0.28     0.26 |           0 |    same | same | sims=1526 reply=240 evals=353 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 18
+W8         7 |    18776     231       9        123 |     0.55     0.42 |           0 |    same | same | sims=1526 reply=240 evals=353 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 18
+U8         1 |    18971     240       9        123 |     0.45     0.53 |           0 |    same | same | sims=1499 reply=240 evals=350 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 2
+U8         7 |    18971     240       9        123 |     0.60     0.29 |           0 |    same | same | sims=1499 reply=240 evals=350 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 2
+A8         1 |    17240     162       9        129 |     0.25     0.36 |           0 |    same | same | sims=2826 reply=752 evals=1713 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 34
+A8         7 |    17240     162       9        129 |     0.22     0.22 |           0 |    same | same | sims=2826 reply=752 evals=1713 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 34
+T8         1 |    17653     152      10        121 |     0.33     0.21 |           0 |    same | same | sims=2083 reply=742 evals=1432 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+T8         7 |    17653     152      10        121 |     0.23     0.41 |           0 |    same | same | sims=2083 reply=742 evals=1432 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+R8         1 |    17377     151       8        123 |     0.21     0.28 |           0 |    same | same | sims=3563 reply=572 evals=2382 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=12, lines 34
+R8         7 |    17377     151       8        123 |     0.41     0.38 |           0 |    same | same | sims=3563 reply=572 evals=2382 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=12, lines 34
+X8         1 |    19156     167       8        124 |     0.35     0.37 |           0 |    same | same | sims=2255 reply=612 evals=1235 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+X8         7 |    19156     167       8        124 |     0.38     0.22 |           0 |    same | same | sims=2255 reply=612 evals=1235 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+H8         1 |    17711     154       9        123 |     0.23     0.22 |           0 |    same | same | sims=2285 reply=526 evals=1240 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+H8         7 |    17711     154       9        123 |     0.23     0.21 |           0 |    same | same | sims=2285 reply=526 evals=1240 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16, lines 32
+G16        1 |    17562     182       8        187 |     0.30     0.29 |           0 |    same | same | sims=8014 reply=0 evals=5157 beam=10 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 42
+G16        7 |    17562     182       8        187 |     0.48     0.30 |           0 |    same | same | sims=8014 reply=0 evals=5157 beam=10 fail=0 reranked=True flipped=False lookaheadReplies=0, lines 42
+
+boards 22, problems 0, bytes mean 17512, objects mean 167, object types 85, unsupported types 0
+unsupported (type: times met): none
+system structs moved field by field (type: boards first seen in):
+       22  System.ReadOnlyMemory<Contracts.Artifact.ArtifactPlacedEffectSnapshot>
+       22  System.ReadOnlyMemory<Contracts.Commands.Traits.TraitSpec>
+       22  System.ReadOnlyMemory<Contracts.Common.CellCoord>
+       22  System.ReadOnlyMemory<Contracts.Snapshots.Traits.TraitStatusSnapshot>
+objects by type (all boards):
+      426  Contracts.Common.CellCoord[]
+      308  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Common.CellCoord>
+      270  Contracts.Combat.CharacterCombatFacts
+      270  Contracts.Snapshots.CategorySnapshot
+      270  Contracts.Snapshots.Traits.TraitStatusSnapshot[]
+      128  Contracts.Common.Owner[]
+      128  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Common.Owner>
+      122  Contracts.Combat.StaticTerrainFact
+      118  Contracts.Combat.CombatAttackProfile
+      118  Contracts.Commands.TargetingMethodSpec
+      118  Contracts.Commands.Traits.TraitSpec[]
+      118  Contracts.Commands.UnitSpec
+      116  Contracts.Commands.UnitKillRewardSpec
+       88  Contracts.Roster.OwnedCharacterRecord
+       26  System.Collections.ObjectModel.ReadOnlyCollection<System.Int64>
+       26  System.Int64[]
+       22  Application.Combat.MineMovementTileRule
+       22  Contracts.Artifact.ArtifactPlacedEffectSnapshot[]
+       22  Contracts.Combat.CharacterCombatFacts[]
+       22  Contracts.Combat.CombatAttackProfile[]
+       22  Contracts.Combat.CombatBattleFacts
+       22  Contracts.Combat.CombatCommandInput
+       22  Contracts.Combat.CombatCommandState
+       22  Contracts.Combat.CombatEnemyOrigin[]
+       22  Contracts.Combat.CombatSummonRecord[]
+       22  Contracts.Combat.CombatTurnFacts
+       22  Contracts.Combat.EnvironmentProgressFacts
+       22  Contracts.Combat.EnvironmentSemanticBindings
+       22  Contracts.Combat.IMovementTileRule[]
+       22  Contracts.Combat.MovementEnvironmentFacts
+       22  Contracts.Combat.MovementTileFact[]
+       22  Contracts.Combat.ObstacleContentProfile[]
+       22  Contracts.Combat.StageGimmickStateSet
+       22  Contracts.Combat.StageGimmickState[]
+       22  Contracts.Combat.StructureCombatFacts[]
+       22  Contracts.Commands.StageGimmicks.StageGimmickSpec[]
+       22  Contracts.Common.PlayerDeploymentZone
+       22  Contracts.Ids.CharacterInstanceId[]
+       22  Contracts.Ids.EntityId[]
+       22  Contracts.Items.ItemDefinition[]
+       22  Contracts.Roster.MainCharacterPersistentState
+       22  Contracts.Roster.OwnedCharacterRecord[]
+       22  ProjectL.Tests.Core.EnvironmentDamageTests+DamageRule
+       22  System.Collections.Generic.Dictionary<Contracts.Ids.CharacterInstanceId,System.Int32>
+       22  System.Collections.Generic.HashSet<Contracts.Common.CellCoord>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.CharacterCombatFacts>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.CombatAttackProfile>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.CombatEnemyOrigin>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.CombatSummonRecord>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.MovementTileFact>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.ObstacleContentProfile>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.StageGimmickState>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.StructureCombatFacts>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Commands.StageGimmicks.StageGimmickSpec>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Ids.CharacterInstanceId>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Ids.EntityId>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Items.ItemDefinition>
+       22  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Roster.OwnedCharacterRecord>
+       22  System.Collections.ObjectModel.ReadOnlyDictionary<Contracts.Ids.CharacterInstanceId,System.Int32>
+       22  System.Object[]
+        4  Contracts.Combat.MineSourceFact
+        4  Contracts.Combat.RockfallGimmickState
+        4  Contracts.Commands.StageGimmicks.RailwayGimmickSpec
+        4  Contracts.Commands.StageGimmicks.RockfallGimmickSpec
+        4  Contracts.Commands.Traits.TauntTraitSpec
+        4  Contracts.Snapshots.Traits.TauntTraitStatusSnapshot
+        2  Contracts.Combat.AnkleBreakerState
+        2  Contracts.Combat.CharacterDebuffState
+        2  Contracts.Combat.HaboobGimmickState
+        2  Contracts.Combat.TornadoGimmickState
+        2  Contracts.Combat.TornadoMemberState
+        2  Contracts.Combat.TornadoMemberState[]
+        2  Contracts.CombatEffects.ActionRestrictionStatus
+        2  Contracts.CombatEffects.AppliedStatus[]
+        2  Contracts.CombatEffects.StatusEffectSet
+        2  Contracts.Commands.StageGimmicks.HaboobGimmickSpec
+        2  Contracts.Commands.StageGimmicks.TornadoGimmickSpec
+        2  Contracts.Commands.StageGimmicks.TornadoMemberSpec
+        2  Contracts.Commands.StageGimmicks.TornadoMemberSpec[]
+        2  Contracts.Commands.Traits.PiercingFalloffTraitSpec
+        2  Contracts.Commands.UnitBehaviorSpec
+        2  Contracts.Snapshots.Traits.PiercingFalloffTraitStatusSnapshot
+        2  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Combat.TornadoMemberState>
+        2  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.CombatEffects.AppliedStatus>
+        2  System.Collections.ObjectModel.ReadOnlyCollection<Contracts.Commands.StageGimmicks.TornadoMemberSpec>

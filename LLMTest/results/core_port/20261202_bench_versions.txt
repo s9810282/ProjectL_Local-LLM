@@ -1,0 +1,64 @@
+# 계획 AI 벤치: 옛 코드 네 판과 지금 코드를 같은 순간에 번갈아 (2026-12-02)
+# 측정 도구 bench N5,N8,T8,G16 3 (.NET 8 Release, 기본 성향 값, l1). 옛 판은 git archive로 Core·계획 AI·시험 도우미·측정 도구 소스를 풀어 따로 빌드.
+# 3f6656b92 = 11-19 람다 걷기 적용, 2249451f4 = 11-21 판 값 고치기 이식, e0bb02484 = 11-27 CronicleDevelop 갱신 뒤, 0946e3c97 = 12-01 기믹 경고 읽기, HEAD = e1981d98b 평가식 맞추기(작업 트리 Assets 변경 없음).
+# 주의: 재는 동안 다른 세션의 시뮬레이터 지표 계산(python 여러 개)이 CPU를 쓰고 있었다. 11-18 조용할 때의 같은 벤치는 4,036~4,410ms(20261118_nolambda7_bench.txt). 같은 바퀴 안에서만 견준다.
+## round 1 3f6656b92
+N5   |      848 ms |      492 MB
+N8   |     1444 ms |      959 MB
+T8   |     1538 ms |     1279 MB
+G16  |     3073 ms |     2315 MB
+ALL  |     6903 ms |     5045 MB
+## round 1 2249451f4
+N5   |      804 ms |      492 MB
+N8   |     1297 ms |      959 MB
+T8   |     1494 ms |     1279 MB
+G16  |     2840 ms |     2315 MB
+ALL  |     6435 ms |     5045 MB
+## round 1 e0bb02484
+N5   |      812 ms |      479 MB
+N8   |     1711 ms |      933 MB
+T8   |     1483 ms |     1252 MB
+G16  |     2937 ms |     2242 MB
+ALL  |     6944 ms |     4906 MB
+## round 1 0946e3c97
+N5   |      780 ms |      479 MB
+N8   |     1292 ms |      933 MB
+T8   |     1455 ms |     1252 MB
+G16  |     2933 ms |     2242 MB
+ALL  |     6461 ms |     4906 MB
+## round 1 HEAD
+N5   |      829 ms |      484 MB
+N8   |     1287 ms |      942 MB
+T8   |     1451 ms |     1260 MB
+G16  |     2949 ms |     2262 MB
+ALL  |     6515 ms |     4949 MB
+## round 2 3f6656b92
+N5   |      808 ms |      492 MB
+N8   |     1228 ms |      959 MB
+T8   |     1364 ms |     1279 MB
+G16  |     2551 ms |     2315 MB
+ALL  |     5950 ms |     5045 MB
+## round 2 2249451f4
+N5   |      759 ms |      492 MB
+N8   |     1131 ms |      959 MB
+T8   |     1247 ms |     1279 MB
+G16  |     2636 ms |     2315 MB
+ALL  |     5773 ms |     5045 MB
+## round 2 e0bb02484
+N5   |      753 ms |      479 MB
+N8   |     1100 ms |      933 MB
+T8   |     1871 ms |     1252 MB
+G16  |     4418 ms |     2242 MB
+ALL  |     8142 ms |     4906 MB
+## round 2 0946e3c97
+N5   |      982 ms |      479 MB
+N8   |     1981 ms |      933 MB
+T8   |     2264 ms |     1252 MB
+G16  |     4175 ms |     2242 MB
+ALL  |     9402 ms |     4906 MB
+## round 2 HEAD
+N5   |     1092 ms |      484 MB
+N8   |     1963 ms |      942 MB
+T8   |     2184 ms |     1260 MB
+G16  |     4364 ms |     2262 MB
+ALL  |     9604 ms |     4949 MB

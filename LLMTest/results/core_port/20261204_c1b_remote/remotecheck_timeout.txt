@@ -1,0 +1,8 @@
+drill normal, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | inside  |    4442 |      same |   same | disabled: timeout after 200 ms
+p22/board_02   | inside  |    2170 |      same |   same | disabled: timeout after 200 ms
+p22/board_03   | inside  |    2121 |      same |   same | disabled: timeout after 200 ms
+p22/board_04   | inside  |     538 |      same |   same | disabled: timeout after 200 ms
+boards 4, planned outside 0, planned inside 4, plans that differ 0
+status at end: disabled: timeout after 200 ms

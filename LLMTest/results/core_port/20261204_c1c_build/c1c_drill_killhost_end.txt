@@ -1,0 +1,5 @@
+killed planner host 18392 at 13:32:47
+host seen while running: pid 18392 parent 1056 game 1056 peakWorkingSetMB 54 args --parent 1056
+host none
+end close exitedAfterMs 15018 closedByItself False
+after5s game 2 crashHandler 2 plannerHost 0

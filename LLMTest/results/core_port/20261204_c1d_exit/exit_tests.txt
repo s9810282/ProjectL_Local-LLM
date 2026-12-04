@@ -1,0 +1,62 @@
+다른 프로세스 설계 판정 선 L8의 나머지 — 게임을 도중에 끝냈을 때 (2026-12-04 14:59~15:01)
+기대값과 판정은 expect.txt(시험 전에 적음). 스크립트는 세션 임시 폴더의 exit_test2.ps1(아래 "방법"에 적은 대로 한다).
+Mono 개발 빌드, 1920x1080 창, 바깥 계획 켬(-researchPlannerHost, 계획 프로그램 일꾼 6명), 자동 재생.
+
+방법
+- 띄우기 전: HID 점검(13개 인터페이스 모두 대답해야 띄운다), 남은 프로세스 0 확인.
+- idle: 게임 기록(lines.txt)에 첫 계획 줄이 보이고 1초 뒤에 끝낸다. busy: 계획 프로그램의 CPU 시간이 2초를 넘는 순간(첫 계획을 세는 도중)에 끝낸다.
+- kill = Stop-Process -Force(TerminateProcess). close = CloseMainWindow(WM_CLOSE, 창의 X와 같은 길).
+- 신호 뒤 0.1초마다 프로세스 수를 세어 각각 처음 0이 된 때를 적는다(최대 30초). 그 5초 뒤에 한 번 더 센다.
+- PC 전체 CPU 사용량을 10초마다 적는다(GetSystemTimes).
+
+요약 (ms는 끝내라는 신호를 보낸 때부터)
+경우	끝낸 순간 첫 계획 줄	계획 프로그램(끝낸 순간)	게임 사라짐	충돌 처리기 사라짐	계획 프로그램 사라짐	게임 뒤 계획 프로그램	5초 뒤 남은 것(게임/충돌 처리기/계획 프로그램)	CPU 표본(%)
+kill_idle_p22	있음	CPU 6.78초, 64MB	287	168	287	0	0/0/0	17.7 36.8 34.7 10.9
+kill_busy_p30	없음(세는 도중)	CPU 2.05초, 55MB	280	280	280	0	0/0/0	16.2 31 16.5
+close_idle_p22	있음	CPU 6.97초, 64MB	517	517	382	-135(게임보다 먼저)	0/0/0	15.4 29.9 32.9 7.8
+close_busy_p30	없음(세는 도중)	CPU 2.09초, 55MB	511	511	391	-120(게임보다 먼저)	0/0/0	13.8 28.5 14.2
+
+판정: 통과. 네 경우 모두 계획 프로그램이 게임이 사라진 뒤 5초 안에(실제로는 같은 0.1초 안이거나 게임보다 먼저) 사라졌다.
+게임 프로세스와 충돌 처리기도 남지 않았다. CPU 표본 14개, 90% 넘음 0, 최대 36.8%.
+"0"은 0.1초 간격의 같은 점검에서 함께 사라진 것이다(0.1초보다 가늘게는 모른다).
+
+원본 출력
+parse errors: 0; non-ascii bytes: 0; control bytes: 0
+## c1d_kill_idle_p22 start 14:59:00 end=kill when=idle build=ProjectL_ResearchBuild_MONO_P22
+## c1d_kill_idle_p22 hid probe: all answered (13 interfaces)
+## c1d_kill_idle_p22 moment reached: True; first plan line present: True; host: pid 19992 cpu 6.78 s workingSetMB 64; running now: game 1 crash handler 1 planner host 1
+## c1d_kill_idle_p22 TerminateProcess sent
+## c1d_kill_idle_p22 gone after signal (ms, -1 = still there at 30 s): game 287, crash handler 168, planner host 287; host after game: 0 ms
+## c1d_kill_idle_p22 left 5 s later: game 0 crash handler 0 planner host 0
+## c1d_kill_idle_p22 cpu samples: 14:59:10 17.7 | 14:59:20 36.8 | 14:59:30 34.7 | 14:59:36 10.9
+## c1d_kill_idle_p22 host log: 14:59:28.280 hello host (경로 생략) runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c1d_kill_idle_p22 host log: 14:59:30.423 plan 1 boardBytes 36806 startMs 214 writeMs 29.2 waitMs 2090 hostReadMs 50.6 hostPlanMs 2031 hostWriteMs 6.9 planBytes 2784 readMs 8.2 hostWorkers 6
+## c1d_kill_busy_p30 start 14:59:50 end=kill when=busy build=ProjectL_ResearchBuild_MONO_P30
+## c1d_kill_busy_p30 hid probe: all answered (13 interfaces)
+## c1d_kill_busy_p30 moment reached: True; first plan line present: False; host: pid 13932 cpu 2.05 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c1d_kill_busy_p30 TerminateProcess sent
+## c1d_kill_busy_p30 gone after signal (ms, -1 = still there at 30 s): game 280, crash handler 280, planner host 280; host after game: 0 ms
+## c1d_kill_busy_p30 left 5 s later: game 0 crash handler 0 planner host 0
+## c1d_kill_busy_p30 cpu samples: 15:00:00 16.2 | 15:00:10 31 | 15:00:18 16.5
+## c1d_kill_busy_p30 host log: 15:00:12.702 hello host (경로 생략) runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c1d_close_idle_p22 start 15:00:21 end=close when=idle build=ProjectL_ResearchBuild_MONO_P22
+## c1d_close_idle_p22 hid probe: all answered (13 interfaces)
+## c1d_close_idle_p22 moment reached: True; first plan line present: True; host: pid 28720 cpu 6.97 s workingSetMB 64; running now: game 1 crash handler 1 planner host 1
+## c1d_close_idle_p22 WM_CLOSE sent: True
+## c1d_close_idle_p22 gone after signal (ms, -1 = still there at 30 s): game 517, crash handler 517, planner host 382; host after game: -135 ms
+## c1d_close_idle_p22 left 5 s later: game 0 crash handler 0 planner host 0
+## c1d_close_idle_p22 cpu samples: 15:00:31 15.4 | 15:00:42 29.9 | 15:00:52 32.9 | 15:00:58 7.8
+## c1d_close_idle_p22 host log: 15:00:49.853 hello host (경로 생략) runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c1d_close_idle_p22 host log: 15:00:52.094 plan 1 boardBytes 36806 startMs 223 writeMs 32.0 waitMs 2185 hostReadMs 53.8 hostPlanMs 2121 hostWriteMs 9.0 planBytes 2784 readMs 9.8 hostWorkers 6
+## c1d_close_idle_p22 player log tail: Input System module state changed to: Shutdown.
+## c1d_close_idle_p22 player log tail: PlayerConnection::Cleanup (뒤 생략)
+## c1d_close_busy_p30 start 15:01:01 end=close when=busy build=ProjectL_ResearchBuild_MONO_P30
+## c1d_close_busy_p30 hid probe: all answered (13 interfaces)
+## c1d_close_busy_p30 moment reached: True; first plan line present: False; host: pid 28188 cpu 2.09 s workingSetMB 55; running now: game 1 crash handler 1 planner host 1
+## c1d_close_busy_p30 WM_CLOSE sent: True
+## c1d_close_busy_p30 gone after signal (ms, -1 = still there at 30 s): game 511, crash handler 511, planner host 391; host after game: -120 ms
+## c1d_close_busy_p30 left 5 s later: game 0 crash handler 0 planner host 0
+## c1d_close_busy_p30 cpu samples: 15:01:11 13.8 | 15:01:21 28.5 | 15:01:29 14.2
+## c1d_close_busy_p30 host log: 15:01:23.252 hello host (경로 생략) runtime .NET 8.0.7 workers 6 fingerprint 1748:13ae19620f42d684
+## c1d_close_busy_p30 player log tail: Input System module state changed to: Shutdown.
+## c1d_close_busy_p30 player log tail: PlayerConnection::Cleanup (뒤 생략)

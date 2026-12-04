@@ -1,0 +1,68 @@
+다른 프로세스 설계 C-2c 빌드 측정 (2026-12-04 밤). 설계와 판정 선: LLMTest/docs/2026-12-03-planner-out-of-process-design.md §14.5. 기대값: expect.txt
+Mono 개발 빌드(오늘 코드), 1920x1080 창, GC 자동. 켬 = -researchPlannerHost(게임 시작 때 계획 프로그램을 띄워 데운다), 끔 = 거기에 -researchPlannerPrestart off(첫 계획 요청 때 띄운다. C-1c의 "켬"과 같다).
+a = 6라운드 요청, b = 1라운드 요청(첫 적 턴과 시작 시간만). 시간 = 게임 콘솔 줄 "준비 시작부터 결정까지"(0.1초 단위).
+
+실행	상태	적 턴별(초)	첫 적 턴	둘째부터 합	정산/판 매김	띄운 때→첫 계획 요청(초)	메인 놓은 때(게임 시계, 초)	띄운 때→인사(초)	데움(판/ms)	데움 끝→첫 요청(초)	첫 요청: 띄우기/바꾸기/기다림/프로그램 계획(ms)	프로그램 메모리(MB)	CPU 표본/90% 넘음/최대(%)	python CPU초	끝난 뒤 5초(게임/충돌 처리기/계획 프로그램)
+c2c_p22_precheck_on	ok problems=0	0.9	0.9	-	749/203	37.60	29.05	5.87	3/3 6460ms	25.3	0/43.4/767/751	92	4/0/40.3	0.1	0/0/0
+
+c2c_p22_off_a	ok-stalled problems=0	3.4 / 1.2 / 1.1 / 0.4	3.4	2.7	749/203 870/203 805/219 332/90	28.57	25.19	28.80	-	-	245/37.8/3024/2942	84	15/0/44.6	0.1	0/0/0
+c2c_p22_on_a	ok-stalled problems=0	0.8 / 1.0 / 1.2 / 0.4	0.8	2.6	749/203 870/203 805/219 332/90	29.82	25.82	1.21	3/3 6746ms	21.9	0/32.7/766/752	98	14/0/54.7	0.1	0/0/0
+c2c_p22_on_b	ok problems=0	0.9	0.9	-	749/203	28.92	25.52	1.15	3/3 6044ms	21.8	0/28.2/837/820	94	4/0/41.5	0.1	0/0/0
+c2c_p22_off_b	ok problems=0	3.3	3.3	-	749/203	28.36	24.98	28.59	-	-	242/36.6/2938/2859	73	4/0/45.5	0.0	0/0/0
+
+c2c_p30_off_a	ok-stalled problems=0	6.2 / 1.9 / 0.6	6.2	2.5	1482/282 2154/319 474/146	30.20	22.44	30.45	-	-	266/34.0/5872/5800	97	14/0/61.9	0.0	0/0/0
+c2c_p30_on_a	ok-stalled problems=0	1.9 / 1.9 / 0.6	1.9	2.5	1482/282 2154/319 474/146	23.23	19.31	1.16	3/3 6451ms	15.7	0/40.7/1865/1852	99	13/0/52.4	0.1	1/1/0
+c2c_p30_on_b	ok problems=0	2.2	2.2	-	1482/282	22.92	18.97	1.21	3/3 5851ms	15.9	0/36.2/2139/2124	102	3/0/47.5	0.0	0/0/0
+c2c_p30_off_b	ok problems=0	6.3	6.3	-	1482/282	22.35	18.51	22.60	-	-	267/38.8/5981/5903	81	3/0/56.7	0.0	0/1/0
+
+c2c_p57_off_a	ok-stalled problems=0	4.4 / 0.9	4.4	0.9	2588/1743 1871/1168	75.71	68.21	75.95	-	-	259/29.9/4045/3979	87	17/0/43.9	0.0	0/0/0
+c2c_p57_on_a	ok-stalled problems=0	1.3 / 0.9	1.3	0.9	2588/1743 1871/1168	67.41	64.04	1.13	3/3 5878ms	60.4	0/28.0/1250/1237	92	16/0/40.6	0.0	0/0/0
+c2c_p57_on_b	ok problems=0	1.3	1.3	-	2588/1743	67.65	63.78	1.12	3/3 6159ms	60.4	0/27.8/1236/1223	91	7/0/37.6	0.0	0/0/0
+c2c_p57_off_b	ok problems=0	4.4	4.4	-	2588/1743	66.97	63.62	67.18	-	-	230/32.3/4054/3978	86	8/0/44.3	0.0	0/0/0
+
+판정 선에 맞대 보기
+판	첫 적 턴 끔(a·b)	첫 적 턴 켬(a·b)	켬 평균	지금 값(C-1c)	절반 선	M3 판별	둘째부터 끔 a	둘째부터 켬 a	띄운 때→첫 요청 끔(a·b)	켬(a·b)	켬 − 끔(평균)	정산·판 매김 수
+P22	3.4·3.3	0.8·0.9	0.85	3.35	1.675	아래	2.7	2.6	28.57·28.36	29.82·28.92	+0.90	같음(C-1c와도 같음)
+P30	6.2·6.3	1.9·2.2	2.05	5.80	2.900	아래	2.5	2.5	30.20·22.35	23.23·22.92	-3.20	같음(C-1c와도 같음)
+P57	4.4·4.4	1.3·1.3	1.30	3.80	1.900	아래	0.9	0.9	75.71·66.97	67.41·67.65	-3.80	같음(C-1c와도 같음)
+합	첫 적 턴 끔 14.00	켬 4.20	(선 4.3 아래)	지금 값 합 12.95			둘째부터 끔 6.10	켬 6.00	(선 6.67 이하, C-1c 6.35)
+
+미리 띄우기가 빌드에서 돌았는가(켬 실행의 player.log 줄과 게임 쪽 로그)
+  c2c_p22_precheck_on: prestart asked at 0.48s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 338 | warmed 3 of 3 ms 6460
+  c2c_p22_on_a: prestart asked at 0.37s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 240 | warmed 3 of 3 ms 6746
+  c2c_p22_on_b: prestart asked at 0.39s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 203 | warmed 3 of 3 ms 6044
+  c2c_p30_on_a: prestart asked at 0.39s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 209 | warmed 3 of 3 ms 6451
+  c2c_p30_on_b: prestart asked at 0.39s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 218 | warmed 3 of 3 ms 5851
+  c2c_p57_on_a: prestart asked at 0.40s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 198 | warmed 3 of 3 ms 5878
+  c2c_p57_on_b: prestart asked at 0.39s | warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm | prestart startMs 197 | warmed 3 of 3 ms 6159
+
+끔 실행의 로그(미리 띄우지 않았는지)
+  c2c_p22_off_a: prestart asked at 0.39s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 245ms
+  c2c_p22_off_b: prestart asked at 0.38s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 242ms
+  c2c_p30_off_a: prestart asked at 0.55s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 266ms
+  c2c_p30_off_b: prestart asked at 0.38s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 267ms
+  c2c_p57_off_a: prestart asked at 0.54s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 259ms
+  c2c_p57_off_b: prestart asked at 0.37s | prestart startMs None | warmed 없음 | 첫 요청의 띄우기 230ms
+
+둘째 적 턴부터의 요청(ms, 실행 a): 바꾸기 + 기다림 + 되살리기의 합 / 그 가운데 프로그램의 계획
+  c2c_p22_off_a: 요청별 기다림/프로그램 계획 3024/2942  1233/1229  1106/1102  357/348  | 둘째부터 합 2.72초
+  c2c_p22_on_a: 요청별 기다림/프로그램 계획 766/752  1023/1020  1208/1205  364/362  | 둘째부터 합 2.61초
+  c2c_p30_off_a: 요청별 기다림/프로그램 계획 5872/5800  1925/1920  583/578  | 둘째부터 합 2.52초
+  c2c_p30_on_a: 요청별 기다림/프로그램 계획 1865/1852  1858/1856  611/607  | 둘째부터 합 2.48초
+  c2c_p57_off_a: 요청별 기다림/프로그램 계획 4045/3979  924/920  | 둘째부터 합 0.93초
+  c2c_p57_on_a: 요청별 기다림/프로그램 계획 1250/1237  859/855  | 둘째부터 합 0.86초
+
+끝난 방식(end.txt)
+  c2c_p22_precheck_on: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p22_off_a: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p22_on_a: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p22_on_b: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p22_off_b: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p30_off_a: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p30_on_a: end close exitedAfterMs 15029 closedByItself False | after5s 1/1/0
+  c2c_p30_on_b: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p30_off_b: end close exitedAfterMs 0 closedByItself True | after5s 0/1/0
+  c2c_p57_off_a: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p57_on_a: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p57_on_b: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0
+  c2c_p57_off_b: end close exitedAfterMs 0 closedByItself True | after5s 0/0/0

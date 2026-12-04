@@ -1,0 +1,7 @@
+logical cores 16, auto workers 6, server GC False, concurrent GC Batch, rounds 3
+fixture | w1  ms    x   bundles | w2  ms    x   bundles | w3  ms    x   bundles | w6  ms    x   bundles | same
+N5      |      713  1.00     1 |      380  1.88     2 |      312  2.28     3 |      245  2.91     6 | yes
+N8      |     1070  1.00     1 |      648  1.65     2 |      531  2.01     3 |      424  2.52     6 | yes
+T8      |     1195  1.00     1 |      711  1.68     2 |      620  1.93     3 |      495  2.42     6 | yes
+G16     |     2360  1.00     1 |     1390  1.70     2 |     1071  2.20     3 |      908  2.60     6 | yes
+ALL     |     5339  1.00       |     3130  1.71       |     2535  2.11       |     2071  2.58       | different 0

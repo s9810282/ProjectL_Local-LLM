@@ -1,0 +1,159 @@
+# 여러 코어 설계 MC-0: 일 크기와 일꾼 수별 이상적인 배수 — 기준 판 11개 (2026-12-02)
+# 측정 도구 jobs 모드(.NET 8 Release, 기본 성향 값, 씨앗 1). 판마다 계획을 한 번 돌려 데운 뒤 잼. samePlan = 탐침이 고른 계획이 실제 계획과 같은가.
+# unit-level = 빔 일을 (판, 유닛) 단위로, item-level = 후보 단위(낙관적), perfect = 빔 일이 얼마든지 잘게 나뉠 때. 값은 일꾼 1명 대비 배수.
+N5: units=5 steps=5 jobs=45 | total=688ms beam=559 rerank=122 other=7 | samePlan=True
+  step 1: jobs=5 sum=72ms max=23ms(31 %) items=222 maxItem=1.2ms sims=197
+  step 2: jobs=16 sum=200ms max=22ms(11 %) items=766 maxItem=1.0ms sims=686
+  step 3: jobs=12 sum=156ms max=24ms(15 %) items=605 maxItem=6.6ms sims=545
+  step 4: jobs=8 sum=96ms max=19ms(20 %) items=404 maxItem=0.8ms sims=364
+  step 5: jobs=4 sum=35ms max=9ms(26 %) items=152 maxItem=1.2ms sims=132
+  rerank: 33 29 30 30 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.83   2.37   3.15   4.05   4.36
+  item-level:  1.00   1.97   2.71   3.82   5.15   6.18
+  perfect:     1.00   1.97   2.72   3.84   5.19   6.30
+N6: units=6 steps=6 jobs=66 | total=757ms beam=628 rerank=124 other=6 | samePlan=True
+  step 1: jobs=6 sum=59ms max=16ms(26 %) items=227 maxItem=1.2ms sims=197
+  step 2: jobs=20 sum=157ms max=15ms(10 %) items=786 maxItem=1.0ms sims=686
+  step 3: jobs=16 sum=158ms max=15ms(9 %) items=768 maxItem=1.3ms sims=688
+  step 4: jobs=12 sum=122ms max=14ms(12 %) items=590 maxItem=1.1ms sims=530
+  step 5: jobs=8 sum=87ms max=15ms(17 %) items=401 maxItem=1.0ms sims=361
+  step 6: jobs=4 sum=44ms max=22ms(49 %) items=152 maxItem=13.7ms sims=132
+  rerank: 31 30 32 31 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.90   2.43   3.18   3.98   4.48
+  item-level:  1.00   1.98   2.71   3.77   4.99   5.96
+  perfect:     1.00   1.99   2.74   3.89   5.32   6.51
+N8: units=8 steps=8 jobs=120 | total=1086ms beam=922 rerank=157 other=8 | samePlan=True
+  step 1: jobs=8 sum=65ms max=16ms(24 %) items=250 maxItem=2.2ms sims=210
+  step 2: jobs=28 sum=177ms max=16ms(9 %) items=878 maxItem=1.1ms sims=738
+  step 3: jobs=24 sum=193ms max=16ms(8 %) items=860 maxItem=5.9ms sims=740
+  step 4: jobs=20 sum=165ms max=15ms(9 %) items=769 maxItem=1.2ms sims=669
+  step 5: jobs=16 sum=128ms max=13ms(10 %) items=609 maxItem=0.8ms sims=529
+  step 6: jobs=12 sum=89ms max=12ms(14 %) items=430 maxItem=1.0ms sims=370
+  step 7: jobs=8 sum=73ms max=12ms(16 %) items=342 maxItem=1.2ms sims=302
+  step 8: jobs=4 sum=31ms max=8ms(27 %) items=160 maxItem=0.5ms sims=140
+  rerank: 40 40 38 39 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.94   2.59   3.54   4.41   5.16
+  item-level:  1.00   1.98   2.76   3.87   5.28   6.47
+  perfect:     1.00   1.98   2.77   3.91   5.40   6.67
+W8: units=8 steps=8 jobs=120 | total=556ms beam=458 rerank=90 other=8 | samePlan=True
+  step 1: jobs=8 sum=32ms max=6ms(17 %) items=116 maxItem=1.9ms sims=82
+  step 2: jobs=28 sum=89ms max=5ms(6 %) items=429 maxItem=1.2ms sims=303
+  step 3: jobs=24 sum=83ms max=4ms(5 %) items=398 maxItem=0.8ms sims=283
+  step 4: jobs=20 sum=77ms max=5ms(7 %) items=348 maxItem=1.0ms sims=253
+  step 5: jobs=16 sum=64ms max=5ms(7 %) items=293 maxItem=0.8ms sims=217
+  step 6: jobs=12 sum=53ms max=6ms(11 %) items=241 maxItem=0.7ms sims=184
+  step 7: jobs=8 sum=43ms max=6ms(15 %) items=181 maxItem=1.1ms sims=144
+  step 8: jobs=4 sum=17ms max=5ms(28 %) items=79 maxItem=0.7ms sims=60
+  rerank: 23 22 22 22 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.89   2.55   3.55   4.43   5.34
+  item-level:  1.00   1.96   2.69   3.77   5.07   6.12
+  perfect:     1.00   1.97   2.71   3.82   5.18   6.30
+U8: units=8 steps=8 jobs=120 | total=568ms beam=468 rerank=93 other=8 | samePlan=True
+  step 1: jobs=8 sum=35ms max=6ms(17 %) items=116 maxItem=1.8ms sims=79
+  step 2: jobs=28 sum=94ms max=4ms(5 %) items=425 maxItem=0.9ms sims=295
+  step 3: jobs=24 sum=83ms max=5ms(6 %) items=396 maxItem=0.7ms sims=280
+  step 4: jobs=20 sum=77ms max=5ms(7 %) items=352 maxItem=0.7ms sims=253
+  step 5: jobs=16 sum=65ms max=6ms(9 %) items=296 maxItem=0.9ms sims=216
+  step 6: jobs=12 sum=61ms max=6ms(9 %) items=261 maxItem=0.8ms sims=201
+  step 7: jobs=8 sum=40ms max=6ms(15 %) items=174 maxItem=0.9ms sims=134
+  step 8: jobs=4 sum=13ms max=3ms(26 %) items=61 maxItem=0.6ms sims=41
+  rerank: 23 23 23 25 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.91   2.55   3.57   4.43   5.41
+  item-level:  1.00   1.96   2.67   3.74   5.02   6.03
+  perfect:     1.00   1.97   2.70   3.81   5.15   6.26
+A8: units=8 steps=8 jobs=120 | total=936ms beam=778 rerank=152 other=6 | samePlan=True
+  step 1: jobs=8 sum=56ms max=13ms(23 %) items=193 maxItem=3.3ms sims=153
+  step 2: jobs=28 sum=148ms max=11ms(7 %) items=694 maxItem=3.1ms sims=554
+  step 3: jobs=24 sum=137ms max=8ms(6 %) items=654 maxItem=1.4ms sims=534
+  step 4: jobs=20 sum=122ms max=9ms(7 %) items=555 maxItem=1.2ms sims=455
+  step 5: jobs=16 sum=109ms max=9ms(8 %) items=499 maxItem=0.9ms sims=419
+  step 6: jobs=12 sum=108ms max=19ms(18 %) items=412 maxItem=11.5ms sims=352
+  step 7: jobs=8 sum=62ms max=10ms(15 %) items=267 maxItem=0.8ms sims=227
+  step 8: jobs=4 sum=36ms max=9ms(26 %) items=152 maxItem=1.0ms sims=132
+  rerank: 38 38 37 38 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.93   2.54   3.55   4.37   5.41
+  item-level:  1.00   1.98   2.73   3.89   5.18   6.21
+  perfect:     1.00   1.98   2.74   3.91   5.37   6.59
+T8: units=8 steps=8 jobs=120 | total=1262ms beam=978 rerank=278 other=6 | samePlan=True
+  step 1: jobs=8 sum=104ms max=23ms(22 %) items=184 maxItem=14.0ms sims=147
+  step 2: jobs=28 sum=224ms max=15ms(7 %) items=620 maxItem=3.2ms sims=495
+  step 3: jobs=24 sum=190ms max=14ms(7 %) items=542 maxItem=1.1ms sims=437
+  step 4: jobs=20 sum=173ms max=15ms(8 %) items=466 maxItem=1.4ms sims=378
+  step 5: jobs=16 sum=132ms max=18ms(14 %) items=350 maxItem=5.5ms sims=282
+  step 6: jobs=12 sum=89ms max=17ms(19 %) items=246 maxItem=1.3ms sims=198
+  step 7: jobs=8 sum=64ms max=16ms(26 %) items=170 maxItem=0.9ms sims=142
+  step 8: jobs=4 sum=2ms max=1ms(26 %) items=12 maxItem=0.4ms sims=4
+  rerank: 65 70 68 74 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.93   2.51   3.49   4.47   5.00
+  item-level:  1.00   1.97   2.67   3.86   5.14   6.08
+  perfect:     1.00   1.97   2.68   3.88   5.18   6.22
+R8: units=8 steps=8 jobs=120 | total=1096ms beam=970 rerank=119 other=7 | samePlan=True
+  step 1: jobs=8 sum=84ms max=20ms(24 %) items=250 maxItem=2.7ms sims=210
+  step 2: jobs=28 sum=205ms max=19ms(9 %) items=878 maxItem=6.1ms sims=738
+  step 3: jobs=24 sum=185ms max=17ms(9 %) items=814 maxItem=3.6ms sims=694
+  step 4: jobs=20 sum=158ms max=16ms(10 %) items=724 maxItem=1.5ms sims=624
+  step 5: jobs=16 sum=129ms max=14ms(11 %) items=603 maxItem=0.8ms sims=523
+  step 6: jobs=12 sum=101ms max=18ms(18 %) items=424 maxItem=6.4ms sims=364
+  step 7: jobs=8 sum=69ms max=9ms(14 %) items=304 maxItem=1.2ms sims=264
+  step 8: jobs=4 sum=37ms max=10ms(27 %) items=166 maxItem=1.5ms sims=146
+  rerank: 29 29 27 35 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.93   2.56   3.41   4.37   5.08
+  item-level:  1.00   1.97   2.78   3.82   5.29   6.55
+  perfect:     1.00   1.97   2.80   3.86   5.39   6.72
+X8: units=8 steps=8 jobs=120 | total=928ms beam=780 rerank=141 other=7 | samePlan=True
+  step 1: jobs=8 sum=81ms max=17ms(21 %) items=218 maxItem=3.1ms sims=178
+  step 2: jobs=28 sum=184ms max=14ms(8 %) items=694 maxItem=1.8ms sims=554
+  step 3: jobs=24 sum=156ms max=21ms(14 %) items=547 maxItem=10.8ms sims=427
+  step 4: jobs=20 sum=117ms max=16ms(13 %) items=436 maxItem=7.1ms sims=336
+  step 5: jobs=16 sum=86ms max=8ms(9 %) items=347 maxItem=1.5ms sims=267
+  step 6: jobs=12 sum=75ms max=8ms(11 %) items=299 maxItem=1.2ms sims=239
+  step 7: jobs=8 sum=53ms max=7ms(14 %) items=208 maxItem=1.6ms sims=168
+  step 8: jobs=4 sum=28ms max=8ms(27 %) items=106 maxItem=1.3ms sims=86
+  rerank: 37 35 34 34 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.92   2.54   3.51   4.41   5.16
+  item-level:  1.00   1.98   2.76   3.86   5.22   6.24
+  perfect:     1.00   1.98   2.76   3.88   5.32   6.54
+H8: units=8 steps=8 jobs=120 | total=811ms beam=685 rerank=112 other=14 | samePlan=True
+  step 1: jobs=8 sum=64ms max=20ms(31 %) items=193 maxItem=6.8ms sims=153
+  step 2: jobs=28 sum=160ms max=14ms(9 %) items=699 maxItem=3.0ms sims=559
+  step 3: jobs=24 sum=130ms max=9ms(7 %) items=535 maxItem=1.2ms sims=415
+  step 4: jobs=20 sum=103ms max=7ms(7 %) items=438 maxItem=4.0ms sims=338
+  step 5: jobs=16 sum=88ms max=9ms(10 %) items=373 maxItem=1.3ms sims=293
+  step 6: jobs=12 sum=61ms max=6ms(10 %) items=303 maxItem=0.7ms sims=243
+  step 7: jobs=8 sum=54ms max=8ms(15 %) items=233 maxItem=1.2ms sims=193
+  step 8: jobs=4 sum=24ms max=7ms(27 %) items=111 maxItem=1.0ms sims=91
+  rerank: 30 29 27 27 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.93   2.57   3.40   4.32   4.91
+  item-level:  1.00   1.96   2.72   3.73   5.04   6.08
+  perfect:     1.00   1.97   2.74   3.77   5.14   6.27
+G16: units=16 steps=10 jobs=412 | total=2443ms beam=2429 rerank=0 other=14 | samePlan=True
+  step 1: jobs=16 sum=107ms max=17ms(16 %) items=346 maxItem=3.4ms sims=278
+  step 2: jobs=60 sum=306ms max=17ms(6 %) items=1257 maxItem=3.7ms sims=1005
+  step 3: jobs=56 sum=298ms max=14ms(5 %) items=1221 maxItem=1.1ms sims=977
+  step 4: jobs=52 sum=269ms max=14ms(5 %) items=1160 maxItem=1.3ms sims=918
+  step 5: jobs=48 sum=269ms max=20ms(7 %) items=1090 maxItem=6.3ms sims=874
+  step 6: jobs=44 sum=257ms max=15ms(6 %) items=1057 maxItem=1.4ms sims=849
+  step 7: jobs=40 sum=246ms max=14ms(6 %) items=1022 maxItem=1.3ms sims=822
+  step 8: jobs=36 sum=246ms max=19ms(8 %) items=968 maxItem=15.3ms sims=788
+  step 9: jobs=32 sum=221ms max=14ms(6 %) items=933 maxItem=1.4ms sims=773
+  step 10: jobs=28 sum=211ms max=13ms(6 %) items=870 maxItem=1.1ms sims=730
+  rerank: 0 0 0 0 ms
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.96   2.90   3.75   5.18   6.45
+  item-level:  1.00   1.98   2.93   3.86   5.63   7.31
+  perfect:     1.00   1.99   2.97   3.93   5.83   7.69
+ALL boards=11 total=11133ms beam=87% rerank=12% other=1%
+  workers:        1      2      3      4      6      8
+  unit-level:  1.00   1.93   2.60   3.50   4.49   5.27
+  item-level:  1.00   1.97   2.77   3.83   5.25   6.42
+  perfect:     1.00   1.98   2.79   3.88   5.39   6.69

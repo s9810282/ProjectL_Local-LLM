@@ -1,0 +1,9 @@
+host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\host_dev_c2a\bin\PlannerHost\release\ProjectL.PlannerHost.exe --workers 6
+warm folder C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\warm_fixtures (11 files), rest 3000 ms, interrupt at 500 ms after hello, ratio line 1.20
+target         | cold trip / plan ms | warm-up            | warmed: first / steady ms, ratio | M1   | interrupt trip / plan ms | warm-up when interrupted      | M2   | decisions
+hello: runtime .NET 8.0.7, workers 6, fingerprint 1748:13ae19620f42d684 (same as this side)
+p22/board_01   |      1934 / 1882    | 11/11 in 10355 ms  |         571 / 616         0.93 | ok   |         2082 / 1973      | 0/11 in 601 ms, interrupted   | FAIL | same
+p30/board_01   |      4000 / 3948    | 11/11 in 11573 ms  |        1593 / 1558        1.02 | ok   |         4177 / 4040      | 0/11 in 633 ms, interrupted   | FAIL | same
+p57/board_01   |      3176 / 3125    | 11/11 in 11227 ms  |        1113 / 812         1.37 | FAIL |         2686 / 2626      | 0/11 in 554 ms, interrupted   | ok   | same
+plan ms sums over the targets: cold 8955, first plan after warm-up 3277 (37% of cold), steady 2987
+problems 3

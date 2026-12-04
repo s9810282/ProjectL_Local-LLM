@@ -1,0 +1,23 @@
+## c2c_p22_precheck_on start 21:57:24 mode on rounds 1 hid 13 answered, waited for python 0 s
+## c2c_p22_precheck_on done=True cpu samples	4	over90	0	max	40.3
+## c2c_p22_precheck_on before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p22_precheck_on game start 21:57:25.601
+## c2c_p22_precheck_on host seen while running: pid 36068 parent 28360 game 28360 peakWorkingSetMB 92 args --parent 28360 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\Plan
+## c2c_p22_precheck_on host none
+## c2c_p22_precheck_on end close exitedAfterMs 0 closedByItself True
+## c2c_p22_precheck_on after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 64개: 중간 6.5ms, 90% 7.3ms, 가장 김 8.3ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.9s
+waitFrames count=388 median=6.2ms p99=9.1ms max=14.2ms over8.3=6 over16.7=0 over33=0
+## c2c_p22_precheck_on python cpu-seconds during run 0.1, run seconds 61, hid interfaces answered 13, waited for python 0 s
+## c2c_p22_precheck_on log: 21:57:31.137 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p22_precheck_on log: 21:57:31.473 prestart startMs 338
+## c2c_p22_precheck_on log: 21:57:37.888 warmed 3 of 3 ms 6460
+## c2c_p22_precheck_on log: 21:58:04.025 plan 1 boardBytes 36806 startMs 0 writeMs 43.4 waitMs 767 hostReadMs 3.1 hostPlanMs 751 hostWriteMs 10.5 planBytes 2784 readMs 10.2 hostWorkers 6
+## c2c_p22_precheck_on player: [ResearchPlannerPrestart] prestart asked at 0.48s
+## c2c_p22_precheck_on player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## set precheck finished 21:58:25
+
+[exited with code 0]

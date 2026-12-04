@@ -1,0 +1,15 @@
+folder C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\warm_fixtures
+fixtures N8,A8,R8,X8,T8,H8,G16,W8,U8,N5,N6, seed 1, fingerprint 1748:13ae19620f42d684
+file               |   bytes | reads back | plan summary
+warm_01_N8.bin     |   16498 |  same plan | sims=3698 reply=818 evals=2448 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_02_A8.bin     |   17416 |  same plan | sims=2826 reply=752 evals=1713 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_03_R8.bin     |   17553 |  same plan | sims=3563 reply=572 evals=2382 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=12
+warm_04_X8.bin     |   19332 |  same plan | sims=2255 reply=612 evals=1235 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_05_T8.bin     |   17829 |  same plan | sims=2083 reply=742 evals=1432 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_06_H8.bin     |   17887 |  same plan | sims=2285 reply=526 evals=1240 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_07_G16.bin    |   17738 |  same plan | sims=8014 reply=0 evals=5157 beam=10 fail=0 reranked=True flipped=False lookaheadReplies=0
+warm_08_W8.bin     |   18952 |  same plan | sims=1526 reply=240 evals=353 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0
+warm_09_U8.bin     |   19147 |  same plan | sims=1499 reply=240 evals=350 beam=8 fail=0 reranked=True flipped=False lookaheadReplies=0
+warm_10_N5.bin     |   16033 |  same plan | sims=1924 reply=556 evals=1322 beam=5 fail=0 reranked=True flipped=False lookaheadReplies=16
+warm_11_N6.bin     |   16188 |  same plan | sims=2594 reply=656 evals=1784 beam=6 fail=0 reranked=True flipped=False lookaheadReplies=16
+boards 11, problems 0

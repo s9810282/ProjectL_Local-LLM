@@ -1,0 +1,8 @@
+drill kill, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | outside |    2574 |      same |   same | on (host workers 6, plans 1)
+p22/board_02   | outside |    2453 |      same |   same | on (host workers 6, plans 2)
+p22/board_03   | inside  |    5552 |      same |   same | disabled: pipe closed
+p22/board_04   | inside  |     516 |      same |   same | disabled: pipe closed
+boards 4, planned outside 2, planned inside 2, plans that differ 0
+status at end: disabled: pipe closed

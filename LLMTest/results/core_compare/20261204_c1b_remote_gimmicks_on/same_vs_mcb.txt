@@ -1,0 +1,13 @@
+바깥 계획(계획 프로그램)을 켠 내보내기를 12-02의 게임 안 계산 기록과 견준 결과 (2026-12-04, 다른 프로세스 설계 판정 선 L1)
+
+조건: 측정 15판(1120~1134) x Hold·Advance·Fight x 6라운드, TurnPlanner, 기믹 켬, Unity 배치 EditMode.
+      실행 인자 -researchPlannerHost(개발 빌드 조건으로 빌드한 계획 프로그램). 프로세스는 논리 코어 10개로 묶었고, 계획 프로그램은 일꾼 4명으로 돌았다.
+견준 것: results/core_compare/20261202_mcb_gimmicks_on (12-02, 게임 안 계산)
+
+python LLMTest/tools/core_compare.py same LLMTest/results/core_compare/20261202_mcb_gimmicks_on LLMTest/results/core_compare/20261204_c1b_remote_gimmicks_on
+결정 줄 1195 / 1195, 같은 줄 1195/1195, 계획 175개 중 행동 순서가 같은 것 175
+
+계획 175개가 모두 계획 프로그램에서 세워졌다(planner_host.log: 요청 175, 꺼짐 0).
+계획을 기다린 시간의 합 96.0초(가장 긴 것 1.74초), 그 가운데 계획 프로그램이 잰 계획 시간 95.7초, 나머지(통로·옮기기) 0.37초.
+12-02 기록의 계획 시간 합은 1,012.8초다(에디터, 게임 안 일꾼 6명 — 에디터에서 가장 느린 설정이었다).
+내보내기 전체가 걸린 시간: 301초.

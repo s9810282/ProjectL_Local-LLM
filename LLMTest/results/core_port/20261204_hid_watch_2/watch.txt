@@ -1,0 +1,108 @@
+2026-12-04 21:44:29 watch started: every 30 s, up to 12 h, probe C:\Users\User\AppData\Local\Temp\ProjectL_HidWatch\hid_probe.exe
+2026-12-04 21:44:30 ok: all answered (check 1), front=claude
+2026-12-04 21:54:04 ok: all answered (check 20), front=Unity
+2026-12-04 22:04:09 ok: all answered (check 40), front=ProjectL_Research
+2026-12-04 22:12:42 ONSET: a device did not answer (probe exited: False)
+2026-12-04 22:12:42   probe: interfaces 13 at 22:12:12
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_00                VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 2
+2026-12-04 22:12:42   probe: vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 maker [V:NO_NO_NONE] product [GM50U] ms 0
+2026-12-04 22:12:42   probe: vid_1b1c&pid_1b3f&mi_00&col03          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:12:42   probe: vid_1b1c&pid_1b3f&mi_00&col04          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:12:42   probe: vid_1b1c&pid_1b3f&mi_00&col01          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:12:42   probe: vid_1b1c&pid_1b3f&mi_01                NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:12:42   probe: vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E maker [Logitech] product [Gaming Mouse G402] ms 0
+2026-12-04 22:12:42   probe: vid_26ce&pid_01a2                      VID 26CE PID 01A2 maker [ASRock] product [LED Controller] ms 0
+2026-12-04 22:12:42   probe: vid_1b1c&pid_1b3f&mi_00&col02          NO ANSWER after 3000 ms, stuck in: manufacturer string
+2026-12-04 22:12:42   probe: finished, no answer from 5
+2026-12-04 22:12:42 history (oldest first; front = program in front, new/gone = programs that appeared/went away since the previous check):
+2026-12-04 22:12:42   21:52:33 front=claude new=[bash,python] gone=[bash,git,python,SearchFilterHost]
+2026-12-04 22:12:42   21:53:04 front=Unity new=[bash,python,SearchFilterHost,svchost,Unity,Unity.Licensing.Client,UnityCrashHandler64,UnityPackageManager,WmiPrvSE] gone=[adb,bash,dotnet,python,Unity,Unity.ILPP.Runner,Unity.Licensing.Client,UnityAutoQuitter,UnityCrashHandler64,UnityPackageManager,UnityShaderCompiler]
+2026-12-04 22:12:42   21:53:34 front=Unity new=[adb,bash,python,Unity.ILPP.Runner,UnityAutoQuitter,UnityShaderCompiler] gone=[bash,python]
+2026-12-04 22:12:42   21:54:04 front=Unity new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   21:54:34 front=Unity new=[SearchFilterHost,SearchProtocolHost,Unity,UnityCrashHandler64] gone=[adb,bash,python,SearchFilterHost,SearchProtocolHost,svchost,Unity,Unity.ILPP.Runner,Unity.Licensing.Client,UnityAutoQuitter,UnityCrashHandler64,UnityPackageManager,UnityShaderCompiler,WmiPrvSE]
+2026-12-04 22:12:42   21:55:05 front=Unity new=[adb,bash,python,svchost,Unity.ILPP.Runner,Unity.Licensing.Client,UnityAutoQuitter,UnityPackageManager,UnityShaderCompiler,WmiPrvSE] gone=[svchost]
+2026-12-04 22:12:42   21:55:35 front=Unity new=[bash,python,svchost] gone=[bash,python]
+2026-12-04 22:12:42   21:56:05 front=Unity new=[bash,python] gone=[bash,python,svchost]
+2026-12-04 22:12:42   21:56:35 front=claude new=[bash,dotnet,python,svchost] gone=[adb,bash,cmd,powershell,python,SearchFilterHost,Unity,Unity.ILPP.Runner,Unity.Licensing.Client,UnityAutoQuitter,UnityCrashHandler64,UnityPackageManager,UnityShaderCompiler,WmiPrvSE]
+2026-12-04 22:12:42   21:57:06 front=claude new=[bash,cmd,powershell,python,SearchFilterHost] gone=[bash,python]
+2026-12-04 22:12:42   21:57:36 front=ProjectL_Research new=[bash,powershell,ProjectL.PlannerHost,ProjectL_Research,python,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   21:58:06 front=ProjectL_Research new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   21:58:36 front=claude new=[bash,python] gone=[bash,cmd,powershell,ProjectL.PlannerHost,ProjectL_Research,python,UnityCrashHandler64]
+2026-12-04 22:12:42   21:59:06 front=claude new=[bash,cmd,powershell,python,SearchFilterHost] gone=[bash,python,SearchFilterHost]
+2026-12-04 22:12:42   21:59:37 front=ProjectL_Research new=[backgroundTaskHost,bash,powershell,ProjectL_Research,python,RuntimeBroker,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   22:00:07 front=ProjectL_Research new=[bash,chrome,ProjectL.PlannerHost,python] gone=[bash,python]
+2026-12-04 22:12:42   22:00:37 front=ProjectL_Research new=[bash,python] gone=[backgroundTaskHost,bash,chrome,python,SearchFilterHost,SearchProtocolHost]
+2026-12-04 22:12:42   22:01:07 front=ProjectL_Research new=[bash,python] gone=[bash,python,RuntimeBroker]
+2026-12-04 22:12:42   22:01:37 front=ProjectL_Research new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   22:02:08 front=claude new=[bash,python] gone=[bash,powershell,ProjectL.PlannerHost,ProjectL_Research,python,UnityCrashHandler64]
+2026-12-04 22:12:42   22:02:38 front=ProjectL_Research new=[bash,powershell,ProjectL.PlannerHost,ProjectL_Research,python,SearchFilterHost,SearchProtocolHost,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   22:03:08 front=ProjectL_Research new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   22:03:38 front=ProjectL_Research new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   22:04:09 front=ProjectL_Research new=[] gone=[bash,python]
+2026-12-04 22:12:42   22:04:39 front=ProjectL_Research new=[bash,FileCoAuth,python] gone=[]
+2026-12-04 22:12:42   22:05:09 front=ProjectL_Research new=[bash,python,SearchFilterHost] gone=[bash,FileCoAuth,python,SearchFilterHost]
+2026-12-04 22:12:42   22:05:39 front=claude new=[bash,python] gone=[bash,powershell,ProjectL.PlannerHost,ProjectL_Research,python,svchost,UnityCrashHandler64]
+2026-12-04 22:12:42   22:06:10 front=ProjectL_Research new=[bash,FileCoAuth,powershell,ProjectL.PlannerHost,ProjectL_Research,python,RuntimeBroker,sed,svchost,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   22:06:40 front=claude new=[bash,python] gone=[bash,FileCoAuth,ProjectL.PlannerHost,ProjectL_Research,python,sed,UnityCrashHandler64]
+2026-12-04 22:12:42   22:07:10 front=claude new=[bash,python] gone=[bash,powershell,python,RuntimeBroker,SearchFilterHost]
+2026-12-04 22:12:42   22:07:40 front=ProjectL_Research new=[bash,powershell,ProjectL_Research,python,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   22:08:10 front=claude new=[bash,powershell,python,SearchFilterHost] gone=[bash,powershell,ProjectL_Research,python,UnityCrashHandler64]
+2026-12-04 22:12:42   22:08:41 front=claude new=[bash,powershell,ProjectL_Research,python,UnityCrashHandler64] gone=[bash,python]
+2026-12-04 22:12:42   22:09:11 front=ProjectL_Research new=[bash,ProjectL.PlannerHost,python] gone=[bash,python,svchost]
+2026-12-04 22:12:42   22:09:41 front=ProjectL_Research new=[bash,python] gone=[bash,python]
+2026-12-04 22:12:42   22:10:11 front=ProjectL_Research new=[bash,chrome,python,RuntimeBroker] gone=[bash,python]
+2026-12-04 22:12:42   22:10:41 front=ProjectL_Research new=[bash,python,SearchFilterHost,svchost] gone=[bash,chrome,python,RuntimeBroker,SearchFilterHost]
+2026-12-04 22:12:42   22:11:12 front=ProjectL_Research new=[backgroundTaskHost,bash,python,updater] gone=[bash,python]
+2026-12-04 22:12:42   22:11:42 front=claude new=[bash,python] gone=[bash,dotnet,powershell,ProjectL.PlannerHost,ProjectL_Research,python,UnityCrashHandler64]
+2026-12-04 22:12:42   22:12:42 front=ProjectL_Research new=[bash,powershell,ProjectL.PlannerHost,ProjectL_Research,python,SearchFilterHost,UnityCrashHandler64] gone=[backgroundTaskHost,bash,python,SearchFilterHost,updater]
+2026-12-04 22:12:42 programs started in the last 10 minutes:
+2026-12-04 22:12:44   bash x3: 22:04:12 22:04:12 22:12:40
+2026-12-04 22:12:44   powershell x2: 22:08:09 22:11:52
+2026-12-04 22:12:44   ProjectL_Research x1: 22:11:52
+2026-12-04 22:12:44   UnityCrashHandler64 x1: 22:11:52
+2026-12-04 22:12:44   ProjectL.PlannerHost x1: 22:11:53
+2026-12-04 22:12:44   python x1: 22:12:40
+2026-12-04 22:12:44 communication / security programs running (with start time):
+2026-12-04 22:12:44   AnySign4PC x1: first 12-04 12:14:29, latest 12-04 12:14:29
+2026-12-04 22:12:44   AnySign4PCLauncher x1: start time not readable
+2026-12-04 22:12:44   ASDSvc x1: start time not readable
+2026-12-04 22:12:44   chrome x18: first 12-04 12:29:39, latest 12-04 21:46:03
+2026-12-04 22:12:44   CrossEXService x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:12:44   delfino x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 22:12:44   Discord x6: first 12-04 12:28:57, latest 12-04 12:29:00
+2026-12-04 22:12:44   INISAFEAdminUtil x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:12:44   INISAFECrossWebEXSvc x1: first 12-04 12:14:33, latest 12-04 12:14:33
+2026-12-04 22:12:44   KakaoTalk x1: first 12-04 12:31:38, latest 12-04 12:31:38
+2026-12-04 22:12:44   msedgewebview2 x20: first 12-04 12:15:35, latest 12-04 21:08:08
+2026-12-04 22:12:44   ms-teams x2: first 12-04 12:39:35, latest 12-04 20:55:20
+2026-12-04 22:12:44   nosstarter.npe x1: start time not readable
+2026-12-04 22:12:44   nossvc x1: start time not readable
+2026-12-04 22:12:44   ObCrossEXService x1: start time not readable
+2026-12-04 22:12:44   steamservice x1: start time not readable
+2026-12-04 22:12:44   StSess x1: first 12-04 12:14:31, latest 12-04 12:14:31
+2026-12-04 22:12:44   StSess32 x1: first 12-04 12:14:37, latest 12-04 12:14:37
+2026-12-04 22:12:44   veraport x1: first 12-04 12:14:38, latest 12-04 12:14:38
+2026-12-04 22:12:44   veraport-x64 x1: first 12-04 12:14:39, latest 12-04 12:14:39
+2026-12-04 22:12:44 services and drivers:
+2026-12-04 22:12:44   service AnySign4PC Launcher Running
+2026-12-04 22:12:44   service CrossEX Live Checker Running
+2026-12-04 22:12:44   service INISAFEClientManager Running
+2026-12-04 22:12:44   service Interezen_service Running
+2026-12-04 22:12:44   service nossvc Running
+2026-12-04 22:12:44   service SafeTransactionSVC Running
+2026-12-04 22:12:44   service WizveraPMSvc Running
+2026-12-04 22:12:48   driver HidUsb Running
+2026-12-04 22:12:48   driver JRSUKD25 Running
+2026-12-04 22:12:48   driver kbdhid Running
+2026-12-04 22:12:48   driver Mkd2Nadr Running
+2026-12-04 22:12:48   driver Mkd3kfNt Running
+2026-12-04 22:12:48   driver noskp Running
+2026-12-04 22:12:48   driver nosku Running
+2026-12-04 22:12:48   driver np_ck64s Running
+2026-12-04 22:12:48   driver TKCtrl Running
+2026-12-04 22:12:48 system events in the last 10 minutes:
+2026-12-04 22:12:48 watch stopped. Unplug the device and plug it back to release the stuck probe (and any stuck game process).

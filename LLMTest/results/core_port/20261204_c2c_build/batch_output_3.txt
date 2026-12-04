@@ -1,0 +1,42 @@
+## c2c_p30_on_b start 22:24:16 mode on rounds 1 hid 13 answered, waited for python 0 s
+## c2c_p30_on_b done=True cpu samples	3	over90	0	max	47.5
+## c2c_p30_on_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p30_on_b game start 22:24:16.983
+## c2c_p30_on_b host seen while running: pid 35728 parent 34048 game 34048 peakWorkingSetMB 102 args --parent 34048 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHos
+## c2c_p30_on_b host none
+## c2c_p30_on_b end close exitedAfterMs 0 closedByItself True
+## c2c_p30_on_b after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 2.2초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 200개: 중간 5.4ms, 90% 6.2ms, 가장 김 10.0ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=2.2s
+waitFrames count=705 median=5.3ms p99=8.3ms max=16.6ms over8.3=8 over16.7=0 over33=0
+## c2c_p30_on_b python cpu-seconds during run 0, run seconds 48, hid interfaces answered 13, waited for python 0 s
+## c2c_p30_on_b log: 22:24:17.976 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## c2c_p30_on_b log: 22:24:18.192 prestart startMs 218
+## c2c_p30_on_b log: 22:24:24.006 warmed 3 of 3 ms 5851
+## c2c_p30_on_b log: 22:24:42.087 plan 1 boardBytes 40941 startMs 0 writeMs 36.2 waitMs 2139 hostReadMs 3.0 hostPlanMs 2124 hostWriteMs 10.7 planBytes 3174 readMs 8.9 hostWorkers 6
+## c2c_p30_on_b player: [ResearchPlannerPrestart] prestart asked at 0.39s
+## c2c_p30_on_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## set p30:on_b finished 22:25:04
+## c2c_p30_off_b start 22:25:35 mode off rounds 1 hid 13 answered, waited for python 0 s
+## c2c_p30_off_b done=True cpu samples	3	over90	0	max	56.7
+## c2c_p30_off_b before game 0 crashHandlerOfOthers 1 plannerHost 0
+## c2c_p30_off_b game start 22:25:35.764
+## c2c_p30_off_b host seen while running: pid 33068 parent 31964 game 31964 peakWorkingSetMB 81 args --parent 31964
+## c2c_p30_off_b host none
+## c2c_p30_off_b end close exitedAfterMs 0 closedByItself True
+## c2c_p30_off_b after5s game 0 crashHandler 1 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 6.3초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 595개: 중간 5.3ms, 90% 6.0ms, 가장 김 9.3ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.4s
+waitFrames count=1486 median=5.3ms p99=7.6ms max=21.2ms over8.3=8 over16.7=2 over33=0
+## c2c_p30_off_b python cpu-seconds during run 0, run seconds 50, hid interfaces answered 13, waited for python 0 s
+## c2c_p30_off_b log: 22:26:04.406 plan 1 boardBytes 40941 startMs 267 writeMs 38.8 waitMs 5981 hostReadMs 65.6 hostPlanMs 5903 hostWriteMs 10.0 planBytes 3174 readMs 9.7 hostWorkers 6
+## c2c_p30_off_b player: [ResearchPlannerPrestart] prestart asked at 0.38s
+## c2c_p30_off_b player: ResearchPlannerPrestart:Init () (at D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/ResearchPlannerPrestart.cs:53)
+## c2c_p30_off_b ABORT: something was left after the game ended: [after5s game 0 crashHandler 1 plannerHost 0]. No more games.
+## STOPPED at set p30:off_b with exit 5
+
+[exited with code 5]

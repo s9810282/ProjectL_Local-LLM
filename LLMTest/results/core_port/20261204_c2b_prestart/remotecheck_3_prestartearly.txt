@@ -1,0 +1,15 @@
+drill prestartearly, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+prestart asked, first board follows at once; status [on (not started)]
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | outside |    2524 |      same |   same | on (host workers 4, plans 1, warmed 0/3 interrupted)
+p22/board_02   | outside |    1565 |      same |   same | on (host workers 4, plans 2, warmed 0/3 interrupted)
+p22/board_03   | outside |     930 |      same |   same | on (host workers 4, plans 3, warmed 0/3 interrupted)
+p22/board_04   | outside |     305 |      same |   same | on (host workers 4, plans 4, warmed 0/3 interrupted)
+p30/board_01   | outside |    1713 |      same |   same | on (host workers 4, plans 5, warmed 0/3 interrupted)
+p30/board_02   | outside |    1502 |      same |   same | on (host workers 4, plans 6, warmed 0/3 interrupted)
+p30/board_03   | outside |     530 |      same |   same | on (host workers 4, plans 7, warmed 0/3 interrupted)
+p57/board_01   | outside |     916 |      same |   same | on (host workers 4, plans 8, warmed 0/3 interrupted)
+p57/board_02   | outside |     696 |      same |   same | on (host workers 4, plans 9, warmed 0/3 interrupted)
+prestartearly: ok — the warm-up stopped for the first request
+boards 9, planned outside 9, planned inside 0, plans that differ 0
+status at end: on (host workers 4, plans 9, warmed 0/3 interrupted)

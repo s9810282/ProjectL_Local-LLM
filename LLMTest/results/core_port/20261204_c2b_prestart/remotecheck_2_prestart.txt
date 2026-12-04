@@ -1,0 +1,14 @@
+drill prestart, status at start: on (not started), fingerprint of this side 1748:13ae19620f42d684
+prestart: ok — 6218 ms until status [on (host workers 4, plans 0, warmed 3/3)]
+board          | where   |      ms | decisions | counts | status after
+p22/board_01   | outside |     669 |      same |   same | on (host workers 4, plans 1, warmed 3/3)
+p22/board_02   | outside |     830 |      same |   same | on (host workers 4, plans 2, warmed 3/3)
+p22/board_03   | outside |     990 |      same |   same | on (host workers 4, plans 3, warmed 3/3)
+p22/board_04   | outside |     273 |      same |   same | on (host workers 4, plans 4, warmed 3/3)
+p30/board_01   | outside |    1444 |      same |   same | on (host workers 4, plans 5, warmed 3/3)
+p30/board_02   | outside |    1429 |      same |   same | on (host workers 4, plans 6, warmed 3/3)
+p30/board_03   | outside |     471 |      same |   same | on (host workers 4, plans 7, warmed 3/3)
+p57/board_01   | outside |     878 |      same |   same | on (host workers 4, plans 8, warmed 3/3)
+p57/board_02   | outside |     825 |      same |   same | on (host workers 4, plans 9, warmed 3/3)
+boards 9, planned outside 9, planned inside 0, plans that differ 0
+status at end: on (host workers 4, plans 9, warmed 3/3)

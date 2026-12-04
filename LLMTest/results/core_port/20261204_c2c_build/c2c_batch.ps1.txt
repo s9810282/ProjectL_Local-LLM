@@ -1,0 +1,108 @@
+# C-2c measurement driver (design doc section 14.6). ASCII only (Windows PowerShell 5.1 misreads non-BOM text).
+# For each run of the chosen set: HID probe (abort if a device does not answer), nothing left from earlier runs, wait
+# until python (another session's simulator measurement) is quiet, then run_player_cpu.ps1. After the run it writes
+# how much CPU time python used meanwhile and stops the whole set if anything was left 5 s after the game ended.
+#   on  = -researchPlannerHost (prestart is on by default)      off = the same plus -researchPlannerPrestart off
+param(
+    [Parameter(Mandatory = $true)][string]$Set,          # precheck | p22 | p30 | p57
+    [int]$QuietWaitMinutes = 30,
+    [switch]$KeyboardUnplugged      # the K68 (VID 1B1C PID 1B3F) must not be present: abort the set if it is
+)
+$ErrorActionPreference = "Stop"
+$runner = "D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\autoplay\run_player_cpu.ps1"
+$hostExe = Join-Path $env:TEMP "ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe"
+$runs = Join-Path $env:TEMP "ProjectL_ResearchRun"
+$probe = Join-Path $env:TEMP "ProjectL_HidWatch\hid_probe.exe"
+if (-not (Test-Path $hostExe)) { throw "planner host not built: $hostExe" }
+if (-not (Test-Path $probe)) { throw "probe program missing: $probe" }
+
+function Python-Cpu { $s = 0.0; Get-Process python -ErrorAction SilentlyContinue | ForEach-Object { try { $s += $_.CPU } catch { } }; return $s }
+function Plan-Run($stage, $suffix, $rounds, $mode) { return @{ Stage = $stage; Label = "c2c_${stage}_$suffix"; Rounds = $rounds; Mode = $mode } }
+
+$list = @()
+if ($Set -eq "precheck") { $list += Plan-Run "p22" "precheck_on" 1 "on" }
+elseif ($Set -eq "p22" -or $Set -eq "p30" -or $Set -eq "p57") {
+    $list += Plan-Run $Set "off_a" 6 "off"
+    $list += Plan-Run $Set "on_a" 6 "on"
+    $list += Plan-Run $Set "on_b" 1 "on"
+    $list += Plan-Run $Set "off_b" 1 "off"
+}
+elseif ($Set -match "^(p22|p30|p57):(off_a|on_a|on_b|off_b)(_r\d*)?$") {
+    # one run again (an invalid run): e.g. p30:on_a_r
+    $parts = $Set.Split(":")
+    $base = $parts[1] -replace "_r\d*$", ""
+    $rounds = if ($base -like "*_a") { 6 } else { 1 }
+    $mode = if ($base -like "on_*") { "on" } else { "off" }
+    $list += Plan-Run $parts[0] $parts[1] $rounds $mode
+}
+else { throw "unknown set $Set" }
+
+foreach ($run in $list) {
+    $label = $run.Label
+    $build = Join-Path $env:TEMP ("ProjectL_ResearchBuild_MONO_" + $run.Stage.ToUpper())
+    if (-not (Test-Path (Join-Path $build "ProjectL_Research.exe"))) { throw "build missing: $build" }
+    if (Test-Path (Join-Path $runs $label)) { throw "run folder already there (labels are not reused): $label" }
+
+    # 1. nothing left from earlier runs
+    $g = @(Get-Process ProjectL_Research -ErrorAction SilentlyContinue).Count
+    $h = @(Get-Process ProjectL.PlannerHost -ErrorAction SilentlyContinue).Count
+    if (($g + $h) -gt 0) { Write-Host "## $label ABORT: left before start: game $g planner host $h"; exit 3 }
+
+    # 2. python quiet: under 1 CPU-second in each of three 10 s windows in a row
+    $deadline = (Get-Date).AddMinutes($QuietWaitMinutes)
+    $quiet = 0; $waited = 0
+    while ($quiet -lt 3) {
+        $a = Python-Cpu
+        Start-Sleep -Seconds 10
+        $b = Python-Cpu
+        if (($b - $a) -lt 1.0) { $quiet++ } else { $quiet = 0; $waited += 10 }
+        if ((Get-Date) -gt $deadline) { Write-Host "## $label ABORT: python stayed busy for $QuietWaitMinutes minutes. Game not started."; exit 4 }
+    }
+
+    # 2b. with -KeyboardUnplugged the K68 must be absent (PnP presence only, no HID query)
+    if ($KeyboardUnplugged) {
+        $k68 = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -match "VID_1B1C&PID_1B3F" }).Count
+        if ($k68 -gt 0) { Write-Host "## $label ABORT: the K68 keyboard is plugged in ($k68 device nodes). Game not started."; exit 6 }
+    }
+
+    # 3. every HID device must answer (asked right before the game starts, after the wait for python)
+    $probeOut = Join-Path $runs "probe_$label.txt"
+    New-Item -ItemType Directory -Force $runs | Out-Null
+    $child = Start-Process -FilePath $probe -ArgumentList "3000" -RedirectStandardOutput $probeOut -WindowStyle Hidden -PassThru
+    $exited = $child.WaitForExit(30000)
+    $probeText = if (Test-Path $probeOut) { [System.IO.File]::ReadAllText($probeOut) } else { "" }
+    if ((-not $exited) -or ($probeText -cmatch "NO ANSWER after")) {
+        Write-Host "## $label ABORT: a HID device does not answer (probe exited=$exited). Game not started."
+        exit 2
+    }
+    $interfaces = @($probeText -split "`n" | Where-Object { $_ -match "VID " }).Count
+
+    # 4. the run
+    $extra = "-researchPlannerHost $hostExe -researchPlannerHostLog $runs\$label\planner_host.log"
+    if ($run.Mode -eq "off") { $extra += " -researchPlannerPrestart off" }
+    $pythonBefore = Python-Cpu
+    $started = Get-Date
+    Write-Host "## $label start $(Get-Date -Format HH:mm:ss) mode $($run.Mode) rounds $($run.Rounds) hid $interfaces answered, waited for python $waited s"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $runner -Build $build -Label $label -Rounds $run.Rounds -Extra $extra | ForEach-Object {
+        $line = "$_"
+        if ($line -match "^## |^status=|lastSubmitToDecision|^waitFrames|AI\] ") { if ($line.Length -gt 200) { $line.Substring(0, 200) } else { $line } }
+    }
+    $pythonUsed = [Math]::Round((Python-Cpu) - $pythonBefore, 1)
+    $seconds = [int]((Get-Date) - $started).TotalSeconds
+    $note = "python cpu-seconds during run $pythonUsed, run seconds $seconds, hid interfaces answered $interfaces, waited for python $waited s"
+    [System.IO.File]::WriteAllText((Join-Path $runs "$label\batch.txt"), $note + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "## $label $note"
+    $log = Join-Path $runs "$label\planner_host.log"
+    if (Test-Path $log) { Get-Content $log -Encoding UTF8 | Where-Object { $_ -match "warm|prestart|disabled|plan 1 " } | ForEach-Object { $t = $_; if ($t.Length -gt 230) { $t = $t.Substring(0, 230) }; Write-Host "## $label log: $t" } }
+    $player = Join-Path $runs "$label\player.log"
+    if (Test-Path $player) { Select-String -Path $player -Pattern "ResearchPlannerPrestart" | Select-Object -First 2 | ForEach-Object { Write-Host "## $label player: $($_.Line)" } }
+
+    # 5. anything left? then no more games
+    $end = Join-Path $runs "$label\end.txt"
+    $after = if (Test-Path $end) { (Get-Content $end | Where-Object { $_ -match "^after5s" } | Select-Object -Last 1) } else { "" }
+    if ($after -notmatch "^after5s game 0 crashHandler 0 plannerHost 0") {
+        Write-Host "## $label ABORT: something was left after the game ended: [$after]. No more games."
+        exit 5
+    }
+}
+Write-Host "## set $Set finished $(Get-Date -Format HH:mm:ss)"

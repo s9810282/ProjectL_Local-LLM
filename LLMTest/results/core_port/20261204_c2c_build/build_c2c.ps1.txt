@@ -1,0 +1,3 @@
+# C-2c: build the three Mono development players and the planner host (wrapper so the stage list is passed as an array).
+& "D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\autoplay\build_player.ps1" -Stages P22,P30,P57 -Backend mono
+exit $LASTEXITCODE

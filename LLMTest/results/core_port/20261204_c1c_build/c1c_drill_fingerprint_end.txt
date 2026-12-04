@@ -1,0 +1,4 @@
+host seen while running: pid 22020 parent 30400 game 30400 peakWorkingSetMB 24 args --parent 30400
+host none
+end close exitedAfterMs 15024 closedByItself False
+after5s game 3 crashHandler 3 plannerHost 0

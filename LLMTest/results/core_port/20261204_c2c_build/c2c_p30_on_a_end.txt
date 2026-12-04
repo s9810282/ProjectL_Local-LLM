@@ -1,0 +1,6 @@
+before game 0 crashHandlerOfOthers 1 plannerHost 0
+game start 22:11:52.825
+host seen while running: pid 7208 parent 26496 game 26496 peakWorkingSetMB 99 args --parent 26496 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm"
+host pid 7208 parent 26496 game 26496 peakWorkingSetMB 99 args --parent 26496 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm"
+end close exitedAfterMs 15029 closedByItself False
+after5s game 1 crashHandler 1 plannerHost 0

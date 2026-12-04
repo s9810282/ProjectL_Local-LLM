@@ -1,0 +1,231 @@
+"""C-2c 빌드 측정 결과를 저장소 결과 폴더로 옮기고 요약을 만든다(LF). 저장소 루트에서 돌린다.
+
+결과 폴더(expect.txt가 먼저 들어 있다)에 실행별 파일을 더하고 summary.txt를 쓴다. 이미 있는 파일은 덮어쓰지 않는다.
+"""
+import datetime
+import os
+import re
+import sys
+from pathlib import Path
+
+RUNS = Path(os.environ["TEMP"]) / "ProjectL_ResearchRun"
+OUT = Path("LLMTest/results/core_port/20261204_c2c_build")
+STAGES = ["p22", "p30", "p57"]
+ORDER = ["off_a", "on_a", "on_b", "off_b"]
+BASE_FIRST = {"p22": 3.35, "p30": 5.8, "p57": 3.8}          # C-1c 켬(첫 요청 때 띄움)의 첫 적 턴
+BASE_REST_SUM = 6.35                                            # C-1c 켬의 둘째 적 턴부터 합(세 판)
+BASE_COUNTS = {"p22": "749/203 870/203 805/219 332/90", "p30": "1482/282 2154/319 474/146", "p57": "2588/1743 1871/1168"}
+
+PLAN = re.compile(r"\[턴 계획 AI\] 준비 시작부터 결정까지 ([\d.]+)초, 정산 (\d+)번, 판 매김 (\d+)번")
+FRAMES = re.compile(r"^waitFramesAll count=(\d+) median=([\d.]+)ms p99=([\d.]+)ms max=([\d.]+)ms over8\.3=(\d+) over16\.7=(\d+) over33=(\d+)", re.M)
+LOG = re.compile(r"^(\d\d:\d\d:\d\d\.\d\d\d) plan (\d+) boardBytes (\d+) startMs (\d+) writeMs ([\d.]+) waitMs (\d+) hostReadMs ([\d.]+) hostPlanMs (\d+) hostWriteMs ([\d.]+) planBytes (\d+) readMs ([\d.]+) hostWorkers (\d+)", re.M)
+STAMP = r"^(\d\d:\d\d:\d\d\.\d\d\d) "
+
+
+def lf(text):
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def text_of(path):
+    path = Path(path)
+    if not path.exists():
+        return ""
+    data = path.read_bytes()
+    for encoding in ("utf-8-sig", "cp949"):
+        try:
+            return lf(data.decode(encoding))
+        except UnicodeDecodeError:
+            continue
+    return lf(data.decode("utf-8", "replace"))
+
+
+def put(path, text):
+    path = Path(path)
+    if path.exists():
+        raise SystemExit(f"{path} 가 이미 있다(덮어쓰지 않는다)")
+    path.write_bytes(text.encode("utf-8"))
+
+
+def clock(text):
+    h, m, s = text.split(":")
+    return int(h) * 3600 + int(m) * 60 + float(s)
+
+
+def copy_run(label):
+    folder = RUNS / label
+    for name in ("done.txt", "cpu.txt", "end.txt", "planner_host.log", "batch.txt"):
+        text = text_of(folder / name)
+        target = OUT / f"{label}_{name}"
+        if text and not target.exists():
+            put(target, text)
+    player = text_of(folder / "player.log")
+    lines = [line for line in player.split("\n") if "ResearchPlannerPrestart" in line]
+    target = OUT / f"{label}_player_prestart.txt"
+    if player and not target.exists():
+        put(target, "\n".join(lines) + "\n" if lines else "(player.log에 ResearchPlannerPrestart 줄 없음)\n")
+
+
+def read_run(label):
+    folder = RUNS / label
+    done = text_of(folder / "done.txt")
+    host_log = text_of(folder / "planner_host.log")
+    end = text_of(folder / "end.txt").strip().split("\n")
+    batch = text_of(folder / "batch.txt").strip()
+    player = text_of(folder / "player.log")
+    r = dict(label=label)
+    r["status"] = (re.search(r"^status=.*$", done, re.M) or [""])[0] if done else "no done.txt"
+    r["plans"] = [(float(a), int(b), int(c)) for a, b, c in PLAN.findall(done)]
+    frames = FRAMES.search(done)
+    r["frames"] = [float(x) for x in frames.groups()] if frames else None
+    r["cpu"] = text_of(folder / "cpu.txt").strip().split("\n")[-1].split("\t")
+    r["end"] = end
+    keys = ("id", "board", "start", "write", "wait", "hostRead", "hostPlan", "hostWrite", "plan", "read", "workers")
+    r["log"] = [dict(stamp=m[0], **dict(zip(keys, map(float, m[1:])))) for m in LOG.findall(host_log)]
+    r["disabled"] = re.findall(r"disabled: .*", host_log)
+    m = re.search(r"^game start (\d\d:\d\d:\d\d\.\d\d\d)", "\n".join(end), re.M)
+    r["gameStart"] = clock(m.group(1)) if m else None
+    m = re.search(STAMP + r"hello host", host_log, re.M)
+    r["hello"] = clock(m.group(1)) if m else None
+    m = re.search(STAMP + r"prestart startMs (\d+)", host_log, re.M)
+    r["prestartStartMs"] = int(m.group(2)) if m else None
+    m = re.search(STAMP + r"warmed (\d+) of (\d+) ms (\d+)(.*)$", host_log, re.M)
+    r["warmed"] = (clock(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(5).strip()) if m else None
+    r["warmFolder"] = (re.search(r"warm folder (.*)$", host_log, re.M) or [None, None])[1]
+    r["firstAsk"] = None
+    if r["log"]:
+        e = r["log"][0]
+        r["firstAsk"] = clock(e["stamp"]) - (e["start"] + e["write"] + e["wait"] + e["read"]) / 1000.0
+    m = re.search(r"atMainPlaced .*now=([\d.]+)s", done)
+    r["mainPlaced"] = float(m.group(1)) if m else None
+    m = re.search(r"\[ResearchPlannerPrestart\] (.*)", player)
+    r["prestartLine"] = m.group(1).strip() if m else "(줄 없음)"
+    m = re.search(r"python cpu-seconds during run ([\d.]+)", batch)
+    r["python"] = float(m.group(1)) if m else None
+    m = re.search(r"peakWorkingSetMB (\d+)", "\n".join(end))
+    r["peakMb"] = int(m.group(1)) if m else None
+    after = next((l for l in end if l.startswith("after5s")), "")
+    m = re.search(r"game (\d+) crashHandler (\d+) plannerHost (\d+)", after)
+    r["after"] = "/".join(m.groups()) if m else "-"
+    r["closed"] = next((l for l in end if l.startswith("end ")), "")
+    return r
+
+
+def fmt(value, digits=1):
+    return "-" if value is None else f"{value:.{digits}f}"
+
+
+def mean(values):
+    values = [v for v in values if v is not None]
+    return sum(values) / len(values) if values else None
+
+
+def main():
+    if not (OUT / "expect.txt").exists():
+        raise SystemExit("expect.txt가 없다: 기대값을 먼저 적는다")
+    extra = [a for a in sys.argv[1:]]
+    out = []
+    out.append("다른 프로세스 설계 C-2c 빌드 측정 (2026-12-04 밤). 설계와 판정 선: LLMTest/docs/2026-12-03-planner-out-of-process-design.md §14.5. 기대값: expect.txt")
+    out.append("Mono 개발 빌드(오늘 코드), 1920x1080 창, GC 자동. 켬 = -researchPlannerHost(게임 시작 때 계획 프로그램을 띄워 데운다), 끔 = 거기에 -researchPlannerPrestart off(첫 계획 요청 때 띄운다. C-1c의 \"켬\"과 같다).")
+    out.append("a = 6라운드 요청, b = 1라운드 요청(첫 적 턴과 시작 시간만). 시간 = 게임 콘솔 줄 \"준비 시작부터 결정까지\"(0.1초 단위).")
+    out.append("")
+    out.append("실행\t상태\t적 턴별(초)\t첫 적 턴\t둘째부터 합\t정산/판 매김\t띄운 때→첫 계획 요청(초)\t메인 놓은 때(게임 시계, 초)\t띄운 때→인사(초)\t데움(판/ms)\t데움 끝→첫 요청(초)\t첫 요청: 띄우기/바꾸기/기다림/프로그램 계획(ms)\t프로그램 메모리(MB)\tCPU 표본/90% 넘음/최대(%)\tpython CPU초\t끝난 뒤 5초(게임/충돌 처리기/계획 프로그램)")
+    data = {}
+    labels = [f"c2c_{stage}_{suffix}" for stage in STAGES for suffix in ORDER]
+    labels = ["c2c_p22_precheck_on"] + labels + extra
+    for label in labels:
+        if not (RUNS / label).exists():
+            out.append(f"{label}\t(없음)")
+            continue
+        copy_run(label)
+        r = read_run(label)
+        data[label] = r
+        times = [p[0] for p in r["plans"]]
+        launch = None if r["firstAsk"] is None or r["gameStart"] is None else r["firstAsk"] - r["gameStart"]
+        r["launch"] = launch
+        hello = None if r["hello"] is None or r["gameStart"] is None else r["hello"] - r["gameStart"]
+        warmed = r["warmed"]
+        gap = None if not warmed or r["firstAsk"] is None else r["firstAsk"] - warmed[0]
+        first = r["log"][0] if r["log"] else None
+        c = r["cpu"]
+        out.append("\t".join([
+            label, r["status"].replace("status=", ""), " / ".join(f"{t:.1f}" for t in times), fmt(times[0]) if times else "-",
+            fmt(sum(times[1:])) if len(times) > 1 else "-", " ".join(f"{p[1]}/{p[2]}" for p in r["plans"]),
+            fmt(launch, 2), fmt(r["mainPlaced"], 2), fmt(hello, 2),
+            (f"{warmed[1]}/{warmed[2]} {warmed[3]}ms" + (f" {warmed[4]}" if warmed[4] else "")) if warmed else "-", fmt(gap, 1),
+            f"{int(first['start'])}/{first['write']:.1f}/{int(first['wait'])}/{int(first['hostPlan'])}" if first else "-",
+            str(r["peakMb"]) if r["peakMb"] else "-", f"{c[1]}/{c[3]}/{c[5]}" if len(c) >= 6 else "-", fmt(r["python"]), r["after"]]))
+        if label.endswith("off_b") or label.endswith("precheck_on"):
+            out.append("")
+
+    out.append("판정 선에 맞대 보기")
+    out.append("판\t첫 적 턴 끔(a·b)\t첫 적 턴 켬(a·b)\t켬 평균\t지금 값(C-1c)\t절반 선\tM3 판별\t둘째부터 끔 a\t둘째부터 켬 a\t띄운 때→첫 요청 끔(a·b)\t켬(a·b)\t켬 − 끔(평균)\t정산·판 매김 수")
+    sum_on = sum_off = rest_on = rest_off = 0.0
+    complete = True
+    for stage in STAGES:
+        runs = {k: data.get(f"c2c_{stage}_{k}") for k in ORDER}
+        if any(v is None or not v["plans"] for v in runs.values()):
+            out.append(f"{stage.upper()}\t(실행이 다 있지 않다)")
+            complete = False
+            continue
+        first = {k: runs[k]["plans"][0][0] for k in ORDER}
+        rest = {k: sum(p[0] for p in runs[k]["plans"][1:]) for k in ORDER}
+        on_first = mean([first["on_a"], first["on_b"]])
+        off_first = mean([first["off_a"], first["off_b"]])
+        launch_on = mean([runs["on_a"]["launch"], runs["on_b"]["launch"]])
+        launch_off = mean([runs["off_a"]["launch"], runs["off_b"]["launch"]])
+        counts = {k: " ".join(f"{p[1]}/{p[2]}" for p in runs[k]["plans"]) for k in ORDER}
+        same_a = counts["on_a"] == counts["off_a"] == BASE_COUNTS[stage]
+        same_b = counts["on_b"] == counts["off_b"] == BASE_COUNTS[stage].split(" ")[0]
+        sum_on += on_first
+        sum_off += off_first
+        rest_on += rest["on_a"]
+        rest_off += rest["off_a"]
+        out.append("\t".join([
+            stage.upper(), f"{first['off_a']:.1f}·{first['off_b']:.1f}", f"{first['on_a']:.1f}·{first['on_b']:.1f}", f"{on_first:.2f}",
+            f"{BASE_FIRST[stage]:.2f}", f"{BASE_FIRST[stage] / 2:.3f}", "아래" if on_first < BASE_FIRST[stage] / 2 else "미달",
+            f"{rest['off_a']:.1f}", f"{rest['on_a']:.1f}",
+            f"{fmt(runs['off_a']['launch'], 2)}·{fmt(runs['off_b']['launch'], 2)}", f"{fmt(runs['on_a']['launch'], 2)}·{fmt(runs['on_b']['launch'], 2)}",
+            "-" if launch_on is None or launch_off is None else f"{launch_on - launch_off:+.2f}",
+            "같음(C-1c와도 같음)" if same_a and same_b else "다름"]))
+    if complete:
+        out.append(f"합\t첫 적 턴 끔 {sum_off:.2f}\t켬 {sum_on:.2f}\t(선 4.3 아래)\t지금 값 합 12.95\t\t\t둘째부터 끔 {rest_off:.2f}\t켬 {rest_on:.2f}\t(선 {BASE_REST_SUM * 1.05:.2f} 이하, C-1c {BASE_REST_SUM})")
+    out.append("")
+
+    out.append("미리 띄우기가 빌드에서 돌았는가(켬 실행의 player.log 줄과 게임 쪽 로그)")
+    for label, r in data.items():
+        if "_on" not in label:
+            continue
+        warmed = r["warmed"]
+        out.append(f"  {label}: {r['prestartLine']} | warm folder {r['warmFolder']} | prestart startMs {r['prestartStartMs']} | " +
+                   (f"warmed {warmed[1]} of {warmed[2]} ms {warmed[3]} {warmed[4]}".strip() if warmed else "warmed 줄 없음") +
+                   (" | " + "; ".join(r["disabled"]) if r["disabled"] else ""))
+    out.append("")
+    out.append("끔 실행의 로그(미리 띄우지 않았는지)")
+    for label, r in data.items():
+        if "_off" not in label:
+            continue
+        out.append(f"  {label}: {r['prestartLine']} | prestart startMs {r['prestartStartMs']} | warmed {'있음' if r['warmed'] else '없음'} | 첫 요청의 띄우기 {int(r['log'][0]['start']) if r['log'] else '-'}ms" +
+                   (" | " + "; ".join(r["disabled"]) if r["disabled"] else ""))
+    out.append("")
+    out.append("둘째 적 턴부터의 요청(ms, 실행 a): 바꾸기 + 기다림 + 되살리기의 합 / 그 가운데 프로그램의 계획")
+    for stage in STAGES:
+        for suffix in ("off_a", "on_a"):
+            r = data.get(f"c2c_{stage}_{suffix}")
+            if not r:
+                continue
+            parts = [f"{int(e['wait'])}/{int(e['hostPlan'])}" for e in r["log"]]
+            rest_ms = sum(e["write"] + e["wait"] + e["read"] for e in r["log"][1:])
+            out.append(f"  {r['label']}: 요청별 기다림/프로그램 계획 " + "  ".join(parts) + f"  | 둘째부터 합 {rest_ms / 1000:.2f}초")
+    out.append("")
+    out.append("끝난 방식(end.txt)")
+    for label, r in data.items():
+        out.append(f"  {label}: {r['closed']} | after5s {r['after']}")
+    target = OUT / "summary.txt"
+    if target.exists():
+        print("summary.txt가 이미 있다. 화면에만 낸다.")
+    else:
+        put(target, "\n".join(out) + "\n")
+    print("\n".join(out))
+
+
+main()

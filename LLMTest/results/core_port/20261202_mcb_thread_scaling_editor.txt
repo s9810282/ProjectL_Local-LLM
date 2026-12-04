@@ -1,0 +1,6 @@
+logical cores 16, incremental GC True, GC mode Enabled
+kind | threads: wall ms (throughput x vs 1 thread, GC collections during run)
+compute (no allocation) | 1: 497 ms (x1.00, gc 0) | 2: 507 ms (x1.96, gc 0) | 3: 515 ms (x2.89, gc 0) | 6: 554 ms (x5.38, gc 0)
+small objects (2 fields) | 1: 882 ms (x1.00, gc 4) | 2: 3924 ms (x0.45, gc 8) | 3: 10002 ms (x0.26, gc 12) | 6: 28669 ms (x0.18, gc 24)
+small arrays (int[16]) | 1: 837 ms (x1.00, gc 6) | 2: 2969 ms (x0.56, gc 12) | 3: 6288 ms (x0.40, gc 18) | 6: 17170 ms (x0.29, gc 36)
+mixed (1 object per ~200 ns of compute) | 1: 658 ms (x1.00, gc 1) | 2: 1420 ms (x0.93, gc 2) | 3: 2765 ms (x0.71, gc 3) | 6: 8156 ms (x0.48, gc 6)

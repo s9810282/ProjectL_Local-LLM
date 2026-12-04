@@ -1,0 +1,19 @@
+stage P22 backend mono exit 0 seconds 331 exe True
+[ResearchBuild] status=ok errors=0 seconds=213
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_P22
+stage P30 backend mono exit 0 seconds 94 exe True
+[ResearchBuild] status=ok errors=0 seconds=71
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_P30
+stage P57 backend mono exit 0 seconds 93 exe True
+[ResearchBuild] status=ok errors=0 seconds=70
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_P57
+registry stage value restored
+    오류 0개
+
+경과 시간: 00:00:13.12
+planner host: C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe
+  ok       warm_01_p22.bin (36806 bytes)
+  ok       warm_02_p30.bin (40941 bytes)
+  ok       warm_03_p57.bin (37638 bytes)
+  warm boards 3, unreadable 0
+warm boards: readable (C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm)
