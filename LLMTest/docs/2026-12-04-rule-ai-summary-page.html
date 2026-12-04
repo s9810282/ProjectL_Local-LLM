@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>룰 AI 정리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 배치: 머리(결론 셋) 아래에 고정 이동 줄. 본문은 세 부분이 위에서 아래로 이어진다 — 지금 룰 AI, 레퍼런스 게임들의 AI, 그에 비춘 한계. 표는 저마다 가로로 밀리는 틀 안에 둔다. */
+:root{
+  --bg:#f1f3f2; --surface:#fbfcfb; --ink:#1b2325; --muted:#5a686b; --line:#d3dad9; --soft:#e3e8e4;
+  --accent:#1e6a5a; --accent-ink:#f3fbf8; --accent-soft:#d5e9e3;
+  --ours:#2a6aa8; --ours-soft:#dbe8f5;
+  --struct:#8a4b12; --struct-soft:#f6e6d3;
+  --meas:#5a4a9a; --meas-soft:#e6e2f4;
+  --env:#4d5b5f; --env-soft:#e1e6e6;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-data:"IBM Plex Mono",Consolas,"Malgun Gothic",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a; --soft:#222d30;
+    --accent:#56c2a8; --accent-ink:#06201a; --accent-soft:#17352e;
+    --ours:#62aee8; --ours-soft:#17293a;
+    --struct:#e8a45c; --struct-soft:#3a2a17;
+    --meas:#a99be8; --meas-soft:#262040;
+    --env:#9fb0b4; --env-soft:#232d30;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a; --soft:#222d30;
+  --accent:#56c2a8; --accent-ink:#06201a; --accent-soft:#17352e;
+  --ours:#62aee8; --ours-soft:#17293a;
+  --struct:#e8a45c; --struct-soft:#3a2a17;
+  --meas:#a99be8; --meas-soft:#262040;
+  --env:#9fb0b4; --env-soft:#232d30;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.7 var(--font-body)}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure,table{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font:400 .92em var(--font-data);background:var(--soft);border-radius:4px;padding:0 .3em;overflow-wrap:anywhere}
+.gutter{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* 머리 */
+.top{padding-block:36px 28px;display:flex;flex-direction:column;gap:20px}
+.top h1{font-size:32px;font-weight:700;line-height:1.2;letter-spacing:-.015em}
+.lead{max-width:66ch;font-size:16px}
+.stamp{font:400 13px var(--font-data);color:var(--muted)}
+.gist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px 28px}
+.gist li{min-width:0;border-top:2px solid var(--accent);padding-top:12px;display:flex;flex-direction:column;gap:4px}
+.gist b{font-size:16px;font-weight:600;line-height:1.45}
+.gist span{color:var(--muted);font-size:14px;line-height:1.65}
+
+/* 이동 줄 */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;gap:6px 8px;padding-block:8px}
+.bar a{font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 12px;line-height:1.6}
+.bar a:hover{border-color:var(--muted)}
+
+/* 본문 */
+main{display:flex;flex-direction:column;gap:64px;padding-block:40px 80px}
+.part{display:flex;flex-direction:column;gap:28px;scroll-margin-top:64px}
+.part-head{display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--ink);padding-top:20px}
+.part-head .no{font:500 13px var(--font-data);color:var(--muted);letter-spacing:.04em}
+.part-head h2{font-size:26px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.part-head p{max-width:68ch;color:var(--muted)}
+.block{display:flex;flex-direction:column;gap:12px;min-width:0}
+.block h3{font-size:18px;font-weight:600;line-height:1.4}
+.block > p{max-width:70ch}
+.note{color:var(--muted);font-size:14px;max-width:72ch}
+.plain{display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.plain li{padding-left:16px;position:relative}
+.plain li::before{content:"";position:absolute;left:2px;top:.78em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.plain b{font-weight:600}
+
+/* 표 */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px;line-height:1.6}
+table.wide{min-width:940px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child > td,tr:last-child > th{border-bottom:0}
+thead th{font-size:12.5px;font-weight:600;color:var(--muted);background:var(--soft);white-space:nowrap}
+tbody th{font-weight:600;min-width:9em}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.id{font:500 12.5px var(--font-data);white-space:nowrap}
+.lvl{color:var(--muted);font-size:13px}
+td b{font-weight:600}
+
+/* 두 AI의 흐름 */
+.flows{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:880px){.flows{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.flow{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.flow h4{font-size:15px;font-weight:600;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.flow h4 small{font:400 12.5px var(--font-data);color:var(--muted)}
+.steps{display:flex;flex-direction:column;gap:0;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding-block:8px;border-top:1px dashed var(--line);font-size:14px;line-height:1.6}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(step);font:500 12.5px/26px var(--font-data);width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--ink);text-align:center}
+.flow.ours .steps li::before{background:var(--ours-soft);color:var(--ours)}
+
+/* 자리 잡기: 유닛 하나씩 ↔ 턴 전체 */
+.axis{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:760px){.axis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bin{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bin h4{font-size:14.5px;font-weight:600}
+.bin p{color:var(--muted);font-size:13px;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips li{font-size:13px;line-height:1.5;padding:2px 10px;border-radius:999px;background:var(--soft)}
+.chips li.us{background:var(--ours-soft);color:var(--ours);font-weight:600}
+.axis-cap{display:flex;justify-content:space-between;gap:12px;font:400 12.5px var(--font-data);color:var(--muted)}
+
+/* 갈래 표시 */
+.tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.7;padding:0 8px;border-radius:4px;white-space:nowrap}
+.tag.s{background:var(--struct-soft);color:var(--struct)}
+.tag.m{background:var(--meas-soft);color:var(--meas)}
+.tag.e{background:var(--env-soft);color:var(--env)}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 24px}
+.kinds li{min-width:0;display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--line);padding-top:10px}
+.kinds b{font-weight:600}
+.kinds span.d{color:var(--muted);font-size:14px}
+
+footer{border-top:1px solid var(--line);padding-block:24px 48px;color:var(--muted);font-size:13.5px}
+footer ul{display:flex;flex-direction:column;gap:6px;max-width:80ch}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="gutter top">
+  <p class="stamp">2026-12-04 · 턴제 전투 적 AI 연구(룰 기반 대 로컬 LLM)</p>
+  <h1>룰 AI 정리</h1>
+  <p class="lead">개선 방향을 정하기 전에 세 가지를 한자리에 놓았습니다. 지금 쓰는 룰 AI가 무엇인지, 조사한 레퍼런스 게임들은 적 AI를 어떻게 만드는지, 그에 비추면 지금 것의 한계가 무엇인지입니다. 설계안은 여기에 없습니다.</p>
+  <ul class="gist">
+    <li><b>지금 룰 AI는 둘입니다</b><span>게임 본체의 적 AI는 유닛 하나씩 점수로 고릅니다. 연구용 턴 계획 AI는 진영의 한 턴 전체를 탐색합니다. 뒤의 것이 더 셉니다.</span></li>
+    <li><b>레퍼런스의 주류는 게임 본체 쪽 꼴입니다</b><span>유닛 하나씩, 한 턴만 보고, 가중 합으로 고릅니다. 성격은 유닛 종류별 계수 묶음이고, 그 위에 조건·스크립트·모드를 얹습니다.</span></li>
+    <li><b>한계는 세 갈래입니다</b><span>AI 구조, 측정, 환경입니다. 환경(유닛 네 종류, 좁고 짧은 판)은 AI를 고쳐도 그대로입니다.</span></li>
+  </ul>
+</header>
+
+<nav class="bar" aria-label="부분 이동">
+  <div class="gutter bar-in">
+    <a href="#current">1 지금 룰 AI</a>
+    <a href="#references">2 레퍼런스 게임들의 AI</a>
+    <a href="#limits">3 한계와 문제점</a>
+  </div>
+</nav>
+
+<div class="gutter">
+<main>
+
+<section class="part" id="current">
+  <header class="part-head">
+    <span class="no">1</span>
+    <h2>지금 쓰는 룰 AI</h2>
+    <p>"룰 AI"라고 부르는 것이 둘 있습니다. 게임이 실제로 쓰는 적 AI와, 이 연구에서 따로 만든 턴 계획 AI입니다.</p>
+  </header>
+
+  <div class="block">
+    <h3>두 AI가 한 턴을 두는 법</h3>
+    <div class="flows">
+      <article class="flow">
+        <h4>게임 본체의 적 AI <small>유닛 하나씩</small></h4>
+        <ol class="steps">
+          <li>행동할 수 있는 유닛을 "지금 칠 수 있는 유닛 먼저, 그다음 번호 순"으로 돈다.</li>
+          <li>그 유닛의 후보(지금 칸의 공격 최대 4개, 이동 6개)에 점수를 매긴다.</li>
+          <li>대기보다 확실히 높은 후보가 있으면 그 유닛이 한다. 유닛끼리는 비교하지 않는다.</li>
+          <li>아무도 대기보다 나은 것이 없으면 턴을 끝낸다.</li>
+        </ol>
+      </article>
+      <article class="flow ours">
+        <h4>연구용 턴 계획 AI <small>진영의 한 턴 전체</small></h4>
+        <ol class="steps">
+          <li>지금 판을 복사하고 난수를 고정 씨앗으로 맞춘다. 실행 중 결과가 예측과 다르면 다시 계획한다.</li>
+          <li>유닛마다 후보(공격 조합 전부, 이동만 하는 것 상위 3개)를 만들고, 엔진으로 돌린 판에 판 값을 매긴다.</li>
+          <li>빔 탐색: 남은 유닛의 후보를 적용한 판 가운데 판 값이 높은 4개만 남기고 다음 유닛으로 간다. 누가 먼저 움직일지도 탐색이 고른다.</li>
+          <li>모아 둔 판의 위쪽 몇 개를 "상대 턴을 둬 본 뒤의 판 값"으로 다시 매겨 하나를 고른다.</li>
+          <li>행동하지 않은 유닛마다 벌점을 준다(제자리를 줄이는 규칙).</li>
+          <li>고른 계획의 행동을 하나씩 돌려준다.</li>
+        </ol>
+      </article>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>나란히 놓고 보기</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">게임 본체의 적 AI</th><th scope="col">연구용 턴 계획 AI</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">어디에 있나</th><td>게임 Core의 <code>EnemyAi</code>. 게임이 실제로 쓴다</td><td>시뮬레이터 <code>sim/planner.py</code>. Core 판은 이 연구 저장소에만 있고 조정 에셋에서 고를 때만 돈다</td></tr>
+          <tr><th scope="row">한 번에 정하는 것</th><td>유닛 하나의 행동 하나</td><td>누가 먼저, 어디로, 누구를 — 한 턴 전체</td></tr>
+          <tr><th scope="row">앞을 보는 정도</th><td>이번 행동과 "다음 턴에 칠 수 있나"</td><td>계획이 끝난 판에서 상대 턴 전체를 둬 본다</td></tr>
+          <tr><th scope="row">점수</th><td>준 피해 +1, 처치 +2,000, 우리 손실 −3, 우리 사망 −4,000, 기믹 피해 −4, 교전 거리 +20/칸</td><td>판 값 = 전력(우리) − 전력(상대) − 겁 × 위험 + 기회 × 기회 − 거리 벌점 + 승리 대상 항</td></tr>
+          <tr><th scope="row">조정 값</th><td>셋(목숨값, 위협 비율, 다음 턴 비율). 진영에 한 벌</td><td>설정 이름의 손잡이 20여 개. 진영에 한 벌</td></tr>
+          <tr><th scope="row">턴 사이 기억</th><td>없다</td><td>없다. 12-03에 의도 층에만 국면 기억을 넣었다</td></tr>
+          <tr><th scope="row">속도</th><td>빠르다</td><td>계획 하나에 평균 5초. 개발 빌드의 적 턴 3.5~24초</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">비교할 때 게임 본체의 AI는 시뮬레이터로 옮긴 복제를 씁니다. 복제의 결정은 기믹을 끈 조건에서 게임 Core와 99.8% 같습니다.</p>
+  </div>
+
+  <div class="block">
+    <h3>기준 설정 <code>plan4:g1:l1:i0.25:v1:b1</code>의 성적</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">본 것</th><th scope="col">값</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">게임 AI 복제보다 센가</th><td>뚜렷이 세다(같은 판·상대 묶음 20 대 4, p 0.012). 다만 계획 AI 플레이어 상대에서만이고, 규칙 기반 상대로는 차이가 없다</td></tr>
+          <tr><th scope="row">적 승률</th><td class="num">0.53~0.64. 판마다 0.00~1.00으로 갈린다</td></tr>
+          <tr><th scope="row">메인을 노리나</th><td class="num">닿는 턴에 메인을 친 비율 0.93~0.97(복제 0.58~0.87)</td></tr>
+          <tr><th scope="row">자연스러움</th><td class="num">제자리 0.1%, 칠 수 없을 때 접근 91%, 칠 수 있는데 안 침 10%</td></tr>
+          <tr><th scope="row">제 편 맞힘</th><td class="num">적 턴의 10%(복제 0.3%). 360판에서 220번</td></tr>
+          <tr><th scope="row">어디서 세기가 나오나</th><td>행동 규칙 <code>i0.25</code>와 판 값을 고친 <code>v1</code>·<code>b1</code>. 승리 대상 노림 <code>g1</code>은 득실이 갈리고, 한 턴 더 보기 <code>l1</code>은 <code>g1</code>과 함께일 때만 돕는다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>성격을 내려고 해 본 것</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">한 것</th><th scope="col">방식</th><th scope="col">결과</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">가중치 손잡이<br><span class="lvl">11-18~12-02</span></th><td>진영 전체의 판 값에 성격 항(뭉침, 전열, 별동대 등)을 더한다</td><td>일곱 설정 모두 판정 "아님". 같은 판에서 유닛 결정의 58~85%가 기준과 같다. 성격 항의 크기 14~80, 전력 차 항 1,380</td></tr>
+          <tr><th scope="row">의도 층: 모으기 + 돌입<br><span class="lvl">12-03</span></th><td>국면을 기억하고, 국면의 규칙에 안 맞는 후보를 버린다</td><td>돌입 파도 지표 0.67 → 0.85. 그러나 눈으로 보니 모으기는 까닭 없는 후퇴였다(멀어진 유닛 3% → 26%). 적 승 191 → 136</td></tr>
+          <tr><th scope="row">돌입 규칙만<br><span class="lvl">12-03</span></th><td>주 대상을 맞히는 공격만 → 공격만 → 가까워지는 이동만</td><td>눈 점검 "괜찮아 보임". 적 승 195 → 207. 집단 돌입형 지표 다섯이 모두 성격 쪽. 미리 정한 판정은 다섯 조건 중 셋만 넘었다. 결정의 70%는 기준과 같다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>재는 방법</h3>
+    <ul class="plain">
+      <li><b>시뮬레이터.</b> 게임 스테이지 에셋을 읽어 전투를 끝까지 돌립니다. 기믹은 돌리지 않습니다.</li>
+      <li><b>조건.</b> 일반 15판 × 플레이어 셋 × 씨앗 8 = 설정마다 360판. 아군 구성은 하나입니다.</li>
+      <li><b>판정.</b> 같은 판·상대를 한 묶음으로 보는 순열 검정. 판정 선은 재기 전에 적습니다.</li>
+      <li><b>확인하지 못한 것.</b> 사람 플레이어 상대의 느낌, 기믹을 켠 판에서 계획형 상대와의 세기, 게임 갱신 뒤의 Unity 재생.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="part" id="references">
+  <header class="part-head">
+    <span class="no">2</span>
+    <h2>레퍼런스 게임들의 AI</h2>
+    <p>조사 보고서(출처 255개)와 12-02 조사(출처 14개)에서 옮겼습니다. 게임마다 확인 수준이 달라 표에 따로 적었습니다. 수치는 원문 대조 전입니다.</p>
+  </header>
+
+  <div class="block">
+    <h3>어디에 서 있나</h3>
+    <p class="note">한 번에 정하는 범위로 줄을 세우면, 조사한 게임 대부분과 게임 본체의 적 AI는 왼쪽에, 연구용 계획 AI는 오른쪽 끝에 있습니다.</p>
+    <div class="axis">
+      <article class="bin">
+        <h4>유닛 하나씩, 한 턴만</h4>
+        <p>유닛마다 후보에 점수를 매겨 고른다. 유닛 사이의 조율은 공유 지도 정도다.</p>
+        <ul class="chips"><li>Fire Emblem</li><li>Tactics Ogre: Reborn</li><li>XCOM</li><li>Into the Breach</li><li>Battle Brothers</li><li>Lex Talionis</li><li>OpenXcom</li><li class="us">게임 본체의 적 AI</li></ul>
+      </article>
+      <article class="bin">
+        <h4>일부만 묶어 계획</h4>
+        <p>집중 대상이나 실행 순서처럼 한 가지만 유닛 위에서 정한다.</p>
+        <ul class="chips"><li>Wesnoth(대상 하나 × 공격자 최대 5)</li><li>Gears Tactics(목표와 순서)</li><li>Stratega 룰 에이전트(집중 대상)</li></ul>
+      </article>
+      <article class="bin">
+        <h4>턴 전체를 탐색</h4>
+        <p>누가 먼저, 어디로, 누구를 한꺼번에 찾는다. 상용 사례로는 확인되지 않았다.</p>
+        <ul class="chips"><li>Stratega 빔 탐색 코드</li><li>연구용 논문들</li><li class="us">연구용 턴 계획 AI</li></ul>
+      </article>
+    </div>
+    <div class="axis-cap"><span>← 한 번에 정하는 범위가 좁다</span><span>넓다 →</span></div>
+  </div>
+
+  <div class="block">
+    <h3>상용 게임</h3>
+    <div class="scroll">
+      <table class="wide">
+        <thead><tr><th scope="col">게임</th><th scope="col">어떻게 고르나</th><th scope="col">성격·유형을 어떻게 내나</th><th scope="col">여러 유닛</th><th scope="col">확인 수준</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fire Emblem<br><span class="lvl">GBA 3부작</span></th><td>유닛마다 스크립트 둘(행동 → 실패하면 이동). 무기-대상 조합마다 점수를 더해 최고점. 처치 50 고정, 기대 피해 상한 40, 받을 반격은 같은 단위로 뺀다</td><td>유닛마다 32행 계수표의 한 줄. 회복 모드는 들어가는 값과 나오는 값이 다르다</td><td>종류값으로 정렬해 하나씩. 협동은 "주변 아군" 가산과 공용 위험 지도뿐</td><td class="lvl">커뮤니티 역분석, 디컴파일 코드</td></tr>
+          <tr><th scope="row">Fire Emblem Heroes</th><td>점수 합이 아니라 차례가 정해진 우선순위. 행동 하나마다 다시 평가</td><td>-</td><td>우선순위 목록</td><td class="lvl">커뮤니티 관찰</td></tr>
+          <tr><th scope="row">Tactics Ogre: Reborn</th><td>갈 수 있는 모든 칸 × 모든 행동을 전수 평가. 칸 평가 + 행동 평가 − 비용</td><td><b>계수 차이.</b> 반격 계수 0이면 무모한 유닛, 호위 계수를 올리면 지키는 유닛. 활·마법은 사거리만큼 떨어진 칸이 최고점</td><td>유닛 하나, 한 턴. 전체를 지휘하는 층도 앞수 읽기도 없다</td><td class="lvl">개발자 강연의 보도 세 편</td></tr>
+          <tr><th scope="row">XCOM: Enemy Unknown</th><td>칸 점수로 이동을 먼저, 그다음 능력</td><td>종족마다 같은 변수의 가중을 바꾼다</td><td>유닛마다 따로</td><td class="lvl">강연 보도(일부 엇갈림)</td></tr>
+          <tr><th scope="row">XCOM 2</th><td>능력은 행동 트리, 대상은 점수 노드의 합, 이동은 가중치 프로필</td><td>프로필</td><td>-</td><td class="lvl">모드의 설정 파일</td></tr>
+          <tr><th scope="row">Gears Tactics</th><td>유닛마다 행동 트리. 그 위에 목표를 주는 층과 실행 순서를 짜는 층</td><td>유닛 종류마다 행동 트리</td><td><b>확인된 상용 게임 가운데 유일하게 순서를 계획한다</b></td><td class="lvl">개발자가 쓴 글</td></tr>
+          <tr><th scope="row">Into the Breach</th><td>맞히는 대상에 점수(플레이어 5, 건물 5, 제 편 −2). 위치 점수는 따로 두고 음수면 버린다. 최고점들 가운데 무작위</td><td>-</td><td>앞 유닛이 겨눈 칸을 뒤 유닛에게 위험 칸으로 넘길 뿐</td><td class="lvl">개발자 문서</td></tr>
+          <tr><th scope="row">Battle Brothers</th><td>행동마다 효용을 매기고 낮은 것을 버린 뒤 가중 무작위</td><td><b>적 종류마다 행동 묶음과 점수 재료가 다르다.</b> 좀비는 일부러 깎았다</td><td>-</td><td class="lvl">개발 블로그(원문 확인)</td></tr>
+          <tr><th scope="row">Shadowrun: Dragonfall</th><td>세 단 스크립트(반응 → 특수 조건 → 보통 전투)</td><td>기획자가 스크립트를 고친다</td><td>-</td><td class="lvl">조사 보고(원문 미확인)</td></tr>
+          <tr><th scope="row">Wargroove</th><td>열 지도로 모든 명령에 점수. 상대 수는 흉내 내지 않는다</td><td>-</td><td>"지원" 지도로 혼자 나가는 것을 막는다</td><td class="lvl">조사 보고(원문 미확인)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>공개 코드</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">구현</th><th scope="col">어떻게 고르나</th><th scope="col">성격</th><th scope="col">여러 유닛</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Battle for Wesnoth</th><td>행동 종류마다 고정 점수(다친 유닛 후퇴 192,000 &gt; 전투 100,000 &gt; 목표로 이동 20,000). 매번 다시 평가해 최고 하나를 실행</td><td><code>aggression</code>(내 손해 항에 1 − 값을 곱함), <code>caution</code>. 따로 붙이는 행동 유형(경비, 겁쟁이, 잠복)</td><td>전투만 조합을 평가. 첫 수만 실행하고 다시 계획</td></tr>
+          <tr><th scope="row">Lex Talionis</th><td>행동 목록을 위에서부터 시도. (아이템, 대상, 칸) 전수 평가</td><td><code>offense_bias</code> 하나</td><td>유닛 하나씩</td></tr>
+          <tr><th scope="row">OpenXcom</th><td>순찰·매복·전투·도주 모드를 가중 추첨. 지금 모드에 1.1배</td><td>모드</td><td>유닛마다 따로</td></tr>
+          <tr><th scope="row">UFO: Alien Invasion</th><td>모든 칸 × 사격 방식을 상수 합으로 평가. 위험 지형 −500</td><td>사기 상태에 따라 평가 함수를 바꾼다</td><td>뭉침 벌점뿐</td></tr>
+          <tr><th scope="row">Commander Wars</th><td>점령 → 사격 → 수리 → 이동 순서의 단계. 피해를 자금으로 환산</td><td>설정 파일의 가중치</td><td>적에게서 먼 유닛부터</td></tr>
+          <tr><th scope="row">Stratega</th><td>룰 기반 전투 에이전트: 턴마다 집중 대상 하나 → 유닛마다 공격 → 치유 → 이동</td><td>-</td><td>집중 대상 공유</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>여러 사례가 같이 하는 것</h3>
+    <ul class="plain">
+      <li><b>유닛 하나씩, 한 턴만 본다.</b> 깊은 탐색은 드뭅니다.</li>
+      <li><b>성격은 계수 묶음이 바탕이다.</b> 유닛이나 유닛 종류에 겁니다.</li>
+      <li><b>그 위에 단단한 틀을 얹는다.</b> 행동 종류의 우선순위, 조건으로 버리기, 스크립트, 모드.</li>
+      <li><b>항에 상한을 두고 단위를 맞춘다.</b> 처치는 큰 고정 점수, 나머지는 상한 안에 둡니다.</li>
+      <li><b>협동은 공유 지도나 위 층에서 나온다.</b> 위험 지도, 주변 아군 가산, 집중 대상.</li>
+      <li><b>목표는 세기가 아니다.</b> 읽을 수 있음, 공정하게 느껴짐, 종류마다 다름입니다.</li>
+      <li><b>난이도는 판단 밖에서 조절한다.</b> 동시에 교전하는 적 수의 상한, 차선을 고르는 빈도.</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h3>기법 문헌의 처방</h3>
+    <ul class="plain">
+      <li><b>가중치는 줄이고 조건으로 쓴다.</b> "왼쪽일수록 가산" 대신 "왼쪽이 아닌 칸은 무효". 가중치는 한두 개가 이상적이라고 합니다.</li>
+      <li><b>큰 값 하나가 나머지를 뭉갠다.</b> 정규화의 함정입니다. 탐색과 함께 쓰는 평가식은 값의 범위가 탐색의 행동까지 바꿉니다.</li>
+      <li><b>순위와 무게를 나눈다.</b> 순위로 범주를 가르고 무게로 그 안에서 고릅니다.</li>
+      <li><b>성격과 탐색을 함께 쓸 때는 성격으로 수를 정렬하고 자른다.</b> 우리 구조에 가장 가까운 처방입니다.</li>
+      <li><b>플레이어는 판단 차이를 잘 알아보지 못한다.</b> 12명이 AI 22종과 둔 실험에서 다수가 전략을 알아맞힌 AI는 2종이었습니다. 그래서 판단을 정교하게 하는 일보다 보이게 하는 일을 권합니다.</li>
+      <li><b>단순한 룰 기반이 기본형 탐색과 같거나 더 셌다.</b> 탐색이 넘은 것은 도메인 지식을 넣은 뒤였습니다.</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h3>조사가 찾지 못한 것</h3>
+    <ul class="plain">
+      <li>빔 탐색으로 한 턴의 여러 유닛을 계획하는 것을 다룬 논문이나 실무 글.</li>
+      <li>"유닛별 계수 묶음이면 성격이 플레이어 눈에 보인다"를 실험으로 보인 자료.</li>
+      <li>평가 가중치를 흔들었을 때 승률이 얼마나 변하는지를 체계적으로 보고한 논문.</li>
+      <li>Final Fantasy Tactics, Disgaea, 슈퍼로봇대전, Triangle Strategy의 AI 자료.</li>
+    </ul>
+    <p class="note">"찾지 못했다"는 "없다"가 아닙니다. 표본도 자료가 공개된 게임에 치우쳐 있습니다.</p>
+  </div>
+</section>
+
+<section class="part" id="limits">
+  <header class="part-head">
+    <span class="no">3</span>
+    <h2>그에 비춘 한계와 문제점</h2>
+    <p>갈래를 셋으로 나눴습니다. 섞어 두면 AI를 고쳐서 풀릴 것과 아닌 것이 가려지지 않기 때문입니다.</p>
+  </header>
+
+  <ul class="kinds">
+    <li><span><span class="tag s">구조</span></span><b>AI를 고치면 풀릴 수 있는 것</b><span class="d">성격을 건 자리, 항의 크기, 긴 적 턴, 보이지 않는 판단.</span></li>
+    <li><span><span class="tag m">측정</span></span><b>재는 방법의 문제</b><span class="d">상대가 같은 계획 코드, 사람 눈 점검이 적음, 판정 선.</span></li>
+    <li><span><span class="tag e">환경</span></span><b>AI를 고쳐도 그대로인 것</b><span class="d">유닛 네 종류, 좁고 짧은 판, 아군 구성 하나.</span></li>
+  </ul>
+
+  <div class="block">
+    <h3><span class="tag s">구조</span> AI 구조의 한계</h3>
+    <div class="scroll">
+      <table class="wide">
+        <thead><tr><th scope="col">#</th><th scope="col">문제</th><th scope="col">우리 쪽 근거</th><th scope="col">레퍼런스는</th></tr></thead>
+        <tbody>
+          <tr><td class="id">S1</td><td><b>성격을 진영 전체의 판 값 하나에 걸었다.</b> 유닛 종류별 계수도 행동도 없다</td><td>가중치 설정 일곱 모두 "아님". 유닛 결정의 58~85%가 기준과 같다</td><td>유닛마다 계수표의 한 줄, 유닛별 계수, 종류별 행동 묶음</td></tr>
+          <tr><td class="id">S2</td><td><b>항의 크기가 맞지 않는다.</b> 정규화도 상한도 없다</td><td>전력 차 1,380 · 위험 238 · 기회 274에 견줘 뭉침 80 · 전열 14</td><td>항마다 상한, 처치는 고정 점수</td></tr>
+          <tr><td class="id">S3</td><td><b>한 턴 전체 탐색과 응수 예측이 성격 차이를 지운다</b>(추정. 따로 재지 않았다)</td><td>가장 잘 된 돌입 규칙만도 결정의 70%가 기준과 같다</td><td>유닛별 탐욕이 주류. 탐색을 쓸 때는 성격으로 수를 정렬·자른다</td></tr>
+          <tr><td class="id">S4</td><td><b>금지와 우선순위를 가중치로 다뤘다.</b> 12-03에 거르기를 처음 넣었고, 넣은 부분은 됐다</td><td>돌입 규칙: 세기 유지, 지표 다섯이 움직임</td><td>조건으로 버리기, 행동 종류의 고정 우선순위</td></tr>
+          <tr><td class="id">S5</td><td><b>턴 사이의 기억과 모드가 없다.</b> 국면 하나를 넣었지만 모으기 규칙을 잘못 적었다</td><td>모으는 턴에 26%가 플레이어에게서 멀어졌다(기준 3%)</td><td>회복 모드의 이력, 지금 모드에 1.1배</td></tr>
+          <tr><td class="id">S6</td><td><b>제 편을 맞힌다</b></td><td>적 턴의 10%(게임 AI 복제 0.3%). 고르는 이유는 아직 보지 않았다</td><td>제 편은 음수 점수, 앞 유닛이 겨눈 칸을 위험 칸으로 넘김</td></tr>
+          <tr><td class="id">S7</td><td><b>적 턴이 길고 상한이 없다</b></td><td>개발 빌드 적 턴 3.5~24초. 예산이 없고, 다 계획한 뒤에야 첫 행동이 나온다</td><td>턴 중간 멈춤은 2초쯤, 계산 횟수로 예산, 먼 유닛은 규칙으로</td></tr>
+          <tr><td class="id">S8</td><td><b>판단이 보이지 않는다</b></td><td>고른 계획의 항별 내역만 남는다. 버린 후보의 점수와 사유는 남지 않는다</td><td>"왜 저기가 아니라 여기인가"에 답하는 시각화, 유닛별 계획 기록</td></tr>
+          <tr><td class="id">S9</td><td><b>난이도를 조절할 수단이 없다</b></td><td>목표 값이 없고 손잡이는 빔 폭뿐</td><td>판단 밖에서 조절(교전 수 상한, 차선 고르기)</td></tr>
+          <tr><td class="id">S10</td><td><b>게임 본체의 AI와 꼴이 다르다</b></td><td>본체는 유닛별 점수, 연구용은 턴 전체 탐색. Core 판은 이 저장소에만 있다</td><td>주류는 본체 쪽 꼴</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3><span class="tag m">측정</span> 측정의 한계</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">문제</th><th scope="col">근거</th></tr></thead>
+        <tbody>
+          <tr><td class="id">M1</td><td><b>세기의 근거가 좁다</b></td><td>뚜렷이 센 상대가 하나이고, 그 상대는 같은 계획 코드를 쓴다. 규칙 기반 상대로는 게임 AI 복제와 차이가 없다</td></tr>
+          <tr><td class="id">M2</td><td><b>사람 눈으로 본 것이 적다</b></td><td>지표가 넘은 것과 눈에 보이는 것이 두 번 어긋났다. 눈 점검은 한 사람이 네 판을 본 것이 가장 많다</td></tr>
+          <tr><td class="id">M3</td><td><b>판정 선이 잘못 잡힌 곳이 있었다</b></td><td>"공격 없는 판 0"은 기준도 못 넘었다. "15판 중 12판"은 전체가 선을 넘어도 걸렸다</td></tr>
+          <tr><td class="id">M4</td><td><b>기믹이 없는 판에서 쟀다</b></td><td>실제 게임에서는 결정의 15%쯤이 기믹 때문에 달라진다</td></tr>
+          <tr><td class="id">M5</td><td><b>조정과 검증이 같은 판·같은 상대다</b></td><td>씨앗만 나눴다. 판 15개와 상대 셋은 늘 같다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3><span class="tag e">환경</span> 환경의 한계</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">사실</th><th scope="col">근거</th></tr></thead>
+        <tbody>
+          <tr><td class="id">E1</td><td><b>적 유닛이 네 종류뿐이다</b></td><td>15판의 처음 배치: 포병 21기, 중장 14기, 메인 직군 28기, 기병 27기. 역할은 사거리와 이동 수치에서 이미 갈린다</td></tr>
+          <tr><td class="id">E2</td><td><b>역할 지표 대부분이 이미 선 안이다</b></td><td>메인 직군과 포병의 지표 다섯은 기준도 복제도 선 안. 밖인 것은 "중장이 맞아 준다"와 "기병이 떨어진 상대를 노린다"</td></tr>
+          <tr><td class="id">E3</td><td><b>판이 좁고 전투가 짧다</b></td><td>13×13과 15×15. 전투 길이 중앙 6라운드. 첫 적 턴에 적의 77%가 이미 플레이어 사거리 안</td></tr>
+          <tr><td class="id">E4</td><td><b>판 결과를 판 전력이 정하는 곳이 있다</b></td><td>두 판은 어떤 설정도 못 이기고, 한 판은 거의 늘 이긴다</td></tr>
+          <tr><td class="id">E5</td><td><b>아군 구성이 하나다</b></td><td>한 가지 구성으로만 쟀다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>아직 모르는 것</h3>
+    <ul class="plain">
+      <li>S1(성격을 건 자리), S2(항의 크기), S3(탐색) 가운데 무엇이 성격을 가장 많이 묻었는지는 재지 않았습니다.</li>
+      <li>환경의 한계가 크다면, AI를 어떻게 고쳐도 "성격이 눈에 보인다"에 닿지 못할 수 있습니다.</li>
+      <li>레퍼런스는 "이렇게 만든다"를 말해 줄 뿐, "이렇게 만들면 눈에 보인다"를 말해 주지는 않습니다.</li>
+    </ul>
+  </div>
+
+  <div class="block">
+    <h3>개선 방향을 잡기 전에 정할 것</h3>
+    <ul class="plain">
+      <li>보고 싶은 것이 유닛의 역할인가, 진영의 태도(무모함·신중함·집중)인가.</li>
+      <li>세기를 얼마나 내줄 수 있나.</li>
+      <li>게임 본체에 옮길 것인가, 연구 저장소 안의 결과로 둘 것인가.</li>
+      <li>LLM 비교의 룰 쪽 기준으로 무엇을 쓸 것인가.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="gutter">
+    <ul>
+      <li>우리 쪽 수치는 시뮬레이터 측정(11-30 ~ 12-03)에서 옮겼습니다. 사람 플레이어를 상대로 잰 값은 없습니다.</li>
+      <li>레퍼런스 쪽 내용은 조사 보고서의 정리를 옮긴 것이고, 수치는 원문 대조 전입니다.</li>
+      <li>원본 문서: 연구 저장소의 <code>LLMTest/docs/2026-12-04-rule-ai-summary-references-limits.md</code></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>
