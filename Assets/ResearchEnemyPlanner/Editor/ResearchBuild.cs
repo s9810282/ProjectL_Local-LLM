@@ -35,20 +35,53 @@ internal static class ResearchBuild
             // 개발 빌드: 개발 진입(전투로 바로)과 계획 AI 진단 줄이 들어간다.
             options = BuildOptions.Development
         };
+        // 실행 인자 -researchBackend il2cpp가 있으면 이 빌드 동안만 스크립팅 뒷단을 IL2CPP로 바꾸고, 끝나면 되돌린다
+        // (할당 줄이기 설계 Q-AR1 B: 같은 코드를 IL2CPP로 빌드해 계획 시간을 재는 측정). 인자가 없으면 프로젝트 설정 그대로다.
+        // 코드 걷기(스트리핑)는 가장 약한 단계로 둔다: 자동 재생이 게임의 비공개 멤버를 이름으로 찾는다.
+        var standalone = NamedBuildTarget.Standalone;
+        var previousBackend = PlayerSettings.GetScriptingBackend(standalone);
+        var previousStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+        bool il2cpp = WantsIl2Cpp();
+        if (il2cpp)
+        {
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Minimal);
+        }
+        var usedBackend = PlayerSettings.GetScriptingBackend(standalone);
         Active = true;
         BuildReport report;
         try { report = BuildPipeline.BuildPlayer(options); }
-        finally { Active = false; }
+        finally
+        {
+            Active = false;
+            if (il2cpp)
+            {
+                PlayerSettings.SetScriptingBackend(standalone, previousBackend);
+                PlayerSettings.SetManagedStrippingLevel(standalone, previousStripping);
+            }
+        }
         var summary = report.summary;
         text.AppendLine($"status={(summary.result == BuildResult.Succeeded ? "ok" : "build-" + summary.result)} errors={summary.totalErrors} seconds={summary.totalTime.TotalSeconds:F0}");
         text.AppendLine("output=" + OutputPath);
-        text.AppendLine("backend=" + PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone));
+        text.AppendLine("backend=" + usedBackend);
         int shown = 0;
         foreach (var step in report.steps)
             foreach (var message in step.messages)
                 if (message.type == LogType.Error && shown++ < 10)
                     text.AppendLine("error: " + message.content.Split('\n')[0]);
-        return text.ToString();
+        string result = text.ToString();
+        // 배치 모드(-executeMethod)에서는 결과를 돌려받는 쪽이 없으므로 로그에 남긴다.
+        Debug.Log("[ResearchBuild] " + result.Replace("\n", " | "));
+        return result;
+    }
+
+    private static bool WantsIl2Cpp()
+    {
+        var arguments = Environment.GetCommandLineArgs();
+        for (int index = 0; index + 1 < arguments.Length; index++)
+            if (string.Equals(arguments[index], "-researchBackend", StringComparison.OrdinalIgnoreCase))
+                return string.Equals(arguments[index + 1], "il2cpp", StringComparison.OrdinalIgnoreCase);
+        return false;
     }
 }
 

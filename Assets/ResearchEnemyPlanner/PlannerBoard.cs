@@ -111,6 +111,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// 플레이어 행동은 명령 계산(<see cref="CombatCommandCalculator.Calculate"/>)으로 돌리고 <see cref="CombatCommandComposition.Project"/>로
     /// 다음 판을 만든다. 거절이면 null이다. 후보 하나를 돌리다 Core 검사 예외(<see cref="InvalidOperationException"/>·<see cref="ArgumentException"/>)가
     /// 나면 그 후보만 거절로 보고 <see cref="Failures"/>를 센다(계획 전체를 버리지 않게).
+    /// 일꾼 묶음마다 하나씩 두고 한 번에 한 스레드만 쓴다. 계획 전체의 수는 묶음마다 센 것의 합이다(<see cref="PlannerWorkers"/>).
     /// </summary>
     internal sealed class PlannerSimulator
     {
@@ -129,6 +130,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         /// <summary>
         /// 측정 전용(정산 되풀이 세기, 병렬 설계 §21): 정산 하나마다 (입력, 적 결정 또는 null)을 알린다. 평소에는 null이라 아무 일도 하지 않는다.
+        /// 정산을 도는 스레드에서 부른다. 일꾼이 여럿이면 여러 스레드가 함께 부르므로, 이것을 쓰는 측정은 일꾼 1명으로 돌린다(여러 코어 설계 MC7).
         /// </summary>
         internal static Action<CombatCommandInput, EnemyDecision> Observe;
 

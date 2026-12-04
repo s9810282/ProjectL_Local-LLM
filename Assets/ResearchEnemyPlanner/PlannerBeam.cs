@@ -35,19 +35,26 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         private readonly PlannerState _root;
-        private readonly PlannerEvaluator _evaluator;
-        private readonly PlannerSimulator _simulator;
+        private readonly PlannerWorkers _workers;
+        private readonly EnemyTurnPlannerStyle _style;
 
         internal Node Start { get; private set; }
         internal Node Best { get; private set; }
         internal List<Node> Pool { get; } = new List<Node>();
         internal int BeamSteps { get; private set; }
 
-        internal PlannerBeam(PlannerState root, PlannerEvaluator evaluator, PlannerSimulator simulator)
+        /// <param name="workers">이 계획의 일꾼 묶음들. 단계마다의 일(판 × 유닛)을 여기에 맡긴다(여러 코어 설계 MC3).</param>
+        internal PlannerBeam(PlannerState root, PlannerWorkers workers)
         {
             _root = root ?? throw new ArgumentNullException(nameof(root));
-            _evaluator = evaluator ?? throw new ArgumentNullException(nameof(evaluator));
-            _simulator = simulator ?? throw new ArgumentNullException(nameof(simulator));
+            _workers = workers ?? throw new ArgumentNullException(nameof(workers));
+            _style = workers.Style;
+        }
+
+        /// <summary>측정 도구용: 평가기·시뮬레이터 한 벌로 일꾼 하나짜리 빔을 만든다.</summary>
+        internal PlannerBeam(PlannerState root, PlannerEvaluator evaluator, PlannerSimulator simulator)
+            : this(root, new PlannerWorkers(evaluator, simulator))
+        {
         }
 
         /// <summary>
@@ -58,7 +65,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// </summary>
         internal double IdleCost(Node node)
         {
-            double rate = _evaluator.Style.MustAct;
+            double rate = _style.MustAct;
             if (rate <= 0) return 0.0;
             double total = 0.0;
             var characters = node.State.Input.Characters;
@@ -67,7 +74,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 var unit = characters.SingleOrDefault(c => c.EntityId.Value == id);
                 if (unit == null || !PlannerEvaluator.OnField(unit) || unit.ActionUse != UnitActionUse.Available) continue;
                 double power = (double)unit.Stats.EffectiveAttackPower * unit.Health.MaxHealth;
-                total += rate * (PlannerEvaluator.IsMain(unit) ? power * _evaluator.Style.MainWeight : power);
+                total += rate * (PlannerEvaluator.IsMain(unit) ? power * _style.MainWeight : power);
             }
             return total;
         }
@@ -80,7 +87,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var movable = PlannerEvaluator.Living(_root.Input, Owner.Enemy)
                 .Where(u => u.ActionUse == UnitActionUse.Available || u.ActionUse == UnitActionUse.Moved)
                 .Select(u => u.EntityId.Value).ToArray();
-            Start = new Node(_root, movable, Array.Empty<(EnemyDecision, string)>(), _evaluator.Value(_root));
+            Start = new Node(_root, movable, Array.Empty<(EnemyDecision, string)>(), _workers.Main.Evaluator.Value(_root));
             Best = Start;
             Pool.Add(Start);
             var seen = new HashSet<string> { PlannerBoard.Signature(_root.Input) };
@@ -88,8 +95,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             yield return 0;
             while (frontier.Count > 0)
             {
-                var children = new Dictionary<string, Node>();
-                var order = new List<string>();
+                // 이 단계의 일 = (남긴 판, 남은 유닛) 짝 하나. 일 번호 순서 = 판 순서 → 유닛 ID 순서(여러 코어 설계 MC3).
+                var jobs = new List<(Node node, int id, CharacterCombatFacts unit)>();
                 foreach (var node in frontier)
                 {
                     if (node.State.IsEnded) continue;
@@ -97,27 +104,40 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     {
                         var unit = node.State.Input.Characters.SingleOrDefault(c => c.EntityId.Value == id);
                         if (unit == null || !PlannerEvaluator.OnField(unit)) continue;
-                        var scored = new List<(PlannerOption option, PlannerState after, double value, string moved)>();
-                        foreach (var _ in CandidateSteps(node.State, unit, scored)) yield return 0;
-                        var remaining = node.Remaining.Where(r => r != id).ToArray();
-                        foreach (var (option, after, value, moved) in scored)
+                        jobs.Add((node, id, unit));
+                    }
+                }
+                // 일마다 후보를 만들어 돌리고 값 매긴다. 일끼리는 서로의 결과를 읽지 않으므로 일꾼들이 나눠 돈다.
+                var results = new List<(PlannerOption option, PlannerState after, double value, string moved)>[jobs.Count];
+                foreach (var _ in _workers.Run(jobs.Count, (worker, index) => CandidateSteps(worker.Evaluator, worker.Simulator,
+                             jobs[index].node.State, jobs[index].unit,
+                             results[index] = new List<(PlannerOption, PlannerState, double, string)>())))
+                    yield return 0;
+                // 일 번호 순서로 합친다. 순서가 일꾼 수와 상관없으므로 같은 판 합치기·상위 K개 고르기의 결과도 같다.
+                var children = new Dictionary<string, Node>();
+                var order = new List<string>();
+                for (int index = 0; index < jobs.Count; index++)
+                {
+                    var node = jobs[index].node;
+                    int id = jobs[index].id;
+                    var remaining = node.Remaining.Where(r => r != id).ToArray();
+                    foreach (var (option, after, value, moved) in results[index])
+                    {
+                        var steps = new List<(EnemyDecision, string)>(node.Steps);
+                        string afterSignature = PlannerBoard.Signature(after.Input);
+                        if (option.Path != null && option.HasAttack) steps.Add((option.MoveDecision, moved));
+                        steps.Add((option.HasAttack ? option.AttackDecision : option.MoveDecision, afterSignature));
+                        string key = afterSignature + (after.IsEnded ? "#" + after.Outcome : "");
+                        if (!children.TryGetValue(key, out var existing))
                         {
-                            var steps = new List<(EnemyDecision, string)>(node.Steps);
-                            string afterSignature = PlannerBoard.Signature(after.Input);
-                            if (option.Path != null && option.HasAttack) steps.Add((option.MoveDecision, moved));
-                            steps.Add((option.HasAttack ? option.AttackDecision : option.MoveDecision, afterSignature));
-                            string key = afterSignature + (after.IsEnded ? "#" + after.Outcome : "");
-                            if (!children.TryGetValue(key, out var existing))
-                            {
-                                order.Add(key);
-                                children[key] = new Node(after, remaining, steps, value);
-                            }
-                            else if (existing.Value < value) children[key] = new Node(after, remaining, steps, value);
+                            order.Add(key);
+                            children[key] = new Node(after, remaining, steps, value);
                         }
+                        else if (existing.Value < value) children[key] = new Node(after, remaining, steps, value);
                     }
                 }
                 // 같은 값이면 먼저 만든 것(시뮬레이터의 안정 정렬과 같다).
-                frontier = order.Select(k => children[k]).OrderByDescending(n => n.Value).Take(_evaluator.Style.Beam).ToList();
+                frontier = order.Select(k => children[k]).OrderByDescending(n => n.Value).Take(_style.Beam).ToList();
                 if (frontier.Count > 0) BeamSteps++;
                 foreach (var node in frontier)
                     if (seen.Add(PlannerBoard.Signature(node.State.Input) + (node.State.IsEnded ? "#" + node.State.Outcome : "")))
@@ -132,16 +152,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>
         /// 유닛 하나의 확장 후보: 공격이 든 조합 전부 + 이동만은 빠른 이동 점수 상위 몇 개 → V 상위 N개.
         /// 시뮬레이터 <c>_candidates</c>와 같은 꼴. 결과 = (옵션, 뒤 판, V, 이동 + 공격이면 이동 뒤 판 서명).
+        /// 빔 한 단계의 일 하나다. 넘겨받은 평가기·시뮬레이터(일꾼 묶음 하나)만 쓰고 빔의 상태는 읽지 않는다(여러 스레드가 함께 돈다).
         /// </summary>
-        private IEnumerable<int> CandidateSteps(PlannerState board, CharacterCombatFacts unit,
-            List<(PlannerOption, PlannerState, double, string)> output)
+        internal static IEnumerable<int> CandidateSteps(PlannerEvaluator evaluator, PlannerSimulator simulator, PlannerState board,
+            CharacterCombatFacts unit, List<(PlannerOption, PlannerState, double, string)> output)
         {
             var options = new List<PlannerOption>();
-            foreach (var _ in PlannerCandidates.EnemySteps(board, unit, _simulator, options)) yield return 0;
+            foreach (var _ in PlannerCandidates.EnemySteps(board, unit, simulator, options)) yield return 0;
             var attacks = options.Where(o => o.HasAttack).ToList();
             var moves = options.Where(o => !o.HasAttack)
-                .Select(o => (option: o, score: _evaluator.QuickMoveScore(board.Input, unit, o.Path.Endpoint)))
-                .OrderByDescending(p => p.score).Take(_evaluator.Style.MoveOnly).Select(p => p.option);
+                .Select(o => (option: o, score: evaluator.QuickMoveScore(board.Input, unit, o.Path.Endpoint)))
+                .OrderByDescending(p => p.score).Take(evaluator.Style.MoveOnly).Select(p => p.option);
             var scored = new List<(PlannerOption, PlannerState, double, string)>();
             foreach (var option in attacks.Concat(moves))
             {
@@ -149,15 +170,15 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 string moved = null;
                 if (option.HasAttack && option.Moved != null)
                 {
-                    after = _simulator.ApplyEnemy(option.Moved, option.AttackDecision);
+                    after = simulator.ApplyEnemy(option.Moved, option.AttackDecision);
                     moved = PlannerBoard.Signature(option.Moved.Input);
                 }
                 else if (option.MoveSimulated) after = option.Moved;
-                else after = _simulator.ApplyEnemy(board, option.HasAttack ? option.AttackDecision : option.MoveDecision);
-                if (after != null) scored.Add((option, after, _evaluator.Value(after), moved));
+                else after = simulator.ApplyEnemy(board, option.HasAttack ? option.AttackDecision : option.MoveDecision);
+                if (after != null) scored.Add((option, after, evaluator.Value(after), moved));
                 yield return 0;
             }
-            output.AddRange(scored.OrderByDescending(s => s.Item3).Take(_evaluator.Style.PerUnit));
+            output.AddRange(scored.OrderByDescending(s => s.Item3).Take(evaluator.Style.PerUnit));
         }
     }
 }

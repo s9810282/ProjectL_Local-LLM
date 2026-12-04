@@ -105,7 +105,9 @@ namespace ProjectL.Tests.CoreIntegration
                 "nextTurnApproachPercent", DumpNum(settings.NextTurnApproachPercent),
                 "rounds", DumpNum(rounds), "scripts", DumpStr(string.Join(",", scripts)), "gimmicks", DumpBool(gimmicks),
                 "stages", DumpStr(string.Join(",", stages.Select(s => s.StageKey))),
-                "subs", DumpStr(string.Join(",", DumpSubs))), new UTF8Encoding(false));
+                "subs", DumpStr(string.Join(",", DumpSubs)),
+                // 소스 지문(다른 프로세스 설계 OP7): 이 Unity 어셈블리의 지문을 남겨 계획 프로그램의 지문과 견줄 수 있게 한다.
+                "sourceFingerprint", DumpStr(PlannerRemoteProtocol.Fingerprint())), new UTF8Encoding(false));
 
             var errors = new List<string>();
             var runLines = new List<string> { "stage\tscript\trounds\tdecisions\tfinished\toutcome\tdeployment\tnotes\terror" };
@@ -524,7 +526,7 @@ namespace ProjectL.Tests.CoreIntegration
             double goal = evaluator.GoalTerm(fair);
             double total = evaluator.Value(new PlannerState(fair, StageOutcome.InProgress));
             var stats = plan.Stats;
-            return DumpObj(
+            string body = DumpObj(
                 "steps", DumpArr(plan.Decisions.Select(DumpAction)),
                 "seed", DumpNum(PlannerBoard.Seed(input)),
                 "root", DumpObj("assets", DumpReal(mine), "opponentAssets", DumpReal(theirs), "risk", DumpReal(risk),
@@ -542,7 +544,19 @@ namespace ProjectL.Tests.CoreIntegration
                     "hazardFacts", DumpNum(stats.HazardFacts), "hazardQueries", DumpNum(stats.HazardQueries),
                     "hazardMemoHits", DumpNum(stats.HazardMemoHits), "hazardMs", DumpReal(stats.HazardMilliseconds),
                     "reachComputations", DumpNum(stats.ReachComputations), "coverComputations", DumpNum(stats.CoverComputations),
-                    "reachMs", DumpReal(stats.ReachMilliseconds)));
+                    "reachMs", DumpReal(stats.ReachMilliseconds),
+                    "workers", DumpNum(stats.Workers), "bundles", DumpNum(stats.Bundles)));
+            return DumpJobsOn ? DumpMerge(body, DumpObj("jobs", DumpJobs(input, plan, style))) : body;
+        }
+
+        // 일 크기(여러 코어 설계 MC-0, LLMTest/docs/2026-12-02-planner-multicore-design.md): 환경 변수 RESEARCH_DUMP_JOBS=on일 때만,
+        // 계획을 세운 그 판에서 탐침을 한 번 더 돌려 빔의 (판, 유닛) 일과 다시 매김 후보마다의 시간을 적는다. 끄면 출력은 전과 같다.
+        private static readonly bool DumpJobsOn = Environment.GetEnvironmentVariable("RESEARCH_DUMP_JOBS") == "on";
+
+        private static string DumpJobs(CombatCommandInput input, EnemyTurnPlan plan, EnemyTurnPlannerStyle style)
+        {
+            var result = ProjectL.Research.Measurement.PlannerJobProbe.Measure(input, Rules, style);
+            return ProjectL.Research.Measurement.PlannerJobProbe.Json(result, plan.Decisions.SequenceEqual(result.Decisions));
         }
 
         // 시작 판의 기믹 노출(기믹 경고 읽기 계획 TP-9): 필드에 산 유닛마다 공통 위험 예보의 답. 성향의 무게와 상관없이 무게 1로 만들어 적는다.

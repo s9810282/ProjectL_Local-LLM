@@ -95,7 +95,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             Action<bool> waiting)
         {
             var cancel = new CancellationTokenSource();
-            var task = Task.Run(() => Run(input, rules, style, cancel.Token), cancel.Token);
+            // 일꾼 수는 부르는 쪽(메인 스레드)에서 한 번 읽어 넘긴다(여러 코어 설계 MC5).
+            int workers = EnemyTurnPlannerConfig.Workers;
+            var task = Task.Run(() => Run(input, rules, style, workers, cancel.Token), cancel.Token);
             // 버려진 계산의 예외도 관찰해 둔다(관찰하지 않은 작업 예외 경고를 막는다). 취소 신호는 계산이 끝난 뒤 버린다.
             task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             task.ContinueWith(_ => cancel.Dispose());
@@ -127,41 +129,38 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 일 스레드에서 도는 계획 하나. 계획의 멈춤 자리(행동 정산 한 번 단위)마다 취소를 확인한다.
         /// 계산 동안만 스레드 우선순위를 <see cref="EnemyTurnPlannerConfig.WorkerPriority"/>로 바꾸고 끝나면 되돌린다(우선순위 실험).
         /// 스레드 풀 스레드라 되돌리지 않으면 다른 작업이 낮은 우선순위를 물려받는다.
+        /// 일꾼이 둘 이상이면 이 스레드가 일을 나눠 주고 자신도 일꾼 하나로 돈다. 나눠 도는 동안의 취소는 일꾼들이 같은 신호로 확인한다.
+        /// 바깥 계획이 켜져 있으면(<see cref="PlannerRemote"/>) 먼저 그쪽에 맡기고, 그 계획을 기다리는 동안에는 우선순위를 바꾸지 않는다.
         /// </summary>
         private static EnemyTurnPlan Run(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules, EnemyTurnPlannerStyle style,
-            CancellationToken cancel)
+            int workers, CancellationToken cancel)
         {
-            var thread = Thread.CurrentThread;
-            var previous = thread.Priority;
-            bool changed = false;
-            if (EnemyTurnPlannerConfig.WorkerPriority != previous)
+            EnemyTurnPlan made = null;
+            // 연구용(LLMTest/docs/2026-12-03-planner-out-of-process-design.md): 실행 인자 -researchPlannerHost가 있을 때만 계획을 게임 밖
+            // 계획 프로그램에 먼저 맡긴다. 안 되면(없음·오류·시간 넘김) null이 와서 아래에서 지금처럼 계산한다. 인자가 없으면 아무 일도 없다.
+            if (PlannerRemote.Enabled) made = PlannerRemote.TryPlan(input, rules, style, cancel);
+            if (made == null)
             {
-                // 실행기가 우선순위 바꾸기를 받지 않으면 그대로 계산한다(실험이 계산을 막지 않게).
+                bool changed = PlannerWorkers.LowerPriority(out var previous);
                 try
                 {
-                    thread.Priority = EnemyTurnPlannerConfig.WorkerPriority;
-                    changed = true;
+                    foreach (var _ in Plan(input, rules, null, value => made = value, style, workers, cancel))
+                        cancel.ThrowIfCancellationRequested();
                 }
-                catch (Exception exception) when (exception is ThreadStateException || exception is NotSupportedException ||
-                                                  exception is PlatformNotSupportedException)
+                finally
                 {
+                    if (changed) Thread.CurrentThread.Priority = previous;
                 }
             }
-            try
-            {
-                EnemyTurnPlan made = null;
-                foreach (var _ in Plan(input, rules, null, value => made = value, style)) cancel.ThrowIfCancellationRequested();
-                return made;
-            }
-            finally
-            {
-                if (changed) thread.Priority = previous;
-            }
+            // 연구용 측정: 실행 인자 -researchDumpBoards가 있을 때만 이 계획이 받은 판과 세운 계획을 파일에 적는다(평소에는 아무 일도 없다).
+            if (PlannerBoardDump.Enabled) PlannerBoardDump.Record(input, rules, style, made);
+            return made;
         }
 
         /// <summary>
         /// 측정 전용(기믹 경고 읽기 계획 TP-12): 다시 매김 후보마다 (끝 판, 계획 값 = 빠른 V − 행동 규칙 벌점, 깊은 V − 벌점)을 알린다.
-        /// 계획이 도는 스레드에서 부른다. 평소에는 null이라 아무 일도 하지 않는다(<see cref="PlannerSimulator.Observe"/>와 같은 꼴).
+        /// 계획을 시작한 스레드에서, 후보 순서대로 부른다(일꾼이 여럿이어도 같다 — 깊은 V를 다 구한 뒤 순서대로 알린다).
+        /// 평소에는 null이라 아무 일도 하지 않는다(<see cref="PlannerSimulator.Observe"/>와 같은 꼴).
         /// </summary>
         internal static Action<PlannerState, double, double> ObserveRerank;
 
@@ -172,21 +171,30 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 결과는 행동마다 "행동 전 판 서명"을 붙인 계획이다. 시험·측정 도구는 이 함수를 예외 거름 없이 직접 부른다.
         /// style은 성향·계산 크기 값이다(null이면 <see cref="EnemyTurnPlannerStyle.Default"/>). 게임은 조정 에셋의 프리셋 값을 넘긴다.
         /// </summary>
+        /// <param name="workers">
+        /// 일꾼 수(LLMTest/docs/2026-12-02-planner-multicore-design.md MC5). 빔 단계의 일과 다시 매김 후보를 이 수만큼 나눠 돈다.
+        /// 고르는 계획은 일꾼 수와 상관없이 같다. 1이면 나누지 않고 이 반복기를 도는 스레드에서만 돈다. 둘 이상이면 나눠 도는 동안
+        /// 이 반복기의 한 걸음이 길어진다(빔 한 단계, 다시 매김 전체). 0 이하면 측정 전용 값
+        /// (<see cref="EnemyTurnPlannerConfig.WorkersOverride"/>)이 있을 때 그 수, 없으면 1이다. 게임은
+        /// <see cref="EnemyTurnPlannerConfig.Workers"/>를 넘긴다.
+        /// </param>
+        /// <param name="cancel">나눠 도는 일꾼들이 멈춤 자리마다 확인하는 취소 신호. 일꾼이 하나일 때는 반복기를 도는 쪽이 확인한다.</param>
         internal static IEnumerable<int> Plan(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules,
-            EnemyDecisionDiagnostics diagnostics, Action<EnemyTurnPlan> completed, EnemyTurnPlannerStyle style = null)
+            EnemyDecisionDiagnostics diagnostics, Action<EnemyTurnPlan> completed, EnemyTurnPlannerStyle style = null,
+            int workers = 0, CancellationToken cancel = default)
         {
             var watch = Stopwatch.StartNew();
             style ??= EnemyTurnPlannerStyle.Default;
+            if (workers <= 0) workers = Math.Max(1, EnemyTurnPlannerConfig.WorkersOverride);
             var fair = PlannerBoard.Fair(input);
             var root = new PlannerState(fair, StageOutcome.InProgress);
-            // 기믹 경고 읽기(설계 GF2): 예보는 계획마다 한 번, 계획이 보는 공정 입력에서 만든다. 무게 0이나 빈 예보면 null이다.
-            var hazards = PlannerHazards.Create(fair, style.HazardWeight);
-            var evaluator = new PlannerEvaluator(fair, style, hazards);
-            var simulator = new PlannerSimulator(rules);
-            var beam = new PlannerBeam(root, evaluator, simulator);
+            // 일꾼 묶음(설계 MC1): 평가기·시뮬레이터·기믹 예보를 일꾼마다 한 벌씩 둔다. 첫 묶음은 여기서 만들고 나머지는 처음 쓸 때 만든다.
+            // 기믹 경고 읽기(설계 GF2): 예보는 계획이 보는 공정 입력에서 만든다. 무게 0이나 빈 예보면 null이다.
+            var pool = new PlannerWorkers(fair, rules, style, workers, cancel);
+            var beam = new PlannerBeam(root, pool);
             foreach (var _ in beam.Run()) yield return 0;
             var chosen = beam.Best;
-            int beamSimulations = simulator.Simulations;
+            int beamSimulations = pool.Simulations;
             bool reranked = false;
             int lookaheadReplies = 0;
             if (style.Rerank > 0)
@@ -195,15 +203,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 if (top.Count >= 2)
                 {
                     uint seed = PlannerBoard.Seed(input);
+                    // 후보마다의 깊은 V는 서로 독립이라 일꾼들이 나눠 구한다(설계 MC4). 고르기는 아래에서 원래 순서로 한다.
+                    var deep = new double[top.Count];
+                    var replies = new int[top.Count];
+                    foreach (var _ in pool.Run(top.Count, (worker, index) => PlannerReply.DeepSteps(top[index].State, worker.Evaluator,
+                                 worker.Simulator, seed, (value, count) => { deep[index] = value; replies[index] = count; })))
+                        yield return 0;
                     PlannerBeam.Node pick = null;
                     double pickValue = double.NegativeInfinity;
-                    foreach (var node in top)
+                    for (int index = 0; index < top.Count; index++)
                     {
-                        double deep = 0.0;
-                        foreach (var _ in PlannerReply.DeepSteps(node.State, evaluator, simulator, seed,
-                            (value, replies) => { deep = value; lookaheadReplies += replies; }))
-                            yield return 0;
-                        double total = deep - beam.IdleCost(node);
+                        var node = top[index];
+                        lookaheadReplies += replies[index];
+                        double total = deep[index] - beam.IdleCost(node);
                         ObserveRerank?.Invoke(node.State, beam.PlanValue(node), total);
                         if (pick == null || total > pickValue)
                         {
@@ -215,10 +227,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     reranked = true;
                 }
             }
+            // 셈 칸(설계 MC7): 정산 수·판 매김 수는 묶음마다 센 것의 합이다. 일마다 하는 정산·판 매김이 정해져 있어 일꾼 수와 상관없이 같다.
+            int simulations = pool.Simulations, evaluations = pool.Evaluations;
             if (diagnostics != null)
             {
-                diagnostics.ExpandedNodes += evaluator.Evaluations;
-                diagnostics.PreviewCalls += simulator.Simulations;
+                diagnostics.ExpandedNodes += evaluations;
+                diagnostics.PreviewCalls += simulations;
             }
             var steps = new List<(EnemyDecision, string)>(chosen.Steps.Count);
             string before = PlannerBoard.Signature(input);
@@ -228,9 +242,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 before = after;
             }
             completed(new EnemyTurnPlan(steps, before,
-                new EnemyTurnPlanStats(beamSimulations, simulator.Simulations - beamSimulations, evaluator.Evaluations, beam.BeamSteps,
-                    simulator.Failures, simulator.LastFailure, reranked, !ReferenceEquals(chosen, beam.Best), watch.Elapsed.TotalMilliseconds,
-                    lookaheadReplies, evaluator.DamageMemo, hazards, evaluator)));
+                new EnemyTurnPlanStats(beamSimulations, simulations - beamSimulations, evaluations, beam.BeamSteps,
+                    pool.Failures, pool.LastFailure, reranked, !ReferenceEquals(chosen, beam.Best), watch.Elapsed.TotalMilliseconds,
+                    lookaheadReplies, pool.Count, pool.Bundles)));
         }
     }
 }

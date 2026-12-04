@@ -25,6 +25,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>이 계획을 만들 때의 수치(측정용, 결정에는 쓰지 않는다).</summary>
         internal EnemyTurnPlanStats Stats { get; }
         internal IReadOnlyList<EnemyDecision> Decisions => _steps.Select(step => step.decision).ToArray();
+        /// <summary>
+        /// 행동마다의 "행동 전 판 서명"과, 끝에 마지막 판의 서명(측정용, 결정에는 쓰지 않는다).
+        /// 다른 실행기에서 세운 계획이 같은지 견줄 때 쓴다(LLMTest/docs/2026-12-03-planner-out-of-process-check-design.md).
+        /// </summary>
+        internal IReadOnlyList<string> Signatures => _steps.Select(step => step.before).Append(_final).ToArray();
 
         /// <summary>
         /// 지금 판 서명에 맞는 다음 행동. 마지막 판이면 적 턴 끝. 맞는 것이 없으면(예측과 다른 판) false.
@@ -90,23 +95,60 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal int CoverComputations { get; }
         /// <summary>도달 표를 새로 만드는 데 쓴 시간(밀리초).</summary>
         internal double ReachMilliseconds { get; }
+        /// <summary>이 계획에 쓰라고 준 일꾼 수(여러 코어 설계 MC5). 1이면 나누지 않았다.</summary>
+        internal int Workers { get; }
+        /// <summary>실제로 만든 일꾼 묶음 수(일꾼 수 이하). 일이 적으면 덜 만든다.</summary>
+        internal int Bundles { get; }
 
+        /// <param name="bundles">
+        /// 이 계획이 쓴 일꾼 묶음들(여러 코어 설계 MC7). 기억·예보의 진단 수는 묶음마다 센 것의 합이다. 일꾼이 여럿이면 기억을 묶음마다
+        /// 따로 채우므로 적중 수·도달 표 만든 수·기믹 물음 수는 일꾼 수에 따라 달라지고(결정에는 닿지 않는다), 시간 칸은 묶음마다 쓴
+        /// 시간의 합이라 계획 시간보다 클 수 있다. 예상 피해를 물은 수·막힌 수는 일꾼 수와 상관없이 같다.
+        /// </param>
         internal EnemyTurnPlanStats(int simulations, int replySimulations, int evaluations, int beamSteps,
             int failures, string lastFailure, bool reranked, bool flipped, double elapsedMilliseconds, int lookaheadReplies = 0,
-            PlannerDamageMemo damage = null, PlannerHazards hazards = null, PlannerEvaluator evaluator = null)
+            int workers = 1, IReadOnlyList<PlannerWorker> bundles = null)
         {
-            ReachComputations = evaluator?.ReachComputations ?? 0;
-            CoverComputations = evaluator?.CoverComputations ?? 0;
-            ReachMilliseconds = evaluator?.ReachMilliseconds ?? 0.0;
-            HazardFacts = hazards?.FactCount ?? 0;
-            HazardQueries = hazards?.Queries ?? 0;
-            HazardMemoHits = hazards?.MemoHits ?? 0;
-            HazardMilliseconds = hazards?.Milliseconds ?? 0.0;
-            DamageCalls = damage?.Calls ?? 0;
-            DamageHits = damage?.Hits ?? 0;
-            DamageBlocked = damage?.Blocked ?? 0;
-            DamageMismatches = damage?.Mismatches ?? 0;
-            LastDamageMismatch = damage?.LastMismatch;
+            Workers = workers;
+            Bundles = bundles?.Count ?? 0;
+            int reach = 0, cover = 0, hazardFacts = 0, hazardQueries = 0, hazardHits = 0;
+            double reachMs = 0.0, hazardMs = 0.0;
+            long calls = 0, hits = 0, blocked = 0, mismatches = 0;
+            string lastMismatch = null;
+            if (bundles != null)
+                foreach (var bundle in bundles)
+                {
+                    var evaluator = bundle.Evaluator;
+                    reach += evaluator.ReachComputations;
+                    cover += evaluator.CoverComputations;
+                    reachMs += evaluator.ReachMilliseconds;
+                    var hazards = evaluator.Hazards;
+                    if (hazards != null)
+                    {
+                        hazardFacts = hazards.FactCount;
+                        hazardQueries += hazards.Queries;
+                        hazardHits += hazards.MemoHits;
+                        hazardMs += hazards.Milliseconds;
+                    }
+                    var damage = evaluator.DamageMemo;
+                    calls += damage.Calls;
+                    hits += damage.Hits;
+                    blocked += damage.Blocked;
+                    mismatches += damage.Mismatches;
+                    lastMismatch ??= damage.LastMismatch;
+                }
+            ReachComputations = reach;
+            CoverComputations = cover;
+            ReachMilliseconds = reachMs;
+            HazardFacts = hazardFacts;
+            HazardQueries = hazardQueries;
+            HazardMemoHits = hazardHits;
+            HazardMilliseconds = hazardMs;
+            DamageCalls = calls;
+            DamageHits = hits;
+            DamageBlocked = blocked;
+            DamageMismatches = mismatches;
+            LastDamageMismatch = lastMismatch;
             Simulations = simulations;
             ReplySimulations = replySimulations;
             Evaluations = evaluations;

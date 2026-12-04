@@ -12,15 +12,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// 계획 하나가 쓰는 기믹 경고 읽기(LLMTest/docs/2026-12-01-planner-gimmick-forecast-design.md GF1·GF2).
     /// 게임 AI와 같은 공통 위험 예보(<see cref="StageHazardForecast"/>) 하나를 계획의 시작 판에서 만들고, 유닛이 어느 칸에 서면 무엇을
     /// 잃는지를 묻는다. 기믹 규칙·기믹 상태는 직접 읽지 않는다. 예보의 범위는 이번 적 턴 끝과 다음 플레이어 턴 끝이다.
-    /// 계획 하나가 만들고 그 스레드에서만 쓴다(계획 TP-10). 예외는 거르지 않는다: 계획이 실패로 끝나 게임 AI가 그 결정을 고른다(TP-11).
+    /// 일꾼 묶음마다 하나씩 만들고 한 번에 한 스레드만 쓴다(계획 TP-10, 여러 코어 설계 MC1): 예보 객체와 착지 기억 안에 바뀌는 상태가 있어
+    /// 여러 스레드가 함께 쓸 수 없다. 같은 시작 판에서 만들므로 묶음마다 답은 같다.
+    /// 예외는 거르지 않는다: 계획이 실패로 끝나 게임 AI가 그 결정을 고른다(TP-11).
     /// </summary>
     internal sealed class PlannerHazards
     {
         private readonly CombatCommandInput _root;
         private readonly StageHazardForecast _forecast;
         private readonly HazardLandingMemo _landings;
-        private readonly Dictionary<(long id, CellCoord cell, int health), HazardExposure> _cells =
-            new Dictionary<(long id, CellCoord cell, int health), HazardExposure>();
+        // 마지막으로 물은 (유닛 사실, 칸)의 답 하나(여러 코어 설계 MC2). 빠른 이동 점수가 같은 유닛 사실로 두 번 묻는 것을 한 번으로 줄인다.
+        private CharacterCombatFacts _cellUnit;
+        private CellCoord _cellAt;
+        private HazardExposure _cellExposure;
         private readonly Stopwatch _watch;
         private CombatCommandInput _board;
         private Dictionary<long, HazardExposure> _exposures;
@@ -183,17 +187,19 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         /// <summary>
         /// 시작 판 기준으로, 그 유닛이 cell에 서 있을 때의 노출이다(이동만 후보의 빠른 점수용, 계획 TP-6). 다른 유닛은 시작 판의 자리에
-        /// 있다고 본다. unit은 이미 cell로 옮긴 사실이어야 한다. 계획 하나 동안 (개체, 칸, 남은 체력)으로 기억한다.
+        /// 있다고 본다. unit은 이미 cell로 옮긴 사실이어야 한다. 같은 유닛 사실(같은 객체)·같은 칸을 이어서 물으면 앞의 답을 돌려준다.
+        /// 2026-12-02 전에는 계획 하나 동안 (개체, 칸, 남은 체력)으로 기억했다. 예보는 유닛의 상태(속박·재구성 등)도 읽으므로, 그 열쇠가
+        /// 같아도 상태가 다른 판에서는 처음 물은 판의 답이 나갔다. 일꾼마다 기억을 따로 두면 처음 묻는 판이 달라지므로 고쳤다(여러 코어 설계 MC2).
         /// </summary>
         internal HazardExposure AtCell(CharacterCombatFacts unit, CellCoord cell)
         {
             if (unit == null) throw new ArgumentNullException(nameof(unit));
-            (long id, CellCoord cell, int health) key = (unit.EntityId.Value, cell, unit.Health.CurrentHealth);
-            if (_cells.TryGetValue(key, out var known))
+            if (ReferenceEquals(unit, _cellUnit) && cell == _cellAt)
             {
                 MemoHits++;
-                return known;
+                return _cellExposure;
             }
+            HazardExposure known;
             Queries++;
             _watch.Start();
             try
@@ -204,7 +210,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             {
                 _watch.Stop();
             }
-            _cells.Add(key, known);
+            _cellUnit = unit;
+            _cellAt = cell;
+            _cellExposure = known;
             return known;
         }
     }

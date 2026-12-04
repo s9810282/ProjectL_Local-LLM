@@ -365,6 +365,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem
             if (diagnostics.CacheHits > 0 && diagnostics.CapHits == 0) return;
             double seconds = (double)(_readTimestamp() - _sessionStartTimestamp) / _timestampFrequency;
             global::UnityEngine.Debug.Log($"[턴 계획 AI] 준비 시작부터 결정까지 {seconds:F1}초, 정산 {diagnostics.PreviewCalls}번, 판 매김 {diagnostics.ExpandedNodes}번" +
+                $", 일꾼 {CoreCaculator.Application.Combat.EnemyPlanner.EnemyTurnPlannerConfig.Workers}명" +
                 (diagnostics.CapHits > 0 ? $", 지금 AI로 대신함 {diagnostics.CapHits}번" : "") +
                 (PresettleEnabled ? $", 미리 정산 씀 {_presettleUsed}번·못 씀 {_presettleInline}번" : "") + " | " + StyleText(_settings.PlannerStyle));
             ReportWaitFrames();

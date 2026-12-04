@@ -32,6 +32,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// 빠른 판 평가 V(설계 CP6). 식은 연구 시뮬레이터 <c>sim/evaluate.py</c>와 같다:
     /// V = 자산(우리) − 자산(상대) − 겁 × 위험 + 기회 × 기회 − 거리 벌점 + G1.
     /// 한 번의 계획 동안 쓰고, 도달 표는 계획 시작 판(<see cref="Base"/>) 기준으로 (유닛, 칸)마다 기억한다.
+    /// 일꾼 묶음마다 하나씩 두고 한 번에 한 스레드만 쓴다. 기억 값은 열쇠와 계획 시작 판만으로 정해지므로 묶음마다 따로 채워도 답이 같다
+    /// (여러 코어 설계 MC1·MC2).
     /// 식의 값(겁·기회·메인 배수·G1·걸음 벌점·증원 할인)은 <see cref="Style"/>(조정 에셋 프리셋)에서 읽는다.
     /// </summary>
     internal sealed class PlannerEvaluator
@@ -53,6 +55,14 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>도달 표를 새로 만드는 데 쓴 시간(밀리초).</summary>
         internal double ReachMilliseconds => _reachWatch.Elapsed.TotalMilliseconds;
         private readonly Dictionary<string, Dictionary<CellCoord, int>> _fields = new Dictionary<string, Dictionary<CellCoord, int>>();
+        // 거리 표 열쇠에 넣는 "걸어 들어갈 수 없는 칸" 집합의 번호(여러 코어 설계 MC2). 마지막으로 본 판의 집합 하나를 들고 있는다.
+        private readonly Dictionary<string, int> _closedIds = new Dictionary<string, int>();
+        private CombatCommandState _closedState;
+        private EnvironmentSemanticBindings _closedBindings;
+        private HashSet<CellCoord> _closed;
+        private int _closedId;
+        // 계획 시작 판의 유닛(ID → 사실). 도달 표·덮는 칸을 이 유닛으로 만든다(MC2).
+        private readonly Dictionary<long, CharacterCombatFacts> _baseUnits = new Dictionary<long, CharacterCombatFacts>();
         private readonly Dictionary<EntityKey, double> _poolPower = new Dictionary<EntityKey, double>();
         private readonly CombatEffectEngine _engine = new CombatEffectEngine();
         private readonly TargetDamagePipeline _pipeline = new TargetDamagePipeline(new CategoryMatchupResolver(CategoryMatchupSpec.CreateDefault()));
@@ -93,6 +103,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             ForgetsHaboobForChance = hazards != null && hazards.ForgetsHaboob(2);
             Style = style ?? EnemyTurnPlannerStyle.Default;
             _damage = new PlannerDamageMemo(ComputeDamage);
+            foreach (var character in root.Characters) _baseUnits[character.EntityId.Value] = character;
             var reinforcements = root.State.Reinforcements;
             HeadquartersValue = root.Characters.Where(c => c.Owner == Owner.Enemy && !reinforcements.Contains(c.EntityId))
                 .Sum(c => (double)c.Stats.AttackPower * c.Health.MaxHealth);
@@ -194,15 +205,22 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 참이면 하붑 구름을 뺀 판으로 만든다(기믹 경고 읽기 계획 TP-17): 구름이 그 공격 전에 옮겨 가 누구를 지정할 수 있는지 모를 때.
         /// 구름이 없는 판에서는 거짓과 같은 답이다. 공격 칸만 구하고 정산에는 쓰지 않는다.
         /// </param>
+        /// <remarks>
+        /// 답은 열쇠(유닛 ID, 칸, 구름을 잊나)와 계획 시작 판만으로 정해진다(여러 코어 설계 MC2). 넘겨받은 유닛에서는 ID만 읽고,
+        /// 이동력·사거리·상태는 계획 시작 판의 그 유닛 것을 쓴다. 2026-12-02 전에는 넘겨받은 유닛의 사실로 만들어, 같은 열쇠라도
+        /// 처음 물은 판에 따라 답이 달랐다. 일꾼마다 기억을 따로 두면 처음 묻는 판이 일꾼마다 달라지므로 이렇게 고쳤다.
+        /// 계획 시작 판에서 필드에 없던 유닛(계획 중에 생긴 유닛 포함)은 빈 표다.
+        /// </remarks>
         internal Dictionary<CellCoord, int> Reach(CharacterCombatFacts unit, CellCoord cell, bool forgetHaboob = false)
         {
             var key = (unit.EntityId.Value, cell, forgetHaboob);
             if (_reach.TryGetValue(key, out var cached)) return cached;
             var result = new Dictionary<CellCoord, int>();
             _reach.Add(key, result);
+            if (!_baseUnits.TryGetValue(unit.EntityId.Value, out var origin) || !OnField(origin)) return result;
+            unit = origin;
             var moved = CombatMovementCalculator.MoveTo(unit, cell);
             var characters = Base.Characters.Select(c => c.EntityId == unit.EntityId ? moved : c).ToArray();
-            if (characters.All(c => c.EntityId != unit.EntityId)) return result;     // 계획 중에 생긴 유닛
             _reachWatch.Start();
             try
             {
@@ -231,7 +249,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 조준 후보마다 지정 칸을 구하고(<see cref="AttackSelectionResolver"/>) 벽 가림을 적용한다(<see cref="AttackOcclusionResolver"/>).
         /// 실제 공격 판정이 지나는 같은 두 함수다. 그 칸에 대상이 있는지는 보지 않는다(시뮬레이터 <c>coverage_parts</c>와 같은 뜻).
         /// 답은 시작 칸과 상관없다: 조준 후보를 거르는 검사(하붑·직접 조준 보호)는 다른 유닛의 자리만 보고, 그 자리는 계획 시작 판의 자리다.
-        /// 그래서 (유닛, 선 칸, 구름을 잊나)마다 기억해 도달 표들이 함께 쓴다.
+        /// 그래서 (유닛, 선 칸, 구름을 잊나)마다 기억해 도달 표들이 함께 쓴다. 공격자 사실은 계획 시작 판의 그 유닛 것이다
+        /// (<see cref="Reach"/>가 그렇게 넘긴다, 여러 코어 설계 MC2).
         /// </summary>
         private Dictionary<CellCoord, int> Cover(long id, bool forgetHaboob, CombatCommandInput probe, CharacterCombatFacts actor,
             CombatAttackProfile profile, AttackTargetingPolicy policy, MovementEnvironmentFacts environment)
@@ -434,7 +453,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             return Math.Max(0, steps - unit.Stats.MoveRange - Math.Max(0, unit.Stats.AppointRange - 1));
         }
 
-        /// <summary>대상 옆 칸까지 걷는 거리(유닛은 지나간다고 봄, 벽·낭떠러지·구조물은 못 지남).</summary>
+        /// <summary>
+        /// 대상 옆 칸까지 걷는 거리(유닛은 지나간다고 봄, 벽·낭떠러지·구조물은 못 지남).
+        /// 답은 열쇠만으로 정해진다(여러 코어 설계 MC2): 열쇠 = 출발 칸들 + 그 판에서 걸어 들어갈 수 없는 칸 집합의 번호.
+        /// 2026-12-02 전의 열쇠는 출발 칸들 + 살아 있는 구조물 수여서, 계획 안에서 지형이 바뀌면(약한 지반이 무너짐)
+        /// 처음 물은 판의 지형으로 만든 표를 다른 판이 받았다.
+        /// </summary>
         internal Dictionary<CellCoord, int> DistanceField(CombatCommandInput board, IReadOnlyList<PlannerTarget> targets)
         {
             var sources = new SortedSet<(int x, int y)>();
@@ -446,12 +470,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     sources.Add((c.X, c.Y + 1));
                     sources.Add((c.X, c.Y - 1));
                 }
-            var structures = new HashSet<CellCoord>(board.State.Structures.Where(s => !s.IsDestroyed).SelectMany(s => s.OccupiedCells));
-            string key = string.Join(";", sources.Select(s => s.x + "," + s.y)) + "#" + structures.Count;
+            var closed = Closed(board, out int closedId);
+            string key = string.Join(";", sources.Select(s => s.x + "," + s.y)) + "#" + closedId;
             if (_fields.TryGetValue(key, out var cached)) return cached;
-            var environment = board.State.Environment;
-            bool Open(CellCoord cell) => board.State.IsInside(cell) && !structures.Contains(cell) &&
-                !EnvironmentTerrainRules.BlocksVoluntaryEntry(environment, board.EnvironmentBindings, cell);
+            bool Open(CellCoord cell) => board.State.IsInside(cell) && !closed.Contains(cell);
             var distances = new Dictionary<CellCoord, int>();
             var queue = new Queue<CellCoord>();
             foreach (var (x, y) in sources)
@@ -474,6 +496,33 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
             _fields.Add(key, distances);
             return distances;
+        }
+
+        /// <summary>
+        /// 그 판에서 걸어 들어갈 수 없는 칸: 살아 있는 구조물의 칸 + 벽 + 받침 없는 낭떠러지. 벽·낭떠러지는 칸 하나 판정
+        /// <see cref="EnvironmentTerrainRules.BlocksVoluntaryEntry"/>와 같은 규칙의 전체 나열(<see cref="EnvironmentTerrainRules.VoluntaryBlockedCellSteps"/>)이다.
+        /// 번호는 같은 집합이면 같다(이 평가기 안에서 처음 본 순서). 같은 판을 이어서 물으면 다시 만들지 않는다.
+        /// </summary>
+        private HashSet<CellCoord> Closed(CombatCommandInput board, out int id)
+        {
+            if (ReferenceEquals(board.State, _closedState) && ReferenceEquals(board.EnvironmentBindings, _closedBindings))
+            {
+                id = _closedId;
+                return _closed;
+            }
+            var cells = new HashSet<CellCoord>();
+            foreach (var structure in board.State.Structures)
+                if (!structure.IsDestroyed)
+                    foreach (var cell in structure.OccupiedCells) cells.Add(cell);
+            foreach (var cell in EnvironmentTerrainRules.VoluntaryBlockedCellSteps(board.State.Environment, board.EnvironmentBindings))
+                if (cell.HasValue) cells.Add(cell.Value);
+            string signature = string.Join(";", cells.OrderBy(c => c.Y).ThenBy(c => c.X).Select(c => c.X + "," + c.Y));
+            if (!_closedIds.TryGetValue(signature, out id)) _closedIds.Add(signature, id = _closedIds.Count);
+            _closedState = board.State;
+            _closedBindings = board.EnvironmentBindings;
+            _closed = cells;
+            _closedId = id;
+            return cells;
         }
 
         private static readonly (int dx, int dy)[] Steps = { (0, 1), (1, 0), (0, -1), (-1, 0) };
