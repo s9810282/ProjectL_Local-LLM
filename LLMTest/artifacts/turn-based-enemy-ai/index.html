@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>턴제 게임의 적 AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 배치: 왼쪽에 차례, 오른쪽에 읽는 단 하나. 항목 목록은 장부처럼 가는 줄로 나눈다. */
+  --paper: #f2f4f1;
+  --surface: #ffffff;
+  --ink: #17202a;
+  --muted: #586470;
+  --line: #d3d9d4;
+  --accent: #0b6b6b;
+  --accent-soft: #d9ecea;
+  --warn: #8a5200;
+  --warn-soft: #f8ecd2;
+  --font-display: "Gothic A1", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, "D2Coding", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #10151a;
+    --surface: #182028;
+    --ink: #e4e9ee;
+    --muted: #98a5b1;
+    --line: #2a3540;
+    --accent: #62cbc2;
+    --accent-soft: #15383a;
+    --warn: #e6b866;
+    --warn-soft: #3a2c10;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #10151a;
+  --surface: #182028;
+  --ink: #e4e9ee;
+  --muted: #98a5b1;
+  --line: #2a3540;
+  --accent: #62cbc2;
+  --accent-soft: #15383a;
+  --warn: #e6b866;
+  --warn-soft: #3a2c10;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+
+.shell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 56px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+}
+.toc {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding-top: 40px;
+  font-size: 14px;
+}
+.toc p { margin: 0 0 12px; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.toc a {
+  display: flex; gap: 10px; padding: 6px 0;
+  color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
+}
+.toc a:hover { color: var(--accent); }
+.toc .n { font-family: var(--font-mono); color: var(--muted); font-size: 12px; padding-top: 2px; }
+
+main { min-width: 0; }
+.mast { padding: 48px 0 8px; }
+.eyebrow { margin: 0 0 14px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+h1 {
+  margin: 0 0 20px;
+  font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(34px, 5vw, 52px); line-height: 1.15; letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lede { max-width: 44rem; margin: 0; font-size: 18px; line-height: 1.75; }
+h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display); font-weight: 800;
+  font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance;
+}
+h2 .n { font-family: var(--font-mono); font-weight: 400; font-size: 15px; color: var(--accent); margin-right: 10px; }
+h3 {
+  margin: 40px 0 8px;
+  font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.35; text-wrap: balance;
+}
+section { padding-top: 64px; }
+.claim { max-width: 44rem; margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+.prose { max-width: 44rem; }
+.prose p { margin: 0 0 14px; }
+.prose ul { margin: 0 0 14px; padding-left: 20px; }
+.prose li { margin-bottom: 6px; }
+
+/* 핵심 넷 */
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 32px; margin: 36px 0 0; padding: 0; list-style: none; }
+.keys li { border-top: 2px solid var(--ink); padding: 14px 0 22px; }
+.keys b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+.keys span { color: var(--muted); font-size: 14.5px; line-height: 1.65; display: block; }
+
+/* 수식 한 줄 */
+.formula {
+  margin: 18px 0; padding: 14px 18px; max-width: 44rem;
+  background: var(--surface); border-left: 3px solid var(--accent);
+  font-family: var(--font-mono); font-size: 14.5px; line-height: 1.8; overflow-x: auto;
+}
+.formula small { display: block; font-family: var(--font-body); color: var(--muted); font-size: 13px; }
+
+/* 그림 */
+figure { margin: 24px 0; }
+.dg { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); padding: 16px; color: var(--ink); }
+.dg svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.dg svg text { font-family: var(--font-body); }
+.dg .box { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.dg .hot { stroke: var(--accent); stroke-width: 2; }
+.dg .hot-fill { fill: var(--accent); }
+.dg .soft { fill: var(--muted); }
+.dg .wire { stroke: currentColor; stroke-width: 1.2; fill: none; }
+.dg .dash { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+figcaption { margin-top: 10px; max-width: 44rem; color: var(--muted); font-size: 14px; }
+
+/* 표 */
+.tablewrap { overflow-x: auto; margin: 18px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-top: 1px solid var(--line); }
+thead th { border-top: 2px solid var(--ink); font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; }
+td:first-child, th:first-child { font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* 걸러 보기 단추 */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 4px; }
+.filters .lab { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.fbtn {
+  font: inherit; font-size: 13.5px; padding: 5px 12px; cursor: pointer;
+  color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px;
+}
+.fbtn:hover { border-color: var(--accent); color: var(--accent); }
+.fbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font-size: 13px; color: var(--muted); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+
+/* 장부 항목 */
+.ledger { margin-top: 12px; border-bottom: 1px solid var(--line); }
+.entry {
+  display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 10px 32px;
+  padding: 20px 0; border-top: 1px solid var(--line);
+}
+.entry[hidden] { display: none; }
+.who h4 { margin: 0 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.35; }
+.who .sub { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; line-height: 1.5; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted);
+  white-space: nowrap;
+}
+.chip i { width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; display: inline-block; }
+.chip.lv1 i { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.chip.lv2 { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.chip.lv2 i { background: currentColor; }
+.chip.weak { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+dl.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 28px; margin: 0; }
+dl.fields div { min-width: 0; }
+dl.fields dt { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+dl.fields dd { margin: 0; font-size: 14.5px; line-height: 1.65; }
+dl.fields dd.none { color: var(--muted); }
+.ledger.join { border-bottom: 0; }
+.ledger.join + .ledger { margin-top: 0; }
+pre.code {
+  margin: 14px 0 0; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.6; overflow-x: auto;
+}
+.src { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.ptitle { margin: 0 0 12px; font-size: 14.5px; font-style: italic; }
+
+.note {
+  max-width: 44rem; margin: 20px 0; padding: 14px 18px;
+  background: var(--warn-soft); border-left: 3px solid var(--warn); font-size: 14.5px;
+}
+.note b { color: var(--warn); }
+.plain { max-width: 44rem; margin: 0; padding-left: 20px; font-size: 14.5px; }
+.plain li { margin-bottom: 6px; }
+.cols3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 32px; margin: 18px 0; }
+.cols3 > div { border-top: 2px solid var(--ink); padding: 14px 0 8px; }
+.cols3 b { font-family: var(--font-display); font-weight: 600; display: block; margin-bottom: 6px; }
+.cols3 p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.65; }
+.cols3 .ex { color: var(--muted); font-size: 13.5px; }
+footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 44rem; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px 72px; }
+  .toc { position: static; padding-top: 24px; }
+  .toc ol { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; }
+  .toc a { border-top: 0; padding: 2px 0; }
+  .entry { grid-template-columns: minmax(0, 1fr); }
+  .mast { padding-top: 24px; }
+  section { padding-top: 48px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<nav class="toc" aria-label="차례">
+  <p>차례</p>
+  <ol>
+    <li><a href="#games"><span class="n">1</span>턴제 전술 게임</a></li>
+    <li><a href="#strategy"><span class="n">2</span>전략 게임</a></li>
+    <li><a href="#papers"><span class="n">3</span>논문</a></li>
+    <li><a href="#techniques"><span class="n">4</span>기법과 공개 구현</a></li>
+    <li><a href="#weights"><span class="n">5</span>가중치가 통하는 조건</a></li>
+    <li><a href="#position"><span class="n">6</span>우리 계획 AI의 자리</a></li>
+    <li><a href="#limits"><span class="n">7</span>확인 수준과 한계</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="mast">
+  <p class="eyebrow">레퍼런스 정리 · 조사 2026-12-02~04</p>
+  <h1>턴제 게임의 적 AI</h1>
+  <p class="lede">출시된 턴제 전술 게임의 적 AI는 대부분 같은 뼈대를 쓴다. 유닛 하나씩, 한 턴만 보고, 칸 점수와 행동 점수를 더해 가장 큰 것을 고른다. 여러 유닛의 한 턴을 한꺼번에 계획하는 쪽은 주로 논문에 있다. 이 페이지는 상용 게임, 전략 게임, 논문, 기법 문헌을 한곳에 모으고 출처를 붙인다.</p>
+
+  <ul class="keys">
+    <li><b>뼈대는 가중 합이다</b><span>칸 점수 + 행동 점수 − 위험. 성격과 역할은 거의 예외 없이 계수 묶음을 바꿔서 만든다.</span></li>
+    <li><b>공동 계획은 드물다</b><span>확인한 것은 Gears Tactics의 플래너, Battle for Wesnoth의 조합 분석, Stratega의 빔 탐색 코드 정도다.</span></li>
+    <li><b>룰 기반은 생각보다 세다</b><span>Tribes, Stratega, Bot Bowl에서 단순 룰 기반 에이전트가 기본형 탐색·학습과 같거나 더 셌다.</span></li>
+    <li><b>목표는 승률이 아니다</b><span>개발자와 설계 문헌은 읽을 수 있고 공정하게 느껴지는 적을 목표로 둔다.</span></li>
+  </ul>
+</header>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<section id="games">
+  <h2><span class="n">1</span>턴제 전술 게임의 적 AI 구조</h2>
+  <p class="claim">일본 SRPG와 서구권 턴제 전술 게임 가운데, 내부 규칙을 출처로 확인할 수 있었던 사례.</p>
+
+  <div class="prose">
+    <p>확인한 사례의 공통 흐름은 아래 그림과 같다. 유닛마다 갈 수 있는 칸과 쓸 수 있는 행동을 모두 늘어놓고, 점수를 매겨 하나를 고른 뒤, 다음 유닛으로 넘어간다. 앞수는 읽지 않는다.</p>
+  </div>
+
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 780 200" role="img" aria-label="공통 뼈대: 유닛 하나를 골라 후보를 만들고, 칸 점수와 행동 점수에서 위험을 빼 점수를 매긴 뒤 하나를 고른다. 실행한 다음 유닛으로 넘어가 다시 평가한다.">
+        <defs>
+          <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        </defs>
+        <rect class="box" x="10" y="30" width="120" height="76"/>
+        <text x="70" y="73" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">유닛 하나</text>
+        <rect class="box" x="175" y="30" width="160" height="76"/>
+        <text x="255" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">후보 만들기</text>
+        <text x="255" y="84" text-anchor="middle" font-size="12" class="soft">이동 칸 × 행동</text>
+        <rect class="box hot" x="380" y="30" width="205" height="76"/>
+        <text x="482" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">점수 매기기</text>
+        <text x="482" y="75" text-anchor="middle" font-size="12" class="soft">칸 점수 + 행동 점수 − 위험</text>
+        <text x="482" y="94" text-anchor="middle" font-size="12" font-weight="600" class="hot-fill">각 항 × 성격 계수</text>
+        <rect class="box" x="630" y="30" width="140" height="76"/>
+        <text x="700" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">고르기</text>
+        <text x="700" y="75" text-anchor="middle" font-size="12" class="soft">최고점 · 가중 무작위</text>
+        <text x="700" y="94" text-anchor="middle" font-size="12" class="soft">· 사전식 우선순위</text>
+        <line class="wire" x1="130" y1="68" x2="173" y2="68" marker-end="url(#ah1)"/>
+        <line class="wire" x1="335" y1="68" x2="378" y2="68" marker-end="url(#ah1)"/>
+        <line class="wire" x1="585" y1="68" x2="628" y2="68" marker-end="url(#ah1)"/>
+        <path class="wire" d="M700 106 V150 H70 V108" marker-end="url(#ah1)"/>
+        <text x="385" y="172" text-anchor="middle" font-size="12" class="soft">실행한 뒤 다음 유닛을 다시 평가한다. 한 턴만 본다.</text>
+      </svg>
+    </div>
+    <figcaption>확인한 상용 사례의 공통 뼈대. 성격과 역할은 강조한 자리, 곧 점수 항에 곱하는 계수에서 갈린다.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <p>개발자가 직접 밝힌 식 가운데 가장 구체적인 것은 Tactics Ogre: Reborn이다.</p>
+  </div>
+  <div class="formula">
+    총점 = 칸 평가 + 액션 평가 − 비용
+    <small>칸 평가는 거리 맵, 보호도·호위 맵, 피해 위험도 맵 값에 유닛별 계수를 곱해 더한다. 반격 계수를 0으로 두면 겁 없는 유닛이 된다. CEDEC 2023 강연의 보도로 확인.</small>
+  </div>
+
+  <h3>게임마다 갈리는 세 지점</h3>
+  <div class="cols3">
+    <div>
+      <b>어떻게 고르나</b>
+      <p>가장 높은 점수를 그대로 고르는 게임, 점수를 무게로 삼아 뽑는 게임, 점수를 더하지 않고 기준을 순서대로 견주는 게임으로 나뉜다.</p>
+      <p class="ex">최고점: Tactics Ogre: Reborn · 가중 무작위: Battle Brothers · 사전식: Fire Emblem Heroes · 최고점들 가운데 무작위: Into the Breach</p>
+    </div>
+    <div>
+      <b>유닛끼리 맞추나</b>
+      <p>대부분 맞추지 않는다. 앞 유닛이 한 일이 판에 남아 뒤 유닛의 점수에 비칠 뿐이다. 순서와 조합을 계획 문제로 다룬 상용 사례는 Gears Tactics 하나였다.</p>
+      <p class="ex">Into the Breach는 조율과 앞수 읽기를 일부러 하지 않았다고 밝혔다.</p>
+    </div>
+    <div>
+      <b>난이도를 어디서 바꾸나</b>
+      <p>확인한 자료 안에서 난이도에 따라 평가 가중치 자체를 바꾼다고 밝힌 게임은 없었다. 바깥에서 조절한다.</p>
+      <p class="ex">XCOM 2: 동시에 교전하는 적 수의 상한 · Into the Breach: 최선 수를 고르는 빈도와 스폰 수</p>
+    </div>
+  </div>
+
+  <h3>사례별 정리</h3>
+  <div class="filters" id="games-filter" role="group" aria-label="게임 갈래로 걸러 보기"></div>
+  <p class="count" id="games-count"></p>
+  <div class="ledger" id="games-ledger"></div>
+
+  <h3>규칙 자료를 얻지 못한 게임</h3>
+  <ul class="plain" id="nodata-list"></ul>
+</section>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<section id="strategy">
+  <h2><span class="n">2</span>전략 게임의 적 AI 구조</h2>
+  <p class="claim">전략 게임은 결정을 층으로 나눈다. 성향은 맨 위 층에, 유닛 종류별 행동 묶음은 맨 아래 층에 있다.</p>
+
+  <h3>실시간 전략의 세 층</h3>
+  <div class="prose" id="rts-prose">
+    <p>실시간 전략 AI 연구는 문제를 전략, 전술, 유닛 제어의 세 층으로 나눈다(<a href="https://www.richoux.fr/publications/ontanon2013tciaig.pdf">Ontañón 외 2013 서베이</a>). 전략은 테크, 빌드 오더, 병력 구성을 정한다. 전술은 유닛 무리의 배치와 이동, 교전 시점을 정한다. 유닛 제어는 유닛 하나의 이동, 조준, 도주를 앞 계획 없이 처리한다.</p>
+    <p>러시형이나 운영형 같은 성향은 전략 층의 선택이고, 유닛 종류마다 다른 움직임은 유닛 제어 층의 스크립트다.</p>
+  </div>
+
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 780 320" role="img" aria-label="실시간 전략의 세 층(전략, 전술, 유닛 제어)과 턴제 전술의 세 층(행동 유형과 국면, 후보 거르기, 한 턴 고르기)을 나란히 놓은 그림. 성향은 두 장르 모두 맨 위 층에 있다.">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+        </defs>
+        <text x="195" y="22" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">실시간 전략</text>
+        <text x="585" y="22" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">턴제 전술</text>
+        <text x="390" y="62" text-anchor="middle" font-size="11.5" font-weight="600" class="hot-fill">성향이</text>
+        <text x="390" y="78" text-anchor="middle" font-size="11.5" font-weight="600" class="hot-fill">사는 층</text>
+
+        <rect class="box hot" x="40" y="38" width="310" height="60"/>
+        <text x="56" y="62" font-size="13" font-weight="600" fill="currentColor">전략</text>
+        <text x="56" y="83" font-size="12" class="soft">빌드 · 병력 구성 · 공격 시점</text>
+        <text x="338" y="62" text-anchor="end" font-size="11.5" class="soft">약 3분</text>
+
+        <rect class="box" x="40" y="130" width="310" height="60"/>
+        <text x="56" y="154" font-size="13" font-weight="600" fill="currentColor">전술</text>
+        <text x="56" y="175" font-size="12" class="soft">부대를 어디로, 싸울까 물러날까</text>
+        <text x="338" y="154" text-anchor="end" font-size="11.5" class="soft">약 30초</text>
+
+        <rect class="box" x="40" y="222" width="310" height="60"/>
+        <text x="56" y="246" font-size="13" font-weight="600" fill="currentColor">유닛 제어</text>
+        <text x="56" y="267" font-size="12" class="soft">유닛 종류별 행동 스크립트</text>
+        <text x="338" y="246" text-anchor="end" font-size="11.5" class="soft">약 1초</text>
+
+        <line class="wire" x1="195" y1="98" x2="195" y2="128" marker-end="url(#ah2)"/>
+        <text x="205" y="118" font-size="11.5" class="soft">부대 명령</text>
+        <line class="wire" x1="195" y1="190" x2="195" y2="220" marker-end="url(#ah2)"/>
+        <text x="205" y="210" font-size="11.5" class="soft">유닛 명령</text>
+
+        <rect class="box hot" x="430" y="38" width="310" height="60"/>
+        <text x="446" y="62" font-size="13" font-weight="600" fill="currentColor">행동 유형 · 국면</text>
+        <text x="446" y="83" font-size="12" class="soft">대기형, 돌격형, 모였다가 돌입</text>
+        <text x="728" y="62" text-anchor="end" font-size="11.5" class="soft">여러 턴</text>
+
+        <rect class="box" x="430" y="130" width="310" height="60"/>
+        <text x="446" y="154" font-size="13" font-weight="600" fill="currentColor">후보 거르기</text>
+        <text x="446" y="175" font-size="12" class="soft">유형이 허락한 행동만 남긴다</text>
+        <text x="728" y="154" text-anchor="end" font-size="11.5" class="soft">한 턴</text>
+
+        <rect class="box" x="430" y="222" width="310" height="60"/>
+        <text x="446" y="246" font-size="13" font-weight="600" fill="currentColor">한 턴 고르기</text>
+        <text x="446" y="267" font-size="12" class="soft">점수식, 필요하면 탐색</text>
+        <text x="728" y="246" text-anchor="end" font-size="11.5" class="soft">한 턴 안</text>
+
+        <line class="wire" x1="585" y1="98" x2="585" y2="128" marker-end="url(#ah2)"/>
+        <text x="595" y="118" font-size="11.5" class="soft">이번 턴의 유형</text>
+        <line class="wire" x1="585" y1="190" x2="585" y2="220" marker-end="url(#ah2)"/>
+        <text x="595" y="210" font-size="11.5" class="soft">걸러진 후보</text>
+
+        <line class="dash" x1="350" y1="160" x2="430" y2="160"/>
+        <line class="dash" x1="350" y1="252" x2="430" y2="252"/>
+
+        <text x="195" y="304" text-anchor="middle" font-size="11.5" class="soft">실시간이라 탐색할 시간이 없다</text>
+        <text x="585" y="304" text-anchor="middle" font-size="11.5" class="soft">턴제라 이 층을 탐색으로 풀 수 있다</text>
+      </svg>
+    </div>
+    <figcaption>두 장르 모두 성향은 맨 위 층에서 정하고, 아래 층은 그 결정을 받아 움직인다. 차이는 맨 아래 층이다. 실시간 전략은 스크립트로 두고, 턴제는 점수식이나 탐색으로 고른다. 실시간 전략 쪽 시간은 Ontañón 외(2013)가 추정한, 행동이 바뀌는 간격이다.</figcaption>
+  </figure>
+
+  <div class="ledger" id="rts-cases"></div>
+
+  <h3>턴제 전략과 4X</h3>
+  <div class="prose">
+    <p>격자 전투가 있는 턴제 전략 게임과 4X에서 확인한 사례다. Battle for Wesnoth는 소스와 공식 위키로 읽을 수 있어서 가장 자세하다.</p>
+  </div>
+  <div class="ledger join" id="strategy-extra"></div>
+  <div class="ledger" id="strategy-ledger"></div>
+
+  <h3>두 장르를 나란히 놓으면</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>층</th><th>실시간 전략</th><th>턴제 전술</th><th>성향이 드러나는 방식</th></tr></thead>
+      <tbody>
+        <tr><td>위</td><td>전략: 빌드와 공격 시점을 스크립트나 선택지로 둔다</td><td>행동 유형과 국면: 대기형, 돌격형, 모였다가 돌입</td><td>몇 분 또는 여러 턴에 걸친 큰 흐름</td></tr>
+        <tr><td>가운데</td><td>전술: 부대에 공격, 방어, 재집결 명령</td><td>후보 거르기: 유형이 허락한 행동만 남긴다</td><td>부대나 그룹 단위의 움직임</td></tr>
+        <tr><td>아래</td><td>유닛 제어: 종류별 스크립트</td><td>한 턴 고르기: 점수식, 필요하면 탐색</td><td>유닛 종류별 버릇</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>실시간 전략에서 성향이 잘 보이는 까닭은 전략 층의 결정이 몇 분에 걸쳐 눈에 보이기 때문이다. 판이 작고 첫 턴부터 서로 닿는 턴제 전투에서는 위 층이 드러날 시간이 짧다.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<section id="papers">
+  <h2><span class="n">3</span>논문</h2>
+  <p class="claim">논문은 한 턴에 여러 유닛을 움직일 때 생기는 조합 폭발을 어떻게 다루는지에 몰려 있다.</p>
+
+  <h3>조합 폭발을 다루는 세 갈래</h3>
+  <div class="cols3">
+    <div>
+      <b>유닛 행동을 하나씩 고른다</b>
+      <p>턴을 유닛별 행동으로 쪼개 차례로 정한다. 유닛 순서를 몇 가지로 고정하고 이동 칸을 묶어 줄이면 깊이 2 탐색도 돌릴 수 있다.</p>
+      <p class="ex">탐욕 기준선, Sato·Ikeda의 가지치기 붙인 알파베타(TUBSTAP)</p>
+    </div>
+    <div>
+      <b>턴 전체를 놓고 고쳐 나간다</b>
+      <p>한 턴의 행동 묶음 전체를 하나의 해로 보고, 진화나 표본 추출로 조금씩 고친다.</p>
+      <p class="ex">Online Evolution, Evolutionary MCTS, 표본 몬테카를로</p>
+    </div>
+    <div>
+      <b>행동 대신 스크립트를 고른다</b>
+      <p>카이팅 같은 유닛 스크립트를 미리 만들어 두고, 어느 유닛에 어느 스크립트를 줄지를 탐색한다.</p>
+      <p class="ex">Portfolio Greedy Search, Portfolio RHEA, Hierarchical Portfolio Search(Prismata)</p>
+    </div>
+  </div>
+
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 780 210" role="img" aria-label="여러 유닛을 맞추는 방법을 왼쪽의 유닛별 탐욕에서 오른쪽의 턴 전체 탐색까지 한 줄로 놓은 그림. 상용 게임과 공개 구현은 왼쪽에, 연구 프레임워크와 논문은 오른쪽에 몰려 있다.">
+        <line class="wire" x1="60" y1="34" x2="440" y2="34"/>
+        <text x="250" y="24" text-anchor="middle" font-size="12" class="soft">상용 게임 · 공개 구현</text>
+        <line class="wire" x1="480" y1="34" x2="730" y2="34"/>
+        <text x="605" y="24" text-anchor="middle" font-size="12" class="soft">연구 프레임워크 · 논문</text>
+
+        <line class="wire" x1="40" y1="100" x2="740" y2="100"/>
+        <circle cx="110" cy="100" r="5" fill="currentColor"/>
+        <circle cx="250" cy="100" r="5" fill="currentColor"/>
+        <circle cx="390" cy="100" r="5" fill="currentColor"/>
+        <circle cx="530" cy="100" r="7" class="hot-fill"/>
+        <circle cx="670" cy="100" r="5" fill="currentColor"/>
+
+        <text x="110" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">유닛별 탐욕</text>
+        <text x="250" y="64" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">순차 확정,</text>
+        <text x="250" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">가상 상태 위에서</text>
+        <text x="390" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">대상별 조합</text>
+        <text x="530" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">빔 탐색</text>
+        <text x="670" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">턴 전체 탐색</text>
+
+        <text x="110" y="126" text-anchor="middle" font-size="11.5" class="soft">Fire Emblem</text>
+        <text x="110" y="142" text-anchor="middle" font-size="11.5" class="soft">Tactics Ogre: Reborn</text>
+        <text x="110" y="158" text-anchor="middle" font-size="11.5" class="soft">XCOM: Enemy Unknown</text>
+        <text x="250" y="126" text-anchor="middle" font-size="11.5" class="soft">Gears Tactics</text>
+        <text x="390" y="126" text-anchor="middle" font-size="11.5" class="soft">Battle for Wesnoth</text>
+        <text x="390" y="142" text-anchor="middle" font-size="11.5" class="soft">대상 하나에 최대 5유닛</text>
+        <text x="530" y="126" text-anchor="middle" font-size="11.5" class="soft">Stratega</text>
+        <text x="530" y="142" text-anchor="middle" font-size="11.5" class="soft">BeamSearchAgent</text>
+        <text x="530" y="160" text-anchor="middle" font-size="11.5" font-weight="600" class="hot-fill">우리 계획 AI</text>
+        <text x="670" y="126" text-anchor="middle" font-size="11.5" class="soft">Online Evolution</text>
+        <text x="670" y="142" text-anchor="middle" font-size="11.5" class="soft">MCTS 계열</text>
+        <text x="670" y="158" text-anchor="middle" font-size="11.5" class="soft">Hero Academy, TUBSTAP</text>
+
+        <text x="40" y="194" font-size="11.5" class="soft">계산이 싸다</text>
+        <text x="740" y="194" text-anchor="end" font-size="11.5" class="soft">조합까지 본다</text>
+      </svg>
+    </div>
+    <figcaption>여러 유닛을 맞추는 방법을 대략의 순서로 놓았다. 상용 게임은 왼쪽 끝에 몰려 있고, 한 턴의 조합을 직접 탐색하는 쪽은 연구에 있다.</figcaption>
+  </figure>
+
+  <h3>숫자로 본 결과</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>환경</th><th>견준 것</th><th>결과</th><th>출처와 확인 수준</th></tr></thead>
+      <tbody>
+        <tr><td>Hero Academy</td><td>Online Evolution 대 탐욕</td><td class="num">행동별 탐욕에 90%, 한 턴 탐욕에 80.5% 승(100판)</td><td>Justesen 외, 부분</td></tr>
+        <tr><td>TUBSTAP</td><td>가지치기 붙인 깊이 2 탐색 대 2016년 대회 1·2위</td><td class="num">평균 74%, 78% 승</td><td>Sato·Ikeda, 佐藤 박사논문 2018</td></tr>
+        <tr><td>Tribes</td><td>룰 기반 대 MCTS</td><td class="num">룰 기반이 전체 2위, MCTS에 56.2% 승</td><td>Perez-Liebana 외 2020, 부분</td></tr>
+        <tr><td>Stratega</td><td>룰 기반 전투 에이전트의 평균 승률</td><td class="num">0.92(Kings), 0.82(Healers)</td><td>Dockhorn 외 2021, 전문</td></tr>
+        <tr><td>Advance Wars류</td><td>한 상대에 맞춰 진화시킨 가중치</td><td>그 상대만 이겼다. 세 상대를 함께 목표로 두자 일반화됐다</td><td>Bergsma·Spronck 2008, 전문</td></tr>
+        <tr><td>턴제 전략(사람 12명)</td><td>AI 22종의 전략을 사람이 알아맞히나</td><td class="num">다수가 알아맞힌 AI는 2종. 재미는 난이도와 상관이 없었다</td><td>Wetzel·Anderson 2017, 전문</td></tr>
+        <tr><td>포켓몬 배틀</td><td>LLM 에이전트 대 룰 기반 봇</td><td class="num">탐색을 붙인 에이전트가 가장 센 룰 기반 봇에 84% 승. 보강 없는 GPT-4는 휴리스틱 봇에 26%</td><td>PokéChamp 초록 / 요약 경유</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>수치는 잠정값이다.</b> 대부분 요약 도구를 거쳐 읽었다. 인용하기 전에 아래 목록의 링크에서 원문과 대조해야 한다.</p>
+
+  <h3>논문 목록</h3>
+  <div class="filters" id="papers-topic" role="group" aria-label="주제로 걸러 보기"></div>
+  <div class="filters" id="papers-lang" role="group" aria-label="언어로 걸러 보기"></div>
+  <p class="count" id="papers-count"></p>
+  <div class="ledger" id="papers-ledger"></div>
+</section>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<section id="techniques">
+  <h2><span class="n">4</span>기법과 공개 구현</h2>
+  <p class="claim">특정 게임이 아니라 여러 게임에 두루 쓰이는 기법의 원전과, 코드로 직접 읽을 수 있는 구현.</p>
+
+  <div id="tech-groups"></div>
+
+  <h3>코드로 읽을 수 있는 구현</h3>
+  <div class="prose">
+    <p>라이선스 표기가 없는 저장소는 코드를 옮기지 말고 구조만 참고해야 한다.</p>
+  </div>
+  <div class="ledger" id="oss-ledger"></div>
+</section>
+
+<!-- ───────────────────────── 5 ───────────────────────── -->
+<section id="weights">
+  <h2><span class="n">5</span>가중치로 성향을 만들 수 있는 조건</h2>
+  <p class="claim">가중치는 수단으로서 틀린 것이 아니다. 어디에 거느냐에 따라 통하기도 하고 묻히기도 한다.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>조건</th><th>통하는 경우</th><th>묻히는 경우</th></tr></thead>
+      <tbody>
+        <tr><td>선택지들의 값이 비슷하다</td><td>4X의 전략 결정. 확장과 군비 가운데 어느 쪽도 크게 틀리지 않아 성향 값이 선택을 가른다</td><td>전투 한 턴. 잡느냐 못 잡느냐로 값이 크게 벌어져 작은 성향 항이 선택을 뒤집지 못한다</td></tr>
+        <tr><td>결정의 길이가 성향의 길이와 같다</td><td>여러 턴에 걸친 계획을 기억하는 층에 건다</td><td>턴마다 처음부터 새로 매기는 판 값에 건다. "모였다가 들어간다"를 적을 자리가 없다</td></tr>
+        <tr><td>성향이 드러날 시간이 있다</td><td>몇 분, 수십 턴에 걸쳐 결과가 쌓인다</td><td>판이 작아 첫 턴부터 싸움이 시작된다</td></tr>
+        <tr><td>약해지는 것을 받아들인다</td><td>Battle Brothers의 좀비는 일부러 멍청하다. 코에이는 일부러 비효율적으로 움직여 개성을 냈다</td><td>강함과 자연스러움 기준을 그대로 둔 채 성향을 얹는다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>상용 SRPG가 계수 묶음으로 성격을 내는 것도 이 조건 안에서다. 유닛이나 종류별로 걸고, 계수 위에 행동 유형 규칙을 두며, 회복 모드처럼 턴을 넘어 남는 상태를 함께 쓴다.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────── 6 ───────────────────────── -->
+<section id="position">
+  <h2><span class="n">6</span>우리 계획 AI의 자리</h2>
+  <p class="claim">상용 게임은 점수식과 성향 계수에 강하고 공동 계획에 약하다. 논문은 그 반대다. 평가식과 빔 탐색을 함께 쓰는 우리 계획 AI는 두 흐름이 만나는 곳에 있다.</p>
+
+  <h3>이미 문헌과 맞는 부분</h3>
+  <ul class="plain">
+    <li>적 여러 유닛의 한 턴을 한꺼번에 계획한다. 확인한 상용 사례 대부분이 하지 않는 일이다.</li>
+    <li>순서만 다르고 결과가 같은 판은 하나로 합친다.</li>
+    <li>이동만 하는 후보는 줄이고 공격 후보는 줄이지 않는다. TUBSTAP 논문들의 결론과 같다.</li>
+    <li>묶음째 순열 검정과 판 하나 빼기로 판정한다. 읽은 논문 가운데 통계 검정까지 간 것은 둘뿐이었다.</li>
+  </ul>
+
+  <h3>문제와 방향</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>문제</th><th>근거</th><th>사례가 가리키는 방향</th></tr></thead>
+      <tbody>
+        <tr><td>성향이 구별되지 않는다</td><td>세 성격 모두 판정을 넘은 값이 없다. 성격 항이 싸움 항보다 한두 자릿수 작다</td><td>가중치 조정을 멈추고 국면과 후보 거르기로 옮긴다</td></tr>
+        <tr><td>제 편을 맞힌다</td><td class="num">제 편 맞힘 지표 0.099, 게임 AI 복제는 0.003</td><td>원인을 먼저 보고, 금지에 가까운 것은 후보 단계의 조건으로 둔다</td></tr>
+        <tr><td>적 턴이 길고 상한이 없다</td><td class="num">개발 빌드에서 적 턴 3.5~24초. 탐색 예산이 없다</td><td>확장 횟수 예산과 대체 경로, 칠 대상이 없는 유닛은 규칙으로</td></tr>
+        <tr><td>판단이 보이지 않는다</td><td>의사결정 시각화가 없고, 탈락한 후보의 점수와 사유가 남지 않는다</td><td>고른 계획의 항별 내역과 버려진 상위 후보를 기록한다</td></tr>
+        <tr><td>세기의 근거가 좁다</td><td>뚜렷이 센 상대가 같은 계획 코드를 쓰는 봇 하나다</td><td>조정용과 검증용을 나누고 기준선을 계단으로 둔다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>방향은 아직 가설이다.</b> 사례 해부에서 끌어낸 것이고, 어느 것도 우리 게임에서 재지 않았다. 자세한 근거는 <code>docs/2026-12-03-rule-ai-problems-and-directions.md</code>에 있다.</p>
+</section>
+
+<!-- ───────────────────────── 7 ───────────────────────── -->
+<section id="limits">
+  <h2><span class="n">7</span>확인 수준과 한계</h2>
+  <p class="claim">"찾지 못했다"는 "없다"가 아니다. 학술 사이트 안 검색(KCI, RISS, DBpia, IPSJ 등)은 돌리지 못했다.</p>
+
+  <h3>표기 읽는 법</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>표기</th><th>뜻</th></tr></thead>
+      <tbody>
+        <tr><td>개발자 글 · 전문</td><td>개발자가 직접 쓴 글이나 논문 원문을 열어 읽었다</td></tr>
+        <tr><td>발표 보도</td><td>강연 자체가 아니라 매체의 강연 리포트를 읽었다</td></tr>
+        <tr><td>리버스 엔지니어링</td><td>커뮤니티가 해킹이나 디컴파일로 정리한 문서다. 개발사의 공식 설명이 아니다</td></tr>
+        <tr><td>부분 · 초록</td><td>원문의 일부나 초록만 확인했다</td></tr>
+        <tr><td>요약 경유</td><td>가져오기 도구가 본문을 읽고 뽑아 준 값이다. 원문과 직접 대조하지 않았다</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>이번 범위에서 찾지 못한 주제</h3>
+  <ul class="plain" id="notfound-list"></ul>
+
+  <h3>자료끼리 어긋나는 곳</h3>
+  <ul class="plain" id="conflicts-list"></ul>
+
+  <footer>
+    원본: 조사 보고서 <code>LLMTest/reports/SRPG 룰 기반 적 AI 레퍼런스.md</code>와 갈래별 조사 노트 다섯. 목록의 항목은 그 보고서에서 사실만 옮긴 것이다. 2절의 실시간 전략 사례와 Civilization V 항목은 보고서 밖에서 따로 출처를 확인했다. 조사자의 해석은 5절과 6절에 있다.
+  </footer>
+</section>
+
+</main>
+</div>
+
+<script src="refs.js"></script>
+<script>
+(function () {
+  var R = window.REFS || null;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function link(url, label) {
+    if (!/^https?:\/\//.test(url || '')) return '';
+    return '<a href="' + esc(url) + '">' + esc(label || '출처') + '</a>';
+  }
+  function chip(cls, text) { return '<span class="chip ' + cls + '"><i></i>' + esc(text) + '</span>'; }
+  function plainChip(text, cls) { return '<span class="chip ' + (cls || '') + '">' + esc(text) + '</span>'; }
+  function fields(pairs) {
+    var out = '';
+    pairs.forEach(function (p) {
+      if (!p[1]) return;
+      var none = /^확인 못 함/.test(p[1]) ? ' class="none"' : '';
+      out += '<div><dt>' + esc(p[0]) + '</dt><dd' + none + '>' + esc(p[1]) + '</dd></div>';
+    });
+    return '<dl class="fields">' + out + '</dl>';
+  }
+  function fillList(id, arr) {
+    var el = $(id);
+    if (!el) return;
+    if (!arr || !arr.length) { el.innerHTML = '<li>자료 없음</li>'; return; }
+    el.innerHTML = arr.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+  }
+  function missing(id) {
+    var el = $(id);
+    if (el) el.innerHTML = '<p class="note"><b>자료 파일을 읽지 못했다.</b> refs.js가 함께 게시됐는지 확인해야 한다.</p>';
+  }
+
+  var SRC = { dev: '개발자 글', press: '발표 보도', reverse: '리버스 엔지니어링', config: '설정 파일', observed: '플레이 관찰', code: '소스 코드' };
+  var PICK = { max: '최고점', weighted: '가중 무작위', lexi: '사전식 우선순위', script: '스크립트', mixed: '혼합', unknown: '확인 못 함' };
+  var COORD = { none: '유닛 하나씩', implicit: '앞 유닛 결과 반영', explicit: '조합 · 플래너', unknown: '확인 못 함' };
+  var COORD_LV = { none: 'lv0', implicit: 'lv1', explicit: 'lv2', unknown: 'lv0' };
+  var GROUP = { jsrpg: '일본 SRPG', west: '서구권 턴제 전술', intent: '의도 표시 · 단순 규칙', tbs: '턴제 전략', '4x': '4X' };
+  var LANG = { en: '영어', ja: '일본어', ko: '한국어' };
+  var WEAK = { '초록': 1, '요약 경유': 1, '서지': 1, '서지만': 1, '미확인': 1 };
+
+  function gameEntry(g) {
+    var chips = plainChip(SRC[g.sourceKind] || g.sourceKind || '출처', g.sourceKind === 'dev' ? 'lv2' : '') +
+      chip('lv0', '고르기 ' + (PICK[g.pick] || g.pick || '확인 못 함')) +
+      chip(COORD_LV[g.coord] || 'lv0', '조율 ' + (COORD[g.coord] || g.coord || '확인 못 함'));
+    var sub = [g.orig, g.year, GROUP[g.group]].filter(Boolean).join(' · ');
+    var src = [esc(g.sourceNote || ''), link(g.url, g.urlLabel)].filter(Boolean).join(' · ');
+    return '<article class="entry" data-group="' + esc(g.group || '') + '">' +
+      '<div class="who"><h4>' + esc(g.name) + '</h4><p class="sub">' + esc(sub) + '</p><div class="chips">' + chips + '</div></div>' +
+      '<div>' + fields([
+        ['의사결정 구조', g.structure],
+        ['대상과 칸을 고르는 규칙', g.scoring],
+        ['고르는 방식', g.pickNote],
+        ['여러 유닛 조율', g.coordNote],
+        ['성격 · 종류 표현', g.persona],
+        ['난이도 조절', g.difficulty],
+        ['개발자가 밝힌 의도', g.intent],
+        ['확인 수준 주의', g.caveat]
+      ]) + (src ? '<p class="src">' + src + '</p>' : '') + '</div></article>';
+  }
+  function paperEntry(p) {
+    var chips = plainChip(p.topic || '주제 없음') + plainChip(LANG[p.lang] || p.lang || '') +
+      plainChip(p.level || '', WEAK[p.level] ? 'weak' : 'lv2');
+    return '<article class="entry" data-topic="' + esc(p.topic || '') + '" data-lang="' + esc(p.lang || '') + '">' +
+      '<div class="who"><h4>' + esc(p.cite) + '</h4><p class="sub">' + esc(p.venue || '') + '</p><div class="chips">' + chips + '</div></div>' +
+      '<div><p class="ptitle">' + esc(p.title || '') + '</p>' + fields([
+        ['환경', p.env], ['방법', p.method], ['결과', p.result]
+      ]) + (link(p.url, '원문 또는 서지') ? '<p class="src">' + link(p.url, '원문 또는 서지') + '</p>' : '') + '</div></article>';
+  }
+  function ossEntry(o) {
+    var sub = [o.license, o.active].filter(Boolean).join(' · ');
+    return '<article class="entry"><div class="who"><h4>' + esc(o.name) + '</h4><p class="sub">' + esc(sub) + '</p></div>' +
+      '<div>' + fields([
+        ['AI 코드 위치', o.files], ['알고리즘', o.algo], ['여러 유닛을 다루는 방식', o.coord], ['성향 · 난이도 매개변수', o.persona]
+      ]) + (link(o.url, o.urlLabel) ? '<p class="src">' + link(o.url, o.urlLabel) + '</p>' : '') + '</div></article>';
+  }
+  function techEntry(t) {
+    var chips = t.level ? plainChip(t.level, WEAK[t.level] ? 'weak' : '') : '';
+    return '<article class="entry"><div class="who"><h4>' + esc(t.name) + '</h4><p class="sub">' + esc(t.source || '') + '</p><div class="chips">' + chips + '</div></div>' +
+      '<div><dl class="fields"><div><dt>핵심</dt><dd>' + esc(t.gist || '') + '</dd></div></dl>' +
+      (link(t.url, '원문') ? '<p class="src">' + link(t.url, '원문') + '</p>' : '') + '</div></article>';
+  }
+
+  function filterBar(barId, label, options, onPick) {
+    var bar = $(barId);
+    if (!bar) return;
+    var html = '<span class="lab">' + esc(label) + '</span>';
+    options.forEach(function (o, i) {
+      html += '<button type="button" class="fbtn" data-v="' + esc(o[0]) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '">' + esc(o[1]) + '</button>';
+    });
+    bar.innerHTML = html;
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.fbtn') : null;
+      if (!b) return;
+      Array.prototype.forEach.call(bar.querySelectorAll('.fbtn'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      onPick(b.getAttribute('data-v'));
+    });
+  }
+  function uniq(arr) { var seen = {}, out = []; arr.forEach(function (x) { if (x && !seen[x]) { seen[x] = 1; out.push(x); } }); return out; }
+
+  /* 2 전략: 보고서 밖에서 따로 확인한 사례(실시간 전략과 Civilization V) */
+  function caseEntry(c) {
+    var links = (c.links || []).map(function (l) { return link(l[0], l[1]); }).filter(Boolean).join(' · ');
+    return '<article class="entry"><div class="who"><h4>' + esc(c.name) + '</h4><p class="sub">' + esc(c.sub || '') + '</p>' +
+      '<div class="chips">' + plainChip(c.kind || '') + '</div></div>' +
+      '<div>' + fields(c.fields || []) + (c.code ? '<pre class="code">' + esc(c.code) + '</pre>' : '') +
+      (links ? '<p class="src">' + links + '</p>' : '') + '</div></article>';
+  }
+  var RTS_CASES = [
+    {
+      name: 'StarCraft: Brood War 내장 AI', sub: '1998 · 실시간 전략', kind: '커뮤니티 문서',
+      fields: [
+        ['구조', '빌드와 공격을 스크립트(aiscript.bin)로 적는다. build, train, expand 같은 명령으로 생산과 확장을 정한다. random_jump는 256분의 chance 확률로 다른 블록으로 건너뛴다.'],
+        ['공격을 내보내는 순서', 'attack_add로 공격 묶음에 유닛을 더한다. attack_prepare가 준비를 시작하고 출발 기한을 건다. attack_do는 묶음이 다 모이기를 기다렸다 내보낸다. attack_clear로 비운다.'],
+        ['방어', 'defensebuild, defenseuse 계열 명령(gg, ag, ga, aa 변형)으로 방어에 쓸 유닛을 따로 적는다.'],
+        ['개발자 설명', '수석 AI 프로그래머 Bob Fitch는 공격을 맡는 Captain이라는 객체가 목표 지역, 단계, 필요한 병력 세기를 들고 있었다고 말했다(2019 인터뷰). Blizzard FAQ는 캠페인 AI가 미리 적어 둔 병력 구성을 주기적으로 보낸다고 적는다.'],
+        ['확인 수준 주의', '명령 설명은 모딩 도구 PyMS의 문서다. Blizzard의 공식 명령 문서는 없다. 묶음이 어디에 모이는지는 확인하지 못했다.']
+      ],
+      links: [
+        ['https://github.com/poiuyqwert/PyMS/blob/master/Help/Programs/PyAI/Command_Reference.md', 'PyMS 명령 문서'],
+        ['https://classic.battle.net/scc/faq/aiscripts.shtml', 'Blizzard FAQ'],
+        ['https://staredit.net/372000/', 'Bob Fitch 인터뷰']
+      ]
+    },
+    {
+      name: 'StarCraft II 내장 AI', sub: '2010 · 실시간 전략', kind: '공식 API',
+      fields: [
+        ['성향을 두는 자리', '사용자 지정 게임에서 AI가 따를 빌드를 고를 수 있다(패치 2.0.4). 공식 API의 빌드 값은 RandomBuild, Rush, Timing, Power, Macro, Air다.'],
+        ['난이도', 'VeryEasy부터 VeryHard까지 일곱 단계 위에 CheatVision, CheatMoney, CheatInsane이 있다. 위 세 단계는 시야를 주고 자원을 더 준다(위키 기준 채취 한 번에 광물과 가스 +2).'],
+        ['확인 수준 주의', '로비에 표시되는 빌드 이름 전체는 확인하지 못했다. 패치 노트에 나온 이름은 Full Rush, Timing Attack, Straight to Air다.']
+      ],
+      links: [
+        ['https://github.com/Blizzard/s2client-proto/blob/master/s2clientprotocol/sc2api.proto', 'Blizzard s2client-proto'],
+        ['https://starcraft.fandom.com/wiki/StarCraft_II_version_history/Patch_2.0.4', '패치 2.0.4 노트(위키 사본)'],
+        ['https://starcraft.fandom.com/wiki/AI_script', 'StarCraft Wiki']
+      ]
+    },
+    {
+      name: 'UAlbertaBot', sub: '연구용 StarCraft 봇 · David Churchill', kind: '소스 코드',
+      fields: [
+        ['층 구조', 'StrategyManager가 전략과 빌드 목표를 정한다. ProductionManager가 빌드 오더 탐색(BOSS)을 돌린다. CombatCommander가 Squad에 명령을 내린다.'],
+        ['부대 명령', 'CombatCommander가 내리는 명령은 Attack, Defend, Drop, Idle이다. Regroup(재집결)은 Squad가 스스로 정한다.'],
+        ['싸울지 물러날지', '전투 시뮬레이션(SparCraft)을 돌려 점수가 0보다 작으면 물러난다.'],
+        ['유닛 종류별 행동 묶음', 'Squad 아래에서 MeleeManager, RangedManager, MedicManager, TankManager, DetectorManager, TransportManager가 종류별 마이크로를 맡는다.']
+      ],
+      links: [
+        ['https://github.com/davechurchill/ualbertabot/wiki/Design-and-Architecture', '설계 문서'],
+        ['https://github.com/davechurchill/ualbertabot/tree/master/UAlbertaBot/Source', '소스']
+      ]
+    },
+    {
+      name: 'Age of Empires II 내장 AI', sub: '1999 · 실시간 전략', kind: '커뮤니티 레퍼런스',
+      fields: [
+        ['구조', '규칙 목록 스크립트(.per)다. 규칙 하나는 defrule로 시작한다. 앞쪽의 사실(facts)이 모두 참이면 => 뒤의 행동(actions)을 실행한다.'],
+        ['조정 값', 'strategic number(sn-)라는 번호 붙은 조정 값(ID 0~511)을 규칙 안에서 바꿔 운영을 조절한다.'],
+        ['확인 수준 주의', '공식 포럼에 올라온 커뮤니티 글과 커뮤니티 레퍼런스로 확인했다. 개발사의 공식 문서는 열지 못했다. 아래 코드는 같은 문법으로 쓴 예시다.']
+      ],
+      code: '(defrule\n    (true)\n=>\n    (set-strategic-number sn-cap-civilian-builders 200)\n    (disable-self)\n)',
+      links: [
+        ['https://forums.ageofempires.com/t/creating-simple-ai-scripts-for-your-custom-campaigns/210881', '공식 포럼의 스크립팅 글'],
+        ['https://airef.github.io/resources/articles/sn-defaults-to-change.html', 'AI 스크립팅 레퍼런스']
+      ]
+    }
+  ];
+  var STRATEGY_EXTRA = [
+    {
+      name: 'Civilization V의 지도자 성향 값', sub: '2010 · 4X', kind: '커뮤니티 문서',
+      fields: [
+        ['구조', '지도자마다 flavor라는 성향 값을 갖는다. 예를 들어 Alexander는 Offense 8, Expansion 8, Defense 5다. 판마다 ±2로 흔든다.'],
+        ['어디에 쓰이나', '연구할 기술, 도시 생산(건물, 유닛, 프로젝트), 불가사의 선택에 가중치로 들어간다. 전략 상황에 따라 값을 더하는 두 번째 입력도 있다.'],
+        ['확인 수준 주의', '읽은 소스는 커뮤니티가 관리하는 DLL이라 원본 게임과 다를 수 있다. 값 범위는 자료에 따라 0~9와 1~10으로 다르다.']
+      ],
+      links: [
+        ['https://forums.civfanatics.com/threads/civilizationv-the-guide-of-leader-flavors.401897', 'CivFanatics 가이드'],
+        ['https://github.com/LoneGazebo/Community-Patch-DLL/tree/master/CvGameCoreDLL_Expansion2', 'Community Patch DLL']
+      ]
+    }
+  ];
+  $('rts-cases').innerHTML = RTS_CASES.map(caseEntry).join('');
+  $('strategy-extra').innerHTML = STRATEGY_EXTRA.map(caseEntry).join('');
+
+  if (!R) {
+    ['games-ledger', 'strategy-ledger', 'papers-ledger', 'oss-ledger', 'tech-groups'].forEach(missing);
+    return;
+  }
+
+  /* 1 게임 */
+  var games = R.games || [];
+  $('games-ledger').innerHTML = games.map(gameEntry).join('');
+  function applyGames(v) {
+    var shown = 0;
+    Array.prototype.forEach.call($('games-ledger').children, function (el) {
+      var ok = v === 'all' || el.getAttribute('data-group') === v;
+      el.hidden = !ok; if (ok) shown++;
+    });
+    $('games-count').textContent = games.length + '개 가운데 ' + shown + '개 표시';
+  }
+  var gGroups = uniq(games.map(function (g) { return g.group; }));
+  filterBar('games-filter', '갈래', [['all', '전체']].concat(gGroups.map(function (k) { return [k, GROUP[k] || k]; })), applyGames);
+  applyGames('all');
+  fillList('nodata-list', R.nodata);
+
+  /* 2 전략 */
+  $('strategy-ledger').innerHTML = (R.strategy || []).map(gameEntry).join('');
+
+  /* 3 논문 */
+  var papers = R.papers || [];
+  $('papers-ledger').innerHTML = papers.map(paperEntry).join('');
+  var pTopic = 'all', pLang = 'all';
+  function applyPapers() {
+    var shown = 0;
+    Array.prototype.forEach.call($('papers-ledger').children, function (el) {
+      var ok = (pTopic === 'all' || el.getAttribute('data-topic') === pTopic) && (pLang === 'all' || el.getAttribute('data-lang') === pLang);
+      el.hidden = !ok; if (ok) shown++;
+    });
+    $('papers-count').textContent = papers.length + '편 가운데 ' + shown + '편 표시';
+  }
+  filterBar('papers-topic', '주제', [['all', '전체']].concat(uniq(papers.map(function (p) { return p.topic; })).map(function (k) { return [k, k]; })), function (v) { pTopic = v; applyPapers(); });
+  filterBar('papers-lang', '언어', [['all', '전체']].concat(uniq(papers.map(function (p) { return p.lang; })).map(function (k) { return [k, LANG[k] || k]; })), function (v) { pLang = v; applyPapers(); });
+  applyPapers();
+
+  /* 4 기법과 구현 */
+  var order = ['점수 매기기', '공간 추론', '협동', '재미 설계', '검증·도구'];
+  var techs = R.techniques || [];
+  uniq(techs.map(function (t) { return t.topic; })).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+  var th = '';
+  order.forEach(function (k) {
+    var items = techs.filter(function (t) { return t.topic === k; });
+    if (!items.length) return;
+    th += '<h3>' + esc(k) + '</h3><div class="ledger">' + items.map(techEntry).join('') + '</div>';
+  });
+  $('tech-groups').innerHTML = th;
+  $('oss-ledger').innerHTML = (R.opensource || []).map(ossEntry).join('');
+
+  /* 7 한계 */
+  fillList('notfound-list', R.notfound);
+  fillList('conflicts-list', R.conflicts);
+})();
+</script>
+</body>
+</html>
