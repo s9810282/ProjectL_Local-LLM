@@ -15,13 +15,19 @@ ENEMY_POLICIES = {
 
 
 def game_from_name(name: str) -> GameAIPolicy:
-    """game[:g0][:s0], game-default[:g0][:s0]. g0 = 정밀 평가 막기(P2) 끔, s0 = 자폭 위치 항(P1) 끔
-    (게임 AI 복제 갱신 설계 docs/2026-11-29-game-ai-replica-update-design.md). game:g0:s0 = 2026-11-29 전 복제."""
+    """game[:g0][:s0][:t{위협 회피 %}][:roles], game-default[…]. g0 = 정밀 평가 막기(P2) 끔, s0 = 자폭 위치 항(P1) 끔
+    (게임 AI 복제 갱신 설계 docs/2026-11-29-game-ai-replica-update-design.md). game:g0:s0 = 2026-11-29 전 복제.
+    t·roles는 가름 실험 RA-0용이다(설계 docs/2026-12-04-rule-ai-improvement-design.md §4): t{값} = 위협 회피 %를 그 값으로,
+    roles = 유닛 종류 줄(포병 60·중장 0)."""
     base, *options = name.split(":")
     profiles = {"game": "asset", "game-default": "codeDefault"}
-    if base not in profiles or len(set(options)) != len(options) or any(o not in ("g0", "s0") for o in options):
-        raise ValueError(f"모르는 게임 AI 이름: {name} (game[:g0][:s0], game-default[:g0][:s0])")
-    return GameAIPolicy(profiles[base], precise_gate="g0" not in options, self_destruct="s0" not in options)
+    threats = [o for o in options if o[:1] == "t" and o[1:].isdigit()]
+    known = [o for o in options if o in ("g0", "s0", "roles")]
+    if (base not in profiles or len(set(options)) != len(options) or len(threats) > 1
+            or len(threats) + len(known) != len(options)):
+        raise ValueError(f"모르는 게임 AI 이름: {name} (game[:g0][:s0][:t위협 회피 %][:roles], game-default[…])")
+    return GameAIPolicy(profiles[base], precise_gate="g0" not in options, self_destruct="s0" not in options,
+                        threat_percent=int(threats[0][1:]) if threats else None, roles="roles" in options)
 
 
 def make_enemy_policy(name: str):

@@ -22,7 +22,7 @@ from heapq import heappop, heappush
 from pathlib import Path
 import sys
 
-from .assets import Cell, ChoiceMode
+from .assets import Category, Cell, ChoiceMode
 from .policy import Policy
 from .rules import (Attack, EndTurn, Move, RuleError, apply, attack_aims, attack_range, can_attack, can_move,
                     common_damage, coverage_parts, has_trait, hit_damage, policy_of, pull_extra, resolve_attack,
@@ -410,24 +410,42 @@ class EngagementField:
 
 
 # ---------------------------------------------------------------- 결정 (EnemyDecisionSession.SelectUtility)
+# 가름 실험 RA-0(설계 docs/2026-12-04-rule-ai-improvement-design.md §4)의 유닛 종류 줄: 위협 회피 %를 종류마다 다르게.
+# 포병은 몸을 사리고(60), 중장은 맞아 준다(0). 나머지는 그 정책의 값 그대로다.
+ROLE_THREAT_PERCENT = {Category.CANNON: 60, Category.HEAVY: 0}
+
+
 class GameAIPolicy(Policy):
     """precise_gate = P2(평가 공백 특성이 필드에 있으면 정밀 미리보기 없음), self_destruct = P1(자폭 위치 항).
     둘 다 켠 것이 20649fe65 게임이다. 둘 다 끄면 424242ab8에서 옮긴 그대로의 복제(2026-11-29 전 동작)."""
 
     def __init__(self, profile: str = "asset", side: Side = Side.ENEMY, *, precise_gate: bool = True,
-                 self_destruct: bool = True):
+                 self_destruct: bool = True, threat_percent: int | None = None, roles: bool = False):
+        """threat_percent = 위협 회피 %를 조정 값 대신 이 값으로(`:t{값}`), roles = 유닛 종류 줄(`:roles`).
+        둘 다 가름 실험 RA-0용이다. 주지 않으면 지금 게임과 같은 수를 둔다."""
         self.weights = load_weights(profile=profile)
+        if threat_percent is not None:
+            if threat_percent < 0:
+                raise ValueError(f"위협 회피 %는 0 이상이어야 합니다: {threat_percent}")
+            self.weights = dict(self.weights, threatPercent=threat_percent)
+        self.rows = ({category: dict(self.weights, threatPercent=percent)
+                      for category, percent in ROLE_THREAT_PERCENT.items()} if roles else {})
         self.side = side
         self.precise_gate = precise_gate
         self.self_destruct = self_destruct
         self.objective: Objective | None = None     # 게임 AI는 없음
-        options = ("" if precise_gate else ":g0") + ("" if self_destruct else ":s0")
+        options = (("" if precise_gate else ":g0") + ("" if self_destruct else ":s0")
+                   + ("" if threat_percent is None else f":t{threat_percent}") + (":roles" if roles else ""))
         self.name = f"{'enemy' if side is Side.ENEMY else 'player'}-game-{profile}{options}"
         self._holds: dict[int, str] = {}
         self.last_decision: dict = {}
 
     def holds(self) -> dict[int, str]:
         return dict(self._holds)
+
+    def weights_for(self, actor: Unit) -> dict:
+        """그 유닛의 점수에 쓰는 조정 값. 유닛 종류 줄이 없으면 정책의 값 그대로다."""
+        return self.rows.get(actor.defn.category, self.weights)
 
     def extra_lethal(self, state: BattleState, actor: Unit, endpoint: Cell, hp: int) -> int | None:
         """하위 정책이 더하는 치명 판정(게임 AI 자체는 없음). 치명이면 맞을 피해(작을수록 덜 치명), 아니면 None."""
@@ -472,7 +490,7 @@ class _Decision:
         return False
 
     def _score(self, scored: Scored, actor: Unit, hp: int) -> Scored:
-        scored.detail = terms(scored.facts, self.weights)
+        scored.detail = terms(scored.facts, self.policy.weights_for(actor))
         scored.total = scored.detail["total"]
         if hp <= 0:
             scored.lethal, scored.lethal_rank = True, LETHAL_RANK
@@ -645,7 +663,8 @@ class _Decision:
             facts = self._position(actor, actor.hp, cell, field, 0, field.progress(actor.cell, cell),
                                    field.best_value(cell) if field.is_attack_position(cell) else 0)
             # P1: 간이 점수(EnemyActionCandidates.CheapScore)에는 늘 더한다(결정 입력 판, 원래 HP). 빔 구성이 바뀐다.
-            cheap[cell] = terms(facts, self.weights)["total"] + self._blast_delta(state, actor, cell, actor.hp, hold_blast)
+            cheap[cell] = (terms(facts, self.policy.weights_for(actor))["total"]
+                           + self._blast_delta(state, actor, cell, actor.hp, hold_blast))
         ranked = sorted(landings, key=lambda c: (-cheap[c], len(landings[c]), c[1], c[0]))
         beam: list[Cell] = []
         attack_spot = next((c for c in ranked if field.is_attack_position(c)), None)
