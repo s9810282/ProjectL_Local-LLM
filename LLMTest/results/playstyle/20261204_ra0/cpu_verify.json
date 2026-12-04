@@ -1,0 +1,20 @@
+{
+ "stamp": "20261204T062349Z",
+ "jobs": {
+  "20261204T062349Z_ra0v_game_g1": 0,
+  "20261204T062349Z_ra0v_game_g3": 0,
+  "20261204T062349Z_ra0v_game_g2": 0,
+  "20261204T062349Z_ra0v_game_g4": 0,
+  "20261204T062349Z_ra0v_game_g5": 0
+ },
+ "seconds": 32,
+ "cpu_samples": 3,
+ "cpu_max": 25.4,
+ "cpu_mean": 24.7,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 4,
+ "start_below": 65.0,
+ "held_seconds": 0
+}
