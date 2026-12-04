@@ -12,6 +12,10 @@
 | `Assets/ResearchEnemyPlanner/CoreDecisionDump/EnemyStageBehaviorCorpus.DecisionDump.cs` | 내보내기 시험 `ResearchDumpEnemyDecisions`. 천명님 시험 `EnemyStageBehaviorCorpus`의 partial 파일이라 그 파일의 전투 조립 도우미를 그대로 쓴다(그 파일은 고치지 않음) |
 | `Assets/ResearchEnemyPlanner/CoreDecisionDump/CoreDecisionDump.asmref` | 이 폴더를 시험 어셈블리 `ProjectL.Tests.CoreIntegration`에 붙인다 |
 | `LLMTest/core_port/decision_dump/run_dump.ps1` | Unity를 배치 모드로 띄워 시험 하나를 돌린다 |
+| `Assets/ResearchEnemyPlanner/CoreDecisionDump/PlannerJobProbe.cs` | 일 크기 탐침(측정 전용). 계획 하나를 같은 순서로 다시 세우며 빔의 (판, 유닛) 일과 다시 매김 후보 하나의 시간을 잰다. 측정 도구 `jobs` 모드도 이 파일을 쓴다 |
+| `LLMTest/core_port/decision_dump/jobs_read.py` | `-Jobs`로 내보낸 기록에서 일꾼 수마다 이상적인 배수를 계산한다 |
+| `Assets/ResearchEnemyPlanner/CoreDecisionDump/ResearchThreadScaling.cs` | 스레드 수별 처리량 측정 시험 `ResearchMeasureThreadScaling`(측정 전용, 계획 AI 코드는 부르지 않음). 스레드 1·2·3·6개에 같은 양의 일(할당 없는 계산, 작은 객체 할당, 작은 배열 할당, 둘을 섞은 것)을 주고 전체 시간을 잰다. 환경 변수 `RESEARCH_SCALING_OUT`이 없으면 건너뛴다 |
+| `LLMTest/core_port/decision_dump/run_thread_scaling.ps1` | 위 시험을 Unity 배치 모드로 돌린다(`-Out <폴더>`, 결과는 `thread_scaling.txt`). 약 2분 |
 | `LLMTest/tools/core_compare.py` | 배치 칸 내보내기, 정의·결정·엔진 견주기 |
 
 환경 변수 `RESEARCH_DUMP_OUT`이 없으면 시험은 건너뛴다(평소 시험 실행에 영향 없음).
@@ -34,6 +38,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/decision_d
 - 계획 AI로 돌리면 결정 줄에 `plan` 칸이 붙는다. 그 결정에서 계획을 새로 세웠으면 `plan.made`에 계획의 행동, 예측 씨앗, 시작 판의 값과 항, 본부 가치, 공격자마다의 예상 피해(`playerStrikes`·`enemyStrikes`), 다시 매김 후보(`rerank`), 시작 판의 기믹 노출(`hazards`), 하붑 진단(`haboob`), 탐색 통계(기믹 예보의 사실 수·물음 수·기억 적중·시간, 2026-12-01부터 도달 표를 새로 만든 수 `reachComputations`·선 칸 덮는 칸 계산 수 `coverComputations`·그 시간 `reachMs` 포함)가 들어간다.
   - `hazards`: 공통 위험 예보(`StageHazardForecast`)가 시작 판의 유닛마다 답한 것이다. 예보가 빈 판이면 `null`이다. `facts` = 예보 사실 수, `buildMs`·`askMs` = 만들고 묻는 데 쓴 시간, `units` = 노출이 있는 유닛(확정 `known`·가능 `possible`·점수용 `scored` 손실, 속박, 다음 공격을 예상할 수 있나, 표지, 근거 사실). 성향의 무게와 상관없이 적는다. 플레이어 유닛의 값은 두 경계를 합친 것이라 플레이어가 피할 수 있는 것이 섞여 있다. `stageEnds` = 예보 범위 안에서 메인·목표 대상이 기믹으로 확실히 죽어 전투가 끝나는 판인지, 유닛마다 `losesNextStrike` = 계획 AI가 그 우리 유닛의 다음 턴 기회를 빼는지(속박·위치 모름, 전투가 끝나는 판이면 늘 거짓).
   - `haboob`: 하붑이 있는 판에서만 적는다(없으면 `null`). `forgetRisk`·`forgetChance` = 구름이 플레이어의 다음 공격 전(이번 적 턴 끝)·우리의 다음 공격 전(다음 플레이어 턴 끝)에 옮겨 가 계획 AI가 그 도달 표에서 구름을 빼는지, `pairs` = 시작 판에서 구름을 빼면 닿는 비율이 달라지는 (공격자, 대상) 짝, `best*` = 공격자마다 가장 좋은 공격으로 잃게 하는 자산의 합(지금 구름·구름 뺌). 성향의 무게와 상관없이 적는다.
+- **Unity에서는 일꾼을 늘려도 계획이 빨라지지 않는다**(2026-12-02: 일꾼 2명 1.13배, 3명 0.97배, 6명 0.80배). Unity 실행기에서 여러 스레드가 함께 할당하면 전체 처리량이 줄기 때문이다. 측정은 [여러 코어 계산 설계](../../docs/2026-12-02-planner-multicore-design.md) §12.3, 기록은 `LLMTest/results/core_compare/20261202_mcb_workers_curve/`·`LLMTest/results/core_port/20261202_mcb_thread_scaling_editor.txt`.
+- `-Workers N`: 계획 AI의 일꾼 수를 정한다([여러 코어 계산 설계](../../docs/2026-12-02-planner-multicore-design.md) MC5). Unity에 실행 인자 `-researchPlannerWorkers N`으로 넘긴다. 빼면 게임 기본값이다(2026-12-03부터 논리 코어 6개 이상이면 2명. 그 전 기록은 1명으로 돈 것이다). 옛 기록과 시간을 견주려면 `-Workers 1`을 준다. 일꾼 수는 속도만 바꾸므로 결정 줄은 같아야 한다(`same`으로 견준다). 계획마다 쓴 일꾼 수는 `plan.made.stats.workers`·`bundles`에 남는다.
+- `-Jobs`: 계획 AI로 돌릴 때 계획마다 일 크기를 잰다([여러 코어 계산 설계](../../docs/2026-12-02-planner-multicore-design.md) §12.1). 결정 줄의 `plan.made.jobs`에 빔 일(단계·유닛·시간·그 안의 후보 시간)과 다시 매김 후보 시간, 탐침이 고른 계획이 실제 계획과 같은지(`samePlan`)가 들어간다. 계획을 한 번 더 세우므로 시간이 약 두 배다. 빼면 출력은 전과 같다. 읽기: `python LLMTest/core_port/decision_dump/jobs_read.py <폴더>/decisions.jsonl`(`.gz`도 읽는다). 2026-12-02 기록은 `LLMTest/results/core_compare/20261202_mc0_jobs_gimmicks_on/`.
 - 스크립트는 Unity 프로세스를 낮은 우선순위·논리 코어 10개로 띄운다.
 - `run_dump.ps1`은 BOM 있는 UTF-8로 저장해야 한다. BOM이 없으면 Windows PowerShell 5.1이 한글 주석을 잘못 읽어 인자 선언 한 줄을 삼킨다.
 
@@ -89,3 +96,6 @@ python tools/core_compare.py plans <폴더> --core-hq
 - Unity를 띄우지 않고 컴파일만 보려면 `LLMTest/core_port/compile_check.py`를 쓴다. Unity가 만든 csproj에서 소스·참조·정의 기호를 읽어 `csc`를 부른다. 고친 어셈블리부터 차례로 적는다. 예: 계획 AI와 내보내기 시험을 고쳤으면 `python LLMTest/core_port/compile_check.py ProjectL.Core.Application ProjectL.Tests.CoreIntegration`.
 - 계획 AI로 내보낸 결정 줄의 `plan.made.rerank`는 다시 매김 후보마다 "적 턴 끝과 플레이어 턴 끝을 엔진으로 지났을 때 바뀐 유닛"이다. 읽는 도구는 `rerank_read.py`다(기믹 경고 읽기 계획 GF-0).
 - 견주기에서 일치율이 떨어지면 게임 쪽 변경이 복제나 엔진에 반영되지 않은 것이다. `compare`의 항별 표와 `mismatches.jsonl`에서 어느 항이 다른지부터 본다.
+
+- 2026-12-03: `meta.json`에 `sourceFingerprint`(이 Unity 어셈블리의 소스 지문, [다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) OP7)가 더해졌다. 계획 프로그램의 지문과 견주는 데 쓴다.
+- 2026-12-04: `run_dump.ps1 -PlannerHost <계획 프로그램 경로>`를 주면 계획 AI가 계획을 게임 밖 계획 프로그램에 맡긴다([다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) C-1b). Unity에 `-researchPlannerHost`와 로그 경로(출력 폴더의 `planner_host.log`)를 넘긴다. 에디터 배치는 개발 조건(`-p:ResearchDevelopment=true`)으로 빌드한 프로그램이어야 소스 지문이 맞는다. 결정은 같고 시간만 줄어든다: 측정 15판 전체 내보내기의 계획 시간 합이 1,012.8초(12-02, 게임 안 일꾼 6명)에서 96초가 됐고 내보내기 전체가 5분에 끝났다(`LLMTest/results/core_compare/20261204_c1b_remote_gimmicks_on/`).

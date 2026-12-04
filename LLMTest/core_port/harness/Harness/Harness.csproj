@@ -13,6 +13,8 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)../../../../Assets/Tests/EditMode/*.cs" />
     <Compile Include="Program.cs" />
+    <!-- 일 크기 탐침(여러 코어 설계 MC-0): Unity 시험 어셈블리에 붙는 CoreDecisionDump 폴더에서 이 파일 하나만 함께 묶는다. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../../../../Assets/ResearchEnemyPlanner/CoreDecisionDump/PlannerJobProbe.cs" />
     <ProjectReference Include="../Contracts/Contracts.csproj" />
     <ProjectReference Include="../Domain/Domain.csproj" />
     <ProjectReference Include="../Application/Application.csproj" />

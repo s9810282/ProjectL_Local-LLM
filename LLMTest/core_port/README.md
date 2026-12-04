@@ -14,6 +14,7 @@
 | `LLMTest/core_port/nolambda/make.py` | Core 계산기의 람다(LINQ·단계 함수 콜백)를 같은 결과의 반복문·단계 없는 판으로 바꿔 넣는 스크립트(2026-11-19부터 이 저장소의 Core에 적용, 아래 §3의 4번, [`nolambda/README.md`](nolambda/README.md)) |
 | `LLMTest/core_port/autoplay/` + `Assets/ResearchEnemyPlanner/Editor/` | 열려 있는 에디터에서 재생·메인 배치·전투 진입·턴 종료를 스스로 돌려 계획 AI 콘솔 줄을 받는 자동 재생([`autoplay/README.md`](autoplay/README.md)) |
 | `LLMTest/core_port/harness/` | Unity 밖에서 Core를 묶어 계획 AI를 돌려 보는 측정 도구(저장소 시험이 아니다) |
+| `LLMTest/core_port/planner_host/` | 연구용 계획 프로그램(2026-12-03, [다른 프로세스 설계](../docs/2026-12-03-planner-out-of-process-design.md)): 게임 밖 .NET 8 프로그램이 표준 입력으로 판을 받아 계획을 세우고 표준 출력으로 돌려준다. 시작 코드만 있고 본체는 계획 AI 폴더의 `PlannerRemoteHost.cs`다. 인자 `--workers N`(일꾼 수), `--parent 프로세스번호`(그 프로세스가 끝나면 스스로 끝난다). `--warm 폴더`(2026-12-04, 설계 §14: 그 폴더의 판 파일 `*.bin`으로 뜨자마자 계획을 한 번씩 돌려 데운다. 진짜 요청이 오면 데우기를 멈춘다), `--check-warm 폴더`(계획을 받지 않고 그 폴더의 판을 읽을 수 있는지만 보고 끝난다. 읽지 못한 판 수가 종료 값). 데우는 판은 `planner_host/warm/`에 있고 빌드가 실행 파일 옆 `warm/`으로 복사한다(그 폴더의 README). 게임 쪽 연결은 `PlannerRemote.cs`다(2026-12-04, 실행 인자 `-researchPlannerHost`로만 켠다) |
 | `LLMTest/core_port/decision_dump/` + `Assets/ResearchEnemyPlanner/CoreDecisionDump/` | 게임 Core의 적 AI(Utility)를 운영 스테이지에서 돌려 결정 직전 판·고른 행동·후보 점수를 내보내는 시험과 실행 스크립트. 시뮬레이터의 게임 AI 복제·엔진을 게임과 맞대 본다(2026-11-30, [`decision_dump/README.md`](decision_dump/README.md)). 2026-12-01부터 이 폴더의 턴 계획 AI로도 돌릴 수 있다(`-Model TurnPlanner`): Core 안에서 계획 AI를 재고 시뮬레이터 계획 AI와 맞대 본 기록은 [`docs/2026-12-01-core-planner-in-core.md`](../docs/2026-12-01-core-planner-in-core.md) |
 | `LLMTest/core_port/check_stage/` | 재생 확인용 스테이지 `Combat_Research_AiCheck`를 만드는 스크립트(`make_check_stage.py`, `--remove`로 지움)와 시뮬레이터 미리 보기(`preview.py`). 스테이지 에셋 셋과 표 등록 둘을 만든다. 무엇을 보는 판인지는 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md) §8.6 |
 
@@ -22,14 +23,20 @@
 | 파일 | 하는 일 | 시뮬레이터 원본 |
 |---|---|---|
 | `EnemyTurnPlanner.cs` | 세션이 부르는 입구. 보관 계획 확인, 계획, 2단 평가, 거절 처리, 예외가 나면 지금 AI로 | `planner.PlannerPolicy` |
-| `EnemyTurnPlannerConfig.cs` | 고정 값 둘(끝난 판 값, 계산 스레드 우선순위 Lowest). 성향·계산 크기 값은 조정 에셋 프리셋으로 옮김(아래 §2) | `PlannerConfig` |
-| `EnemyTurnPlan.cs` | 한 적 턴의 계획(행동마다 행동 전 판 서명)과 계획 수치(2026-12-01부터 기믹 예보의 사실 수·물음 수·시간도) | — |
+| `EnemyTurnPlannerConfig.cs` | 고정 값 둘(끝난 판 값, 계산 스레드 우선순위 Lowest)과 일꾼 수(`Workers`: 측정 전용 값 → 실행 인자 `-researchPlannerWorkers N` → 기본값 = 식, 2026-12-03 할당 줄이기 설계 Q-AR4 A·여러 코어 계산 설계 §12.7). 식은 `논리 코어 ÷ 2 − 1`(최소 1·최대 2, `AutoWorkers`)이다: 논리 코어 6개 이상이면 2명, 그보다 적으면 1명(나누지 않음). 측정 도구의 `--workers auto`도 이 식을 쓴다. 12-02~03에는 어느 PC에서나 1명이었다. 일꾼 수를 전투 진행 서비스의 콘솔 줄이 읽어서 형식이 공개다. 성향·계산 크기 값은 조정 에셋 프리셋으로 옮김(아래 §2) | `PlannerConfig` |
+| `EnemyTurnPlan.cs` | 한 적 턴의 계획(행동마다 행동 전 판 서명)과 계획 수치(2026-12-01부터 기믹 예보의 사실 수·물음 수·시간도, 2026-12-02부터 일꾼 수·만든 묶음 수 — 기억·예보의 수치는 묶음마다 센 것의 합) | — |
 | `PlannerBoard.cs` | 공정 입력(적이 모르는 칸 빼기 + 난수 씨앗), 판 서명, 입력 다시 만들기, 행동 돌리기(`PlannerSimulator`) | `planner.signature`, `prediction_seed` |
-| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19). 2026-12-01부터 기믹 손실 항(판 값·빠른 이동 점수), 기믹으로 다음 차례에 칠 수 없는 우리 유닛의 기회 빼기, 하붑 구름이 다음 공격 전에 옮겨 가면 구름을 뺀 도달 표([기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)). 2026-12-01 평가식 맞추기([설계](../docs/2026-12-01-planner-evaluator-alignment-design.md)): 본부 가치는 처음 배치된 적만, 도달 표는 선 칸마다 조준별 지정 칸 + 벽 가림(`Cover`, 실제 공격 판정의 두 함수) | `evaluate.Evaluator`(기믹 항은 Core 판에만) |
-| `PlannerHazards.cs` | 계획 하나 동안 게임 AI의 공통 위험 예보(`StageHazardForecast`)를 한 번 만들어, 판·칸마다 우리 유닛이 기믹으로 잃는 전력, 다음 차례에 칠 수 없는지, 전투가 기믹으로 끝나는지, 하붑 구름을 잊는지 답한다. 기믹 무게가 0이거나 예보가 비면 만들지 않는다(2026-12-01, [기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)) | — (Core 판에만) |
+| `PlannerEvaluator.cs` | 빠른 V(자산·위험·기회·거리 벌점·G1), 도달 표, 예상 피해, 빠른 이동 점수. 걸음 벌점 대상 고정(`StepTargets`)·기회 모으기(`Opportunity`)는 프리셋 값이 켤 때만(2026-11-19). 2026-12-01부터 기믹 손실 항(판 값·빠른 이동 점수), 기믹으로 다음 차례에 칠 수 없는 우리 유닛의 기회 빼기, 하붑 구름이 다음 공격 전에 옮겨 가면 구름을 뺀 도달 표([기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)). 2026-12-01 평가식 맞추기([설계](../docs/2026-12-01-planner-evaluator-alignment-design.md)): 본부 가치는 처음 배치된 적만, 도달 표는 선 칸마다 조준별 지정 칸 + 벽 가림(`Cover`, 실제 공격 판정의 두 함수). 2026-12-02 기억 값 고침([여러 코어 계산 설계](../docs/2026-12-02-planner-multicore-design.md) MC2·§12.2): 도달 표는 계획 시작 판의 그 유닛으로 만들고, 거리 표 열쇠에 걸어 들어갈 수 없는 칸 집합을 넣었다(결정 같음) | `evaluate.Evaluator`(기믹 항은 Core 판에만, 기억은 "처음 물은 판" 꼴 그대로) |
+| `PlannerHazards.cs` | 계획 하나 동안 게임 AI의 공통 위험 예보(`StageHazardForecast`)를 한 번 만들어, 판·칸마다 우리 유닛이 기믹으로 잃는 전력, 다음 차례에 칠 수 없는지, 전투가 기믹으로 끝나는지, 하붑 구름을 잊는지 답한다. 기믹 무게가 0이거나 예보가 비면 만들지 않는다(2026-12-01, [기믹 경고 읽기 설계](../docs/2026-12-01-planner-gimmick-forecast-design.md)). 칸별 답은 마지막으로 물은 (유닛 사실, 칸) 하나만 기억한다(2026-12-02, 여러 코어 계산 설계 MC2) | — (Core 판에만) |
 | `PlannerDamageMemo.cs` | 예상 피해 기억(계획 하나 동안, 대표 객체 열쇠). 같은 답이 확실한 질문만 다시 쓴다([기억 설계](../docs/2026-11-18-planner-damage-memo-design.md) §12) | — (Core 판에만) |
 | `PlannerCandidates.cs` | 유닛 하나의 후보(제자리 공격·이동·이동 + 공격, 도발 규칙) | `analysis.unit_options` |
-| `PlannerBeam.cs` | 빔 탐색, 다시 매김 후보 모음. 행동 규칙 벌점(`IdleCost`·`PlanValue`, 프리셋 값이 0이면 0) | `PlannerPolicy._make_plan`·`idle_cost` |
+| `PlannerBeam.cs` | 빔 탐색, 다시 매김 후보 모음. 행동 규칙 벌점(`IdleCost`·`PlanValue`, 프리셋 값이 0이면 0). 2026-12-02부터 단계마다의 일((남긴 판, 남은 유닛) 짝 = `CandidateSteps` 한 번)을 일꾼들에게 맡기고 일 번호 순서로 합친다([여러 코어 계산 설계](../docs/2026-12-02-planner-multicore-design.md) MC3) | `PlannerPolicy._make_plan`·`idle_cost` |
+| `PlannerWorkers.cs` | 일꾼 묶음(평가기·시뮬레이터·기믹 예보 한 벌)과 일 나눠 돌기(2026-12-02, 여러 코어 계산 설계 MC1·MC6). 일꾼이 하나면 부른 스레드에서 차례로(전과 같은 길), 둘 이상이면 스레드 풀에서 일꾼 수만큼 돌며 일을 하나씩 꺼내 간다. 고르는 계획은 일꾼 수와 상관없이 같다. 에디터에서는 일꾼을 늘려도 거의 빨라지지 않지만(2명 1.13배, 6명 0.80배, 여러 코어 계산 설계 §12.3) 빌드에서는 2명이 1.29~1.40배다(§12.5·§12.6) | — (Core 판에만) |
+| `PlannerBoardCodec.cs` | 연구용 시제품(2026-12-03, [다른 프로세스 확인 단계 설계](../docs/2026-12-03-planner-out-of-process-check-design.md)): 계획 AI가 받는 판·타일 규칙·성향 값을 리플렉션으로 훑어 바이트로 바꾸고 되살린다. 계획 계산을 게임 밖 .NET 프로그램에 맡길 수 있는지 알아보는 데만 쓴다. 평소에는 아무도 부르지 않는다 | — (Core 판에만) |
+| `PlannerBoardDump.cs` | 연구용 측정(2026-12-03, 같은 설계 C-0b): 실행 인자 `-researchDumpBoards 폴더`가 있을 때만, 게임이 계획 하나를 세울 때마다 판 바이트(`board_NN.bin`)와 그 실행기가 세운 계획·시간(`board_NN.txt`)을 적는다. 인자가 없으면 아무 일도 하지 않는다 | — (Core 판에만) |
+| `PlannerRemote.cs` | 연구용(2026-12-04, 다른 프로세스 설계 C-1b): 게임 쪽 연결. 실행 인자 `-researchPlannerHost 프로그램경로`가 있을 때만, 계획을 도는 일 스레드(`EnemyTurnPlanner.Run`)가 계획을 게임 밖 계획 프로그램에 먼저 맡긴다. 처음 필요할 때 프로그램을 자식 프로세스로 띄우고 표준 입출력으로 틀을 주고받는다. 소스 지문이 다르거나, 파일이 없거나, 오류 답·통로 끊김·시간 넘김(기본 30초, `-researchPlannerHostTimeout 밀리초`)이면 그 실행 동안 끄고 null을 돌려줘 그 자리에서 지금처럼 계산하게 한다. `-researchPlannerHostLog 파일`을 주면 요청마다 시간을 적는다. 인자가 없으면 돌지 않는다 | — (Core 판에만) 미리 띄우기(2026-12-04, 설계 §14 C-2b): 게임이 시작할 때 `Runtime/ResearchPlannerPrestart.cs`가 리플렉션으로 `Prestart()`를 부르면 일 스레드가 프로그램을 그때 띄우고 실행 파일 옆 `warm` 폴더(또는 `-researchPlannerWarm 폴더`)를 `--warm`으로 넘긴다. 프로그램이 보내는 "데움" 틀은 로그와 상태 줄(`warmed 3/3`)에만 적는다. `-researchPlannerPrestart off`면 전처럼 첫 계획 요청 때 띄우고 데우지 않는다 |
+| `PlannerRemoteProtocol.cs` | 연구용(2026-12-03, 다른 프로세스 설계 C-1a): 게임과 계획 프로그램이 주고받는 틀(길이 + 종류 + 요청 번호 + 본문)의 읽기·쓰기와 소스 지문(Core 어셈블리 셋의 형식 이름·필드 이름을 해시한 값) | — (Core 판에만) |
+| `PlannerRemoteHost.cs` | 연구용(같은 설계): 계획 프로그램의 본체. 요청을 읽는 스레드와 계획을 도는 스레드를 따로 두고, 취소가 오면 돌던 계획을 멈추며, 들어오는 줄이 닫히면 끝난다. 계획 프로그램(다른 어셈블리)이 불러야 해서 형식이 공개다. 게임은 부르지 않는다 | — (Core 판에만) |
 | `PlannerReply.cs` | 깊은 V: 한 턴 더 보기(위험 판에서 플레이어 유닛을 차례대로 둔 뒤 판의 빠른 V). 옛 깊은 V(위험 판·기회 판에서 따로 고른 응수)도 남김. 한 턴 더 본 끝 판에는 기믹 손실 항을 넣지 않는다(기믹이 이미 일어난 판) | `reply.py` |
 
 기존 파일에 넣은 연결 줄(`hooks.patch`):
@@ -45,7 +52,7 @@
 | `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyTurnPlannerPreset_Default.asset`(새 파일) | 기본 프리셋. 성향·계산 크기는 코드 기본값, "자연스러움" 셋은 켬(행동 규칙 0.25·걸음 벌점 대상 고정·기회 모으기, 2026-11-19 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md)), 기믹 손실 무게 1(2026-12-01) |
 | `…/EnemyAi/Item/EnemyTurnPlannerPreset_Before1119.asset`(새 파일) | 옛 값 프리셋: 위와 같되 "자연스러움" 셋이 꺼져 있고 기믹 손실 무게가 0이다(2026-11-19 전의 적, 기믹 경고를 읽지 않음). 견줄 때 조정 에셋에 끼운다 |
 | `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset` | `decisionModel: 1`(TurnPlanner), `plannerPreset` = 기본 프리셋 |
-| `…/CoreSystem/CombatSystem/CombatAdvanceService.cs` | 계획 AI가 일 스레드를 기다리는 동안 그 프레임 준비를 멈춤, 새 계획이 나오면 콘솔에 시간·쓴 성향 값 한 줄(2026-11-18 BG-a. 그 전의 12ms 예산 줄은 걷음, 예산은 모두 1ms). 기다리는 동안 프레임마다 시간과 GC 수집 여부를 모아 계획이 끝날 때 한 줄로 냄(프레임 진단, 병렬 설계 §13.1. 그 전의 GC 조각 1ms 실험은 걷음) |
+| `…/CoreSystem/CombatSystem/CombatAdvanceService.cs` | 계획 AI가 일 스레드를 기다리는 동안 그 프레임 준비를 멈춤, 새 계획이 나오면 콘솔에 시간·쓴 성향 값 한 줄(2026-12-02부터 일꾼 수도: "일꾼 N명"은 게임 안 설정 값이다)(2026-11-18 BG-a. 그 전의 12ms 예산 줄은 걷음, 예산은 모두 1ms). 기다리는 동안 프레임마다 시간과 GC 수집 여부를 모아 계획이 끝날 때 한 줄로 냄(프레임 진단, 병렬 설계 §13.1. 그 전의 GC 조각 1ms 실험은 걷음) |
 | `…/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs` | 판단 12행: 연출이 남아 있어도 자동 국면의 적 결정 준비(`PrepareAdvance`)는 등록한다(2026-11-19 속도 방향 A, 병렬 설계 §20). 준비된 결정의 실행·그 밖의 자동 진행은 그대로 연출 끝 뒤 |
 | `…/ViewSystem/Boot/GameBootstrap.cs` | 개발 빌드를 실행 인자 `-researchNoTutorial`로 띄우면 튜토리얼 자동 시작을 끔(2026-11-20, 빌드 자동 재생용, 병렬 설계 §26). 에디터·출시 빌드에는 영향 없음 |
 
@@ -147,6 +154,68 @@ dotnet run --project LLMTest/core_port/harness/Harness --no-build -- memocheck
 
 예상 피해 기억 확인([기억 설계](../docs/2026-11-18-planner-damage-memo-design.md) DM4·§12). 기억한 답이 있어도 늘 다시 계산해 비교한다. 판 11개 × 씨앗 1·7 × l0·l1마다 물은 수·적중·막힘·어긋남을 적고, 어긋남이 하나라도 있으면 종료 값 1. 2026-11-18 결과: 적중 97.3%, 막힘 0, 어긋남 0(`LLMTest/results/core_port/20261118_dmb_memocheck.txt`).
 
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- jobs N5,N8,G16
+```
+
+일 크기 측정([여러 코어 계산 설계](../docs/2026-12-02-planner-multicore-design.md) §12.1). 판마다 계획 하나를 탐침(`Assets/ResearchEnemyPlanner/CoreDecisionDump/PlannerJobProbe.cs`)으로 다시 세우며 빔의 (판, 유닛) 일과 다시 매김 후보 하나의 시간을 재고, 일꾼 2·3·4·6·8명일 때의 이상적인 배수(유닛 단위·후보 단위·완전히 고르게 나뉠 때)를 적는다. 판 ID를 비우면 기준 판 11개다. 탐침이 고른 계획이 실제 계획과 다르면 종료 값 1. 2026-12-02 결과: `LLMTest/results/core_port/20261202_mc0_jobs_fixtures.txt`. 실제 스테이지에서 재려면 Core 내보내기의 `-Jobs`를 쓴다([내보내기 안내](decision_dump/README.md) §2).
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- scale N5,N8,T8,G16 3 1,2,3,6
+```
+
+일꾼 수별 계획 시간(여러 코어 계산 설계 §8-4·6, §12.3). 판마다 일꾼 1명으로 데우고(그 계획이 기준), 라운드마다 일꾼 수를 차례로 바꿔 재어 평균 시간과 일꾼 1명 대비 배수를 적는다. 잴 때마다 고른 계획·정산 수·판 매김 수가 기준과 같은지 견주고, 다르면 종료 값 1. 둘째 줄은 묶음마다 기억을 따로 채우는 몫(도달 표 만든 수, 예상 피해 기억 적중률, 기믹 물음 수)이다. GC 종류에 따라 배수가 달라지므로 환경 변수로 바꿔 잴 수 있다(`DOTNET_gcServer=1`). 2026-12-02 결과: `LLMTest/results/core_port/20261202_mcb_scale_*.txt`.
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- alloccount N5,N8,T8,G16
+```
+
+계획 하나가 만드는 객체 수를 어림한다([할당 줄이기 설계](../docs/2026-12-02-planner-allocation-design.md) §3.1). 런타임의 할당 표본(약 100KB마다 객체 하나의 형식과 크기)에서 판마다 할당 바이트·객체 수·평균 크기·정산 + 판 매김 하나당 객체 수를 적고, 크기 구간별·형식별 몫을 적는다. 2026-12-02 결과: 판 넷에 4,944MB·9,786만 개·평균 53B(`LLMTest/results/core_port/20261202_ar0_alloccount.txt`).
+
+같은 기준 판의 계획 시간을 Unity(Mono)에서 재려면 시험 `ProjectL.Tests.Core.ResearchFixturePlanTiming.ResearchMeasureFixturePlans`(`Assets/ResearchEnemyPlanner/CoreFixtureTiming/`)를 Unity 배치 모드로 돌린다. 환경 변수 `RESEARCH_FIXTURE_OUT`에 결과 파일 경로를 주고(없으면 건너뜀), `RESEARCH_FIXTURE_IDS`로 판을 고른다(비우면 N5·N8·T8·G16). 실행 인자는 `run_thread_scaling.ps1`과 같은 꼴에 `-testFilter`만 이 시험으로 바꾼다. 2026-12-02 결과: 같은 판 넷이 .NET 6.9초, Unity 34.2초(4.9배, `…_ar0_fixture_unity_mono.txt`·`…_ar0_fixture_dotnet.txt`). 이 폴더는 시험 어셈블리 `ProjectL.Tests.Core`에 붙고(`CoreFixtureTiming.asmref`), 측정 도구 빌드에서는 뺀다(`harness/Application/Application.csproj`).
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- boardcodec
+```
+
+판 옮기기 시제품 확인([다른 프로세스 확인 단계 설계](../docs/2026-12-03-planner-out-of-process-check-design.md) C-0a). 기준 판 11개 × 씨앗 1·7마다 (판, 규칙, 성향)을 `PlannerBoardCodec`으로 바이트로 바꾸고 되살려, 옮길 수 없는 형식 수·되살린 판의 계획이 원래와 같은지·다시 바꾼 바이트가 처음과 같은지·바이트 수·객체 수·바꾸는 시간·되살리는 시간을 적는다. 끝에 판에 들어 있던 형식별 객체 수를 적는다. 선을 못 지킨 판 수가 종료 값이다. 판 ID와 씨앗을 줄 수 있다(`boardcodec N5,G16 1`). 2026-12-03 결과: 22개 모두 통과, 판 하나 약 17KB·1ms 아래(`LLMTest/results/core_port/20261203_c0a_boardcodec.txt`).
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- boardplan LLMTest/results/core_port/20261203_c0b_boards/p22 1,2,6 3
+```
+
+내보낸 판으로 계획 세우기(같은 설계 C-0b). 폴더의 `board_NN.bin`(Unity 빌드가 `-researchDumpBoards`로 적은 판)마다 되살려 계획을 세우고, 같은 이름의 `.txt`에 적힌 "그 빌드가 세운 계획"과 견준다(행동 줄·행동 전 판 서명, 정산 수·판 매김 수는 따로). 둘째 인자는 일꾼 수들, 셋째는 판마다 일꾼 수마다 재는 횟수다. 되살리는 시간(처음 한 번과 데운 뒤 중간값), 계획 시간(판마다 한 번 데운 뒤 중간값), 프로세스의 첫 계획 시간, 합과 Unity 대비 배수, 옮기는 시간을 적는다. 계획이 다른 판 수가 종료 값이다. 판은 빌드를 `run_player_cpu.ps1 … -Extra "-researchDumpBoards <폴더>"`로 돌려 만든다([빌드 자동 재생](autoplay/README.md)). 2026-12-03 결과: 판 9개 모두 같은 계획, .NET 일꾼 6명이 Unity 빌드 기본값(Mono, 일꾼 2명)의 13~15배(`LLMTest/results/core_port/20261203_c0b_boards/summary.txt`). 읽는 쪽과 쓴 쪽의 Core 소스가 다르면(필드 이름 목록이 다르면) 멈춘다.
+
+```bash
+dotnet build LLMTest/core_port/planner_host -c Release
+```
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- hostcheck <ProjectL.PlannerHost.exe 경로> LLMTest/results/core_port/20261203_c0b_boards/p22,LLMTest/results/core_port/20261203_c0b_boards/p30 2 --workers 6
+```
+
+계획 프로그램과 통로 확인([다른 프로세스 설계](../docs/2026-12-03-planner-out-of-process-design.md) C-1a, 판정 선 L0). 계획 프로그램을 자식 프로세스로 띄워 표준 입출력으로 틀을 주고받는다. 폴더들(쉼표로 나눔)의 `board_NN.bin`을 셋째 인자만큼 되풀이해 보내, 받은 계획이 `.txt`의 "그 빌드가 세운 계획"과 같은지 보고 요청 하나의 왕복 시간·프로그램이 잰 시간·계획 말고 든 시간을 적는다. 이어서 틀린 본문, 취소, 죽임, 들어가는 줄 닫기를 시험한다. 선을 못 지킨 수가 종료 값이다. `--workers N`을 주면 그 수를 계획 프로그램에 넘긴다(없으면 프로그램이 자기 PC의 논리 코어 수로 정한다: `논리 코어 ÷ 2 − 1`, 최대 6). 2026-12-03 결과: 문제 0, 데운 뒤 판 9개 합 7.8~8.7초, 계획 말고 든 시간 4.3ms 아래(`LLMTest/results/core_port/20261203_c1a_hostcheck/`).
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- remotecheck LLMTest/results/core_port/20261203_c0b_boards/p22 normal -researchPlannerHost <ProjectL.PlannerHost.exe 경로>
+```
+
+게임 쪽 연결 코드 확인(다른 프로세스 설계 C-1b). 게임이 쓰는 것과 같은 `PlannerRemote.TryPlan`을 이 도구 안에서 부른다. 이 도구의 실행 인자 `-researchPlannerHost 경로`로 켠다(`-researchPlannerHostLog`·`-researchPlannerHostTimeout`도 같이 쓸 수 있다. 이 셋은 모드 인자에서 걸러진다). 폴더들의 판마다 계획을 맡기고, null이 오면 게임처럼 그 자리에서 계산한 뒤 기록과 견준다. 둘째 인자는 `normal`·`kill`(셋째 판 도중 프로그램을 죽인다)·`cancel`(첫 판을 150ms 뒤에 취소한다)이다. 끝에 연결 코드의 상태 줄을 적는다. 계획이 다른 판 수가 종료 값이다. 2026-12-03 결과: 여섯 가지 상황 모두 계획이 같음(`LLMTest/results/core_port/20261204_c1b_remote/`). drill `prestart`는 게임이 시작할 때처럼 `PlannerRemote.Prestart`를 먼저 부르고 "데움" 알림을 기다린 뒤 판을 맡긴다(데우는 판을 모두 계획했어야 한다). `prestartearly`는 부르자마자 첫 판을 맡긴다(데우기가 도중에 그만뒀다고 알려 와야 한다). `-researchPlannerPrestart off`를 함께 주면 미리 띄우기가 아무 일도 하지 않는지를 본다.
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- warmboards <폴더>
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- warmcheck <ProjectL.PlannerHost.exe 경로> <데우는 판 폴더> LLMTest/results/core_port/20261203_c0b_boards/p22,LLMTest/results/core_port/20261203_c0b_boards/p30 3000 500 --workers 6
+```
+
+계획 프로그램 미리 데우기([다른 프로세스 설계](../docs/2026-12-03-planner-out-of-process-design.md) §14 C-2a). .NET은 메서드를 처음에는 대충 컴파일하므로 막 뜬 계획 프로그램의 첫 계획이 몇 배 느리다. 프로그램을 `--warm 폴더`로 띄우면 그 폴더의 판으로 계획을 한 번씩 돌려 둔다.
+
+- `warmboards <폴더> [판 이름들] [씨앗]`: 데우는 판을 만든다. 시험용 판(기본 11개: N8, A8, R8, X8, T8, H8, G16, W8, U8, N5, N6, 씨앗 1)을 판 바이트로 바꿔 `warm_NN_이름.bin`으로 적는다. 폴더에 있던 `warm_*.bin`은 먼저 지운다. **이 도구와 계획 프로그램이 같은 소스·같은 컴파일 조건으로 빌드돼 있어야** 프로그램이 이 판을 읽는다(개발 빌드에 쓸 것이면 둘 다 `-p:ResearchDevelopment=true`). 소스가 바뀌면 다시 만든다. **이 판은 데우는 판의 본안이 아니다**: 2026-12-04 확인에서 P57의 첫 계획이 덜 데워졌고(판정 선 M1 미달, 비 1.37) 데우는 데 10~12초가 걸렸다. 본안은 Unity 빌드가 `-researchDumpBoards`로 내보낸 진짜 판(각 스테이지의 `board_01.bin`)을 `warm/`에 복사해 쓰는 것이다(M1·M2 통과, 4.6~6.7초. 설계 §14.10).
+- `warmcheck <계획 프로그램> <데우는 판 폴더> <판 폴더들> [쉬는 ms] [끼어드는 ms]`: 판정 선 M1·M2를 본다. 폴더들의 첫 판(`board_01.bin`)마다 프로그램을 세 번 새로 띄운다: 데우지 않고 계획(cold), 데우고 쉰 뒤 계획하고 두 번 더(warm, M1 = 첫 계획이 그 뒤 값의 1.2배 안), 데우는 도중에 요청(interrupt, M2 = 답이 오고 왕복이 cold보다 길지 않다). 받은 계획은 `.txt`의 계획과 견준다. 선을 못 지킨 수가 종료 값이다.
+
+**개발 빌드 조건.** Core 소스에는 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 조건부 코드가 있다(개발용 즉시 승리 명령 등, 계획 계산에는 닿지 않는다). 이 도구와 계획 프로그램은 평소 그 기호 없이 빌드한다(출시 빌드와 같은 꼴). Unity 에디터·개발 빌드와 같은 꼴로 빌드하려면 `dotnet build … -p:ResearchDevelopment=true`를 준다(다른 출력 폴더에). 계획 프로그램의 소스 지문은 이렇게 빌드해야 개발 빌드의 지문과 같다.
+
+어느 모드에나 `--workers N`(또는 `--workers auto`)을 붙이면 계획 하나를 일꾼 N명으로 나눠 돈다. 붙이지 않으면 1(나누지 않음)이라 측정이 전과 같다. 일꾼 수를 바꿔도 `dump`의 파일은 같아야 한다(2026-12-02: 일꾼 1·2·3·4·6·8명 모두 같음). `--workers auto`는 게임 기본값과 같은 식이다(2026-12-03부터 상한 2, 이 PC에서 2명). 이 도구(.NET 8)의 배수는 Unity와 다르다: 여기서는 일꾼 6명에 2.5배(서버 GC면 3.4배)지만 Unity 에디터(Mono)에서는 0.8배이고, Unity 빌드에서는 2명 1.29~1.40배·6명 1.37배다(여러 코어 계산 설계 §12.5·§12.6). 빌드에서의 시간은 [빌드 자동 재생](autoplay/README.md)으로, 에디터에서의 시간은 Core 내보내기의 `-Workers`로 잰다([내보내기 안내](decision_dump/README.md) §2).
+
 어느 모드에나 `--no-memo`를 붙이면 기억을 끈다(기억 전후 비교). DM-a 기준 결정 기록은 `20261118_dma_base_l1.txt`·`_l0.txt`(기억 끔)이고, 기억 켠 기록이 이것과 같아야 한다.
 
 ```bash
@@ -190,5 +259,5 @@ dotnet run --project LLMTest/core_port/harness/Harness --no-build -- allocbytype
 계획 하나(l0)가 할당한 메모리를 형식별로 나눈다(런타임 할당 표본). 결과 해석은 [병렬 설계](../docs/2026-11-18-planner-background-parallel-design.md) §15.
 
 - 위 `dotnet build`·`dotnet run`은 Debug다. Release(`-c Release`)가 약 2배 빠르므로(병렬 설계 §16) 시간은 같은 설정끼리만 비교한다.
-- `allocbysite N5,N8,T8,G16`: 계획 하나(l1)의 할당을 람다 묶음·반복기를 둘러싼 Core 함수 이름으로 나눈다. `bench N5,N8,T8,G16 3`: 판마다 데운 뒤 3번 잰 계획 시간·할당 평균. Core 람다를 반복문으로 바꾼 측정용 사본과 비교는 [`nolambda/README.md`](nolambda/README.md)(결과 [병렬 설계](../docs/2026-11-18-planner-background-parallel-design.md) §18).
+- `allocbysite N5,N8,T8,G16`: 계획 하나(l1)의 할당을 람다 묶음·반복기를 둘러싼 Core 함수 이름으로 나눈다. `bench N5,N8,T8,G16 3`: 판마다 데운 뒤 3번 잰 계획 시간·할당 평균(2026-12-02부터 할당은 프로세스 전체의 것 — 일꾼이 여럿이면 다른 스레드의 할당도 세야 해서다). Core 람다를 반복문으로 바꾼 측정용 사본과 비교는 [`nolambda/README.md`](nolambda/README.md)(결과 [병렬 설계](../docs/2026-11-18-planner-background-parallel-design.md) §18).
 - 계획 AI가 부른 Core 함수 안과 우리 코드의 몫을 나눠 재는 측정 사본, 예상 피해 되풀이·기억 열쇠 측정은 [`probe/README.md`](probe/README.md).

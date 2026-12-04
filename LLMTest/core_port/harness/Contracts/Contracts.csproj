@@ -8,6 +8,10 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS1998;CS8632;NU1701</NoWarn>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Core 소스에는 #if UNITY_EDITOR || DEVELOPMENT_BUILD 조건부 코드(개발용 즉시 승리 명령 등)가 있다. 평소 이 프로젝트는 그 기호 없이
+         빌드한다(출시 빌드와 같은 꼴). Unity 에디터·개발 빌드와 같은 꼴로 빌드하려면 -p:ResearchDevelopment=true를 준다
+         (계획 프로그램의 소스 지문을 개발 빌드와 맞출 때, LLMTest/docs/2026-12-03-planner-out-of-process-design.md OP7). -->
+    <DefineConstants Condition="'$(ResearchDevelopment)' == 'true'">$(DefineConstants);DEVELOPMENT_BUILD</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)../../../../Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/**/*.cs" />

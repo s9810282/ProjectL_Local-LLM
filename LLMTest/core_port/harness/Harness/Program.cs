@@ -23,6 +23,47 @@ public static class HarnessProgram
             PlannerDamageMemo.Disabled = true;
             args = args.Where(a => a != "--no-memo").ToArray();
         }
+        // -researchPlannerHost 경로, -researchPlannerHostLog 파일, -researchPlannerHostTimeout 밀리초: 계획 AI(PlannerRemote)가 실행 인자에서
+        // 바로 읽는다(다른 프로세스 설계 C-1b). 여기서는 모드 인자에 섞이지 않게 걸러 내기만 한다.
+        foreach (string research in new[] { "-researchPlannerHost", "-researchPlannerHostLog", "-researchPlannerHostTimeout",
+                     "-researchPlannerPrestart", "-researchPlannerWarm" })
+        {
+            int at = Array.FindIndex(args, a => string.Equals(a, research, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0 && at + 1 < args.Length) args = args.Where((a, i) => i != at && i != at + 1).ToArray();
+        }
+        // --workers N|auto: 계획 하나를 나눠 도는 일꾼 수(여러 코어 설계 MC5). 어느 모드에나 붙일 수 있다.
+        // 붙이지 않으면 1(나누지 않음)이라 측정이 전과 같다. auto는 이 PC의 논리 코어 수로 식이 고른 값이다.
+        EnemyTurnPlannerConfig.WorkersOverride = 1;
+        int workersAt = Array.IndexOf(args, "--workers");
+        bool workersGiven = workersAt >= 0 && workersAt + 1 < args.Length;
+        if (workersGiven)
+        {
+            EnemyTurnPlannerConfig.WorkersOverride = args[workersAt + 1] == "auto"
+                ? EnemyTurnPlannerConfig.AutoWorkers(Environment.ProcessorCount)
+                : int.Parse(args[workersAt + 1]);
+            args = args.Where((a, i) => i != workersAt && i != workersAt + 1).ToArray();
+        }
+        if (args.Length > 0 && args[0] == "scale")
+            return Scale(args.Length > 1 ? args[1].Split(',') : new[] { "N5", "N8", "T8", "G16" },
+                args.Length > 2 ? int.Parse(args[2]) : 3,
+                args.Length > 3 ? args[3].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 3, 6 });
+        if (args.Length > 1 && args[0] == "remotecheck")
+            return RemoteCheck(args[1].Split(','), args.Length > 2 ? args[2] : "normal");
+        // 데우는 판 만들기와 데우기 확인(다른 프로세스 설계 §14 C-2a).
+        if (args.Length > 1 && args[0] == "warmboards")
+            return WarmBoards(args[1], args.Length > 2 ? args[2].Split(',') : WarmFixtureIds, args.Length > 3 ? int.Parse(args[3]) : 1);
+        if (args.Length > 3 && args[0] == "warmcheck")
+            return WarmCheck(args[1], args[2], args[3].Split(','), args.Length > 4 ? int.Parse(args[4]) : 3000,
+                args.Length > 5 ? int.Parse(args[5]) : 500, workersGiven ? "--workers " + EnemyTurnPlannerConfig.WorkersOverride : "");
+        if (args.Length > 2 && args[0] == "hostcheck")
+            return HostCheck(args[1], args[2].Split(','), args.Length > 3 ? int.Parse(args[3]) : 2,
+                workersGiven ? "--workers " + EnemyTurnPlannerConfig.WorkersOverride : "");
+        if (args.Length > 1 && args[0] == "boardplan")
+            return BoardPlan(args[1], args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 6 },
+                args.Length > 3 ? int.Parse(args[3]) : 3);
+        if (args.Length > 0 && args[0] == "boardcodec")
+            return BoardCodec(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids,
+                args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1, 7 });
         if (args.Length > 0 && args[0] == "memocheck")
             return MemoCheck(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids,
                 args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1, 7 });
@@ -30,11 +71,13 @@ public static class HarnessProgram
             return new NUnitLite.AutoRun(typeof(HarnessProgram).Assembly).Execute(args.Skip(1).ToArray());
         if (args.Length > 0 && args[0] == "turns") return Turns(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
         if (args.Length > 0 && args[0] == "breakdown") return Breakdown(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
+        if (args.Length > 0 && args[0] == "jobs") return Jobs(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
         if (args.Length > 0 && args[0] == "profile") return Profile(args.Length > 1 ? args[1] : "N8");
         if (args.Length > 0 && args[0] == "cancel") return Cancel(args.Length > 1 ? args[1] : "G16");
         if (args.Length > 0 && args[0] == "air") return Air(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
         if (args.Length > 0 && args[0] == "allocparts") return AllocParts(args.Length > 1 ? args[1] : "N8");
         if (args.Length > 0 && args[0] == "alloc") return Alloc(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
+        if (args.Length > 0 && args[0] == "alloccount") return AllocCount(args.Length > 1 ? args[1].Split(',') : new[] { "N5", "N8", "T8", "G16" });
         if (args.Length > 0 && args[0] == "allocbytype") return AllocByType(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
         if (args.Length > 0 && args[0] == "settlerepeat") return SettleRepeat(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
         if (args.Length > 0 && args[0] == "allocbysite") return AllocBySite(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids);
@@ -557,6 +600,757 @@ public static class HarnessProgram
         return problems;
     }
 
+    /// <summary>
+    /// 판 옮기기 시제품 확인(다른 프로세스 확인 단계 C-0a, LLMTest/docs/2026-12-03-planner-out-of-process-check-design.md).
+    /// 기준 판마다 (판, 규칙, 성향)을 바이트로 바꾸고 되살려서 적는다: 옮길 수 없는 형식 수(판정 선 K1), 되살린 판의 계획이
+    /// 원래 판의 계획과 같은지(K2: 정산 수·판 매김 수·행동 줄·행동 전 판 서명), 되살린 것을 다시 바꾼 바이트가 처음과 같은지(K3),
+    /// 바이트 수·객체 수·바꾸는 시간·되살리는 시간(세 번 데운 뒤 아홉 번의 중간값). 끝에 판에 들어 있던 형식별 객체 수를 적는다.
+    /// 선을 못 지킨 판 수가 종료 값이다.
+    /// </summary>
+    static int BoardCodec(string[] ids, int[] seeds)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var style = EnemyTurnPlannerStyle.Default;
+        var total = new PlannerBoardCodec.Census();
+        int problems = 0, boards = 0;
+        long bytesSum = 0;
+        Console.WriteLine("fixture seed |    bytes objects strings singletons | write ms  read ms | unsupported | rewrite | plan | plan summary");
+        foreach (var id in ids)
+            foreach (var seed in seeds)
+            {
+                boards++;
+                var input = Consistent(id, seed);
+                var root = new object[] { input, rules, style };
+                var census = new PlannerBoardCodec.Census();
+                byte[] bytes = PlannerBoardCodec.Write(root, census);
+                total.Add(census);
+                bytesSum += bytes.Length;
+                string head = $"{id,-7} {seed,4} | {bytes.Length,8} {census.Objects,7} {census.Strings,7} {census.Singletons,10} |";
+                if (census.Unsupported.Count > 0)
+                {
+                    problems++;
+                    Console.WriteLine($"{head}        -        - | {census.Unsupported.Values.Sum(),11} |       - |    - |");
+                    continue;
+                }
+                var copy = (object[])PlannerBoardCodec.Read(bytes);
+                bool rewrite = bytes.AsSpan().SequenceEqual(PlannerBoardCodec.Write(copy));
+                double writeMs = MedianMs(() => PlannerBoardCodec.Write(root));
+                double readMs = MedianMs(() => PlannerBoardCodec.Read(bytes));
+                var left = PlanLines(PlanOnce(input, rules, style).plan);
+                var right = PlanLines(PlanOnce((CombatCommandInput)copy[0], (IReadOnlyList<IMovementTileRule>)copy[1],
+                    (EnemyTurnPlannerStyle)copy[2]).plan);
+                bool same = left.SequenceEqual(right);
+                if (!rewrite || !same) problems++;
+                Console.WriteLine($"{head} {writeMs,8:F2} {readMs,8:F2} | {0,11} | {(rewrite ? "same" : "DIFF"),7} | {(same ? "same" : "DIFF"),4} | {left[0]}, lines {left.Count}");
+                if (same) continue;
+                for (int index = 0; index < Math.Max(left.Count, right.Count); index++)
+                {
+                    string a = index < left.Count ? left[index] : "(없음)", b = index < right.Count ? right[index] : "(없음)";
+                    if (a == b) continue;
+                    Console.WriteLine($"    first difference at line {index}: original [{a}] copy [{b}]");
+                    break;
+                }
+            }
+        Console.WriteLine();
+        Console.WriteLine($"boards {boards}, problems {problems}, bytes mean {bytesSum / Math.Max(1, boards)}, objects mean {total.Objects / Math.Max(1, boards)}, " +
+            $"object types {total.ByType.Count}, unsupported types {total.Unsupported.Count}");
+        Console.WriteLine("unsupported (type: times met):" + (total.Unsupported.Count == 0 ? " none" : ""));
+        foreach (var pair in total.Unsupported.OrderByDescending(p => p.Value)) Console.WriteLine($"  {pair.Value,7}  {pair.Key}");
+        Console.WriteLine("system structs moved field by field (type: boards first seen in):" + (total.SystemStructs.Count == 0 ? " none" : ""));
+        foreach (var pair in total.SystemStructs.OrderByDescending(p => p.Value)) Console.WriteLine($"  {pair.Value,7}  {pair.Key}");
+        Console.WriteLine("objects by type (all boards):");
+        foreach (var pair in total.ByType.OrderByDescending(p => p.Value)) Console.WriteLine($"  {pair.Value,7}  {pair.Key}");
+        return problems;
+    }
+
+    /// <summary>계획 하나를 견줄 수 있는 줄들로: 수치 한 줄, 행동 줄들, 행동 전 판 서명들. 게임 쪽 내보내기와 같은 함수를 쓴다.</summary>
+    static List<string> PlanLines(EnemyTurnPlan plan) => PlannerBoardDump.PlanLines(plan);
+
+    /// <summary>
+    /// 내보낸 판으로 계획 세우기(다른 프로세스 확인 단계 C-0b, LLMTest/docs/2026-12-03-planner-out-of-process-check-design.md).
+    /// 폴더의 <c>board_NN.bin</c>(Unity 빌드가 실행 인자 -researchDumpBoards로 적은 판)마다 되살려 계획을 세우고, 같은 이름의
+    /// <c>.txt</c>에 적힌 "그 빌드가 세운 계획"과 견준다(판정 선 K4: 행동 줄·행동 전 판 서명. 정산 수·판 매김 수는 따로 적는다).
+    /// 시간: 되살리기는 처음 한 번과 데운 뒤의 중간값, 계획은 판마다 한 번 데운 뒤 일꾼 수마다 rounds번의 중간값.
+    /// 프로세스의 첫 되살리기·첫 계획(번역이 안 된 상태)은 따로 적는다. 끝에 합과 비(K5), 옮기는 시간(K6)을 적는다.
+    /// 계획이 다른 판 수가 종료 값이다.
+    /// </summary>
+    static int BoardPlan(string folder, int[] workerCounts, int rounds)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        var files = System.IO.Directory.GetFiles(folder, "board_*.bin").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        Console.WriteLine($"folder {folder}");
+        Console.WriteLine($"boards {files.Length}, runtime {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}, " +
+            $"server GC {System.Runtime.GCSettings.IsServerGC}, logical cores {Environment.ProcessorCount}, rounds {rounds}");
+        Console.WriteLine("board    |   bytes objects | unity: workers   planMs  writeMs first/median rewrite | net readMs first/median | " +
+            string.Join(" | ", workerCounts.Select(w => $"net w{w} ms (unity/net)")) + " | transfer ms (share of last) | decisions | counts");
+        int problems = 0, countProblems = 0;
+        double unityPlanSum = 0, unityWriteSum = 0, readSum = 0, coldPlan = -1, coldRead = -1, worstTransfer = 0, worstShare = 0;
+        var planSums = new double[workerCounts.Length];
+        foreach (var file in files)
+        {
+            string label = System.IO.Path.GetFileNameWithoutExtension(file);
+            var record = System.IO.File.ReadAllLines(System.IO.Path.ChangeExtension(file, ".txt"));
+            string Meta(string key) =>
+                record.FirstOrDefault(l => l.StartsWith("# " + key + " ", StringComparison.Ordinal))?.Substring(key.Length + 3) ?? "";
+            var expected = record.Where(l => l.Length > 0 && !l.StartsWith("# ", StringComparison.Ordinal)).ToList();
+            string[] planMeta = Meta("planMs").Split(' ');
+            double unityPlan = double.Parse(planMeta[0], culture);
+            string unityWorkers = planMeta.Length > 2 ? planMeta[2] : "?";
+            string[] writeMeta = Meta("writeMs").Split(' ');
+            double unityWriteFirst = double.Parse(writeMeta[1], culture), unityWrite = double.Parse(writeMeta[3], culture);
+            string rewrite = Meta("readMs").Split(' ').Last();
+            string objects = Meta("objects").Split(' ')[0];
+
+            byte[] bytes = System.IO.File.ReadAllBytes(file);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var root = (object[])PlannerBoardCodec.Read(bytes);
+            double readFirst = watch.Elapsed.TotalMilliseconds;
+            if (coldRead < 0) coldRead = readFirst;
+            double read = MedianMs(() => PlannerBoardCodec.Read(bytes));
+            var input = (CombatCommandInput)root[0];
+            var rules = (IReadOnlyList<IMovementTileRule>)root[1];
+            var style = (EnemyTurnPlannerStyle)root[2];
+
+            // 판마다 한 번 데운다. 프로세스의 첫 계획은 번역이 안 된 상태라 그 시간을 따로 적는다.
+            EnemyTurnPlannerConfig.WorkersOverride = workerCounts[0];
+            watch.Restart();
+            PlanOnce(input, rules, style);
+            if (coldPlan < 0) coldPlan = watch.Elapsed.TotalMilliseconds;
+
+            var cells = new List<string>();
+            bool decisionsSame = true, countsSame = true;
+            List<string> lastLines = null;
+            double lastMedian = 0;
+            for (int w = 0; w < workerCounts.Length; w++)
+            {
+                EnemyTurnPlannerConfig.WorkersOverride = workerCounts[w];
+                var times = new double[rounds];
+                for (int round = 0; round < rounds; round++)
+                {
+                    watch.Restart();
+                    var plan = PlanOnce(input, rules, style).plan;
+                    times[round] = watch.Elapsed.TotalMilliseconds;
+                    lastLines = PlannerBoardDump.PlanLines(plan);
+                    if (!lastLines.Skip(1).SequenceEqual(expected.Skip(1))) decisionsSame = false;
+                    if (expected.Count == 0 || lastLines[0] != expected[0]) countsSame = false;
+                }
+                Array.Sort(times);
+                lastMedian = times[times.Length / 2];
+                planSums[w] += lastMedian;
+                cells.Add($"{lastMedian,9:F0} ({unityPlan / lastMedian,5:F1}x)");
+            }
+            unityPlanSum += unityPlan;
+            unityWriteSum += unityWrite;
+            readSum += read;
+            double transfer = unityWrite + read, share = 100.0 * transfer / lastMedian;
+            worstTransfer = Math.Max(worstTransfer, transfer);
+            worstShare = Math.Max(worstShare, share);
+            if (!decisionsSame) problems++;
+            if (!countsSame) countProblems++;
+            Console.WriteLine($"{label,-8} | {bytes.Length,7} {objects,7} | {unityWorkers,14} {unityPlan,8:F0} {unityWriteFirst,8:F1}/{unityWrite,-6:F1} {rewrite,7} | " +
+                $"{readFirst,10:F1}/{read,-6:F2} | {string.Join(" | ", cells)} | {transfer,8:F1} ({share,4:F1}%) | {(decisionsSame ? "same" : "DIFF"),9} | {(countsSame ? "same" : "DIFF")}");
+            if (decisionsSame && countsSame) continue;
+            for (int index = 0; index < Math.Max(lastLines.Count, expected.Count); index++)
+            {
+                string a = index < lastLines.Count ? lastLines[index] : "(없음)", b = index < expected.Count ? expected[index] : "(없음)";
+                if (a == b) continue;
+                Console.WriteLine($"    first difference at line {index}: net [{a}] unity [{b}]");
+                break;
+            }
+        }
+        EnemyTurnPlannerConfig.WorkersOverride = 1;
+        Console.WriteLine();
+        Console.WriteLine($"plans that differ from the build (decisions or signatures): {problems} of {files.Length}; with different counts: {countProblems}");
+        Console.WriteLine($"unity plan ms sum {unityPlanSum:F0}; unity write ms sum (median per board) {unityWriteSum:F1}; net read ms sum {readSum:F2}");
+        for (int w = 0; w < workerCounts.Length; w++)
+            Console.WriteLine($"net w{workerCounts[w]}: plan ms sum {planSums[w]:F0}, plus read {planSums[w] + readSum:F0} => unity/net {unityPlanSum / (planSums[w] + readSum):F2}x");
+        Console.WriteLine($"transfer (unity write median + net read median): worst board {worstTransfer:F1} ms, worst share of the last worker count's plan {worstShare:F1}%");
+        Console.WriteLine($"first read in this process {coldRead:F1} ms, first plan in this process {coldPlan:F0} ms (not translated yet; workers {workerCounts[0]})");
+        return problems;
+    }
+
+    /// <summary>
+    /// 계획 프로그램과 통로 확인(다른 프로세스 설계 C-1a, 판정 선 L0, LLMTest/docs/2026-12-03-planner-out-of-process-design.md).
+    /// 계획 프로그램을 자식 프로세스로 띄워 표준 입출력으로 틀을 주고받는다. 폴더들의 <c>board_NN.bin</c>(Unity 빌드가 내보낸 판)을
+    /// passes번씩 보내, 받은 계획이 같은 이름의 <c>.txt</c>(그 빌드가 세운 계획)와 같은지 보고 요청 하나의 왕복 시간을 적는다.
+    /// 이어서 틀린 본문(오류 답 뒤에도 살아 있는지), 취소(다음 요청이 바로 도는지), 죽임(통로가 끊긴 것을 알아채는지),
+    /// 들어가는 줄 닫기(프로그램이 스스로 끝나는지)를 시험한다. 선을 못 지킨 수가 종료 값이다.
+    /// 이 도구에 <c>--workers N</c>을 주면 그 수를 계획 프로그램에 넘긴다(없으면 프로그램이 자기 PC의 논리 코어 수로 정한다).
+    /// </summary>
+    static int HostCheck(string hostExe, string[] folders, int passes, string hostArguments)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        int problems = 0, nextId = 0;
+        var boards = new List<(string label, byte[] bytes, List<string> expected, double unityPlanMs)>();
+        foreach (var folder in folders)
+            foreach (var file in System.IO.Directory.GetFiles(folder, "board_*.bin").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var record = System.IO.File.ReadAllLines(System.IO.Path.ChangeExtension(file, ".txt"));
+                string planMeta = record.First(l => l.StartsWith("# planMs ", StringComparison.Ordinal)).Substring(9);
+                boards.Add((System.IO.Path.GetFileName(folder.TrimEnd('/', '\\')) + "/" + System.IO.Path.GetFileNameWithoutExtension(file),
+                    System.IO.File.ReadAllBytes(file),
+                    record.Where(l => l.Length > 0 && !l.StartsWith("# ", StringComparison.Ordinal)).ToList(),
+                    double.Parse(planMeta.Split(' ')[0], culture)));
+            }
+
+        System.Diagnostics.Process Start(out System.IO.Stream toHost, out System.IO.Stream fromHost, List<string> errors)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(hostExe, hostArguments)
+            {
+                UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
+            };
+            var started = System.Diagnostics.Process.Start(info);
+            started.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (errors) errors.Add(e.Data); };
+            started.BeginErrorReadLine();
+            toHost = started.StandardInput.BaseStream;
+            fromHost = started.StandardOutput.BaseStream;
+            return started;
+        }
+
+        // 번호가 id인 답을 기다린다. 다른 번호의 답은 세고 버린다. 줄이 닫히면 그 사실을 문구로 돌려준다.
+        (string error, EnemyTurnPlan plan, double hostRead, double hostPlan, double hostWrite, int strays) Wait(System.IO.Stream fromHost, int id)
+        {
+            int strays = 0;
+            try
+            {
+                while (true)
+                {
+                    if (!PlannerRemoteProtocol.Read(fromHost, out var kind, out int got, out byte[] body)) return ("pipe closed", null, 0, 0, 0, strays);
+                    if (got != id || (kind != PlannerRemoteKind.PlanReply && kind != PlannerRemoteKind.Error))
+                    {
+                        strays++;
+                        continue;
+                    }
+                    if (kind == PlannerRemoteKind.Error) return ("host error: " + PlannerRemoteProtocol.ParseError(body), null, 0, 0, 0, strays);
+                    PlannerRemoteProtocol.ParseReply(body, out double readMs, out double planMs, out double writeMs, out byte[] planBytes);
+                    return (null, (EnemyTurnPlan)PlannerBoardCodec.Read(planBytes), readMs, planMs, writeMs, strays);
+                }
+            }
+            catch (System.IO.IOException exception)
+            {
+                return ("pipe closed: " + exception.Message, null, 0, 0, 0, strays);
+            }
+        }
+
+        bool Same(EnemyTurnPlan plan, List<string> expected, out bool counts)
+        {
+            var lines = PlannerBoardDump.PlanLines(plan);
+            counts = lines[0] == expected[0];
+            return lines.Skip(1).SequenceEqual(expected.Skip(1));
+        }
+
+        var errors = new List<string>();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var process = Start(out var toHost, out var fromHost, errors);
+        if (!PlannerRemoteProtocol.Read(fromHost, out var helloKind, out _, out byte[] helloBody) || helloKind != PlannerRemoteKind.Hello)
+        {
+            Console.WriteLine("no hello from the host");
+            return 1;
+        }
+        double helloMs = watch.Elapsed.TotalMilliseconds;
+        PlannerRemoteProtocol.ParseHello(helloBody, out string fingerprint, out int hostWorkers, out string hostRuntime);
+        bool fingerprintSame = fingerprint == PlannerRemoteProtocol.Fingerprint();
+        if (!fingerprintSame) problems++;
+        Console.WriteLine($"host {hostExe} {hostArguments}");
+        Console.WriteLine($"hello after {helloMs:F0} ms: runtime {hostRuntime}, workers {hostWorkers}, fingerprint {fingerprint} ({(fingerprintSame ? "same as this side" : "DIFFERENT from this side: " + PlannerRemoteProtocol.Fingerprint())})");
+        Console.WriteLine($"boards {boards.Count}, passes {passes}");
+        Console.WriteLine("pass board          |   bytes | unity planMs | round trip ms | host read/plan/write ms | outside the plan ms | unity/round trip | decisions | counts");
+
+        var roundTrips = new double[boards.Count];
+        var passSums = new double[passes];
+        double unitySum = boards.Sum(b => b.unityPlanMs), worstOutside = 0;
+        for (int pass = 0; pass < passes; pass++)
+            for (int index = 0; index < boards.Count; index++)
+            {
+                var board = boards[index];
+                int id = ++nextId;
+                watch.Restart();
+                PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, id, board.bytes);
+                var answer = Wait(fromHost, id);
+                double ms = watch.Elapsed.TotalMilliseconds;
+                roundTrips[index] = ms;
+                passSums[pass] += ms;
+                if (answer.error != null)
+                {
+                    problems++;
+                    Console.WriteLine($"{pass + 1,4} {board.label,-14} | {board.bytes.Length,7} | {board.unityPlanMs,12:F0} | {ms,13:F0} | {answer.error}");
+                    continue;
+                }
+                bool same = Same(answer.plan, board.expected, out bool counts);
+                if (!same) problems++;
+                double outside = ms - answer.hostPlan;
+                if (pass > 0) worstOutside = Math.Max(worstOutside, outside);
+                Console.WriteLine($"{pass + 1,4} {board.label,-14} | {board.bytes.Length,7} | {board.unityPlanMs,12:F0} | {ms,13:F0} | " +
+                    $"{answer.hostRead,6:F1}/{answer.hostPlan,6:F0}/{answer.hostWrite,5:F1} | {outside,19:F1} | {board.unityPlanMs / ms,15:F1}x | " +
+                    $"{(same ? "same" : "DIFF"),9} | {(counts ? "same" : "DIFF")}");
+            }
+        for (int pass = 0; pass < passes; pass++)
+            Console.WriteLine($"pass {pass + 1}: round trip sum {passSums[pass]:F0} ms; unity plan sum {unitySum:F0} ms => {unitySum / passSums[pass]:F1}x");
+        Console.WriteLine($"outside the plan (pipe + reading the board + writing and reading the plan), worst after the first pass: {worstOutside:F1} ms");
+        process.Refresh();
+        Console.WriteLine($"host memory: peak working set {process.PeakWorkingSet64 / (1024.0 * 1024.0):F0} MB");
+
+        int slow = Array.IndexOf(roundTrips, roundTrips.Max()), fast = Array.IndexOf(roundTrips, roundTrips.Min());
+
+        // 틀린 본문: 오류 답이 오고, 그 뒤의 요청은 정상으로 돈다.
+        int badId = ++nextId;
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, badId, new byte[16]);
+        var bad = Wait(fromHost, badId);
+        int afterId = ++nextId;
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, afterId, boards[fast].bytes);
+        var after = Wait(fromHost, afterId);
+        bool errorOk = bad.error != null && bad.error.StartsWith("host error", StringComparison.Ordinal) && after.error == null &&
+                       Same(after.plan, boards[fast].expected, out _);
+        if (!errorOk) problems++;
+        Console.WriteLine($"bad body: {(errorOk ? "ok" : "PROBLEM")} — answer [{bad.error}], next request {(after.error == null ? "planned" : after.error)}");
+
+        // 취소: 가장 오래 걸리는 판을 보내고 150ms 뒤에 취소한 다음, 가장 빠른 판을 보낸다. 취소된 계획의 답 없이 다음 답이 바로 와야 한다.
+        int cancelId = ++nextId;
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, cancelId, boards[slow].bytes);
+        System.Threading.Thread.Sleep(150);
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Cancel, cancelId, null);
+        int nextRequest = ++nextId;
+        watch.Restart();
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, nextRequest, boards[fast].bytes);
+        var next = Wait(fromHost, nextRequest);
+        double nextMs = watch.Elapsed.TotalMilliseconds;
+        bool cancelOk = next.error == null && next.strays == 0 && Same(next.plan, boards[fast].expected, out _) && nextMs < roundTrips[slow];
+        if (!cancelOk) problems++;
+        Console.WriteLine($"cancel: {(cancelOk ? "ok" : "PROBLEM")} — cancelled {boards[slow].label} (takes {roundTrips[slow]:F0} ms) after 150 ms, " +
+            $"then {boards[fast].label} answered in {nextMs:F0} ms (alone {roundTrips[fast]:F0} ms), stray answers {next.strays}{(next.error == null ? "" : ", " + next.error)}");
+
+        // 죽임: 계획 도중에 프로그램을 죽이면 통로가 끊긴 것을 바로 알아채야 한다.
+        int killId = ++nextId;
+        PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, killId, boards[slow].bytes);
+        System.Threading.Thread.Sleep(100);
+        watch.Restart();
+        process.Kill();
+        var killed = Wait(fromHost, killId);
+        double killMs = watch.Elapsed.TotalMilliseconds;
+        bool killOk = killed.error != null && killed.error.StartsWith("pipe closed", StringComparison.Ordinal) && killMs < 2000;
+        if (!killOk) problems++;
+        process.WaitForExit(2000);
+        Console.WriteLine($"kill: {(killOk ? "ok" : "PROBLEM")} — noticed in {killMs:F0} ms [{killed.error}]");
+
+        // 들어가는 줄 닫기: 게임이 끝난 것과 같다. 프로그램이 스스로 끝나야 한다.
+        var second = Start(out var toSecond, out var fromSecond, errors);
+        bool hello = PlannerRemoteProtocol.Read(fromSecond, out _, out _, out _);
+        watch.Restart();
+        second.StandardInput.Close();
+        bool exited = second.WaitForExit(5000);
+        double exitMs = watch.Elapsed.TotalMilliseconds;
+        if (!hello || !exited) problems++;
+        if (!exited) second.Kill();
+        Console.WriteLine($"input closed: {(hello && exited ? "ok" : "PROBLEM")} — host exited {(exited ? "in " + exitMs.ToString("F0", culture) + " ms" : "NOT within 5 s")}");
+
+        Console.WriteLine($"problems {problems}");
+        lock (errors)
+        {
+            Console.WriteLine($"host diagnostics (standard error), {errors.Count} lines, last 6:");
+            foreach (var line in errors.Skip(Math.Max(0, errors.Count - 6))) Console.WriteLine("  " + (line.Length > 160 ? line.Substring(0, 160) : line));
+        }
+        return problems;
+    }
+
+    /// <summary>
+    /// 데우는 판으로 쓰는 시험용 판의 순서(다른 프로세스 설계 §14 Q-W2 A). 데우기가 도중에 끊겨도 흔한 꼴이 먼저 돌게
+    /// 일반 교전·조준 방식·철도와 낙석을 앞에 둔다.
+    /// </summary>
+    static readonly string[] WarmFixtureIds = { "N8", "A8", "R8", "X8", "T8", "H8", "G16", "W8", "U8", "N5", "N6" };
+
+    /// <summary>
+    /// 데우는 판 만들기(다른 프로세스 설계 §14 C-2a, Q-W2 A). 시험용 판(<see cref="EnemyAiBenchmarkFixtures"/>)을 계획 프로그램이 읽는
+    /// 판 바이트로 바꿔 폴더에 <c>warm_NN_이름.bin</c>으로 적는다. 폴더에 있던 <c>warm_*.bin</c>은 먼저 지운다(낡은 판이 남지 않게).
+    /// 이 도구와 계획 프로그램이 같은 소스·같은 컴파일 조건으로 빌드돼 있어야 프로그램이 이 판을 읽는다.
+    /// 이동 규칙은 시험용 규칙(<see cref="EnemyAiBenchmarkFixtures.Rules"/>)이 아니라 게임이 쓰는 셋(<c>CombatSystemFactory</c>의 목록:
+    /// 보안관 배지·지뢰·깃발)을 적는다. 시험용 규칙에는 이 도구에만 있는 형식이 있어서 계획 프로그램이 그 판을 읽지 못한다
+    /// (2026-12-04 첫 확인에서 그렇게 데우기가 통째로 빠졌다). 판에 이 도구에만 있는 형식이 섞였는지도 본다.
+    /// 적은 바이트를 되살려 계획이 같은지도 본다. 계획이 다르거나 시험 전용 형식이 섞인 판 수가 종료 값이다.
+    /// </summary>
+    static int WarmBoards(string folder, string[] ids, int seed)
+    {
+        IReadOnlyList<IMovementTileRule> rules = new IMovementTileRule[]
+            { new SheriffBadgeMovementTileRule(), new MineMovementTileRule(), new FlagMovementTileRule() };
+        var style = EnemyTurnPlannerStyle.Default;
+        System.IO.Directory.CreateDirectory(folder);
+        foreach (var old in System.IO.Directory.GetFiles(folder, "warm_*.bin")) System.IO.File.Delete(old);
+        Console.WriteLine($"folder {folder}");
+        Console.WriteLine($"fixtures {string.Join(",", ids)}, seed {seed}, fingerprint {PlannerRemoteProtocol.Fingerprint()}");
+        Console.WriteLine("file               |   bytes | reads back | plan summary");
+        int problems = 0;
+        for (int index = 0; index < ids.Length; index++)
+        {
+            var input = Consistent(ids[index], seed);
+            var census = new PlannerBoardCodec.Census();
+            byte[] bytes = PlannerBoardCodec.Write(new object[] { input, rules, style }, census);
+            string name = $"warm_{index + 1:00}_{ids[index]}.bin";
+            var foreign = census.ByType.Keys.Where(k => k.Contains("Tests", StringComparison.Ordinal)).Concat(census.Unsupported.Keys).ToList();
+            if (foreign.Count > 0)
+            {
+                problems++;
+                Console.WriteLine($"{name,-18} | {bytes.Length,7} | NOT WRITTEN: types the planner host does not have or cannot read: {string.Join(", ", foreign)}");
+                continue;
+            }
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, name), bytes);
+            var copy = (object[])PlannerBoardCodec.Read(bytes);
+            var left = PlanLines(PlanOnce(input, rules, style).plan);
+            var right = PlanLines(PlanOnce((CombatCommandInput)copy[0], (IReadOnlyList<IMovementTileRule>)copy[1],
+                (EnemyTurnPlannerStyle)copy[2]).plan);
+            bool same = left.SequenceEqual(right);
+            if (!same) problems++;
+            Console.WriteLine($"{name,-18} | {bytes.Length,7} | {(same ? "same plan" : "DIFF"),10} | {left[0]}");
+        }
+        Console.WriteLine($"boards {ids.Length}, problems {problems}");
+        return problems;
+    }
+
+    /// <summary>계획 프로그램이 보낸 "데움" 틀의 내용(받았으면 Seen).</summary>
+    sealed class WarmNote
+    {
+        public bool Seen, Interrupted;
+        public int Planned, Total;
+        public double Milliseconds;
+        public string Problem = "";
+
+        public override string ToString() => !Seen
+            ? "no warmed frame"
+            : $"{Planned}/{Total} in {Milliseconds:F0} ms" + (Interrupted ? ", interrupted" : "") + (Problem.Length > 0 ? ", problem: " + Problem : "");
+    }
+
+    /// <summary>
+    /// 데우기 확인(다른 프로세스 설계 §14 C-2a, 판정 선 M1·M2). 폴더들의 첫 판(<c>board_01.bin</c>, Unity 빌드가 내보낸 진짜 첫 적 턴)마다
+    /// 계획 프로그램을 세 번 새로 띄운다.
+    /// cold: 데우지 않고 바로 계획한다(견줄 값).
+    /// warm: <c>--warm 폴더</c>로 띄워 "데움" 틀을 기다리고 restMs를 쉰 뒤 계획한다. 이어서 두 번 더 계획해 작은 값을 "다 데워진 값"으로 본다.
+    ///       M1 = 첫 계획이 그 값의 1.2배 안.
+    /// interrupt: <c>--warm</c>으로 띄우고 인사 뒤 interruptMs에 진짜 요청을 보낸다.
+    ///       M2 = 답이 오고, 데우기가 도중에 그만뒀다고 알려 오고, 요청을 보낸 때부터 답까지(왕복)가 cold의 왕복보다 길지 않다.
+    /// 받은 계획은 모두 같은 이름의 <c>.txt</c>(그 빌드가 세운 계획)와 견준다. 선을 못 지킨 수가 종료 값이다.
+    /// 이 도구에 <c>--workers N</c>을 주면 그 수를 계획 프로그램에 넘긴다.
+    /// </summary>
+    static int WarmCheck(string hostExe, string warmFolder, string[] folders, int restMs, int interruptMs, string hostArguments)
+    {
+        const double RatioLine = 1.2;
+        const int WarmTimeoutMs = 120000;
+        int problems = 0;
+        string warmArguments = (hostArguments + " --warm \"" + warmFolder.TrimEnd('\\', '/') + "\"").Trim();
+        int warmFiles = System.IO.Directory.Exists(warmFolder) ? System.IO.Directory.GetFiles(warmFolder, "*.bin").Length : 0;
+
+        System.Diagnostics.Process Start(bool warm, out System.IO.Stream toHost, out System.IO.Stream fromHost)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(hostExe, warm ? warmArguments : hostArguments)
+            {
+                UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
+            };
+            var started = System.Diagnostics.Process.Start(info);
+            started.ErrorDataReceived += (_, e) => { };
+            started.BeginErrorReadLine();
+            toHost = started.StandardInput.BaseStream;
+            fromHost = started.StandardOutput.BaseStream;
+            return started;
+        }
+
+        void Note(byte[] body, WarmNote note)
+        {
+            PlannerRemoteProtocol.ParseWarmed(body, out note.Planned, out note.Total, out note.Interrupted, out note.Milliseconds, out note.Problem);
+            note.Seen = true;
+        }
+
+        // 인사를 읽는다. 지문이 이 도구와 다르면 문제로 센다(판 바이트를 서로 읽지 못할 수 있다).
+        string Hello(System.IO.Stream fromHost)
+        {
+            if (!PlannerRemoteProtocol.Read(fromHost, out var kind, out _, out byte[] body) || kind != PlannerRemoteKind.Hello) return null;
+            PlannerRemoteProtocol.ParseHello(body, out string fingerprint, out int workers, out string runtime);
+            return $"runtime {runtime}, workers {workers}, fingerprint {fingerprint} " +
+                   (fingerprint == PlannerRemoteProtocol.Fingerprint() ? "(same as this side)" : "(DIFFERENT from this side: " + PlannerRemoteProtocol.Fingerprint() + ")");
+        }
+
+        // "데움" 틀을 기다린다. 시간을 넘기면 프로그램을 죽여 읽기를 풀고 false다.
+        bool WaitWarmed(System.Diagnostics.Process process, System.IO.Stream fromHost, WarmNote note)
+        {
+            var reading = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    while (PlannerRemoteProtocol.Read(fromHost, out var kind, out _, out byte[] body))
+                    {
+                        if (kind != PlannerRemoteKind.Warmed) continue;
+                        Note(body, note);
+                        return true;
+                    }
+                }
+                catch (System.IO.IOException)
+                {
+                    // 프로그램이 죽었다.
+                }
+                return false;
+            });
+            if (reading.Wait(WarmTimeoutMs)) return reading.Result;
+            process.Kill();
+            reading.Wait(2000);
+            return false;
+        }
+
+        // 계획 하나를 맡기고 답을 기다린다. 그 사이에 온 "데움" 틀은 note에 적는다.
+        (string error, EnemyTurnPlan plan, double trip, double hostPlan) Plan(System.IO.Stream toHost, System.IO.Stream fromHost, int id,
+            byte[] board, WarmNote note)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                PlannerRemoteProtocol.Write(toHost, PlannerRemoteKind.Plan, id, board);
+                while (true)
+                {
+                    if (!PlannerRemoteProtocol.Read(fromHost, out var kind, out int got, out byte[] body))
+                        return ("pipe closed", null, watch.Elapsed.TotalMilliseconds, 0);
+                    if (kind == PlannerRemoteKind.Warmed)
+                    {
+                        if (note != null) Note(body, note);
+                        continue;
+                    }
+                    if (got != id) continue;
+                    if (kind == PlannerRemoteKind.Error)
+                        return ("host error: " + PlannerRemoteProtocol.ParseError(body), null, watch.Elapsed.TotalMilliseconds, 0);
+                    if (kind != PlannerRemoteKind.PlanReply) continue;
+                    PlannerRemoteProtocol.ParseReply(body, out _, out double planMs, out _, out byte[] planBytes);
+                    double trip = watch.Elapsed.TotalMilliseconds;
+                    return (null, (EnemyTurnPlan)PlannerBoardCodec.Read(planBytes), trip, planMs);
+                }
+            }
+            catch (System.IO.IOException exception)
+            {
+                return ("pipe closed: " + exception.Message, null, watch.Elapsed.TotalMilliseconds, 0);
+            }
+        }
+
+        void Stop(System.Diagnostics.Process process)
+        {
+            try
+            {
+                process.StandardInput.Close();
+                if (!process.WaitForExit(5000)) process.Kill();
+            }
+            catch (Exception)
+            {
+                // 이미 끝났다.
+            }
+        }
+
+        Console.WriteLine($"host {hostExe} {hostArguments}");
+        Console.WriteLine($"warm folder {warmFolder} ({warmFiles} files), rest {restMs} ms, interrupt at {interruptMs} ms after hello, ratio line {RatioLine:F2}");
+        Console.WriteLine("target         | cold trip / plan ms | warm-up            | warmed: first / steady ms, ratio | M1   | " +
+                          "interrupt trip / plan ms | warm-up when interrupted      | M2   | decisions");
+        bool helloShown = false;
+        double coldSum = 0, warmedSum = 0, steadySum = 0;
+        foreach (var folder in folders)
+        {
+            string file = System.IO.Path.Combine(folder, "board_01.bin");
+            string label = System.IO.Path.GetFileName(folder.TrimEnd('/', '\\')) + "/board_01";
+            byte[] board = System.IO.File.ReadAllBytes(file);
+            var expected = System.IO.File.ReadAllLines(System.IO.Path.ChangeExtension(file, ".txt"))
+                .Where(l => l.Length > 0 && !l.StartsWith("# ", StringComparison.Ordinal)).ToList();
+            bool decisionsSame = true;
+            var errors = new List<string>();
+
+            void Check((string error, EnemyTurnPlan plan, double trip, double hostPlan) answer, string what)
+            {
+                if (answer.error != null)
+                {
+                    errors.Add(what + ": " + answer.error);
+                    return;
+                }
+                if (!PlannerBoardDump.PlanLines(answer.plan).Skip(1).SequenceEqual(expected.Skip(1))) decisionsSame = false;
+            }
+
+            // cold
+            var process = Start(false, out var toHost, out var fromHost);
+            string hello = Hello(fromHost);
+            if (hello == null) errors.Add("cold: no hello");
+            if (!helloShown && hello != null)
+            {
+                Console.WriteLine("hello: " + hello);
+                if (hello.Contains("DIFFERENT")) problems++;
+                helloShown = true;
+            }
+            var cold = Plan(toHost, fromHost, 1, board, null);
+            Check(cold, "cold");
+            Stop(process);
+
+            // warm
+            var warmNote = new WarmNote();
+            process = Start(true, out toHost, out fromHost);
+            if (Hello(fromHost) == null) errors.Add("warm: no hello");
+            bool warmedSeen = WaitWarmed(process, fromHost, warmNote);
+            if (!warmedSeen) errors.Add("warm: no warmed frame within " + WarmTimeoutMs + " ms");
+            (string error, EnemyTurnPlan plan, double trip, double hostPlan) first = ("not run", null, 0, 0);
+            double steady = 0;
+            if (warmedSeen)
+            {
+                System.Threading.Thread.Sleep(restMs);
+                first = Plan(toHost, fromHost, 1, board, null);
+                Check(first, "warmed first");
+                var second = Plan(toHost, fromHost, 2, board, null);
+                Check(second, "warmed second");
+                var third = Plan(toHost, fromHost, 3, board, null);
+                Check(third, "warmed third");
+                steady = Math.Min(second.hostPlan, third.hostPlan);
+            }
+            Stop(process);
+            double ratio = steady > 0 ? first.hostPlan / steady : 0;
+            bool m1 = warmedSeen && first.error == null && steady > 0 && warmNote.Planned == warmNote.Total && warmNote.Total > 0 &&
+                      !warmNote.Interrupted && ratio <= RatioLine;
+
+            // interrupt
+            var interruptNote = new WarmNote();
+            process = Start(true, out toHost, out fromHost);
+            if (Hello(fromHost) == null) errors.Add("interrupt: no hello");
+            System.Threading.Thread.Sleep(interruptMs);
+            var interrupted = Plan(toHost, fromHost, 1, board, interruptNote);
+            Check(interrupted, "interrupt");
+            Stop(process);
+            bool m2 = interrupted.error == null && interruptNote.Seen && interruptNote.Interrupted && interrupted.trip <= cold.trip;
+
+            if (!m1) problems++;
+            if (!m2) problems++;
+            if (!decisionsSame) problems++;
+            problems += errors.Count;
+            coldSum += cold.hostPlan;
+            warmedSum += first.hostPlan;
+            steadySum += steady;
+            Console.WriteLine($"{label,-14} | {cold.trip,9:F0} / {cold.hostPlan,-7:F0} | {warmNote,-18} | {first.hostPlan,11:F0} / {steady,-6:F0} {ratio,9:F2} | " +
+                              $"{(m1 ? "ok" : "FAIL"),-4} | {interrupted.trip,12:F0} / {interrupted.hostPlan,-9:F0} | {interruptNote,-29} | {(m2 ? "ok" : "FAIL"),-4} | " +
+                              (decisionsSame ? "same" : "DIFF"));
+            foreach (var error in errors) Console.WriteLine("    " + error);
+        }
+        Console.WriteLine($"plan ms sums over the targets: cold {coldSum:F0}, first plan after warm-up {warmedSum:F0} " +
+                          $"({(coldSum > 0 ? 100.0 * warmedSum / coldSum : 0):F0}% of cold), steady {steadySum:F0}");
+        Console.WriteLine($"problems {problems}");
+        return problems;
+    }
+
+    /// <summary>
+    /// 게임 쪽 연결 코드 확인(다른 프로세스 설계 C-1b, LLMTest/docs/2026-12-03-planner-out-of-process-design.md). 게임이 쓰는 것과 같은
+    /// <c>PlannerRemote.TryPlan</c>을 이 도구 안에서 부른다. 이 도구의 실행 인자 <c>-researchPlannerHost 경로</c>로 켠다
+    /// (<c>-researchPlannerHostLog</c>·<c>-researchPlannerHostTimeout</c>도 같이 쓸 수 있다).
+    /// 폴더들의 <c>board_NN.bin</c>마다 계획을 맡기고, null이 오면 게임처럼 그 자리에서 계산한 뒤, <c>.txt</c>의 계획과 견준다.
+    /// drill: normal은 그대로, kill은 셋째 판을 기다리는 도중에 계획 프로그램을 죽인다, cancel은 첫 판을 150ms 뒤에 취소한 다음 다시 맡긴다.
+    /// prestart는 게임이 시작할 때처럼 <c>PlannerRemote.Prestart</c>를 먼저 부르고 프로그램이 데우기를 마쳤다고 알려 올 때까지 기다린 뒤
+    /// 판을 맡긴다(설계 §14 C-2b. 데우는 판을 모두 계획했어야 한다). prestartearly는 미리 띄우기를 부르자마자 첫 판을 맡긴다
+    /// (띄우는 도중·데우는 도중에 요청이 온 경우. 데우기가 도중에 그만뒀다고 알려 와야 한다).
+    /// 끝에 연결 코드의 상태 줄을 적는다. 계획이 다른 판 수(와 미리 띄우기 시험에서 어긋난 수)가 종료 값이다.
+    /// </summary>
+    static int RemoteCheck(string[] folders, string drill)
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        int problems = 0, number = 0, inside = 0;
+        Console.WriteLine($"drill {drill}, status at start: {PlannerRemote.Status}, fingerprint of this side {PlannerRemoteProtocol.Fingerprint()}");
+        var watch = new System.Diagnostics.Stopwatch();
+        if (drill == "prestart" || drill == "prestartearly")
+        {
+            watch.Restart();
+            PlannerRemote.Prestart();
+            // 실행 인자 -researchPlannerPrestart off 를 함께 주면 미리 띄우기가 아무 일도 하지 않아야 한다(끄는 길의 확인).
+            string[] all = Environment.GetCommandLineArgs();
+            int offAt = Array.FindIndex(all, a => string.Equals(a, "-researchPlannerPrestart", StringComparison.OrdinalIgnoreCase));
+            bool off = offAt >= 0 && offAt + 1 < all.Length && string.Equals(all[offAt + 1], "off", StringComparison.OrdinalIgnoreCase);
+            if (off)
+            {
+                System.Threading.Thread.Sleep(2000);
+                bool idle = PlannerRemote.Status == "on (not started)";
+                if (!idle) problems++;
+                Console.WriteLine($"prestart off: {(idle ? "ok" : "PROBLEM")} — status 2 s after the call [{PlannerRemote.Status}]");
+            }
+            else if (drill == "prestart")
+            {
+                while (!PlannerRemote.Status.Contains("warmed") && !PlannerRemote.Status.StartsWith("disabled", StringComparison.Ordinal) &&
+                       watch.Elapsed.TotalSeconds < 120)
+                    System.Threading.Thread.Sleep(50);
+                var warmed = System.Text.RegularExpressions.Regex.Match(PlannerRemote.Status, @"warmed (\d+)/(\d+)( interrupted)?");
+                bool whole = warmed.Success && warmed.Groups[1].Value == warmed.Groups[2].Value && warmed.Groups[1].Value != "0" && !warmed.Groups[3].Success;
+                if (!whole) problems++;
+                Console.WriteLine($"prestart: {(whole ? "ok" : "PROBLEM")} — {watch.Elapsed.TotalMilliseconds:F0} ms until status [{PlannerRemote.Status}]");
+            }
+            else
+                Console.WriteLine($"prestart asked, first board follows at once; status [{PlannerRemote.Status}]");
+        }
+        Console.WriteLine("board          | where   |      ms | decisions | counts | status after");
+        foreach (var folder in folders)
+            foreach (var file in System.IO.Directory.GetFiles(folder, "board_*.bin").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                number++;
+                string label = System.IO.Path.GetFileName(folder.TrimEnd('/', '\\')) + "/" + System.IO.Path.GetFileNameWithoutExtension(file);
+                var expected = System.IO.File.ReadAllLines(System.IO.Path.ChangeExtension(file, ".txt"))
+                    .Where(l => l.Length > 0 && !l.StartsWith("# ", StringComparison.Ordinal)).ToList();
+                var root = (object[])PlannerBoardCodec.Read(System.IO.File.ReadAllBytes(file));
+                var input = (CombatCommandInput)root[0];
+                var rules = (IReadOnlyList<IMovementTileRule>)root[1];
+                var style = (EnemyTurnPlannerStyle)root[2];
+
+                if (drill == "cancel" && number == 1)
+                {
+                    using var cancel = new System.Threading.CancellationTokenSource(150);
+                    watch.Restart();
+                    string outcome;
+                    try
+                    {
+                        var early = PlannerRemote.TryPlan(input, rules, style, cancel.Token);
+                        outcome = early == null ? "returned null" : "returned a plan (not cancelled)";
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        outcome = "cancelled";
+                    }
+                    Console.WriteLine($"{label,-14} | cancel  | {watch.Elapsed.TotalMilliseconds,7:F0} | {outcome}; status after: {PlannerRemote.Status}");
+                    if (outcome != "cancelled") problems++;
+                }
+                if (drill == "kill" && number == 3)
+                    new System.Threading.Thread(() =>
+                    {
+                        System.Threading.Thread.Sleep(100);
+                        foreach (var host in System.Diagnostics.Process.GetProcessesByName("ProjectL.PlannerHost")) host.Kill();
+                    }) { IsBackground = true }.Start();
+
+                watch.Restart();
+                var plan = PlannerRemote.TryPlan(input, rules, style, default);
+                string where = "outside";
+                if (plan == null)
+                {
+                    where = "inside";
+                    inside++;
+                    plan = PlanOnce(input, rules, style).plan;
+                }
+                double ms = watch.Elapsed.TotalMilliseconds;
+                var lines = PlannerBoardDump.PlanLines(plan);
+                bool same = lines.Skip(1).SequenceEqual(expected.Skip(1)), counts = lines[0] == expected[0];
+                if (!same) problems++;
+                Console.WriteLine($"{label,-14} | {where,-7} | {ms,7:F0} | {(same ? "same" : "DIFF"),9} | {(counts ? "same" : "DIFF"),6} | {PlannerRemote.Status}");
+            }
+        if (drill == "prestartearly" && !Environment.GetCommandLineArgs().Contains("off"))
+        {
+            bool interrupted = PlannerRemote.Status.Contains("interrupted");
+            if (!interrupted) problems++;
+            Console.WriteLine($"prestartearly: {(interrupted ? "ok" : "PROBLEM")} — the warm-up {(interrupted ? "stopped for the first request" : "did not report that it stopped")}");
+        }
+        Console.WriteLine($"boards {number}, planned outside {PlannerRemote.RemotePlans}, planned inside {inside}, plans that differ {problems}");
+        Console.WriteLine($"status at end: {PlannerRemote.Status}");
+        return problems;
+    }
+
+    /// <summary>세 번 데운 뒤 아홉 번 재어 중간값(ms).</summary>
+    static double MedianMs(Action action)
+    {
+        for (int warm = 0; warm < 3; warm++) action();
+        var times = new double[9];
+        for (int round = 0; round < times.Length; round++)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            action();
+            times[round] = watch.Elapsed.TotalMilliseconds;
+        }
+        Array.Sort(times);
+        return times[times.Length / 2];
+    }
+
     static (EnemyTurnPlan plan, EnemyDecisionDiagnostics diagnostics) PlanOnce(CombatCommandInput input,
         IReadOnlyList<IMovementTileRule> rules, EnemyTurnPlannerStyle style)
     {
@@ -838,6 +1632,83 @@ public static class HarnessProgram
     }
 
     /// <summary>
+    /// 계획 하나(l1, 일꾼 1명)가 만든 객체의 수를 어림한다(할당 줄이기 설계 AR-0). 런타임의 할당 표본은 약 100KB마다 그때 만든 객체 하나의
+    /// 형식과 크기를 알려 준다. 표본 하나는 "그 크기의 객체가 (표본 간격 ÷ 크기)개 있었다"로 센다(큰 객체일수록 표본에 잘 걸리므로).
+    /// 판마다 할당 바이트, 어림한 객체 수, 평균 크기, 정산·판 매김 하나당 객체 수를 적고, 끝에 크기 구간별·형식별 몫을 적는다.
+    /// Unity(Mono)에서는 객체 하나를 만드는 데 드는 시간이 .NET보다 길어서(스레드 측정 시험), 객체 수가 그쪽 비용의 근거가 된다.
+    /// </summary>
+    static int AllocCount(string[] ids)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var bytesByType = new Dictionary<string, double>();
+        var countByType = new Dictionary<string, double>();
+        var edges = new long[] { 32, 48, 64, 96, 128, 256, 1024, 85000, long.MaxValue };
+        var bucketCount = new double[edges.Length];
+        var bucketBytes = new double[edges.Length];
+        double allBytes = 0, allCount = 0, allMs = 0;
+        long allSims = 0, allEvals = 0;
+        Console.WriteLine("fixture | plan ms | allocated MB | objects (M, est) | mean B | sims  evals | objects per sim+eval");
+        foreach (var id in ids)
+        {
+            var input = Consistent(id, 1);
+            foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => { }, workers: 1)) { } // 데우기
+            EnemyTurnPlan plan = null;
+            List<(string type, long amount, long size)> samples;
+            long allocated;
+            double ms;
+            using (var sampler = new AllocationSampler(sizes: true))
+            {
+                System.Threading.Thread.Sleep(500);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                var watch = Stopwatch.StartNew();
+                foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => plan = value, workers: 1)) { }
+                ms = watch.Elapsed.TotalMilliseconds;
+                allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                System.Threading.Thread.Sleep(2000);
+                samples = sampler.SnapshotSizes();
+            }
+            double count = 0, sampled = 0;
+            foreach (var (type, amount, size) in samples)
+            {
+                if (size <= 0) continue;
+                double objects = (double)amount / size;
+                count += objects;
+                sampled += amount;
+                bytesByType[type] = (bytesByType.TryGetValue(type, out var b) ? b : 0) + amount;
+                countByType[type] = (countByType.TryGetValue(type, out var c) ? c : 0) + objects;
+                int bucket = Array.FindIndex(edges, edge => size <= edge);
+                bucketCount[bucket] += objects;
+                bucketBytes[bucket] += amount;
+            }
+            // 표본 합이 실제 할당과 조금 다르므로 실제 할당에 맞춰 늘린다.
+            double scale = sampled > 0 ? allocated / sampled : 0;
+            count *= scale;
+            var stats = plan.Stats;
+            long work = stats.Simulations + stats.ReplySimulations + stats.Evaluations;
+            Console.WriteLine($"{id,-7} | {ms,7:F0} | {allocated / 1048576.0,12:F0} | {count / 1e6,16:F2} | {allocated / Math.Max(1, count),6:F0} | " +
+                $"{stats.Simulations + stats.ReplySimulations,5} {stats.Evaluations,5} | {count / Math.Max(1, work),8:F0}");
+            allBytes += allocated; allCount += count; allMs += ms;
+            allSims += stats.Simulations + stats.ReplySimulations; allEvals += stats.Evaluations;
+        }
+        Console.WriteLine($"ALL     | {allMs,7:F0} | {allBytes / 1048576.0,12:F0} | {allCount / 1e6,16:F2} | {allBytes / Math.Max(1, allCount),6:F0} | " +
+            $"{allSims,5} {allEvals,5} | {allCount / Math.Max(1, allSims + allEvals),8:F0}");
+        Console.WriteLine($"objects per ms (.NET): {allCount / allMs:F0}");
+        double sumCount = bucketCount.Sum(), sumBytes = bucketBytes.Sum();
+        Console.WriteLine("size bucket (bytes) | objects %  bytes %");
+        long lower = 0;
+        for (int i = 0; i < edges.Length; i++)
+        {
+            string label = edges[i] == long.MaxValue ? $"> {lower}" : $"{lower + 1}..{edges[i]}";
+            Console.WriteLine($"  {label,-16} | {100 * bucketCount[i] / sumCount,8:F1}  {100 * bucketBytes[i] / sumBytes,7:F1}");
+            lower = edges[i];
+        }
+        Console.WriteLine("top types by object count (all boards): objects %  bytes %  mean B");
+        foreach (var pair in countByType.OrderByDescending(p => p.Value).Take(40))
+            Console.WriteLine($"  {100 * pair.Value / sumCount,5:F1}  {100 * bytesByType[pair.Key] / sumBytes,5:F1}  {bytesByType[pair.Key] / pair.Value,7:F0}  {pair.Key}");
+        return 0;
+    }
+
+    /// <summary>
     /// 계획 하나(l1)의 할당을 "어느 Core 함수의 람다·반복기가 만들었나"로 나눈다(람다 걷기 측정, 2026-11-18).
     /// 할당 표본의 형식 핸들(TypeID)을 Core·계획 AI 어셈블리의 형식과 맞춰, 람다 묶음 객체(<c>&lt;&gt;c__DisplayClass</c>)와
     /// 반복기(<c>&lt;함수&gt;d__N</c>)를 둘러싼 형식·함수 이름으로 바꾼다. 대리자(<c>Func</c>)·LINQ 반복기 자체는 자리를 알 수 없어 형식 이름으로 남긴다.
@@ -927,10 +1798,81 @@ public static class HarnessProgram
         return $"{owner}+{type.Name}";
     }
 
-    /// <summary>계획 하나(l1)의 시간·할당. 판마다 한 번 데운 뒤 rounds번 잰 평균(람다 걷기 측정, 2026-11-18).</summary>
+    /// <summary>
+    /// 일꾼 수별 계획 시간(여러 코어 설계 §8-4·6). 판마다 일꾼 1명으로 한 번 데우고(그 계획이 기준), 라운드마다 일꾼 수를 차례로 바꿔 가며
+    /// 잰다(같은 실행 안에서 번갈아 재어 PC 부하가 한쪽에 몰리지 않게). 일꾼 수마다 평균 시간과 일꾼 1명 대비 배수를 적는다.
+    /// 잴 때마다 고른 계획(행동 순서)과 정산 수·판 매김 수가 기준과 같은지 견준다. 하나라도 다르면 실패(0이 아닌 종료 값)다.
+    /// </summary>
+    static int Scale(string[] ids, int rounds, int[] workerCounts)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        Console.WriteLine($"logical cores {Environment.ProcessorCount}, auto workers {EnemyTurnPlannerConfig.AutoWorkers(Environment.ProcessorCount)}, " +
+            $"server GC {System.Runtime.GCSettings.IsServerGC}, concurrent GC {System.Runtime.GCSettings.LatencyMode}, rounds {rounds}");
+        Console.WriteLine("fixture | " + string.Join(" | ", workerCounts.Select(w => $"w{w,-2} ms    x   bundles")) + " | same");
+        var totals = new double[workerCounts.Length];
+        int different = 0;
+        string Key(EnemyTurnPlan plan)
+        {
+            var s = plan.Stats;
+            return $"sims={s.Simulations} reply={s.ReplySimulations} evals={s.Evaluations} beam={s.BeamSteps} fail={s.Failures} " +
+                $"last={s.LastFailure} reranked={s.Reranked} flipped={s.Flipped} replies={s.LookaheadReplies} damageCalls={s.DamageCalls} " +
+                $"blocked={s.DamageBlocked} | " + string.Join(" ", plan.Decisions.Select(Text));
+        }
+        foreach (var id in ids)
+        {
+            var input = Consistent(id, 1);
+            EnemyTurnPlan reference = null;
+            foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => reference = value, workers: 1)) { }
+            string expected = Key(reference);
+            var ms = new double[workerCounts.Length];
+            var bundles = new int[workerCounts.Length];
+            var last = new EnemyTurnPlan[workerCounts.Length];
+            int wrong = 0;
+            for (int r = 0; r < rounds; r++)
+                for (int w = 0; w < workerCounts.Length; w++)
+                {
+                    GC.Collect();
+                    EnemyTurnPlan plan = null;
+                    var watch = Stopwatch.StartNew();
+                    foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => plan = value, workers: workerCounts[w])) { }
+                    ms[w] += watch.Elapsed.TotalMilliseconds;
+                    bundles[w] = Math.Max(bundles[w], plan.Stats.Bundles);
+                    last[w] = plan;
+                    if (Key(plan) != expected)
+                    {
+                        wrong++;
+                        if (wrong == 1)
+                        {
+                            Console.WriteLine($"   {id} w{workerCounts[w]} differs:");
+                            Console.WriteLine($"     base {expected}");
+                            Console.WriteLine($"     this {Key(plan)}");
+                        }
+                    }
+                }
+            different += wrong;
+            for (int w = 0; w < workerCounts.Length; w++) { ms[w] /= rounds; totals[w] += ms[w]; }
+            Console.WriteLine($"{id,-7} | " + string.Join(" | ", workerCounts.Select((count, w) => $"{ms[w],8:F0} {ms[0] / ms[w],5:F2} {bundles[w],5}")) +
+                $" | {(wrong == 0 ? "yes" : "NO x" + wrong)}");
+            // 묶음마다 기억을 따로 채우는 몫(진단): 도달 표·덮는 칸을 새로 만든 수, 예상 피해 기억 적중률, 기믹 예보에 물은 수.
+            Console.WriteLine("        | " + string.Join(" | ", workerCounts.Select((count, w) =>
+            {
+                var s = last[w].Stats;
+                return $"reach {s.ReachComputations} cover {s.CoverComputations} hit {(s.DamageCalls == 0 ? 0 : 100.0 * s.DamageHits / s.DamageCalls):F1}% hazard {s.HazardQueries}";
+            })));
+        }
+        Console.WriteLine($"ALL     | " + string.Join(" | ", workerCounts.Select((count, w) => $"{totals[w],8:F0} {totals[0] / totals[w],5:F2}      ")) +
+            $" | different {different}");
+        return different == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 계획 하나(l1)의 시간·할당. 판마다 한 번 데운 뒤 rounds번 잰 평균(람다 걷기 측정, 2026-11-18).
+    /// 할당은 프로세스 전체의 것이다(일꾼이 여럿이면 다른 스레드의 할당도 세야 한다. 일꾼 1명일 때는 계획 스레드의 할당과 같다).
+    /// </summary>
     static int Bench(string[] ids, int rounds)
     {
         var rules = EnemyAiBenchmarkFixtures.Rules;
+        Console.WriteLine($"workers {EnemyTurnPlannerConfig.Workers}");
         double allMs = 0, allMb = 0;
         foreach (var id in ids)
         {
@@ -940,11 +1882,11 @@ public static class HarnessProgram
             for (int r = 0; r < rounds; r++)
             {
                 GC.Collect();
-                long before = GC.GetAllocatedBytesForCurrentThread();
+                long before = GC.GetTotalAllocatedBytes(true);
                 var watch = Stopwatch.StartNew();
                 foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => { })) { }
                 ms += watch.Elapsed.TotalMilliseconds;
-                mb += (GC.GetAllocatedBytesForCurrentThread() - before) / 1048576.0;
+                mb += (GC.GetTotalAllocatedBytes(true) - before) / 1048576.0;
             }
             ms /= rounds; mb /= rounds;
             allMs += ms; allMb += mb;
@@ -1079,6 +2021,40 @@ public static class HarnessProgram
     /// 계산이 어디에 쓰이는지: (1) 빔과 2단 평가의 시간·엔진 수, (2) 시작 판에서 적 유닛 후보의 종류별 수,
     /// (3) 위험 판에서 플레이어 유닛 응수의 종류별 수(제자리 공격 / 이동을 돌린 수 / 이동 뒤 공격).
     /// </summary>
+    /// <summary>
+    /// 일 크기 재기(여러 코어 설계 MC-0, LLMTest/docs/2026-12-02-planner-multicore-design.md): 계획 하나를 빔의 (판, 유닛) 일과
+    /// 다시 매김 후보로 쪼개 시간을 재고, 일꾼 수마다 계획 시간이 몇 배 줄지 계산한다. 판마다 먼저 계획을 한 번 돌려 데운 뒤 잰다.
+    /// unit-level = 일을 유닛 단위로 나눌 때, item-level = 후보 단위(낙관적), perfect = 빔 일이 얼마든지 잘게 나뉠 때.
+    /// 탐침이 고른 계획이 실제 계획(<see cref="EnemyTurnPlanner.Plan"/>)과 다르면 종료 값 1.
+    /// </summary>
+    static int Jobs(string[] ids)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var style = EnemyTurnPlannerStyle.Default;
+        int[] workers = { 1, 2, 3, 4, 6, 8 };
+        int different = 0;
+        var all = new List<ProjectL.Research.Measurement.PlannerJobProbe.Result>();
+        foreach (var id in ids)
+        {
+            var input = Consistent(id, 1);
+            EnemyTurnPlan plan = null;
+            foreach (var _ in EnemyTurnPlanner.Plan(input, rules, null, value => plan = value, style)) { }
+            ProjectL.Research.Measurement.PlannerJobProbe.Measure(input, rules, style);      // 탐침 길도 한 번 데운다
+            var result = ProjectL.Research.Measurement.PlannerJobProbe.Measure(input, rules, style);
+            bool same = plan.Decisions.SequenceEqual(result.Decisions);
+            if (!same) different++;
+            all.Add(result);
+            Console.Write(ProjectL.Research.Measurement.PlannerJobProbe.Summary(id, result, same, workers));
+        }
+        double total = all.Sum(r => r.TotalMs);
+        Console.WriteLine($"ALL boards={all.Count} total={total:F0}ms beam={all.Sum(r => r.JobMs) / total:P0} rerank={all.Sum(r => r.RerankMs) / total:P0} other={all.Sum(r => r.OtherMs) / total:P0}");
+        Console.WriteLine("  workers:    " + string.Join("  ", workers.Select(w => w.ToString().PadLeft(5))));
+        Console.WriteLine("  unit-level: " + string.Join("  ", workers.Select(w => (total / all.Sum(r => r.UnitLevel(w))).ToString("F2").PadLeft(5))));
+        Console.WriteLine("  item-level: " + string.Join("  ", workers.Select(w => (total / all.Sum(r => r.ItemLevel(w))).ToString("F2").PadLeft(5))));
+        Console.WriteLine("  perfect:    " + string.Join("  ", workers.Select(w => (total / all.Sum(r => r.Perfect(w))).ToString("F2").PadLeft(5))));
+        return different == 0 ? 0 : 1;
+    }
+
     static int Breakdown(string[] ids)
     {
         var rules = EnemyAiBenchmarkFixtures.Rules;
@@ -1154,9 +2130,11 @@ sealed class AllocationSampler : System.Diagnostics.Tracing.EventListener
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _bytes = new();
     readonly System.Collections.Concurrent.ConcurrentDictionary<(string, long), long> _byHandle = new();
     readonly bool _keepHandle;
+    readonly bool _keepSizes;
+    readonly System.Collections.Concurrent.ConcurrentQueue<(string, long, long)> _sizes = new();
     bool _on;
 
-    public AllocationSampler(bool byHandle = false) { _on = true; _keepHandle = byHandle; }
+    public AllocationSampler(bool byHandle = false, bool sizes = false) { _on = true; _keepHandle = byHandle; _keepSizes = sizes; }
 
     protected override void OnEventSourceCreated(System.Diagnostics.Tracing.EventSource source)
     {
@@ -1174,6 +2152,11 @@ sealed class AllocationSampler : System.Diagnostics.Tracing.EventListener
         string name = e.Payload[nameAt] as string ?? "?";
         long amount = Convert.ToInt64(e.Payload[amountAt]);
         _bytes.AddOrUpdate(name, amount, (_, v) => v + amount);
+        if (_keepSizes)
+        {
+            int sizeAt = e.PayloadNames.IndexOf("ObjectSize");
+            _sizes.Enqueue((name, amount, sizeAt < 0 ? 0 : Convert.ToInt64(e.Payload[sizeAt])));
+        }
         if (_keepHandle)
         {
             int handleAt = e.PayloadNames.IndexOf("TypeID");
@@ -1186,6 +2169,13 @@ sealed class AllocationSampler : System.Diagnostics.Tracing.EventListener
     {
         _on = false;
         return new Dictionary<(string, long), long>(_byHandle);
+    }
+
+    /// <summary>표본마다 (형식, 표본이 대표하는 바이트, 그 객체의 크기). 크기를 주지 않는 런타임이면 크기가 0이다.</summary>
+    public List<(string type, long amount, long size)> SnapshotSizes()
+    {
+        _on = false;
+        return _sizes.ToList();
     }
 
     public Dictionary<string, long> Snapshot()

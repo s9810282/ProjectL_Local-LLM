@@ -47,4 +47,64 @@ bash LLMTest/core_port/autoplay/run_player.sh auto1 auto
 - 게임 창이 뜨고 가짜 키·클릭이 들어가므로, 도는 동안(한 번에 약 1분) 마우스·키보드를 쓰지 않는다.
 - 긴 프레임 원인 보기(병렬 설계 §27): `bash LLMTest/core_port/autoplay/run_player.sh rounds1 auto 6` — 셋째 인자가 볼 적 턴 수다(기본 1). `done.txt`의 `spike` 줄이 8.3ms 넘은 프레임(메인 스레드에서 시간이 든 구간 위쪽), `watch` 줄이 구간별 첫 값과 그 뒤 값이다. 6번이면 약 2분 걸린다.
 - 넷째 인자부터는 빌드에 그대로 넘긴다. 미리 정산 실험(병렬 설계 §28): `bash LLMTest/core_port/autoplay/run_player.sh pre_on1 auto 6 -researchPresettle`. 인자가 없으면 꺼져 있다.
+- 일꾼 수 바꿔 재기(여러 코어 설계 §12.5): 넷째 인자부터 `-researchPlannerWorkers 1`처럼 준다. 빼면 게임 기본값이다(2026-12-03부터 논리 코어 6개 이상이면 2명).
+- 판 내보내기([다른 프로세스 확인 단계 설계](../../docs/2026-12-03-planner-out-of-process-check-design.md) C-0b): `-researchDumpBoards <폴더>`를 주면 계획을 세울 때마다 그 폴더에 `board_NN.bin`(판)과 `board_NN.txt`(그 빌드가 세운 계획·시간)를 적는다. 측정 도구의 `boardplan`이 읽는다.
+- 바깥 계획([다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) C-1b): `-researchPlannerHost <계획 프로그램 경로>`를 주면 계획을 게임 밖 계획 프로그램(`LLMTest/core_port/planner_host`, 개발 빌드에는 `-p:ResearchDevelopment=true`로 빌드한 것)에 맡긴다. `-researchPlannerHostLog <파일>`로 요청마다 시간을 받는다. 콘솔 줄의 "일꾼 N명"은 게임 안 설정 값이라 바깥 계획일 때는 프로그램의 일꾼 수와 다르다.
+- **2026-12-04 주의 — 돌리기 전에 HID 장치 점검:** `powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/hid_probe.ps1`. HID 장치마다 Unity가 시작할 때 하는 질문(제조사 이름 등)을 3초 제한으로 던진다. `NO ANSWER`가 나오는 장치가 있으면 게임을 띄우지 않는다. 이 PC의 Corsair K68 키보드(키보드 보안 필터 드라이버가 끼어 있다)가 그런 상태가 될 때가 있고, 그때는 Unity의 HID 입력 스레드가 막혀 게임이 꺼지는 과정에서 굳는다(다른 프로세스 설계 §12.4·§12.6. 계획 AI와 무관하다). 점검 프로세스 자신도 그때는 끝나지 않는다. **키보드를 뽑았다 꽂으면** 키보드가 다시 대답하고 남은 프로세스(게임·점검)가 사라진다(2026-12-04 확인, 재부팅이 필요 없다). 자동 재생은 끝나면 게임을 스스로 끝내는데(`Application.Quit`) 그 종료가 멈춘 상태에서 강제로 끝내면(`Stop-Process -Force`) 스레드 하나를 남긴 채 끝낼 수 없는 프로세스가 된다(약 2.3GB, 재부팅해야 사라진다). `run_player_cpu.ps1`은 이제 창 닫기로 끝내고(`-End close`) 5초 뒤 남은 프로세스 수를 `end.txt`에 적는다. 측정 뒤 그 줄(`after5s game 0 …`)을 본다. 묶음 측정 앞에는 짧은 실행 하나(`-Rounds 1`)로 게임이 스스로 끝나는지 먼저 확인하고, 하나라도 남으면 게임을 더 띄우지 않는다.
 - 미리 컴파일 실험(병렬 설계 §29): `bash LLMTest/core_port/autoplay/run_player.sh pw_combat auto 3 -researchPrewarm Combat`. 범위 `"*"`는 게임 어셈블리 전부, `"**"`는 엔진까지다. 결과의 `prewarm` 줄이 컴파일한 메서드 수와 든 시간이다.
+
+### 에디터를 닫고 배치 모드로 빌드하기 (스테이지별·IL2CPP)
+
+에디터가 프로젝트를 열고 있지 않을 때 쓴다. 스테이지마다 빌드를 따로 만들어 `%TEMP%/ProjectL_ResearchBuild_<뒷단>_<스테이지>`에 둔다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/build_player.ps1 -Stages P22 -Backend mono
+```
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/build_player.ps1 -Stages P22 -Backend il2cpp
+```
+
+- 빌드가 시작할 스테이지는 이 PC의 Play From Boot 설정(레지스트리의 에디터 설정 값)이다. 스크립트가 빌드마다 그 값을 바꾸고 끝나면 원래 값으로 되돌린다. 아는 스테이지는 P22·P30·P57이다(스크립트 안의 표).
+- `-Backend il2cpp`는 Unity에 `-researchBackend il2cpp`를 넘긴다. `Editor/ResearchBuild.cs`가 그 빌드 동안만 스크립팅 뒷단을 IL2CPP로, 코드 걷기를 Minimal로 바꾸고 되돌린다(자동 재생이 게임의 비공개 멤버를 이름으로 찾아서 약하게 둔다).
+- 걸리는 시간과 크기(2026-12-03, P22): Mono 106초·2.5GB, IL2CPP 576초·4.4GB.
+- 빌드 결과는 로그의 `[ResearchBuild] status=` 줄이다(로그는 `%TEMP%/ProjectL_ResearchBuildLogs`).
+- **빌드 뒤에 `git status`를 본다.** 배치 실행이 무관한 에셋(FMOD 목록·폰트·URP 설정)을 고쳐 쓰고, IL2CPP 빌드는 `ProjectSettings/ProjectSettings.asset`에 `Standalone: 0` 줄을 남긴다. 모두 `git checkout`으로 되돌린다.
+
+빌드 실행은 CPU 사용량을 함께 적는 스크립트로 한다(측정 규칙: 10초마다 기록, 90% 넘은 표본 보고).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/run_player_cpu.ps1 -Build "$env:TEMP\ProjectL_ResearchBuild_MONO_P22" -Label mono_w2 -Extra "-researchPlannerWorkers 2"
+```
+
+- 결과는 `%TEMP%/ProjectL_ResearchRun/<이름>/`의 `done.txt`(계획 줄·프레임)와 `cpu.txt`(시각·사용량, 마지막 줄이 표본 수·90% 넘은 수·최댓값)다. 6라운드에 약 2.5분 걸린다.
+- 이 PC는 성능 카운터가 고장 나 있어서 사용량을 `GetSystemTimes`로 잰다.
+- 2026-12-03 결과: P22(IL2CPP·Mono, 일꾼 1·2·3·6명) `LLMTest/results/core_port/20261203_il2cpp_p22/summary.txt`, P30·P57(Mono, 일꾼 1·2·3명) `LLMTest/results/core_port/20261203_workers_p30_p57/summary.txt`. 해석은 [할당 줄이기 설계](../../docs/2026-12-02-planner-allocation-design.md) §10·§11.
+- 두 스크립트는 P30·P57 측정에서 이 꼴 그대로 썼다.
+
+### 2026-12-04에 더한 것
+
+- `build_player.ps1`은 게임 빌드 뒤에 계획 프로그램(`LLMTest/core_port/planner_host`)도 개발 조건으로 함께 만든다. 출력은 `%TEMP%/ProjectL_ResearchPlannerHost/bin/PlannerHost/release/ProjectL.PlannerHost.exe`다.
+- 미리 띄워 데우기(2026-12-04, [다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) §14): `-researchPlannerHost`를 주면 게임이 시작할 때 계획 프로그램을 띄우고, 프로그램이 실행 파일 옆 `warm/`의 판(`planner_host/warm/`에서 빌드가 복사한다)으로 스스로 데운다. 끄려면 `-researchPlannerPrestart off`를 함께 준다(전처럼 첫 적 턴에 띄운다. 켬·끔을 견줄 때 쓴다). `build_player.ps1`은 계획 프로그램을 빌드한 뒤 그 판을 읽을 수 있는지 확인한다(`--check-warm`). `WARNING: the planner host cannot use the warm boards`가 나오면 Core의 판 형식이 바뀐 것이니 판을 다시 내보낸다(`planner_host/warm/README.md`). 게임 로그 폴더의 `planner_host.log`에 `warm folder …`, `prestart startMs …`, `warmed 3 of 3 ms …` 줄이 남는다.
+- `run_player_cpu.ps1`의 새 인자: `-End close|kill`(기본 close), `-KillHostOnce`(계획 프로그램을 처음 보이면 죽이는 실패 시험). 새 출력 `end.txt`: 도는 동안 본 계획 프로그램(부모 프로세스·가장 높았던 메모리·인자), 끝난 방식, 5초 뒤 남은 프로세스 수.
+- 바깥 계획을 켜고 재는 예:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/run_player_cpu.ps1 -Build "$env:TEMP\ProjectL_ResearchBuild_MONO_P22" -Label p22_on -Extra "-researchPlannerHost $env:TEMP\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe -researchPlannerHostLog $env:TEMP\ProjectL_ResearchRun\p22_on\planner_host.log"
+```
+
+- 2026-12-04 결과(P22·P30·P57, 끔·켬 두 번씩): `LLMTest/results/core_port/20261204_c1c_build/summary.txt`. 둘째 적 턴부터의 계획 시간 합이 51.9초에서 6.35초가 됐다(8.2배).
+- 2026-12-04 밤 결과(미리 띄워 데우기 켬·끔, P22·P30·P57): `LLMTest/results/core_port/20261204_c2c_build/summary.txt`와 `judgement.txt`. 첫 적 턴의 세 판 합이 12.95초에서 4.20초가 됐다([다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) §14.12).
+- `run_player_cpu.ps1`의 `end.txt`에 두 줄이 더 있다(2026-12-04 밤): `before …`(게임을 띄우기 전에 있던 게임·다른 프로그램의 충돌 처리기·계획 프로그램 수)와 `game start 시:분:초`(게임 프로세스 시작 시각). 게임을 띄우기 전부터 있던 충돌 처리기(다른 Unity 게임 것)는 `after5s`의 수에서 뺀다.
+- **게임 빌드를 여러 번 띄우는 측정은 키보드(Corsair K68)를 뽑아 두고 한다.** 12-04 밤에 키보드를 꽂은 채 아홉 번 띄워 두 번, 게임이 뜬 직후에 키보드가 대답을 멈췄다(같은 문서 §15.1~§15.3). 뽑아 둔 여덟 번은 멈추지 않았다. 키보드가 빠졌는지는 `Get-PnpDevice -PresentOnly`로 `VID_1B1C&PID_1B3F`가 없는지 본다(HID 질문을 하지 않으므로 멈출 것이 없다).
+
+### HID 장치 감시 (2026-12-04)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/hid_watch.ps1 -Out LLMTest/results/core_port/<날짜>_hid_watch
+```
+
+- 키보드가 "대답하지 않는 상태"로 넘어가는 순간을 잡으려는 것이다([다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) §12.6). 30초마다(`-IntervalSeconds`) 작은 점검 프로그램을 돌리고, 어느 HID 장치가 대답을 멈추면 그 순간의 기록(직전 20분 동안 앞에 있던 프로그램과 새로 뜬·사라진 프로그램, 최근 시작된 프로그램, 보안 서비스·드라이버 상태, 시스템 이벤트)을 `watch.txt`에 적고 멈춘다. 최대 12시간(`-MaxHours`).
+- 창 제목과 실행 인자는 적지 않는다(프로그램 이름만).
+- 점검 프로그램은 처음 한 번 `%TEMP%/ProjectL_HidWatch`에 만들어 둔다.
+- 대답이 끊긴 순간의 점검 프로세스 하나는 멈춘 채 남는다. 그 장치를 뽑았다 꽂으면 사라진다.
