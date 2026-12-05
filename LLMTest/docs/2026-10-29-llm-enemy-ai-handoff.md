@@ -176,6 +176,7 @@ LLMTest/
 | `2026-12-02-planner-allocation-design.md` | **할당 줄이기 설계와 빌드 측정(12-02~03, 속도 세션)**: AR-0 계획 하나가 작은 객체 수천만 개를 만든다(에디터에서 할당 몫 13~24%). AR-b1 IL2CPP만으로는 1.14~1.15배. AR-b2 P30·P57에서도 일꾼 2명이 1.3배 안팎. 방향 표(§6): A 할당 줄이기 / B IL2CPP / C 다른 프로세스 / D 계산량 줄이기 |
 | `2026-12-03-planner-out-of-process-check-design.md` | **계획을 다른 프로세스(.NET)에서 — 확인 단계(12-03, 끝, 속도 세션)**: 판·규칙·성향을 바이트로 옮기는 시제품 `PlannerBoardCodec`. 판정 선 K1~K6 모두 통과: 실제 스테이지 판 9개에서 .NET이 세운 계획이 Unity 빌드가 세운 계획과 같고, .NET 일꾼 6명이 빌드 기본값의 13~15배, 판 하나 옮기는 시간 10ms 아래 |
 | `2026-12-03-planner-out-of-process-design.md` | **계획을 다른 프로세스(.NET)에서 — 설계와 실행 기록(12-03~04, C-1a~C-1d와 미리 띄워 데우기 C-2a~C-2c 끝, 속도 세션)**: 계획 프로그램(`LLMTest/core_port/planner_host`)과 표준 입출력 통로, 게임 쪽 연결(`PlannerRemote.cs`, 실행 인자 `-researchPlannerHost`), 실패하면 게임 안 계산. 실제 스테이지 15판에서 켬·끔의 결정 1,195줄이 같다. 빌드(P22·P30·P57)에서 둘째 적 턴부터 8.2배. 정할 것 §13. **§12.4·§12.6: 게임 빌드가 꺼질 때 굳는 일 — Corsair K68 키보드가 HID 이름 요청에 답하지 않으면 Unity의 HID 입력 스레드가 막힌다(계획 AI와 무관)** |
+| `../artifacts/planner-speed-report/`(`index.html`) | **턴 계획 AI 속도 작업 보고 페이지(12-05, 속도 세션, 코드 변경·새 측정 없음)**: 12-02~04의 속도 작업을 한 페이지로 모은 것 — 전체 흐름 차트(네 단계의 적 턴 계획 시간 합 123.7초 → 10.2초), 한 일 넷과 그림, 판정 선 표, 기대와 어긋난 것·보지 못한 것, 키보드 문제, 켜는 법. 페이지 https://claude.ai/artifact/Kt6czELaSANJ2NJC6bPmpt. 숫자의 원본은 위 설계 문서 넷과 `results/core_port/`의 요약이다. |
 | 이 문서 | 인계 |
 
 ### 3.2 지시문
