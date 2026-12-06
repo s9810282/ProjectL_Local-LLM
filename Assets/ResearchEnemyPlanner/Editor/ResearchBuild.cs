@@ -13,11 +13,23 @@ using UnityEngine.SceneManagement;
 /// 연구 저장소 전용: 열려 있는 에디터에서 개발 빌드(플레이어)를 만든다(병렬 설계 §26).
 /// 자동 재생 트리거 내용이 <c>build</c>이면 <see cref="ResearchAutoPlay"/>가 부른다.
 /// 출력은 저장소 밖 임시 폴더(<c>%TEMP%/ProjectL_ResearchBuild</c>)다.
+/// <para>
+/// 실행 인자(2026-12-06, IL2CPP·배포 설계 §19): <c>-researchRelease</c>가 있으면 개발 빌드가 아닌 출시 조건으로 만든다
+/// (게임의 개발 진입이 빠지므로 자동 재생은 전투에 닿지 못한다. 계획 DLL의 자체 점검용이다).
+/// <c>-researchStripping project|minimal|low|medium|high</c>는 IL2CPP 빌드의 코드 걷기 수준이다(없으면 전처럼 minimal,
+/// project는 프로젝트 설정 그대로).
+/// <c>-researchBoot scene</c>(2026-12-06, 같은 설계 §22)은 이 PC의 Play From Boot 설정을 빌드에 굽지 않는다. Boot 씬에 저장된 값
+/// 그대로(로비 시작) 빌드한다. 사람이 실제 플레이처럼 돌려 볼 빌드에 쓴다. 출시 조건 빌드에는 개발 진입이 없으므로, 이 인자 없이
+/// "전투로 바로" 설정을 구우면 게임이 시작 직후 오류로 멈춘다.
+/// </para>
 /// </summary>
 internal static class ResearchBuild
 {
     /// <summary>이 빌드가 도는 동안만 true. 아래 씬 처리기가 다른 빌드·재생에는 손대지 않게 한다.</summary>
     internal static bool Active;
+
+    /// <summary>이 빌드에 이 PC의 Play From Boot 설정을 구울지. 실행 인자 <c>-researchBoot scene</c>이면 false다(Boot 씬 그대로).</summary>
+    internal static bool ApplyBootOverrides = true;
 
     internal static string OutputFolder => Path.Combine(Path.GetTempPath(), "ProjectL_ResearchBuild");
     internal static string OutputPath => Path.Combine(OutputFolder, "ProjectL_Research.exe");
@@ -32,8 +44,8 @@ internal static class ResearchBuild
             scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
             locationPathName = OutputPath,
             target = BuildTarget.StandaloneWindows64,
-            // 개발 빌드: 개발 진입(전투로 바로)과 계획 AI 진단 줄이 들어간다.
-            options = BuildOptions.Development
+            // 개발 빌드: 개발 진입(전투로 바로)과 계획 AI 진단 줄이 들어간다. -researchRelease면 출시 조건이다.
+            options = HasArgument("-researchRelease") ? BuildOptions.None : BuildOptions.Development
         };
         // 실행 인자 -researchBackend il2cpp가 있으면 이 빌드 동안만 스크립팅 뒷단을 IL2CPP로 바꾸고, 끝나면 되돌린다
         // (할당 줄이기 설계 Q-AR1 B: 같은 코드를 IL2CPP로 빌드해 계획 시간을 재는 측정). 인자가 없으면 프로젝트 설정 그대로다.
@@ -42,12 +54,17 @@ internal static class ResearchBuild
         var previousBackend = PlayerSettings.GetScriptingBackend(standalone);
         var previousStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
         bool il2cpp = WantsIl2Cpp();
+        var projectStripping = previousStripping;
         if (il2cpp)
         {
             PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
-            PlayerSettings.SetManagedStrippingLevel(standalone, ManagedStrippingLevel.Minimal);
+            // 뒷단을 IL2CPP로 바꾼 뒤에 읽은 값이 "이 프로젝트를 IL2CPP로 빌드할 때의 수준"이다(설정에 값이 없으면 Unity의 기본값).
+            projectStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+            PlayerSettings.SetManagedStrippingLevel(standalone, WantedStripping(projectStripping));
         }
         var usedBackend = PlayerSettings.GetScriptingBackend(standalone);
+        var usedStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
+        ApplyBootOverrides = !string.Equals(ArgumentValue("-researchBoot"), "scene", StringComparison.OrdinalIgnoreCase);
         Active = true;
         BuildReport report;
         try { report = BuildPipeline.BuildPlayer(options); }
@@ -64,6 +81,8 @@ internal static class ResearchBuild
         text.AppendLine($"status={(summary.result == BuildResult.Succeeded ? "ok" : "build-" + summary.result)} errors={summary.totalErrors} seconds={summary.totalTime.TotalSeconds:F0}");
         text.AppendLine("output=" + OutputPath);
         text.AppendLine("backend=" + usedBackend);
+        text.AppendLine("development=" + ((options.options & BuildOptions.Development) != 0) + " stripping=" + usedStripping + " projectStripping=" + projectStripping +
+                        " boot=" + (ApplyBootOverrides ? "playFromBoot" : "scene"));
         int shown = 0;
         foreach (var step in report.steps)
             foreach (var message in step.messages)
@@ -73,6 +92,40 @@ internal static class ResearchBuild
         // 배치 모드(-executeMethod)에서는 결과를 돌려받는 쪽이 없으므로 로그에 남긴다.
         Debug.Log("[ResearchBuild] " + result.Replace("\n", " | "));
         return result;
+    }
+
+    private static string ArgumentValue(string name)
+    {
+        var arguments = Environment.GetCommandLineArgs();
+        for (int index = 0; index + 1 < arguments.Length; index++)
+            if (string.Equals(arguments[index], name, StringComparison.OrdinalIgnoreCase))
+                return arguments[index + 1];
+        return null;
+    }
+
+    private static bool HasArgument(string name)
+    {
+        foreach (string argument in Environment.GetCommandLineArgs())
+            if (string.Equals(argument, name, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>-researchStripping의 값. 없거나 모르는 값이면 가장 약한 단계다(자동 재생이 게임의 비공개 멤버를 이름으로 찾는다).</summary>
+    private static ManagedStrippingLevel WantedStripping(ManagedStrippingLevel project)
+    {
+        var arguments = Environment.GetCommandLineArgs();
+        for (int index = 0; index + 1 < arguments.Length; index++)
+        {
+            if (!string.Equals(arguments[index], "-researchStripping", StringComparison.OrdinalIgnoreCase)) continue;
+            switch (arguments[index + 1].ToLowerInvariant())
+            {
+                case "project": return project;
+                case "low": return ManagedStrippingLevel.Low;
+                case "medium": return ManagedStrippingLevel.Medium;
+                case "high": return ManagedStrippingLevel.High;
+            }
+        }
+        return ManagedStrippingLevel.Minimal;
     }
 
     private static bool WantsIl2Cpp()
@@ -97,6 +150,8 @@ internal sealed class ResearchBuildSceneProcessor : IProcessSceneWithReport
     public void OnProcessScene(Scene scene, BuildReport report)
     {
         if (!ResearchBuild.Active || report == null) return;
+        // -researchBoot scene: Boot 씬에 저장된 값 그대로 둔다(로비 시작).
+        if (!ResearchBuild.ApplyBootOverrides) return;
         foreach (var root in scene.GetRootGameObjects())
             foreach (var behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
             {

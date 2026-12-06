@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Artifact;
 
 namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner
 {
@@ -142,7 +144,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         internal static string ParseError(byte[] body) => Encoding.UTF8.GetString(body ?? Array.Empty<byte>());
 
         /// <summary>
-        /// 소스 지문(설계 OP7): Core 어셈블리 셋(이 어셈블리와 그것이 기대는 ProjectL 어셈블리)의 형식 이름과 인스턴스 필드 이름을
+        /// 소스 지문(설계 OP7): Core 어셈블리 셋(이 어셈블리와 그것이 기대는 ProjectL 어셈블리 둘, Contracts와 Domain)의 형식 이름과 인스턴스 필드 이름을
         /// 이름순으로 모아 해시한 값. "형식 수:해시" 꼴이다. 게임과 계획 프로그램의 값이 다르면 두 쪽의 소스가 어긋난 것이다.
         /// 컴파일러가 만든 형식은 뺀다(이름이 컴파일러마다 다르다). 필드는 같고 계산 코드만 다른 경우는 잡지 못한다.
         /// </summary>
@@ -150,20 +152,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
 
         private static string ComputeFingerprint()
         {
+            // 이 어셈블리(Application)가 기대는 ProjectL 어셈블리는 Contracts와 Domain 둘이다(어셈블리 정의). 형식 하나씩으로 가리킨다.
+            // "기대는 어셈블리 목록"을 실행 중에 묻는 길(GetReferencedAssemblies)은 NativeAOT가 지원하지 않아, 그렇게 빌드한 쪽이 뜨자마자 죽는다
+            // (LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §11). 세는 대상은 전과 같아서 지문 값도 같다.
             Assembly home = typeof(PlannerRemoteProtocol).Assembly;
             var assemblies = new List<Assembly> { home };
-            foreach (AssemblyName name in home.GetReferencedAssemblies())
-            {
-                if (!name.Name.StartsWith("ProjectL.", StringComparison.Ordinal)) continue;
-                try
-                {
-                    assemblies.Add(Assembly.Load(name));
-                }
-                catch (Exception)
-                {
-                    // 못 읽은 어셈블리는 지문에서 빠진다. 두 쪽이 같은 꼴로 빠지지 않으면 지문이 달라져 드러난다.
-                }
-            }
+            foreach (Assembly other in new[] { typeof(CombatCommandInput).Assembly, typeof(ArtifactPlacementRules).Assembly })
+                if (!assemblies.Contains(other)) assemblies.Add(other);
             ulong hash = 14695981039346656037UL;
             int count = 0;
             foreach (Assembly assembly in assemblies.OrderBy(a => a.GetName().Name, StringComparer.Ordinal))

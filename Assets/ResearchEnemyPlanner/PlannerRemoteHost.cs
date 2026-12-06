@@ -50,6 +50,35 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>
+        /// 이쪽의 소스 지문(게임과 같은 소스인지 견주는 값). 네이티브 DLL(LLMTest/core_port/planner_native)이 게임에 알려 주려고 부른다.
+        /// </summary>
+        public static string SourceFingerprint() => PlannerRemoteProtocol.Fingerprint();
+
+        /// <summary>
+        /// 판 바이트 하나를 계획 바이트로: 판을 되살려 계획을 세우고 그 계획을 바이트로 바꾼다. 계획 프로그램의 요청 처리와
+        /// 네이티브 DLL(LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §13 PN2)이 같은 것을 부른다.
+        /// workers가 0 이하면 이 PC의 논리 코어 수로 정한다. 취소되면 취소 예외를 던지고, 판을 읽지 못하면 그 예외가 그대로 나간다.
+        /// 시간은 밀리초다(판 되살리기, 계획, 계획을 바이트로).
+        /// </summary>
+        public static byte[] PlanBytes(byte[] board, int workers, CancellationToken cancel, out double readMs, out double planMs, out double writeMs)
+        {
+            if (workers <= 0) workers = DefaultWorkers(Environment.ProcessorCount);
+            var watch = Stopwatch.StartNew();
+            var root = (object[])PlannerBoardCodec.Read(board);
+            readMs = watch.Elapsed.TotalMilliseconds;
+            watch.Restart();
+            EnemyTurnPlan plan = null;
+            foreach (var _ in EnemyTurnPlanner.Plan((CombatCommandInput)root[0], (IReadOnlyList<IMovementTileRule>)root[1], null,
+                         value => plan = value, (EnemyTurnPlannerStyle)root[2], workers, cancel))
+                cancel.ThrowIfCancellationRequested();
+            planMs = watch.Elapsed.TotalMilliseconds;
+            watch.Restart();
+            byte[] bytes = PlannerBoardCodec.Write(plan);
+            writeMs = watch.Elapsed.TotalMilliseconds;
+            return bytes;
+        }
+
+        /// <summary>
         /// 들어오는 줄이 닫힐 때까지 요청을 받는다. workers가 0 이하면 이 PC의 논리 코어 수로 정한다.
         /// log에는 진단 글만 쓴다(나가는 줄에는 틀만 쓴다). 돌려주는 값은 프로세스 종료 값이다(늘 0).
         /// warmBoards가 null이 아니면 데운다: 판마다 계획을 한 번 돌리고 결과는 버린다. 끝나면(또는 그만두면) "데움" 틀을 보낸다.
@@ -151,18 +180,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     }
                     try
                     {
-                        var watch = Stopwatch.StartNew();
-                        var root = (object[])PlannerBoardCodec.Read(request.Value);
-                        double readMs = watch.Elapsed.TotalMilliseconds;
-                        watch.Restart();
-                        EnemyTurnPlan plan = null;
-                        foreach (var _ in EnemyTurnPlanner.Plan((CombatCommandInput)root[0], (IReadOnlyList<IMovementTileRule>)root[1], null,
-                                     value => plan = value, (EnemyTurnPlannerStyle)root[2], workers, cancel.Token))
-                            cancel.Token.ThrowIfCancellationRequested();
-                        double planMs = watch.Elapsed.TotalMilliseconds;
-                        watch.Restart();
-                        byte[] bytes = PlannerBoardCodec.Write(plan);
-                        double writeMs = watch.Elapsed.TotalMilliseconds;
+                        byte[] bytes = PlanBytes(request.Value, workers, cancel.Token, out double readMs, out double planMs, out double writeMs);
                         Send(PlannerRemoteKind.PlanReply, id, PlannerRemoteProtocol.ReplyBody(readMs, planMs, writeMs, bytes));
                         log?.WriteLine("plan " + id.ToString(culture) + " read " + readMs.ToString("F1", culture) + " plan " + planMs.ToString("F0", culture) +
                                        " write " + writeMs.ToString("F1", culture) + " bytes " + bytes.Length.ToString(culture));

@@ -138,7 +138,10 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             EnemyTurnPlan made = null;
             // 연구용(LLMTest/docs/2026-12-03-planner-out-of-process-design.md): 실행 인자 -researchPlannerHost가 있을 때만 계획을 게임 밖
             // 계획 프로그램에 먼저 맡긴다. 안 되면(없음·오류·시간 넘김) null이 와서 아래에서 지금처럼 계산한다. 인자가 없으면 아무 일도 없다.
-            if (PlannerRemote.Enabled) made = PlannerRemote.TryPlan(input, rules, style, cancel);
+            // 연구용(LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §13): 실행 인자 -researchPlannerNative가 있을 때만 계획을 네이티브 DLL에
+            // 먼저 맡긴다(프로세스를 띄우지 않는 길). 안 되면 null이 와서 아래 길로 간다. 인자가 없으면 아무 일도 없다.
+            if (PlannerNative.Enabled) made = PlannerNative.TryPlan(input, rules, style, cancel);
+            if (made == null && PlannerRemote.Enabled) made = PlannerRemote.TryPlan(input, rules, style, cancel);
             if (made == null)
             {
                 bool changed = PlannerWorkers.LowerPriority(out var previous);
