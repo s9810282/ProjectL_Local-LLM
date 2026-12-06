@@ -1,0 +1,46 @@
+status=ok-stalled problems=0
+player development=True gc=auto screen=1920x1080
+note wait deck=False field=True
+note wait canSelect=False
+placeTry cell=6,0 screen=640,323 units=13
+placeTry cell=5,0 screen=592,356 units=13
+placeTry cell=7,0 screen=688,289 units=13
+placeTry cell=4,0 screen=545,390 units=13
+placeTry cell=8,0 screen=736,255 units=13
+placeTry cell=3,0 screen=497,424 units=13
+placeTry cell=9,0 screen=783,221 units=13
+placeTry cell=2,0 screen=449,458 units=13
+recorders=2478 timeMarkers=3461 jitNames=
+mainPlaced attempt=32 units=14
+atMainPlaced prewarm off now=60.93s
+gc requested=auto actual=unchanged incremental=True heapMB=28 usedMB=20
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 105개: 중간 4.7ms, 90% 6.3ms, 가장 김 6.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+round=1 atDecision heapMB=28 usedMB=23 collections=2
+lastSubmitToDecision=1.0s
+waitFrames count=584 median=4.5ms p99=6.4ms max=6.6ms over8.3=0 over16.7=0 over33=0
+recorders=2495 timeMarkers=3478 jitNames=
+log t=7.61s Warning: [FieldUnitPresenter] 외형 프리팹 루트에 BoxCollider가 없거나 XZ 크기가 0이라 표시 중심의 점 몸으로 접촉을 계산합니다: Structure_Pillar.
+[턴 계획 AI] 준비 시작부터 결정까지 0.7초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 83개: 중간 4.6ms, 90% 4.7ms, 가장 김 5.4ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+round=2 atDecision heapMB=28 usedMB=24 collections=8
+lastSubmitToDecision=4.5s
+recorders=2527 timeMarkers=3510 jitNames=
+spike round=2 after t=9.42s ms=9.5 gc=1 | PlayerLoop=9.4; Core.Calc.EnemyActionExecution=8.5; Update.ScriptRunBehaviourUpdate=7.1; BehaviourUpdate=7.1; Core.Combat.AssembleInput=1.9; PostLateUpdate.FinishFrameRendering=1.5; Inl_UniversalRenderTotal=1.4; GC.Collect=1.4; Inl_RenderCameraStack=1.4; CPU Render Thread Frame Time=1.0; Core.Combat.Publish=0.8; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; Core.Calc.ProjectionCurrentInput=0.7; Inl_ScriptableRenderContext.Submit=0.6; GC.Alloc=0.5; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.5; ExecuteRenderGraph=0.5; Core.Calc.TraitPresenceReconcile=0.4; Core.Calc.MovementUndoReconcile=0.4; RenderLoop.ScheduleDraw=0.3
+gcEnd heapMB=28 usedMB=25 collections=16
+waitFramesAll count=1852 median=3.9ms p99=6.3ms max=7.5ms over8.3=0 over16.7=0 over33=0
+afterFrames count=25292 median=3.8ms p99=5.3ms max=9.5ms over8.3=1 over16.7=0 over33=0
+prewarm off
+watch Core.Calc.EnemyActionExecution first=6.1ms laterFrames=20 laterMax=8.6ms laterMean=5.75ms
+watch Core.Combat.Command first=1.8ms laterFrames=2 laterMax=4.0ms laterMean=3.02ms
+watch Core.Combat.Advance first=1.7ms laterFrames=4 laterMax=3.6ms laterMean=2.44ms
+watch Core.Calc.EnemyPreparation first=2.0ms laterFrames=211 laterMax=3.3ms laterMean=0.08ms
+watch Core.Combat.Publish first=0.8ms laterFrames=28 laterMax=2.6ms laterMean=0.95ms
+watch Core.Combat.Calculate first=0.6ms laterFrames=7 laterMax=2.5ms laterMean=1.28ms
+watch Combat.Result.PresentEvent first=0.2ms laterFrames=44 laterMax=2.5ms laterMean=0.45ms
+watch Combat.Action.Playback.Player.Character.Died.Dispatch first=2.2ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Combat.Action.Playback.Player.Character.Died.Handle first=2.2ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Core.Combat.AssembleInput first=0.3ms laterFrames=52 laterMax=2.1ms laterMean=0.43ms
+watch Combat.Action.Playback.Player.Character.Died.Begin first=1.8ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Combat.Result.Finalize first=0.8ms laterFrames=28 laterMax=1.4ms laterMean=0.80ms
+watch Core.Combat.Preview first=0.7ms laterFrames=2 laterMax=1.0ms laterMean=0.93ms

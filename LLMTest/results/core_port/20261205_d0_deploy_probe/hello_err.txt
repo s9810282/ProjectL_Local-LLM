@@ -1,0 +1,9 @@
+Unhandled Exception: System.PlatformNotSupportedException: Operation is not supported on this platform.
+   at System.Reflection.Runtime.Assemblies.RuntimeAssemblyInfo.GetReferencedAssemblies() + 0x24
+   at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerRemoteProtocol.ComputeFingerprint() + 0x92
+   at System.Lazy`1.ViaFactory(LazyThreadSafetyMode) + 0xb0
+   at System.Lazy`1.ExecutionAndPublication(LazyHelper, Boolean) + 0x77
+   at System.Lazy`1.CreateValue() + 0xc8
+   at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerRemoteHost.Run(Stream input, Stream output, TextWriter log, Int32 workers, IReadOnlyList`1 warmBoards) + 0x1c9
+   at ProjectL.Research.PlannerHost.Program.Main(String[] args) + 0x331
+   at ProjectL.PlannerHost!<BaseAddress>+0x15c7060

@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Domain\Domain.csproj??瑜? 126諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Contracts\Contracts.csproj??瑜? 117諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Application\Application.csproj??瑜? 125諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_host\PlannerHost.csproj??瑜? 148諛由ъ큹 ?숈븞 蹂듭썝?덉뒿?덈떎.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\host\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\host\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\host\bin\Application\release\ProjectL.Core.Application.dll
+  PlannerHost -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\host\bin\PlannerHost\release\ProjectL.PlannerHost.dll
+
+鍮뚮뱶?덉뒿?덈떎.
+    寃쎄퀬 0媛?
+    ?ㅻ쪟 0媛?
+
+寃쎄낵 ?쒓컙: 00:00:06.64

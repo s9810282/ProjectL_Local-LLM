@@ -1,0 +1,14 @@
+status=ok boards=9 same=9 problems=0
+runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+fingerprint of the game side 1738:ff9fbdc8f8c757e0
+library ready after 54 ms: on (library workers 6, plans 0)
+board p22/board_01 bytes 36806 rewrite same loadMs 36.6 writeMs 10.6 callMs 559 libPlanMs 544 readMs 1.2 decisions same counts same
+board p22/board_02 bytes 36806 rewrite same loadMs 4.1 writeMs 2.4 callMs 618 libPlanMs 615 readMs 0.2 decisions same counts same
+board p22/board_03 bytes 36865 rewrite same loadMs 2.5 writeMs 2.4 callMs 627 libPlanMs 625 readMs 0.2 decisions same counts same
+board p22/board_04 bytes 37039 rewrite same loadMs 2.5 writeMs 2.5 callMs 205 libPlanMs 205 readMs 0.1 decisions same counts same
+board p30/board_01 bytes 40941 rewrite same loadMs 6.3 writeMs 2.9 callMs 1058 libPlanMs 1056 readMs 1.6 decisions same counts same
+board p30/board_02 bytes 41213 rewrite same loadMs 7.0 writeMs 3.3 callMs 1284 libPlanMs 1283 readMs 0.2 decisions same counts same
+board p30/board_03 bytes 41172 rewrite same loadMs 3.0 writeMs 4.0 callMs 464 libPlanMs 462 readMs 0.2 decisions same counts same
+board p57/board_01 bytes 37638 rewrite same loadMs 4.1 writeMs 3.6 callMs 743 libPlanMs 741 readMs 0.2 decisions same counts same
+board p57/board_02 bytes 39086 rewrite same loadMs 4.1 writeMs 2.7 callMs 611 libPlanMs 610 readMs 0.3 decisions same counts same
+library plan ms sum 6141, round trip ms sum 6208, status at end: on (library workers 6, plans 9)

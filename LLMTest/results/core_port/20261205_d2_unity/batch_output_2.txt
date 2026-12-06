@@ -1,0 +1,200 @@
+## keyboard unplugged at 17:53:52
+## d2_mono_p22_native_precheck start 17:54:19 backend mono mode native rounds 1 hid 8 answered, waited for python 0 s
+## d2_mono_p22_native_precheck done=True cpu samples	4	over90	0	max	36.9
+## d2_mono_p22_native_precheck before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p22_native_precheck game start 17:54:20.127
+## d2_mono_p22_native_precheck game peakWorkingSetMB 972
+## d2_mono_p22_native_precheck host none
+## d2_mono_p22_native_precheck end close exitedAfterMs 0 closedByItself True
+## d2_mono_p22_native_precheck after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 125개: 중간 3.5ms, 90% 5.5ms, 가장 김 5.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+waitFrames count=727 median=3.1ms p99=6.2ms max=12.2ms over8.3=3 over16.7=0 over33=0
+## d2_mono_p22_native_precheck python cpu-seconds during run 0, run seconds 57, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p22_native_precheck log: 17:54:54.890 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p22_native_precheck log: 17:54:55.692 plan 1 boardBytes 36806 startMs 184 writeMs 31.7 callMs 745 libReadMs 34.7 libPlanMs 701 libWriteMs 1.1 planBytes 2784 readMs 10.6 libWorkers 6
+## d2_mono_p22_native_precheck log: plan lines 1
+## d2_il2cpp_p22_native_precheck start 17:55:37 backend il2cpp mode native rounds 1 hid 8 answered, waited for python 0 s
+## d2_il2cpp_p22_native_precheck done=True cpu samples	4	over90	0	max	39.6
+## d2_il2cpp_p22_native_precheck before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_il2cpp_p22_native_precheck game start 17:55:38.134
+## d2_il2cpp_p22_native_precheck game peakWorkingSetMB 1055
+## d2_il2cpp_p22_native_precheck host none
+## d2_il2cpp_p22_native_precheck end close exitedAfterMs 0 closedByItself True
+## d2_il2cpp_p22_native_precheck after5s game 0 crashHandler 0 plannerHost 0
+status=ok problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 5.5초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 704개: 중간 3.5ms, 90% 5.1ms, 가장 김 8.4ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 364개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=5.5s
+waitFrames count=1795 median=3.4ms p99=6.4ms max=8.4ms over8.3=1 over16.7=0 over33=0
+## d2_il2cpp_p22_native_precheck python cpu-seconds during run 0, run seconds 54, hid interfaces answered 8, waited for python 0 s
+## d2_il2cpp_p22_native_precheck log: 17:56:06.208 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_il2cpp_p22_native_precheck log: 17:56:06.215 disabled: NullReferenceException: Object reference not set to an instance of an object.
+## d2_il2cpp_p22_native_precheck log: plan lines 0
+## set precheck finished 17:56:31
+## precheck: library planned in the Mono build: True; in the IL2CPP build: False
+## the IL2CPP sets are skipped: the library did not plan there (see the pre-check log)
+## d2_mono_p22_remote start 17:56:53 backend mono mode remote rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p22_remote done=True cpu samples	15	over90	0	max	39.9
+## d2_mono_p22_remote before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p22_remote game start 17:56:54.411
+## d2_mono_p22_remote game peakWorkingSetMB 2507
+## d2_mono_p22_remote host seen while running: pid 1364 parent 24244 game 24244 peakWorkingSetMB 98 args --parent 24244 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\Planne
+## d2_mono_p22_remote host none
+## d2_mono_p22_remote end close exitedAfterMs 0 closedByItself True
+## d2_mono_p22_remote after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.7초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 88개: 중간 3.7ms, 90% 4.1ms, 가장 김 4.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.7s
+waitFrames count=646 median=3.1ms p99=6.4ms max=12.0ms over8.3=5 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 117개: 중간 3.9ms, 90% 4.7ms, 가장 김 5.4ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=5.9s
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 129개: 중간 4.0ms, 90% 4.5ms, 가장 김 5.5ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.3초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 38개: 중간 3.7ms, 90% 5.3ms, 가장 김 5.7ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.3s
+waitFramesAll count=2957 median=3.5ms p99=6.1ms max=15.1ms over8.3=6 over16.7=0 over33=0
+## d2_mono_p22_remote python cpu-seconds during run 0, run seconds 167, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p22_remote log: 17:56:55.169 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## d2_mono_p22_remote log: 17:56:55.455 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p22_remote log: 17:56:55.458 prestart startMs 288
+## d2_mono_p22_remote log: 17:57:00.171 warmed 3 of 3 ms 4773
+## d2_mono_p22_remote log: 17:57:22.594 plan 1 boardBytes 36806 startMs 0 writeMs 29.6 waitMs 607 hostReadMs 4.2 hostPlanMs 593 hostWriteMs 7.8 planBytes 2784 readMs 7.4 hostWorkers 6
+## d2_mono_p22_remote log: plan lines 4
+## d2_mono_p22_native start 18:00:02 backend mono mode native rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p22_native done=True cpu samples	15	over90	0	max	41.3
+## d2_mono_p22_native before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p22_native game start 18:00:02.877
+## d2_mono_p22_native game peakWorkingSetMB 2561
+## d2_mono_p22_native host none
+## d2_mono_p22_native end close exitedAfterMs 0 closedByItself True
+## d2_mono_p22_native after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.8초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 85개: 중간 3.8ms, 90% 6.4ms, 가장 김 6.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.8s
+waitFrames count=546 median=3.4ms p99=7.4ms max=13.5ms over8.3=4 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 112개: 중간 3.7ms, 90% 4.6ms, 가장 김 5.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=5.9s
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 124개: 중간 3.8ms, 90% 5.6ms, 가장 김 6.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+[턴 계획 AI] 준비 시작부터 결정까지 0.3초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 38개: 중간 3.8ms, 90% 5.5ms, 가장 김 6.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.3s
+waitFramesAll count=2964 median=3.3ms p99=6.4ms max=14.5ms over8.3=5 over16.7=0 over33=0
+## d2_mono_p22_native python cpu-seconds during run 0, run seconds 166, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p22_native log: 18:00:30.385 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p22_native log: 18:00:31.055 plan 1 boardBytes 36806 startMs 94 writeMs 31.6 callMs 615 libReadMs 7.8 libPlanMs 600 libWriteMs 0.3 planBytes 2784 readMs 10.4 libWorkers 6
+## d2_mono_p22_native log: plan lines 4
+## set mono_p22 finished 18:02:47
+## d2_mono_p30_remote start 18:03:09 backend mono mode remote rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p30_remote done=True cpu samples	14	over90	0	max	39.9
+## d2_mono_p30_remote before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p30_remote game start 18:03:10.439
+## d2_mono_p30_remote game peakWorkingSetMB 2646
+## d2_mono_p30_remote host seen while running: pid 25124 parent 20320 game 20320 peakWorkingSetMB 95 args --parent 20320 --warm "C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\Plann
+## d2_mono_p30_remote host none
+## d2_mono_p30_remote end close exitedAfterMs 0 closedByItself True
+## d2_mono_p30_remote after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.9초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 205개: 중간 4.3ms, 90% 5.1ms, 가장 김 6.3ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.9s
+waitFrames count=797 median=4.0ms p99=6.2ms max=12.8ms over8.3=3 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.8초, 정산 2154번, 판 매김 319번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 208개: 중간 4.4ms, 90% 4.9ms, 가장 김 5.8ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.9s
+[턴 계획 AI] 준비 시작부터 결정까지 0.6초, 정산 474번, 판 매김 146번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 68개: 중간 4.4ms, 90% 5.3ms, 가장 김 6.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.6s
+waitFramesAll count=1610 median=4.1ms p99=6.1ms max=12.8ms over8.3=3 over16.7=0 over33=0
+## d2_mono_p30_remote python cpu-seconds during run 0, run seconds 155, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p30_remote log: 18:03:14.950 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## d2_mono_p30_remote log: 18:03:15.115 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p30_remote log: 18:03:15.116 prestart startMs 170
+## d2_mono_p30_remote log: 18:03:19.960 warmed 3 of 3 ms 4877
+## d2_mono_p30_remote log: 18:03:39.763 plan 1 boardBytes 40941 startMs 0 writeMs 34.3 waitMs 1787 hostReadMs 2.0 hostPlanMs 1774 hostWriteMs 9.2 planBytes 3174 readMs 8.4 hostWorkers 6
+## d2_mono_p30_remote log: plan lines 3
+## d2_mono_p30_native start 18:06:06 backend mono mode native rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p30_native done=True cpu samples	13	over90	0	max	35.8
+## d2_mono_p30_native before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p30_native game start 18:06:06.638
+## d2_mono_p30_native game peakWorkingSetMB 2685
+## d2_mono_p30_native host none
+## d2_mono_p30_native end close exitedAfterMs 0 closedByItself True
+## d2_mono_p30_native after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.7초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 201개: 중간 4.2ms, 90% 4.5ms, 가장 김 6.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.8s
+waitFrames count=776 median=4.1ms p99=6.4ms max=14.9ms over8.3=3 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.9초, 정산 2154번, 판 매김 319번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 216개: 중간 4.3ms, 90% 4.7ms, 가장 김 5.7ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.9s
+[턴 계획 AI] 준비 시작부터 결정까지 0.6초, 정산 474번, 판 매김 146번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 72개: 중간 4.2ms, 90% 4.8ms, 가장 김 6.5ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.6s
+waitFramesAll count=1616 median=4.1ms p99=6.3ms max=14.9ms over8.3=3 over16.7=0 over33=0
+## d2_mono_p30_native python cpu-seconds during run 0, run seconds 150, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p30_native log: 18:06:27.823 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p30_native log: 18:06:29.432 plan 1 boardBytes 40941 startMs 104 writeMs 31.3 callMs 1550 libReadMs 8.3 libPlanMs 1532 libWriteMs 0.3 planBytes 3174 readMs 14.3 libWorkers 6
+## d2_mono_p30_native log: plan lines 3
+## set mono_p30 finished 18:08:35
+## d2_mono_p57_remote start 18:08:57 backend mono mode remote rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p57_remote done=True cpu samples	17	over90	0	max	25.5
+## d2_mono_p57_remote before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p57_remote game start 18:08:58.167
+## d2_mono_p57_remote game peakWorkingSetMB 2604
+## d2_mono_p57_remote host seen while running: pid 5928 parent 24572 game 24572 peakWorkingSetMB 0 args 
+## d2_mono_p57_remote host none
+## d2_mono_p57_remote end close exitedAfterMs 0 closedByItself True
+## d2_mono_p57_remote after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 102개: 중간 4.8ms, 90% 6.5ms, 가장 김 7.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+waitFrames count=586 median=4.4ms p99=7.5ms max=12.6ms over8.3=3 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.7초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 77개: 중간 4.6ms, 90% 5.6ms, 가장 김 5.8ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.5s
+waitFramesAll count=1797 median=4.0ms p99=7.6ms max=21.5ms over8.3=4 over16.7=1 over33=0
+## d2_mono_p57_remote python cpu-seconds during run 0, run seconds 187, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p57_remote log: 18:09:02.633 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+## d2_mono_p57_remote log: 18:09:02.812 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p57_remote log: 18:09:02.813 prestart startMs 183
+## d2_mono_p57_remote log: 18:09:07.477 warmed 3 of 3 ms 4695
+## d2_mono_p57_remote log: 18:10:13.629 plan 1 boardBytes 37638 startMs 0 writeMs 31.1 waitMs 940 hostReadMs 1.7 hostPlanMs 927 hostWriteMs 8.0 planBytes 3428 readMs 7.3 hostWorkers 6
+## d2_mono_p57_remote log: plan lines 2
+## d2_mono_p57_native start 18:12:25 backend mono mode native rounds 6 hid 8 answered, waited for python 0 s
+## d2_mono_p57_native done=True cpu samples	16	over90	0	max	25.1
+## d2_mono_p57_native before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d2_mono_p57_native game start 18:12:26.427
+## d2_mono_p57_native game peakWorkingSetMB 2637
+## d2_mono_p57_native host none
+## d2_mono_p57_native end close exitedAfterMs 0 closedByItself True
+## d2_mono_p57_native after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 108개: 중간 4.5ms, 90% 4.7ms, 가장 김 6.3ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+waitFrames count=586 median=4.4ms p99=6.9ms max=12.5ms over8.3=3 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.7초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 76개: 중간 4.7ms, 90% 6.1ms, 가장 김 6.4ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.5s
+waitFramesAll count=1786 median=4.1ms p99=7.6ms max=21.2ms over8.3=4 over16.7=1 over33=0
+## d2_mono_p57_native python cpu-seconds during run 0, run seconds 180, hid interfaces answered 8, waited for python 0 s
+## d2_mono_p57_native log: 18:13:33.162 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d2_mono_p57_native log: 18:13:34.020 plan 1 boardBytes 37638 startMs 86 writeMs 25.1 callMs 813 libReadMs 7.9 libPlanMs 797 libWriteMs 0.3 planBytes 3428 readMs 8.6 libWorkers 6
+## d2_mono_p57_native log: plan lines 2
+## set mono_p57 finished 18:15:25
+## all finished 18:15:25. The keyboard can be plugged back in.
+
+[exited with code 0]

@@ -1,0 +1,41 @@
+status at start: on (not started), fingerprint of this side 1738:ff9fbdc8f8c757e0
+library ready: yes after 54 ms — status [on (library workers 6, plans 0)]
+boards 9, passes 3
+pass board          |   bytes | unity planMs | round trip ms | lib read/plan/write ms | outside the plan ms | unity/round trip | decisions | counts
+   1 p22/board_01   |   36806 |         9397 |           568 |    5.9/   547/  0.3 |                21.2 |            16.5x |      same | same
+   1 p22/board_02   |   36806 |        11402 |           700 |    0.6/   695/  0.1 |                 4.6 |            16.3x |      same | same
+   1 p22/board_03   |   36865 |        11508 |           844 |    0.9/   839/  0.1 |                 4.7 |            13.6x |      same | same
+   1 p22/board_04   |   37039 |         3549 |           233 |    0.6/   230/  0.0 |                 3.1 |            15.2x |      same | same
+   1 p30/board_01   |   40941 |        22624 |          1132 |    1.2/  1129/  0.1 |                 3.1 |            20.0x |      same | same
+   1 p30/board_02   |   41213 |        23014 |          1191 |    0.7/  1189/  0.1 |                 1.8 |            19.3x |      same | same
+   1 p30/board_03   |   41172 |         6398 |           373 |    0.7/   370/  0.1 |                 2.5 |            17.2x |      same | same
+   1 p57/board_01   |   37638 |        10115 |           646 |    1.1/   644/  0.1 |                 2.2 |            15.7x |      same | same
+   1 p57/board_02   |   39086 |         8852 |           523 |    0.8/   521/  0.1 |                 2.4 |            16.9x |      same | same
+   2 p22/board_01   |   36806 |         9397 |           435 |    0.7/   432/  0.1 |                 2.7 |            21.6x |      same | same
+   2 p22/board_02   |   36806 |        11402 |           582 |    0.6/   580/  0.1 |                 1.7 |            19.6x |      same | same
+   2 p22/board_03   |   36865 |        11508 |           637 |    0.7/   636/  0.1 |                 1.6 |            18.1x |      same | same
+   2 p22/board_04   |   37039 |         3549 |           223 |    0.7/   220/  0.0 |                 2.5 |            15.9x |      same | same
+   2 p30/board_01   |   40941 |        22624 |          1084 |    0.7/  1082/  0.4 |                 2.2 |            20.9x |      same | same
+   2 p30/board_02   |   41213 |        23014 |          1099 |    0.7/  1096/  0.1 |                 2.3 |            20.9x |      same | same
+   2 p30/board_03   |   41172 |         6398 |           384 |    0.8/   381/  0.1 |                 3.0 |            16.7x |      same | same
+   2 p57/board_01   |   37638 |        10115 |           668 |    0.6/   666/  0.1 |                 1.7 |            15.1x |      same | same
+   2 p57/board_02   |   39086 |         8852 |           595 |    0.6/   594/  0.1 |                 1.6 |            14.9x |      same | same
+   3 p22/board_01   |   36806 |         9397 |           514 |    0.7/   512/  0.1 |                 2.5 |            18.3x |      same | same
+   3 p22/board_02   |   36806 |        11402 |           595 |    0.6/   593/  0.1 |                 1.6 |            19.2x |      same | same
+   3 p22/board_03   |   36865 |        11508 |           667 |    0.6/   664/  0.1 |                 2.2 |            17.3x |      same | same
+   3 p22/board_04   |   37039 |         3549 |           212 |    0.6/   209/  0.0 |                 2.3 |            16.8x |      same | same
+   3 p30/board_01   |   40941 |        22624 |          1185 |    0.7/  1183/  0.1 |                 2.3 |            19.1x |      same | same
+   3 p30/board_02   |   41213 |        23014 |          1269 |    0.7/  1267/  0.1 |                 1.8 |            18.1x |      same | same
+   3 p30/board_03   |   41172 |         6398 |           447 |    0.8/   444/  0.1 |                 2.9 |            14.3x |      same | same
+   3 p57/board_01   |   37638 |        10115 |           746 |    0.7/   744/  0.1 |                 1.9 |            13.6x |      same | same
+   3 p57/board_02   |   39086 |         8852 |           650 |    0.6/   647/  0.8 |                 3.0 |            13.6x |      same | same
+pass 1: round trip sum 6210 ms, library plan sum 6164 ms; unity plan sum 106858 ms => 17.2x
+pass 2: round trip sum 5708 ms, library plan sum 5688 ms; unity plan sum 106858 ms => 18.7x
+pass 3: round trip sum 6284 ms, library plan sum 6264 ms; unity plan sum 106858 ms => 17.0x
+outside the plan (board to bytes + the call + reading the board + writing and reading the plan), worst after the first pass: 3.0 ms
+first plan of a fresh library: p22/board_01 547 ms, the same board in the last pass 512 ms => 1.07x
+bad bytes: ok — answer [library error -1: InvalidDataException: 판 바이트가 아닙니다.], next request planned
+cancel: ok — p30/board_02 (takes 1269 ms) cancelled after 150 ms: cancelled 42 ms after the signal; then p22/board_04 answered in 250 ms
+TryPlan (the game's entry): ok — 9 of 9 boards planned by the library with the same decisions; status [on (library workers 6, plans 9)]
+this process (tool + library): peak working set 114 MB
+problems 0

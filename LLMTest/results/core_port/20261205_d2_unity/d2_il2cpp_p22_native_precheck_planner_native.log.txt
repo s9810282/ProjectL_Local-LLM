@@ -1,0 +1,2 @@
+17:56:06.208 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+17:56:06.215 disabled: NullReferenceException: Object reference not set to an instance of an object.

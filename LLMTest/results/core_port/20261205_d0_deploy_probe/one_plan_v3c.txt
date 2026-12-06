@@ -1,0 +1,7 @@
+hello kind 1
+reply kind 3 (3 = plan, 4 = error) after 711 ms, bytes 2808
+hello workers 6 fingerprint 1748:13ae19620f42d684
+
+plan 1 read 9.2 plan 701 write 0.4 bytes 2784
+
+

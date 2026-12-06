@@ -1,0 +1,18 @@
+D-3 기록의 정정 (2026-12-06 저녁. summary.txt는 고치지 않고 이 파일을 더한다)
+
+1. "출시 조건 IL2CPP 빌드에서 게임이 뜨고"라고 적은 것(summary.txt의 한 줄 요약과 V4)
+   - 맞는 것: 게임 창이 뜨고, 자체 점검이 돌고, DLL이 이름으로 올라가고, 지문이 같고, 판 9개의 계획이 기록과 같다. 자체 점검의 결과는 그대로다.
+   - 모자랐던 것: 그 빌드들은 타이틀에서 더 나아가지 못하는 상태였다. 연구 빌드가 이 PC의 Play From Boot 설정(전투로 바로)을 Boot 씬에 굽는데,
+     출시 조건 빌드에는 그 개발 진입이 없어서 시작 직후 게임의 오류 경계가 멈춘다. 자체 점검 실행 넷의 player.log에 같은 줄이 있다:
+       [GameBootstrap] Dev battle settings apply only in the editor or development builds.
+       InvalidOperationException: [GameBootstrap] Combat 직접 시작에는 개발 대상 설정이 필요합니다. ...
+     (d3_il2cpp_rel_project_selfcheck, d3_il2cpp_rel_high_selfcheck, d3_il2cpp_rel_high_fix_selfcheck, d3_il2cpp_rel_project_final_selfcheck)
+   - 왜 놓쳤나: player.log에서 연구용 줄만 뽑아 보고 예외 줄을 보지 않았다(<실행>_player_lines.txt에는 예외 줄이 없다).
+   - 자체 점검은 게임 시작 코드와 따로 돈다(어셈블리가 올라온 직후 일 스레드에서). 그래서 위 오류와 상관없이 끝까지 돌았다.
+   - 따라서 "확인하지 못한 것"의 "사람이 게임을 진행해 전투까지 가면 볼 수 있다"는 그 빌드로는 할 수 없었다.
+     로비에서 시작하는 빌드는 따로 만든다(build_player.ps1 -Lobby, 설계 문서 §22).
+
+2. 측정 중 CPU 사용률의 까닭(설계 문서 §21.1에 "측정 설정"이라고 적은 것)
+   - 자동 재생이 수직 동기를 끄고 프레임 상한을 없애는 것은 사실이다.
+   - 그런데 프로젝트의 품질 설정이 이미 수직 동기 0이고(ProjectSettings/QualitySettings.asset의 두 단계 모두) 게임 코드에 프레임 상한을 두는 곳이 없다.
+     자동 재생이 없는 실제 플레이에서도 게임이 낼 수 있는 만큼 프레임을 낼 것으로 본다. 재지 않았다. 설계 문서 §22의 플레이용 빌드로 사용자가 돌려 본다.

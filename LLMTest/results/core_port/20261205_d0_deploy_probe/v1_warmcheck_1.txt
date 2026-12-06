@@ -1,0 +1,9 @@
+host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v1\publish\PlannerHostProbe\release_win-x64\ProjectL.PlannerHost.exe --workers 6
+warm folder LLMTest/core_port/planner_host/warm (3 files), rest 3000 ms, interrupt at 500 ms after hello, ratio line 1.20
+target         | cold trip / plan ms | warm-up            | warmed: first / steady ms, ratio | M1   | interrupt trip / plan ms | warm-up when interrupted      | M2   | decisions
+hello: runtime .NET 8.0.7, workers 6, fingerprint 1748:13ae19620f42d684 (same as this side)
+p22/board_01   |      1991 / 1942    | 3/3 in 5961 ms     |         465 / 546         0.85 | ok   |         1911 / 1837      | 0/3 in 570 ms, interrupted    | ok   | same
+p30/board_01   |      4007 / 3958    | 3/3 in 5825 ms     |        1357 / 1366        0.99 | ok   |         3730 / 3652      | 0/3 in 570 ms, interrupted    | ok   | same
+p57/board_01   |      2965 / 2915    | 3/3 in 6594 ms     |         803 / 780         1.03 | ok   |         2748 / 2682      | 0/3 in 555 ms, interrupted    | ok   | same
+plan ms sums over the targets: cold 8815, first plan after warm-up 2624 (30% of cold), steady 2693
+problems 0

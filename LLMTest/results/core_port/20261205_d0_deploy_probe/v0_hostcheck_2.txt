@@ -1,0 +1,48 @@
+host C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v0\bin\PlannerHost\release\ProjectL.PlannerHost.exe --workers 6
+hello after 126 ms: runtime .NET 8.0.7, workers 6, fingerprint 1748:13ae19620f42d684 (same as this side)
+boards 9, passes 3
+pass board          |   bytes | unity planMs | round trip ms | host read/plan/write ms | outside the plan ms | unity/round trip | decisions | counts
+   1 p22/board_01   |   36806 |         9397 |          1953 |   38.8/  1896/  6.3 |                57.7 |             4.8x |      same | same
+   1 p22/board_02   |   36806 |        11402 |          1801 |    2.4/  1798/  0.2 |                 3.0 |             6.3x |      same | same
+   1 p22/board_03   |   36865 |        11508 |           939 |    2.0/   936/  0.5 |                 3.1 |            12.3x |      same | same
+   1 p22/board_04   |   37039 |         3549 |           276 |    3.1/   273/  0.1 |                 3.5 |            12.8x |      same | same
+   1 p30/board_01   |   40941 |        22624 |          1521 |    4.8/  1515/  0.6 |                 5.9 |            14.9x |      same | same
+   1 p30/board_02   |   41213 |        23014 |          1428 |    4.3/  1423/  0.4 |                 5.0 |            16.1x |      same | same
+   1 p30/board_03   |   41172 |         6398 |           471 |    2.1/   469/  0.3 |                 2.6 |            13.6x |      same | same
+   1 p57/board_01   |   37638 |        10115 |           998 |    3.1/   994/  0.4 |                 3.9 |            10.1x |      same | same
+   1 p57/board_02   |   39086 |         8852 |           703 |    2.4/   700/  0.3 |                 3.0 |            12.6x |      same | same
+   2 p22/board_01   |   36806 |         9397 |           568 |    1.9/   566/  0.1 |                 2.2 |            16.6x |      same | same
+   2 p22/board_02   |   36806 |        11402 |           721 |    1.3/   719/  0.3 |                 1.9 |            15.8x |      same | same
+   2 p22/board_03   |   36865 |        11508 |           782 |    1.6/   780/  0.4 |                 2.2 |            14.7x |      same | same
+   2 p22/board_04   |   37039 |         3549 |           272 |    2.2/   270/  0.1 |                 2.5 |            13.0x |      same | same
+   2 p30/board_01   |   40941 |        22624 |          1322 |    1.6/  1320/  0.4 |                 2.3 |            17.1x |      same | same
+   2 p30/board_02   |   41213 |        23014 |          1356 |    2.3/  1353/  0.4 |                 2.9 |            17.0x |      same | same
+   2 p30/board_03   |   41172 |         6398 |           421 |    1.7/   419/  0.3 |                 2.3 |            15.2x |      same | same
+   2 p57/board_01   |   37638 |        10115 |           748 |    1.6/   745/  0.5 |                 2.4 |            13.5x |      same | same
+   2 p57/board_02   |   39086 |         8852 |           633 |    1.4/   631/  0.3 |                 2.0 |            14.0x |      same | same
+   3 p22/board_01   |   36806 |         9397 |           532 |    2.2/   529/  0.4 |                 2.8 |            17.7x |      same | same
+   3 p22/board_02   |   36806 |        11402 |           697 |    1.4/   695/  0.5 |                 2.1 |            16.4x |      same | same
+   3 p22/board_03   |   36865 |        11508 |           770 |    1.6/   767/  0.3 |                 2.2 |            15.0x |      same | same
+   3 p22/board_04   |   37039 |         3549 |           248 |    1.4/   246/  0.1 |                 1.7 |            14.3x |      same | same
+   3 p30/board_01   |   40941 |        22624 |          1348 |    2.0/  1345/  0.4 |                 2.6 |            16.8x |      same | same
+   3 p30/board_02   |   41213 |        23014 |          1317 |    1.4/  1315/  0.4 |                 2.1 |            17.5x |      same | same
+   3 p30/board_03   |   41172 |         6398 |           428 |    1.8/   426/  0.3 |                 2.3 |            14.9x |      same | same
+   3 p57/board_01   |   37638 |        10115 |           728 |    1.6/   726/  0.3 |                 2.2 |            13.9x |      same | same
+   3 p57/board_02   |   39086 |         8852 |           641 |    1.3/   639/  0.3 |                 1.8 |            13.8x |      same | same
+pass 1: round trip sum 10091 ms; unity plan sum 106858 ms => 10.6x
+pass 2: round trip sum 6824 ms; unity plan sum 106858 ms => 15.7x
+pass 3: round trip sum 6709 ms; unity plan sum 106858 ms => 15.9x
+outside the plan (pipe + reading the board + writing and reading the plan), worst after the first pass: 2.9 ms
+host memory: peak working set 106 MB
+bad body: ok — answer [host error: InvalidDataException: 판 바이트가 아닙니다.], next request planned
+cancel: ok — cancelled p30/board_01 (takes 1348 ms) after 150 ms, then p22/board_04 answered in 299 ms (alone 248 ms), stray answers 0
+kill: ok — noticed in 32 ms [pipe closed]
+input closed: ok — host exited in 22 ms
+problems 0
+host diagnostics (standard error), 35 lines, last 6:
+     at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerBoardCodec.Read(Byte[] bytes) in D:\Unity 6000
+     at ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner.PlannerRemoteHost.<>c__DisplayClass3_0.<Run>g__Work|2
+  plan 29 read 1.7 plan 271 write 0.1 bytes 1802
+  cancelled 30
+  plan 31 read 1.5 plan 265 write 0.1 bytes 1802
+  hello workers 6 fingerprint 1748:13ae19620f42d684

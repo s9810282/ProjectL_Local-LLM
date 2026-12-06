@@ -1,0 +1,189 @@
+IL2CPP·배포 연구 D-3 배포 점검 (2026-12-06 16:10~17:17). 설계와 판정 선: LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §19. 기대값: expect.txt(돌리기 전에 적었다).
+
+한 줄
+- 빌드 폴더(ProjectL_Research_Data/Plugins/x86_64)에 넣은 계획 DLL을 게임이 이름으로 찾는다(-researchPlannerNative on).
+  IL2CPP 개발 빌드 세 판과 Mono 개발 빌드 P22에서 적 턴 계획이 모두 DLL에서 나왔고 정산·판 매김 수가 기록과 같다. 경로를 인자로 줄 때와 시간이 같다.
+- 출시 조건(개발 빌드가 아닌) IL2CPP 빌드에서도 된다: DLL이 이름으로 올라가고, 게임 쪽 소스 지문이 출시 조건 DLL과 같고(1738:ff9fbdc8f8c757e0),
+  저장된 판 9개의 계획이 12-03 기록과 같다. 프로젝트의 IL2CPP 기본 걷어내기 수준은 Minimal이다.
+- 다만 출시 조건 빌드에는 전투로 바로 들어가는 개발 진입이 없어 전투를 자동으로 돌리지 못했다. 위 확인은 게임이 시작할 때 도는 자체 점검이다.
+  출시 조건 빌드에서 실제 전투의 적 턴이 DLL로 계획되는 것은 보지 못했다.
+- 가장 센 걷어내기 수준(High)에서는 게임 쪽 지문이 달라져(형식 1738 → 1636) 연결이 꺼졌다(게임은 뜨고, 안전장치대로 게임 안 계산으로 돌아간다).
+  link.xml에 Core 어셈블리 셋을 통째로 남기는 줄을 더하니 High에서도 9/9로 됐다.
+- 키보드를 꽂은 채 게임 창을 9번 띄웠다. HID 장치는 매번 13개 모두 응답했고, 모든 실행이 창 닫기로 스스로 끝났고, 남은 프로세스는 없다.
+
+DP0 게임 밖 확인 (dp0_*.txt)
+- 측정 도구를 개발 조건과 출시 조건으로, DLL을 출시 조건으로 빌드했다(20초, 14초, 82초. CPU 표본 12개, 90% 넘음 0, 최대 40%).
+  출시 조건 DLL: 54,539,776바이트(52.0MB), sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C.
+- 출시 조건의 소스 지문: 1738:ff9fbdc8f8c757e0. 개발 조건은 1749:3dd8839c1c08a3de(자체 점검 함수를 더한 뒤에도 그대로다). 차이는 개발용 형식 11개다.
+- nativecheck(출시 조건 도구 + 출시 조건 DLL, 판 9개 세 바퀴): 계획 27/27 같음, 문제 0. 바퀴별 계획 시간 합 6164·5688·6264ms, 계획 말고 드는 시간 최대 3.0ms,
+  막 부른 첫 계획 1.07배, 틀린 바이트·취소(신호 뒤 42ms)·TryPlan 9/9 정상, 메모리 114MB. CPU 최대 32.3%.
+  12-03에 개발 빌드가 내보낸 판이 출시 조건 코드에서도 읽힌다(다시 쓴 바이트가 저장된 것과 같다).
+- 새 자체 점검 함수(PlannerNative.SelfCheck)를 게임 밖 도구에서: 개발 조건 9/9(계획 시간 합 5752ms), 출시 조건 9/9(5583ms).
+
+DP1·DP3·DP4
+게임 창 실행(잰 차례대로). 키보드(K68)를 꽂은 채. on = DLL을 빌드의 Plugins 폴더에서 이름으로 찾음(-researchPlannerNative on), native = DLL 경로를 인자로 줌(D-2 방식).
+
+전투를 돌린 실행(개발 빌드, 6라운드 요청, 1920x1080 창). 시간 = 게임 콘솔 줄 "준비 시작부터 결정까지"(0.1초 단위).
+실행	상태	적 턴별(초)	합	D-2의 경로 인자 값	정산/판 매김	앞 기록과 같은가	계획이 나온 곳	꺼짐	인사 줄(올린 방식, 지문)	첫 호출: 올리기/판을 바이트로/DLL 호출/그 가운데 계획(ms)	33ms 넘는 프레임	8.3ms 넘는 프레임	게임 메모리 최고(MB)	CPU 표본/90% 넘음/최대(%)	python CPU초	HID 점검	띄우기 전 남아 있던 게임	끝난 뒤 5초(게임/충돌 처리기)	끝난 방식
+d3_il2cpp_p22_on	ok-stalled	0.9 / 1.0 / 1.1 / 0.4	3.4	2.9	749/203 870/203 805/219 332/90	같음	DLL 4줄	0	on 1749:3dd8839c1c08a3de	98/12.3/805/794	0	1	2541	15/0/48.4	0	13 interfaces answered	0	0/0	end close exitedAfterMs 0 closedByItself True
+d3_il2cpp_p30_on	ok-stalled	2.1 / 2.1 / 0.6	4.8	4.1	1482/282 2154/319 474/146	같음	DLL 3줄	0	on 1749:3dd8839c1c08a3de	87/9.3/1977/1964	0	1	2671	13/0/46.7	0	13 interfaces answered	0	0/0	end close exitedAfterMs 0 closedByItself True
+d3_il2cpp_p57_on	ok-stalled	1.0 / 0.8	1.8	1.7	2588/1743 1871/1168	같음	DLL 2줄	0	on 1749:3dd8839c1c08a3de	87/8.1/943/933	0	0	2617	16/0/31.1	0	13 interfaces answered	0	0/0	end close exitedAfterMs 0 closedByItself True
+d3_mono_p22_on	ok-stalled	1.0 / 1.0 / 1.1 / 0.4	3.5	3.0	749/203 870/203 805/219 332/90	같음	DLL 4줄	0	on 1749:3dd8839c1c08a3de	121/33.6/799/775	0	4	2577	15/0/43.7	0	13 interfaces answered	0	0/0	end close exitedAfterMs 0 closedByItself True
+d3_il2cpp_p22_native_pathsameday	ok-stalled	0.9 / 1.0 / 1.1 / 0.4	3.4	2.9	749/203 870/203 805/219 332/90	같음	DLL 4줄	0	C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll 1749:3dd8839c1c08a3de	104/10.7/780/766	0	0	2513	14/0/44.3	0	13 interfaces answered	0	0/0	end close exitedAfterMs 0 closedByItself True
+IL2CPP 세 판(on)의 적 턴 계획 시간 합 10.0초. D-2의 경로 인자 값 8.7초의 1.15배(선 1.2배 = 10.44초).
+
+DLL 호출마다(ms): 판을 바이트로 / DLL 호출 전체 / 그 가운데 DLL의 계획 / 계획을 되살리기
+  d3_il2cpp_p22_on: 12.3/805/794/3.4  4.0/1032/1030/0.6  3.6/1110/1108/0.4  5.6/355/354/0.3
+  d3_il2cpp_p30_on: 9.3/1977/1964/3.1  5.1/2045/2043/0.3  5.6/635/634/0.3
+  d3_il2cpp_p57_on: 8.1/943/933/2.0  4.3/753/752/0.4
+  d3_mono_p22_on: 33.6/799/775/11.6  4.0/1008/1005/0.4  4.1/1093/1091/0.7  4.2/374/371/0.2
+  d3_il2cpp_p22_native_pathsameday: 10.7/780/766/2.8  4.3/1039/1038/0.4  4.3/1099/1097/0.6  4.8/368/366/0.2
+
+자체 점검 실행(게임 시작 때 저장된 판 9개를 게임 쪽 코드로 읽어 DLL에 맡기고 12-03의 계획 기록과 견줌. 1280x720 창)
+■ d3_il2cpp_rel_project_selfcheck
+  실행: python cpu-seconds during run 0, run seconds 16, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 21680 MB, plugin dll sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C
+  끝: before game 0 crashHandlerOfOthers 0
+  끝: game start 16:47:55.838
+  끝: result file True after 8.1 s, game exited by itself before that False
+  끝: game peakWorkingSetMB 661
+  끝: end close exitedAfterMs 345 closedByItself True
+  끝: after5s game 0 crashHandler 0
+  CPU 표본/90% 넘음/최대(%): 1/0/33.8
+  status=ok boards=9 same=9 problems=0
+  runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+  fingerprint of the game side 1738:ff9fbdc8f8c757e0
+  library ready after 54 ms: on (library workers 6, plans 0)
+  library plan ms sum 6141, round trip ms sum 6208, status at end: on (library workers 6, plans 9)
+  판	바이트	다시 쓴 바이트가 저장된 것과	읽기/쓰기(ms)	DLL 호출/그 가운데 계획(ms)	계획 되살리기(ms)	행동·서명 줄	수 줄
+  p22/board_01	36806	같음	36.6/10.6	559/544	1.2	같음	같음
+  p22/board_02	36806	같음	4.1/2.4	618/615	0.2	같음	같음
+  p22/board_03	36865	같음	2.5/2.4	627/625	0.2	같음	같음
+  p22/board_04	37039	같음	2.5/2.5	205/205	0.1	같음	같음
+  p30/board_01	40941	같음	6.3/2.9	1058/1056	1.6	같음	같음
+  p30/board_02	41213	같음	7.0/3.3	1284/1283	0.2	같음	같음
+  p30/board_03	41172	같음	3.0/4.0	464/462	0.2	같음	같음
+  p57/board_01	37638	같음	4.1/3.6	743/741	0.2	같음	같음
+  p57/board_02	39086	같음	4.1/2.7	611/610	0.3	같음	같음
+■ d3_il2cpp_rel_high_selfcheck
+  실행: python cpu-seconds during run 0, run seconds 10, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 21224 MB, plugin dll sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C
+  끝: before game 0 crashHandlerOfOthers 0
+  끝: game start 16:57:40.332
+  끝: result file True after 2 s, game exited by itself before that False
+  끝: game peakWorkingSetMB 642
+  끝: end close exitedAfterMs 344 closedByItself True
+  끝: after5s game 0 crashHandler 0
+  CPU 표본/90% 넘음/최대(%): 1/0/21.8
+  status=not-started boards=0 same=0 problems=0
+  runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+  fingerprint of the game side 1636:0bf7c84f69bc88af
+  library NOT ready after 60 ms: disabled: source fingerprint differs: game 1636:0bf7c84f69bc88af, library 1738:ff9fbdc8f8c757e0
+  library plan ms sum 0, round trip ms sum 0, status at end: disabled: source fingerprint differs: game 1636:0bf7c84f69bc88af, library 1738:ff9fbdc8f8c757e0
+■ d3_il2cpp_rel_high_fix_selfcheck
+  실행: python cpu-seconds during run 0, run seconds 16, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20720 MB, plugin dll sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C
+  끝: before game 0 crashHandlerOfOthers 0
+  끝: game start 17:07:10.753
+  끝: result file True after 8.1 s, game exited by itself before that False
+  끝: game peakWorkingSetMB 653
+  끝: end close exitedAfterMs 336 closedByItself True
+  끝: after5s game 0 crashHandler 0
+  CPU 표본/90% 넘음/최대(%): 1/0/40.1
+  status=ok boards=9 same=9 problems=0
+  runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+  fingerprint of the game side 1738:ff9fbdc8f8c757e0
+  library ready after 44 ms: on (library workers 6, plans 0)
+  library plan ms sum 6573, round trip ms sum 6639, status at end: on (library workers 6, plans 9)
+  판	바이트	다시 쓴 바이트가 저장된 것과	읽기/쓰기(ms)	DLL 호출/그 가운데 계획(ms)	계획 되살리기(ms)	행동·서명 줄	수 줄
+  p22/board_01	36806	같음	23.5/6.6	565/547	0.9	같음	같음
+  p22/board_02	36806	같음	3.5/2.4	606/605	0.2	같음	같음
+  p22/board_03	36865	같음	2.3/2.5	661/660	0.2	같음	같음
+  p22/board_04	37039	같음	2.5/2.6	230/229	0.1	같음	같음
+  p30/board_01	40941	같음	5.6/2.9	1258/1256	0.6	같음	같음
+  p30/board_02	41213	같음	5.7/8.8	1496/1493	0.2	같음	같음
+  p30/board_03	41172	같음	2.9/3.7	424/423	0.2	같음	같음
+  p57/board_01	37638	같음	5.2/2.5	760/758	0.2	같음	같음
+  p57/board_02	39086	같음	3.9/2.5	602/601	0.2	같음	같음
+■ d3_il2cpp_rel_project_final_selfcheck
+  실행: python cpu-seconds during run 0, run seconds 16, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20656 MB, plugin dll sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C
+  끝: before game 0 crashHandlerOfOthers 0
+  끝: game start 17:16:57.582
+  끝: result file True after 8.1 s, game exited by itself before that False
+  끝: game peakWorkingSetMB 642
+  끝: end close exitedAfterMs 278 closedByItself True
+  끝: after5s game 0 crashHandler 0
+  CPU 표본/90% 넘음/최대(%): 1/0/36.3
+  status=ok boards=9 same=9 problems=0
+  runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+  fingerprint of the game side 1738:ff9fbdc8f8c757e0
+  library ready after 46 ms: on (library workers 6, plans 0)
+  library plan ms sum 6485, round trip ms sum 6556, status at end: on (library workers 6, plans 9)
+  판	바이트	다시 쓴 바이트가 저장된 것과	읽기/쓰기(ms)	DLL 호출/그 가운데 계획(ms)	계획 되살리기(ms)	행동·서명 줄	수 줄
+  p22/board_01	36806	같음	27.6/4.2	623/608	0.9	같음	같음
+  p22/board_02	36806	같음	3.7/2.5	634/631	0.2	같음	같음
+  p22/board_03	36865	같음	2.4/2.6	707/705	0.6	같음	같음
+  p22/board_04	37039	같음	7.0/9.2	234/233	0.1	같음	같음
+  p30/board_01	40941	같음	3.9/3.0	1120/1117	0.3	같음	같음
+  p30/board_02	41213	같음	3.4/4.6	1284/1283	0.4	같음	같음
+  p30/board_03	41172	같음	4.2/8.0	443/442	0.2	같음	같음
+  p57/board_01	37638	같음	4.0/2.6	825/823	0.2	같음	같음
+  p57/board_02	39086	같음	3.7/2.7	644/642	0.3	같음	같음
+
+DP3·DP4의 빌드 (dp3_*.txt, dp4_*.txt)
+- 출시 조건 IL2CPP 빌드(P22 자리, 코어 6개에 묶음): 프로젝트 기본 수준 721초(CPU 표본 73개, 90% 넘음 0, 최대 60.7%), High 488초(최대 54%), Core를 남긴 High 490초(최대 59.5%),
+  최종 link.xml로 프로젝트 기본 수준 한 번 더 516초(최대 64.3%).
+- 빌드 로그의 줄: development=False stripping=Minimal projectStripping=Minimal (프로젝트 설정에 값이 없어 Unity의 IL2CPP 기본값 Minimal이 쓰인다).
+- link.xml의 바뀜: (1) DP3 때는 12-05의 꼴(기본 라이브러리 형식 여덟) (2) 첫 High 빌드 앞에 PlannerNative 형식을 남기는 줄(자체 점검 함수가 걷히지 않게)
+  (3) 둘째 High 빌드 앞에 그 줄 대신 Core 어셈블리 셋(ProjectL.Core.Contracts·Domain·Application)을 통째로 남기는 줄. 지금 저장소의 link.xml은 (3)이다.
+
+판정 (선은 §19.3과 expect.txt 그대로)
+- V0 게임 밖: 출시 조건 도구와 DLL로 nativecheck 27/27, 문제 0: 통과.
+- V1 개발 IL2CPP 빌드: Plugins 폴더의 DLL을 on으로 켰을 때 세 판 모두 DLL에서, 수가 같다: 통과. 인사 줄이 "hello library on ...", 꺼짐 0, 계획 4·3·2개가 DLL에서.
+- V2 개발 Mono 빌드 P22: 통과.
+- V3 세 판 합이 D-2의 8.7초의 1.2배(10.44초) 안: 통과, 빠듯하다. 10.0초(1.15배). P22 3.4, P30 4.8, P57 1.8초.
+    같은 날 경로 인자(D-2 방식)로 P22를 다시 재니 똑같이 3.4초였다(d3_il2cpp_p22_native_pathsameday). 이름으로 찾는 것은 시간을 바꾸지 않는다.
+    오늘 게임 안의 값이 어제보다 15~17% 길다. 기다리는 동안의 프레임 시간 중앙값도 길다(IL2CPP P22 3.6 → 4.1ms). 까닭은 모른다.
+    어제와 달라진 것: 키보드가 꽂혀 있다, 크롬이 떠 있었다(재기 직후 8초 동안 코어 0.4개쯤), PC를 다시 켠 지 하루가 지났다. 어느 것 때문인지 가르지 않았다.
+- V4 출시 조건 IL2CPP 빌드(프로젝트 기본 수준 Minimal): 통과(한 번에). 게임이 뜨고, "hello library on ... fingerprint 1738:ff9fbdc8f8c757e0", 판 9개 모두 행동·서명 줄과 수 줄이 같고,
+    게임 쪽 코드가 다시 쓴 판 바이트가 저장된 것과 같다. DLL을 올리는 데 54ms, 판 9개의 계획 시간 합 6.1초.
+- V5 창 닫기로 스스로 끝나고 남는 프로세스가 없다: 통과. 9번 모두 closedByItself True, 끝난 뒤 5초에 게임 0·충돌 처리기 0. 키보드가 대답을 멈춘 적이 없어 뺄 실행이 없다.
+    시스템 오류 창은 화면을 내가 보지 못한다. 창이 떴다면 프로세스가 남는데 남은 것이 없었다.
+- V6 CPU 90% 넘는 표본 0: 통과. 최대는 출시 조건 빌드 60.7%, 게임 창 48.4%, 게임 밖 빌드 40%.
+
+기록만 하는 것 (DP4, 가장 센 걷어내기 수준 High)
+- 첫 빌드(link.xml에 PlannerNative 형식만 더 남김): 게임이 뜨고 자체 점검이 불렸고 DLL도 이름으로 올라갔다. 게임 쪽 지문이 1636:0bf7c84f69bc88af로 DLL(1738:...)과 달라 연결이 꺼졌다
+  ("disabled: source fingerprint differs"). 판은 돌리지 못했다(status=not-started). 전투였다면 게임 안 계산으로 돌아가는 경우다.
+  까닭: 소스 지문은 Core 어셈블리 셋의 형식 이름과 필드 이름을 실행 중에 센다. High는 코드가 쓰지 않는 형식을 걷어낸다(형식 102개가 줄었다).
+- 고친 것: link.xml이 Core 어셈블리 셋을 통째로 남긴다. 다시 빌드하니 지문이 1738:...로 같아졌고 9/9(계획 시간 합 6.6초).
+- 기본 라이브러리 쪽은 12-05에 적은 형식 여덟으로 High에서도 충분했다.
+- Low와 Medium은 재지 않았다. High에서 게임 자체(전투 등)가 도는지도 보지 않았다(자체 점검은 게임 시작 때 돈다).
+- 마무리 확인: 지금 저장소의 link.xml(Core 어셈블리 셋을 남기는 줄이 든 꼴)로 프로젝트 기본 수준(Minimal) 출시 조건 빌드를 한 번 더 만들어 자체 점검을 돌렸다.
+  9/9, 지문 1738:ff9fbdc8f8c757e0 같음, 계획 시간 합 6.5초(d3_il2cpp_rel_project_final_selfcheck). 고친 link.xml이 기본 수준의 결과를 바꾸지 않는다.
+
+기대값과 견주기(expect.txt)
+- V0 "될 가능성 90%, 지문의 형식 수 1736~1740, 세 바퀴째 7~9초": 됐고 1738. 계획 시간은 6.3초로 범위보다 짧다.
+- V1 "IL2CPP가 이름으로 찾을 가능성 75%", V2 "Mono 85%": 둘 다 됐다.
+- V3 "D-2와 같다(±0.2초)": 어긋났다. P22 +0.5, P30 +0.7, P57 +0.1초. 이름으로 찾는 것과는 상관없었다(위).
+      "이름으로 올릴 때의 첫 호출 시간은 76~104ms와 비슷": 87~121ms.
+- V4 "한 번에 될 가능성 55%, 프로젝트 기본 수준은 Minimal, 판 9개 7~10초": 한 번에 됐고 Minimal이고 6.1초(범위보다 짧다).
+- V5 "키보드가 한 번 이상 멈출 가능성 절반쯤": 한 번도 멈추지 않았다.
+- V6 "빌드 최대 80% 아래, 게임 창 50% 아래": 60.7%, 48.4%.
+- DP4 "지문이 달라 꺼질 가능성 80%, Core를 남기면 될 가능성 60%, 게임이 High에서 뜨지 않을 가능성 30%": 꺼졌고, 남기니 됐고, 게임은 떴다.
+- 빌드 시간 "출시 조건 10~16분, High 8~16분": 12.0분, 8.1분.
+
+도중에 있었던 일
+- Unity 빌드가 매번 무관한 파일 10개를 고쳐 썼다(FMOD 이벤트 목록, 글꼴 에셋 넷, 렌더 설정 둘, GraphicsSettings, com.unity.sequences 설정, ProjectSettings의 걷어내기 수준 줄).
+  빌드마다 파일 이름을 적어 git checkout으로 되돌렸고, 되돌린 뒤의 git status가 빌드 전과 같은 것을 확인했다.
+- PC는 꺼지지 않았다. Play From Boot 값은 빌드 스크립트가 매번 되돌렸다.
+- 무효 실행 없음: 게임 창 실행 동안 다른 세션의 python CPU 시간 0초.
+
+확인하지 못한 것
+- 출시 조건 빌드에서 실제 전투를 돌려 적 턴 계획이 DLL에서 나오는 것(개발 진입이 없어 자동 재생이 닿지 못한다. 사람이 게임을 진행해 전투까지 가면 볼 수 있다).
+- 개발 게임 빌드는 다시 만들지 않았다. DP1은 12-05의 빌드를 썼다(그 뒤 게임 쪽에 더한 것은 자체 점검 함수 하나이고, 개발 조건 컴파일은 측정 도구 빌드로 확인했다).
+- .NET이 없는 다른 PC(Q-D10), 실행 인자 없이 켜는 법, Low·Medium 수준, 코어가 적은 PC.
+- 실행마다 한 번씩만 쟀다. Unity 에디터 재생 확인(사용자 몫). Python 시험은 돌리지 않았다(Python을 바꾸지 않았다).
+
+파일
+- expect.txt, summary.txt(이 파일)
+- dp0_*: 게임 밖 빌드 로그, nativecheck·selfcheck 출력과 CPU 기록
+- dp1_batch_output.txt, dp1_pathsameday_output.txt: DP1 묶음의 화면 출력
+- dp3_*, dp4_*: 출시 조건 빌드의 출력·CPU 기록·Unity 로그의 [ResearchBuild] 줄, 빌드 앞뒤의 git status
+- <실행 이름>_{done 또는 selfcheck,cpu,end,batch,player_lines,hid_probe}.txt, _planner_native.log.txt

@@ -1,0 +1,456 @@
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.0.73f1 (a166abc3bf0e)
+[Subsystems] Discovering subsystems at path C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_IL2CPP_REL_PROJECT_LOBBY/ProjectL_Research_Data/UnitySubsystems
+kGfxThreadingModeSplitJobs is not supported on Direct3D 11. Reverting to kGfxThreadingModeClientWorkerJobs instead.
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3060 (ID=0x2503)
+    Vendor:   NVIDIA
+    VRAM:     12115 MB
+    Driver:   32.0.15.9174
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+
+Using Windows.Gaming.Input
+UnloadTime: 0.211000 ms
+[ResearchFrameCap] game settings at start: vSyncCount 0, targetFrameRate -1, quality level 0, screen refresh 165 Hz
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Init()
+
+RenderGraph is now enabled.
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+UnityEngine.Rendering.Universal.UniversalRenderPipeline:.ctor(UniversalRenderPipelineAsset)
+UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset:CreatePipeline()
+UnityEngine.Rendering.RenderPipelineAsset:InternalCreatePipeline()
+UnityEngine.Rendering.RenderPipelineManager:TryPrepareRenderPipeline(RenderPipelineAsset)
+UnityEngine.Rendering.RenderPipelineManager:DoRenderLoop_Internal(RenderPipelineAsset, IntPtr, Object)
+
+[ResearchFrameCap] fps 1035 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 1125 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.532600 ms
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 37561.
+Total: 9.310200 ms (FindLiveObjects: 1.960000 ms CreateObjectMapping: 3.087100 ms MarkObjects: 4.191800 ms  DeleteObjects: 0.071100 ms)
+
+[ResearchFrameCap] fps 911 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 662 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.587000 ms
+Unloading 40 unused Assets to reduce memory usage. Loaded Objects now: 43245.
+Total: 9.131400 ms (FindLiveObjects: 1.796800 ms CreateObjectMapping: 1.707700 ms MarkObjects: 5.436100 ms  DeleteObjects: 0.190500 ms)
+
+[ResearchFrameCap] fps 639 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 580 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 482 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 549 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 556 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 531 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 475 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 535 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 556 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 552 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 491 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 491 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 526 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+[ResearchFrameCap] fps 455 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+UnloadTime: 4.016500 ms
+GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+Unloading 29 unused Assets to reduce memory usage. Loaded Objects now: 57321.
+Total: 17.229800 ms (FindLiveObjects: 4.717600 ms CreateObjectMapping: 2.961200 ms MarkObjects: 9.340000 ms  DeleteObjects: 0.210800 ms)
+
+[ResearchFrameCap] fps 297 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 295 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 290 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 275 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 287 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 279 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 281 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 282 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 260 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 271 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 268 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 265 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 252번, 판 매김 50번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[턴 계획 AI] 기다린 프레임 55개: 중간 3.7ms, 90% 4.7ms, 가장 김 5.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportWaitFrames()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[ResearchFrameCap] fps 266 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 265 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 263 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 256 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 269 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 266 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 267 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 270 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 287 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 284 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 283 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 645번, 판 매김 97번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[턴 계획 AI] 기다린 프레임 54개: 중간 3.6ms, 90% 4.2ms, 가장 김 4.7ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportWaitFrames()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[ResearchFrameCap] fps 290 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 310 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 291 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 286 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 272 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 265 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 252 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 756번, 판 매김 122번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[턴 계획 AI] 기다린 프레임 54개: 중간 3.8ms, 90% 4.7ms, 가장 김 5.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportWaitFrames()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:ReportTurnPlan()
+ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CombatSystem.CombatAdvanceService:PrepareAdvanceSlice()
+ProjectL.Systems.RuntimeSystem.LifeCycleSystem.LifeCycles.Combat.Jobs.CombatPrepareAdvanceJob:Execute()
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobRunner.JobRunnerSystem:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.JobSystem.JobSystemGroup:Tick(Single)
+ProjectL.Systems.RuntimeSystem.GlobalSystem.GlobalSystemGroup:Tick(Single)
+ProjectL.Framework.Composition.FrameworkRuntime:Tick(Single)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:Update()
+
+[ResearchFrameCap] fps 280 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 281 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 302 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[ResearchFrameCap] fps 288 over 5.0 s (vSyncCount 0, targetFrameRate -1)
+UnityEngine.DebugLogHandler:Internal_Log(LogType, LogOption, String, Object)
+UnityEngine.Logger:Log(LogType, Object)
+UnityEngine.Debug:Log(Object)
+ResearchFrameCap:Update()
+
+[Physics::Module] Cleanup current backned.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

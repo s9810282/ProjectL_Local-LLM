@@ -1,0 +1,26 @@
+# D-0: build the planner host in several deployment forms into the scratchpad (repository code is not changed).
+param([string[]]$Variants = @("v0", "v1", "v2", "v1t", "v3a"))
+$ErrorActionPreference = "Continue"
+$Variants = @($Variants | ForEach-Object { $_.Split(",") })   # -File passes "a,b" as one string
+$root = "D:\Unity 6000.0.73f1\Local LLM"
+$d0 = Split-Path $PSCommandPath
+$probe = Join-Path $d0 "probe\PlannerHostProbe.csproj"
+# NativeAOT: the package's findvcvarsall.bat calls vcvarsall.bat, which runs "vswhere.exe" by bare name. If the Visual Studio
+# Installer folder is not on PATH its "not recognized" message lands in the captured output and the link step breaks.
+$env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:PATH
+foreach ($v in $Variants) {
+    $out = Join-Path $d0 $v
+    $log = Join-Path $d0 "build_$v.txt"
+    if (Test-Path $log) { $log = Join-Path $d0 "build_${v}_retry.txt" }
+    $started = Get-Date
+    if ($v -eq "v0") {
+        & dotnet build (Join-Path $root "LLMTest\core_port\planner_host") -c Release -p:ResearchDevelopment=true --artifacts-path $out -nologo -v m *> $log
+    } else {
+        & dotnet publish $probe -c Release "-p:Variant=$v" -p:ResearchDevelopment=true --artifacts-path $out -nologo -v m *> $log
+    }
+    $code = $LASTEXITCODE
+    $seconds = [int]((Get-Date) - $started).TotalSeconds
+    $warnings = @(Select-String -Path $log -Pattern "warning (IL|NETSDK|CS)\d+" -AllMatches).Count
+    $errors = @(Select-String -Path $log -Pattern ": error ").Count
+    Write-Host "## $v exit $code seconds $seconds warning-lines $warnings error-lines $errors"
+}

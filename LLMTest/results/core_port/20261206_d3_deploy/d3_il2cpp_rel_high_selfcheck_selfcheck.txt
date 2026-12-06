@@ -1,0 +1,5 @@
+status=not-started boards=0 same=0 problems=0
+runtime Mono Unity IL2CPP (Dec  5 2026 16:58:13)
+fingerprint of the game side 1636:0bf7c84f69bc88af
+library NOT ready after 60 ms: disabled: source fingerprint differs: game 1636:0bf7c84f69bc88af, library 1738:ff9fbdc8f8c757e0
+library plan ms sum 0, round trip ms sum 0, status at end: disabled: source fingerprint differs: game 1636:0bf7c84f69bc88af, library 1738:ff9fbdc8f8c757e0

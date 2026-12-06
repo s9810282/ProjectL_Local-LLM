@@ -1,0 +1,29 @@
+# D-0 helper: start a planner host, send one board as a plan request, print the reply kind and the host's stderr.
+import struct, subprocess, sys, time
+host, board = sys.argv[1], sys.argv[2]
+body = open(board, "rb").read()
+p = subprocess.Popen([host, "--workers", "6"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def read_exact(n):
+    out = b""
+    while len(out) < n:
+        chunk = p.stdout.read(n - len(out))
+        if not chunk:
+            raise EOFError
+        out += chunk
+    return out
+def frame():
+    length, kind, ident = struct.unpack("<iBi", read_exact(9))
+    return kind, ident, read_exact(length - 5)
+print("hello kind", frame()[0])
+start = time.time()
+p.stdin.write(struct.pack("<iBi", 5 + len(body), 2, 1) + body); p.stdin.flush()
+kind, ident, reply = frame()
+print("reply kind", kind, "(3 = plan, 4 = error) after", round((time.time() - start) * 1000), "ms, bytes", len(reply))
+p.stdin.close()
+err = p.stderr.read()
+for enc in ("utf-8", "cp949"):
+    try:
+        text = err.decode(enc); break
+    except UnicodeDecodeError:
+        text = err.decode("utf-8", "replace")
+print(text[:2600])

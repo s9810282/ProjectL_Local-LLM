@@ -1,0 +1,734 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.0/respin/6000.0.73f1-3ad55a55f786' branch; Version is '6000.0.73f1 (a166abc3bf0e) revision 10577579'; Using compiler version '193933523'; Build Type 'Release'
+[Licensing::IpcConnector] Channel LicenseClient-User doesn't exist
+OS: 'Windows 10  (10.0.19045) 64bit Core' Language: 'ko' Physical Memory: 32639 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-12-05T07:37:19Z
+[Licensing::Module] Successfully launched the LicensingClient (PId: 29548)
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe
+-batchmode
+-projectPath
+D:\Unity 6000.0.73f1\Local LLM
+-executeMethod
+ResearchBuild.Run
+-researchBackend
+mono
+-quit
+-logFile
+C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuildLogs\build_MONO_P22.log
+Successfully changed project path to: D:\Unity 6000.0.73f1\Local LLM
+D:/Unity 6000.0.73f1/Local LLM
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gfx=262144"
+Player connection [31936]  Target information:
+
+Player connection [31936]  * "[IP] 124.80.183.51 [Port] 55504 [Flags] 2 [Guid] 3246462093 [EditorId] 3246462093 [Version] 1048832 [Id] WindowsEditor(7,DESKTOP-60HJ7VJ) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [31936] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [31936] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Package Manager] Connected to IPC stream "Upm-28068" after 0.4 seconds.
+Library Redirect Path: Library/
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-User" at "2026-12-05T07:37:19.9812207Z"
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Refreshing native plugins compatible for Editor in 17.43 ms, found 3 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Initialize engine version: 6000.0.73f1 (a166abc3bf0e)
+[Subsystems] Discovering subsystems at path C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path D:/Unity 6000.0.73f1/Local LLM/Assets
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3060 (ID=0x2503)
+    Vendor:   NVIDIA
+    VRAM:     12115 MB
+    Driver:   32.0.15.9174
+Initialize mono
+Mono path[0] = 'C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/Managed'
+Mono path[1] = 'C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56068
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+[Licensing::Module] Licensing is not yet initialized.
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.17.4+4293ba1
+  Session Id:              dcada75fda5840fbb8bcc860c0426ebc
+  Correlation Id:          5a3c5bf8726cd21afd35b5d96446d656
+  External correlation Id: 9148065772620357359
+  Machine Id:              P1JPSm9/qQCAno3Ejs5da8b2qx4=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-User" (connect: 0.57s, validation: 0.05s, handshake: 2.13s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-User-notifications" at "2026-12-05T07:37:22.1564815Z"
+[Licensing::Module] Connected to LicensingClient (PId: 29548, launch time: 0.00, total connection time: 2.74s)
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-DQV4-7QP9-AZDF-NC5S-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: 2027-01-11T08:32:51Z
+[Licensing::Module] License group:
+  Id: 15668131578273-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.01
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-DQV4-7QP9-AZDF-NC5S-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: 2027-01-11T08:32:51Z
+[Licensing::Module] License group:
+  Id: 15668131578273-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Module] Licensing Background thread has ended after 2.78s
+[Licensing::Module] Licensing is initialized (took 1.20s).
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-DQV4-7QP9-AZDF-NC5S-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: 2027-01-11T08:32:51Z
+[Licensing::Module] License group:
+  Id: 15668131578273-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.0.73f1/Editor/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
+Registered in 1.212457 seconds.
+- Loaded All Assemblies, in  1.695 seconds
+Native extension for Android target not found
+Android Extension - Scanning For ADB Devices 2377 ms
+Native extension for WindowsStandalone target not found
+Package Manager log level set to [2]
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  2.864 seconds
+Domain Reload Profiling: 4553ms
+	BeginReloadAssembly (172ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (0ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (1ms)
+	RebuildCommonClasses (38ms)
+	RebuildNativeTypeToScriptingClass (14ms)
+	initialDomainReloadingComplete (1275ms)
+	LoadAllAssembliesAndSetupDomain (190ms)
+		LoadAssemblies (166ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (185ms)
+			TypeCache.Refresh (183ms)
+				TypeCache.ScanAssembly (169ms)
+			BuildScriptInfoCaches (0ms)
+			ResolveRequiredComponents (0ms)
+	FinalizeReload (2865ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (2812ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (2525ms)
+			SetLoadedEditorAssemblies (4ms)
+			BeforeProcessingInitializeOnLoad (66ms)
+			ProcessInitializeOnLoadAttributes (131ms)
+			ProcessInitializeOnLoadMethodAttributes (85ms)
+			AfterProcessingInitializeOnLoad (0ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (0ms)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-DQV4-7QP9-AZDF-NC5S-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: 2027-01-11T08:37:23Z
+[Licensing::Module] License group:
+  Id: 15668131578273-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 74 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.ai.navigation@2.0.12 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.ai.navigation@734c2c4c5591)
+    com.unity.animation.rigging@1.4.1 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.animation.rigging@ae5f251e1ed4)
+    com.unity.cinemachine@2.10.7 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.cinemachine@631385387c5a)
+    com.unity.collab-proxy@2.12.4 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.collab-proxy@0b1559bcd34e)
+    com.unity.ide.rider@3.0.39 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.ide.rider@4504839d03f7)
+    com.unity.ide.visualstudio@2.0.27 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.ide.visualstudio@dc1ddd4f09b6)
+    com.unity.inputsystem@1.19.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.inputsystem@21a28c3a6c83)
+    com.unity.timeline@1.8.12 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.timeline@8cd8509afae5)
+    com.unity.visualscripting@1.9.11 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.visualscripting@8bed5ad90189)
+    com.unity.sequences@2.1.3 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.sequences@f969dac3a2cb)
+    com.unity.formats.fbx@5.1.6 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.formats.fbx@9f10493e557a)
+    com.unity.formats.alembic@2.4.7 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.formats.alembic@e8a9dbf76fe2)
+    com.unity.recorder@5.1.7 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.recorder@0b23bb7a1fb4)
+    com.unity.burst@1.8.29 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.burst@6bb9aca3ef38)
+    com.unity.localization@1.5.8 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.localization@d45547f9f157)
+    com.unity.searcher@4.9.3 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.searcher@1e17ce91558d)
+    com.unity.mathematics@1.3.2 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.mathematics@8017b507cc74)
+    com.unity.collections@2.6.5 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.collections@12999e356c23)
+    com.unity.bindings.openimageio@1.0.2 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.bindings.openimageio@94e2abc0bc65)
+    com.autodesk.fbx@5.1.3 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.autodesk.fbx@90432ec06ab5)
+    com.unity.settings-manager@2.1.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.settings-manager@41738c275190)
+    com.unity.addressables@2.9.1 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.addressables@8460f1c9c927)
+    com.unity.nuget.newtonsoft-json@3.2.1 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.nuget.newtonsoft-json@74deb55db2a0)
+    com.unity.nuget.mono-cecil@1.11.6 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.test-framework.performance@3.4.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.test-framework.performance@aa81a99c4a75)
+    com.unity.profiling.core@1.0.3 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.profiling.core@8a49f7027d06)
+    com.unity.scriptablebuildpipeline@2.6.1 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.scriptablebuildpipeline@36e3b5898ee2)
+  Built-in packages:
+    com.unity.2d.sprite@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.2d.sprite@0eb6ea2c7181)
+    com.unity.feature.cinematic@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.feature.cinematic@fc889d74163d)
+    com.unity.multiplayer.center@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.multiplayer.center@f3fb577b3546)
+    com.unity.render-pipelines.universal@17.0.4 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.render-pipelines.universal@7b0cf3c8f06b)
+    com.unity.test-framework@1.6.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.test-framework@082c24152fd4)
+    com.unity.ugui@2.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.ugui@47e51ce530b9)
+    com.unity.modules.accessibility@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.accessibility)
+    com.unity.modules.ai@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.ai)
+    com.unity.modules.androidjni@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.androidjni)
+    com.unity.modules.animation@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.audio)
+    com.unity.modules.cloth@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.cloth)
+    com.unity.modules.director@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.director)
+    com.unity.modules.imageconversion@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.imageconversion)
+    com.unity.modules.imgui@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.particlesystem@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.particlesystem)
+    com.unity.modules.physics@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.physics2d@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.physics2d)
+    com.unity.modules.screencapture@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.terrain@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.terrain)
+    com.unity.modules.terrainphysics@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.terrainphysics)
+    com.unity.modules.tilemap@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.tilemap)
+    com.unity.modules.ui@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.umbra@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.umbra)
+    com.unity.modules.unityanalytics@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unityanalytics)
+    com.unity.modules.unitywebrequest@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.unitywebrequestwww)
+    com.unity.modules.vehicles@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.vehicles)
+    com.unity.modules.video@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.video)
+    com.unity.modules.vr@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.vr)
+    com.unity.modules.wind@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.wind)
+    com.unity.modules.xr@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.xr)
+    com.unity.modules.subsystems@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.subsystems)
+    com.unity.modules.hierarchycore@1.0.0 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.ext.nunit@2.0.5 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.ext.nunit@031a54704bff)
+    com.unity.render-pipelines.core@17.0.4 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.render-pipelines.core@d7b87cecdab8)
+    com.unity.shadergraph@17.0.4 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.shadergraph@bff931d63a7a)
+    com.unity.render-pipelines.universal-config@17.0.3 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.render-pipelines.universal-config@dd206bf35d04)
+    com.unity.rendering.light-transport@1.0.1 (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.unity.rendering.light-transport@9bd588f963c0)
+  Git packages:
+    com.codewriter.triinspector@https://github.com/codewriter-packages/Tri-Inspector.git (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\com.codewriter.triinspector@8e4ab32aed6e)
+    net.mikinya.unity-excel-importer@https://github.com/mikito/unity-excel-importer.git?path=Assets/ExcelImporter#v0.1.1/upm (location: D:\Unity 6000.0.73f1\Local LLM\Library\PackageCache\net.mikinya.unity-excel-importer@a236a3e9a981)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.06 seconds
+The GUID inside 'Assets/ProjectL/Resources/Map/Wall/WallTexture_Chapter2_Gray.png.meta' cannot be extracted by the YAML Parser. Attempting to extract it via string matching instead. Please verify the file does not contain unexpected data.
+The GUID inside 'Assets/ProjectL/Script/Render/Shader/View/CustomShader/BaseShader/Color/Cartoon_WallTexture_Chapter2_Gray.mat.meta' cannot be extracted by the YAML Parser. Attempting to extract it via string matching instead. Please verify the file does not contain unexpected data.
+The .meta file Assets/ProjectL/Resources/Map/Wall/WallTexture_Chapter2_Gray.png.meta does not have a valid GUID and its corresponding Asset file will be ignored. If this file is not malformed, please add a GUID, or delete the .meta file and it will be recreated correctly
+The .meta file Assets/ProjectL/Script/Render/Shader/View/CustomShader/BaseShader/Color/Cartoon_WallTexture_Chapter2_Gray.mat.meta does not have a valid GUID and its corresponding Asset file will be ignored. If this file is not malformed, please add a GUID, or delete the .meta file and it will be recreated correctly
+Starting: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: D:/Unity 6000.0.73f1/Local LLM
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 0s528ms
+[1137/1510  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra build success (0.47 seconds), 1 items updated, 1510 evaluated
+AssetDatabase: script compilation time: 1.180346s
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  1.430 seconds
+Refreshing native plugins compatible for Editor in 17.90 ms, found 13 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Refreshing native plugins compatible for Editor in 17.68 ms, found 13 plugins.
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Project_L_v2
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  5.380 seconds
+Domain Reload Profiling: 6802ms
+	BeginReloadAssembly (352ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (16ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (151ms)
+	RebuildCommonClasses (45ms)
+	RebuildNativeTypeToScriptingClass (14ms)
+	initialDomainReloadingComplete (44ms)
+	LoadAllAssembliesAndSetupDomain (968ms)
+		LoadAssemblies (560ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (549ms)
+			TypeCache.Refresh (404ms)
+				TypeCache.ScanAssembly (380ms)
+			BuildScriptInfoCaches (124ms)
+			ResolveRequiredComponents (15ms)
+	FinalizeReload (5380ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (5033ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (39ms)
+			SetLoadedEditorAssemblies (4ms)
+			BeforeProcessingInitializeOnLoad (241ms)
+			ProcessInitializeOnLoadAttributes (4600ms)
+			ProcessInitializeOnLoadMethodAttributes (121ms)
+			AfterProcessingInitializeOnLoad (26ms)
+			EditorAssembliesLoaded (1ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (28ms)
+Start importing Assets/Audio/FMODplus/New Fmod Event Catalog.asset using Guid(45f7866c81c923f4c958d1538e3e0881) (NativeFormatImporter) -> (artifact id: 'd87262ca045b70c30a6a5be02cd7a8be') in 0.014022 seconds
+Start importing Assets/ProjectL/Resources/Font/SCDream7 SDF.asset using Guid(6f08c500375a6a141a2b7d5bae97316a) (NativeFormatImporter) -> (artifact id: 'd2b27a69e973afd000d56a01855ddc7f') in 0.0201784 seconds
+Refreshing native plugins compatible for Editor in 20.05 ms, found 13 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=84d09c5df5b0665409eec5a55e04953b): Total: 11.373 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=2 ms, native=8091 ms
+		Asset DB Callback time: managed=453 ms, native=91 ms
+		Scripting: domain reloads=1, domain reload time=1431 ms, compile time=1182 ms, other=120 ms
+		Project Asset Count: scripts=3260, non-scripts=6845
+		Asset File Changes: new=0, changed=2, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.002ms
+	InvokePackagesCallback: 64.599ms
+	ApplyChangesToAssetFolders: 1.045ms
+	Scan: 1889.674ms
+	OnSourceAssetsModified: 1.032ms
+	CategorizeAssetsWithTransientArtifact: 131.787ms
+	ProcessAssetsWithTransientArtifactChanges: 191.120ms
+	CategorizeAssets: 152.573ms
+	ImportOutOfDateAssets: 5477.441ms (4251.988ms without children)
+		ImportManagerImport: 36.916ms (1.521ms without children)
+			ImportInProcess: 35.395ms
+		CompileScripts: 1182.164ms
+		ReloadNativeAssets: 0.094ms
+		UnloadImportedAssets: 2.615ms
+		ReloadImportedAssets: 0.000ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 2.681ms
+		InitializingProgressBar: 0.008ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.001ms
+		OnDemandSchedulerStart: 0.974ms
+	PostProcessAllAssets: 458.078ms
+	Hotreload: 24.215ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.004ms
+	UnloadStreamsBegin: 4.110ms
+	PersistCurrentRevisions: 0.534ms
+	UnloadStreamsEnd: 0.002ms
+	GenerateScriptTypeHashes: 6.643ms
+	Untracked: 2977.220ms
+
+Application.AssetDatabase Initial Refresh End
+Scanning for USB devices : 2.795ms
+Initializing Unity extensions:
+Unloading 62 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 13021 unused Assets / (12.1 MB). Loaded Objects now: 13715.
+Memory consumption went from 301.1 MB to 289.1 MB.
+Total: 17.734400 ms (FindLiveObjects: 1.219000 ms CreateObjectMapping: 1.523700 ms MarkObjects: 7.858500 ms  DeleteObjects: 7.130600 ms)
+
+DisplayProgressbar: Processing Addressable Group
+Addressable content successfully built (duration : 0:00:00.058)
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.AddressableAssets.Settings.AddressableAssetSettings:BuildPlayerContentImpl (UnityEditor.AddressableAssets.Build.AddressablesDataBuilderInput,bool) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Settings/AddressableAssetSettings.cs:3138)
+UnityEditor.AddressableAssets.Settings.AddressableAssetSettings:BuildPlayerContent (UnityEditor.AddressableAssets.Build.AddressablesPlayerBuildResult&,UnityEditor.AddressableAssets.Build.AddressablesDataBuilderInput) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Settings/AddressableAssetSettings.cs:3040)
+UnityEditor.AddressableAssets.GUI.AddressableAssetsSettingsGroupEditor:BuildAddressablesWithResult (UnityEditor.AddressableAssets.GUI.AddressableAssetsSettingsGroupEditor/BuildMenuContext,UnityEditor.AddressableAssets.Build.AddressablesDataBuilderInput) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/GUI/AddressableAssetsSettingsGroupEditor.cs:580)
+AddressablesPlayerBuildProcessor:DefaultBuild (UnityEditor.AddressableAssets.Settings.AddressableAssetSettings,UnityEditor.Build.BuildPlayerContext) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Build/AddressablesPlayerBuildProcessor.cs:147)
+AddressablesPlayerBuildProcessor:PrepareForPlayerbuild (UnityEditor.AddressableAssets.Settings.AddressableAssetSettings,UnityEditor.Build.BuildPlayerContext,bool) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Build/AddressablesPlayerBuildProcessor.cs:100)
+AddressablesPlayerBuildProcessor:PrepareForBuild (UnityEditor.Build.BuildPlayerContext) (at ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Build/AddressablesPlayerBuildProcessor.cs:79)
+UnityEditor.Build.BuildPipelineInterfaces:PreparePlayerBuild (UnityEditor.Build.BuildPlayerContext)
+UnityEditor.BuildPipeline:PreparePlayerBuild (UnityEditor.BuildPlayerOptions)
+UnityEditor.BuildPipeline:BuildPlayerInternalNoCheck (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[],bool)
+UnityEditor.BuildPipeline:BuildPlayerInternal (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (UnityEditor.BuildPlayerOptions)
+ResearchBuild:Run () (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:53)
+
+(Filename: ./Library/PackageCache/com.unity.addressables@8460f1c9c927/Editor/Settings/AddressableAssetSettings.cs Line: 3138)
+
+Asset Pipeline Refresh (id=1f886f5e0c25b984a89e561e148e927f): Total: 0.108 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+Start importing Assets/AddressableAssetsData/link.xml using Guid(0315da96f5ade6e45b39d9acec05fa20) (TextScriptImporter) -> (artifact id: '7c5ae1b782f9575e58fe5196098bcba2') in 0.0204201 seconds
+Refreshing native plugins compatible for Editor in 17.40 ms, found 13 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=37c83e0d89240c24fbaf91c9e6c035cc): Total: 0.368 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+	Summary:
+		Imports: total=1 (actual=1, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=128 ms
+		Asset DB Callback time: managed=196 ms, native=43 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=0 ms, other=0 ms
+		Project Asset Count: scripts=3260, non-scripts=6846
+		Asset File Changes: new=1, changed=1, moved=0, deleted=0
+		Scan Filter Count: 3
+	InvokeCustomDependenciesCallbacks: 0.001ms
+	InvokePackagesCallback: 0.000ms
+	ApplyChangesToAssetFolders: 0.144ms
+	Scan: 31.031ms
+	OnSourceAssetsModified: 0.939ms
+	CategorizeAssetsWithTransientArtifact: 0.015ms
+	ProcessAssetsWithTransientArtifactChanges: 0.183ms
+	CategorizeAssets: 33.518ms
+	ImportOutOfDateAssets: 55.966ms (0.696ms without children)
+		ImportManagerImport: 52.952ms (0.637ms without children)
+			ImportInProcess: 52.282ms
+			UpdateCategorizedAssets: 0.033ms
+		ReloadNativeAssets: 0.046ms
+		UnloadImportedAssets: 0.278ms
+		ReloadImportedAssets: 0.000ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.280ms
+		InitializingProgressBar: 0.006ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.000ms
+		OnDemandSchedulerStart: 0.707ms
+	PostProcessAllAssets: 220.205ms
+	Hotreload: 18.490ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.462ms
+	UnloadStreamsBegin: 0.002ms
+	PersistCurrentRevisions: 0.657ms
+	UnloadStreamsEnd: 0.001ms
+	Untracked: 6.758ms
+
+1 URP assets included in build
+- PC_RPAsset - Assets/Settings/PC_RPAsset.asset
+	 - PC_Renderer - Assets/Settings/PC_Renderer.asset - UnityEngine.Rendering.Universal.UniversalRendererData
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.Rendering.Universal.URPPreprocessBuild:LogIncludedAssets (System.Collections.Generic.List`1<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>) (at ./Library/PackageCache/com.unity.render-pipelines.universal@7b0cf3c8f06b/Editor/BuildProcessors/URPPreprocessBuild.cs:52)
+UnityEditor.Rendering.Universal.URPPreprocessBuild:OnPreprocessBuild (UnityEditor.Build.Reporting.BuildReport) (at ./Library/PackageCache/com.unity.render-pipelines.universal@7b0cf3c8f06b/Editor/BuildProcessors/URPPreprocessBuild.cs:30)
+UnityEditor.Build.BuildPipelineInterfaces/<>c__DisplayClass17_0:<OnBuildPreProcess>b__1 (UnityEditor.Build.IPreprocessBuildWithReport)
+UnityEditor.Build.BuildPipelineInterfaces:InvokeCallbackInterfacesPair<UnityEditor.Build.IPreprocessBuild, UnityEditor.Build.IPreprocessBuildWithReport> (System.Collections.Generic.List`1<UnityEditor.Build.IPreprocessBuild>,System.Action`1<UnityEditor.Build.IPreprocessBuild>,System.Collections.Generic.List`1<UnityEditor.Build.IPreprocessBuildWithReport>,System.Action`1<UnityEditor.Build.IPreprocessBuildWithReport>,bool)
+UnityEditor.Build.BuildPipelineInterfaces:OnBuildPreProcess (UnityEditor.Build.Reporting.BuildReport)
+UnityEditor.BuildPipeline:BuildPlayerInternalNoCheck (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[],bool)
+UnityEditor.BuildPipeline:BuildPlayerInternal (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (UnityEditor.BuildPlayerOptions)
+ResearchBuild:Run () (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:53)
+
+(Filename: ./Library/PackageCache/com.unity.render-pipelines.universal@7b0cf3c8f06b/Editor/BuildProcessors/URPPreprocessBuild.cs Line: 52)
+
+Start importing ProjectSettings/GraphicsSettings.asset using Guid(00000000000000006100000000000000) (LibraryAssetImporter) -> (artifact id: '7971743a43fa757e955096692620268d') in 0.0022695 seconds
+Start importing Assets/Plugins/FMOD/Cache/Editor/FMODStudioCache.asset using Guid(f5a4145e3530482458d2fd3281976b9c) (NativeFormatImporter) -> (artifact id: 'e6fccb466473af4caff9f5c339a1329f') in 0.0030345 seconds
+Start importing Assets/Settings/UniversalRenderPipelineGlobalSettings.asset using Guid(18dc0cd2c080841dea60987a38ce93fa) (NativeFormatImporter) -> (artifact id: 'a022525f014db15c5730de9026b5b17a') in 0.00222 seconds
+Start importing Assets/Settings/PC_RPAsset.asset using Guid(4b83569d67af61e458304325a23e5dfd) (NativeFormatImporter) -> (artifact id: '3ed01940af900075f09df8f798cb0951') in 0.0016265 seconds
+Refreshing native plugins compatible for Editor in 15.40 ms, found 13 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=683551f7df642b447a3ffc9d2c723173): Total: 0.109 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Asset Pipeline Refresh (id=4068f8ab30f9fee479f21a35c69d9539): Total: 0.001 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Start importing Assets/ProjectL/Resources/Font/Unchained-Halftone SDF.asset using Guid(eae1ed52006aa454a86a43cf83de76c2) (NativeFormatImporter) -> (artifact id: '6d4b0d095b9b8dd82b71fe1065c22acb') in 0.0022614 seconds
+Start importing Assets/Settings/PC_RPAsset.asset using Guid(4b83569d67af61e458304325a23e5dfd) (NativeFormatImporter) -> (artifact id: '3ed01940af900075f09df8f798cb0951') in 0.0019908 seconds
+Start importing Assets/ProjectL/Resources/Font/Unchained-Regular SDF.asset using Guid(8c37fe4f1c34a6e479b22081acf18909) (NativeFormatImporter) -> (artifact id: 'e322010d7c00ac47531cf56ae3f64eb5') in 0.0021391 seconds
+Start importing Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset using Guid(2e498d1c8094910479dc3e1b768306a4) (NativeFormatImporter) -> (artifact id: '9ffdb83c031cba9c41d8274e15a43953') in 0.0020567 seconds
+Start importing Assets/ProjectL/Resources/Font/SCDream7 SDF.asset using Guid(6f08c500375a6a141a2b7d5bae97316a) (NativeFormatImporter) -> (artifact id: 'e7315be3204f96a9ee5ee6d471da10b4') in 0.001935 seconds
+Refreshing native plugins compatible for Editor in 15.42 ms, found 13 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=cc79e403a8c38ce4cb55d818717f96be): Total: 0.090 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.04 seconds
+Starting: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aESkipCompile.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssembliesAndTypeDB
+WorkingDir: D:/Unity 6000.0.73f1/Local LLM
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 2s196ms
+[3/4        2s] BuildPlayerDataGenerator Library/BuildPlayerData/Editor/TypeDb-All.json
+*** Tundra build success (2.15 seconds), 1 items updated, 4 evaluated
+Start importing Assets/Resources/PerformanceTestRunInfo.json using Guid(b10bc19fafde8df48addcc7f125fa57a) (TextScriptImporter) -> (artifact id: 'c5c90908fa18a143f760bb85a0904013') in 0.0104124 seconds
+Start importing Assets/Resources/PerformanceTestRunSettings.json using Guid(683f3576586057047b697210a9184d8d) (TextScriptImporter) -> (artifact id: 'feab65453f15ba7807c32ded9b03db44') in 0.0093975 seconds
+Refreshing native plugins compatible for Editor in 18.38 ms, found 13 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=182949869a78b7d4f8535a4f6ae00989): Total: 0.127 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+[ScriptCompilation] Requested script compilation because: Recompiling scripts for player build.
+BuildPlayer: start building target 19
+Starting: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aPDevDbg.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssembliesAndTypeDB
+WorkingDir: D:/Unity 6000.0.73f1/Local LLM
+Total cache size 268509575
+Total cache size after purge 266920435, took 00:00:01.3948421
+ExitCode: 4 Duration: 0s737ms
+Rebuilding DAG because FileSignature timestamp changed: Library/Bee/1900b0aPDevDbg-inputdata.json
+*** Tundra requires additional run (0.70 seconds), 0 items updated, 155 evaluated
+Starting: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\Tools\netcorerun\netcorerun.exe "C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\Tools\BuildPipeline\ScriptCompilationBuildProgram.exe" "Library/Bee/1900b0aPDevDbg.dag.json" "Library/Bee/1900b0aPDevDbg-inputdata.json" "Library\Bee\buildprogram0.traceevents"
+WorkingDir: D:/Unity 6000.0.73f1/Local LLM
+ExitCode: 0 Duration: 0s671ms
+Starting: C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Data\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aPDevDbg.dag" --continue-on-failure --dagfilejson="Library\Bee\1900b0aPDevDbg.dag.json" --profile="Library/Bee/backend2.traceevents" ScriptAssembliesAndTypeDB
+WorkingDir: D:/Unity 6000.0.73f1/Local LLM
+ExitCode: 0 Duration: 20s
+Finished compiling graph: 899 nodes, 11026 flattened edges (8654 ToBuild, 134 ToUse), maximum node priority 537
+[459/898    0s] WriteResponseFile Library/Bee/artifacts/rsp/4747638433968585886.rsp
+[490/898    0s] WriteText Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Core.Application.rsp
+[717/898    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[772/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll
+[773/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Formats.Fbx.Runtime.dll
+[774/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Contracts.dll
+[775/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnityHaptics.dll
+[776/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.AI.Navigation.dll
+[777/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.2D.Runtime.dll
+[778/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.Core.dll
+[779/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.ResourceManager.dll
+[780/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Mathematics.dll
+[781/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Burst.dll
+[782/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.TextMeshPro.dll
+[783/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.dll
+[784/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Tool.Runtime.dll
+[785/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Collections.dll
+[786/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Config.Runtime.dll
+[787/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.013.dll
+[788/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.JourneyUI.dll
+[789/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Rendering.LightTransport.Runtime.dll
+[790/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.dll
+[791/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.GPUDriven.Runtime.dll
+[792/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.ForUI.dll
+[793/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Animation.Rigging.DocCodeExamples.dll
+[794/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.dll
+[795/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Research.Runtime.dll
+[796/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Framework.dll
+[797/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.State.dll
+[798/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnity.dll
+[799/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipeline.Universal.ShaderLibrary.dll
+[800/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Recorder.dll
+[801/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnityResonance.dll
+[802/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Cinemachine.dll
+[803/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.EffectOcclusionOutline.dll
+[804/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.ScriptableBuildPipeline.dll
+[805/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Multiplayer.Center.Common.dll
+[806/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.dll
+[807/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Localization.dll
+[808/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Profiling.Core.dll
+[809/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/TriInspector.dll
+[810/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.Flow.dll
+[811/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.ShaderLibrary.dll
+[812/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.DocCodeExamples.dll
+[813/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Domain.dll
+[814/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Animation.Rigging.dll
+[815/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ExcelImporter.dll
+[816/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Formats.Alembic.Runtime.dll
+[817/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.BuildTestAssets.dll
+[818/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.Shared.dll
+[819/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Addressables.dll
+[820/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Timeline.dll
+[821/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/UnityEngine.UI.dll
+[822/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Sequences.dll
+[823/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODPlus.dll
+[824/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Shaders.dll
+[825/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.Core.pdb
+[826/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.ResourceManager.pdb
+[827/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Collections.pdb
+[828/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Formats.Fbx.Runtime.pdb
+[829/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.pdb
+[830/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/UnityEngine.UI.pdb
+[831/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.2D.Runtime.pdb
+[832/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Contracts.pdb
+[833/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.Shared.pdb
+[834/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnityHaptics.pdb
+[835/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Animation.Rigging.DocCodeExamples.pdb
+[836/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.JourneyUI.pdb
+[837/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Config.Runtime.pdb
+[838/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Burst.pdb
+[839/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Research.Runtime.pdb
+[840/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.TextMeshPro.pdb
+[841/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.Runtime.pdb
+[842/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Sequences.pdb
+[843/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODPlus.pdb
+[844/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Multiplayer.Center.Common.pdb
+[845/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/TriInspector.pdb
+[846/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ExcelImporter.pdb
+[847/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.pdb
+[848/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.State.pdb
+[849/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Recorder.pdb
+[850/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.DocCodeExamples.pdb
+[851/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.AI.Navigation.pdb
+[852/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Timeline.pdb
+[853/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Tool.Runtime.pdb
+[854/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InternalAPIEngineBridge.013.pdb
+[855/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.InputSystem.ForUI.pdb
+[856/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Recorder.Base.dll
+[857/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Autodesk.Fbx.BuildTestAssets.pdb
+[858/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Runtime.pdb
+[859/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Framework.pdb
+[860/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Cinemachine.pdb
+[861/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipeline.Universal.ShaderLibrary.pdb
+[862/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Profiling.Core.pdb
+[863/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Formats.Alembic.Runtime.pdb
+[864/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.VisualScripting.Flow.pdb
+[865/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Universal.Shaders.pdb
+[866/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Recorder.Base.pdb
+[867/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Addressables.pdb
+[868/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.ScriptableBuildPipeline.pdb
+[869/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnity.pdb
+[870/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.pdb
+[871/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.Core.ShaderLibrary.pdb
+[872/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.RenderPipelines.GPUDriven.Runtime.pdb
+[873/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/FMODUnityResonance.pdb
+[874/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Rendering.LightTransport.Runtime.pdb
+[875/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Localization.pdb
+[876/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Animation.Rigging.pdb
+[877/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Domain.pdb
+[878/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.EffectOcclusionOutline.pdb
+[879/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Unity.Mathematics.pdb
+[880/898    5s] Csc Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Core.Application.dll (+2 others)
+[881/898    0s] ILPostProcess Library/Bee/artifacts/1900b0aPDevDbg.dag/post-processed/ProjectL.Core.Application.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Core.Application.dll, with 125 defines and 130 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[882/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Application.pdb
+[883/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Core.Application.dll
+[BUSY       6s] Csc Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Systems.dll (+2 others)
+[884/898    6s] Csc Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Systems.dll (+2 others)
+Assets\ProjectL\Script\Systems\RuntimeSystem\InGameSystem\ViewSystem\Lobby\LobbyViewScene.cs(94,17): warning CS0252: Possible unintended reference comparison; to get a value comparison, cast the left hand side to type 'Object'
+[886/898    0s] ILPostProcess Library/Bee/artifacts/1900b0aPDevDbg.dag/post-processed/ProjectL.Systems.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Systems.dll, with 125 defines and 217 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[887/898    0s] ILPostProcess Library/Bee/artifacts/1900b0aPDevDbg.dag/post-processed/ProjectL.Render.JourneyUI.Integration.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aPDevDbg.dag/ProjectL.Render.JourneyUI.Integration.dll, with 125 defines and 208 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[888/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Systems.pdb
+[889/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.JourneyUI.Integration.pdb
+[890/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Render.JourneyUI.Integration.dll
+[891/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/ProjectL.Systems.dll
+[892/898    3s] Csc Library/Bee/artifacts/1900b0aPDevDbg.dag/Assembly-CSharp.dll (+2 others)
+[893/898    1s] ILPostProcess Library/Bee/artifacts/1900b0aPDevDbg.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aPDevDbg.dag/Assembly-CSharp.dll, with 125 defines and 255 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[894/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Assembly-CSharp.pdb
+[895/898    0s] CopyFiles Library/Bee/PlayerScriptAssemblies/Assembly-CSharp.dll
+[897/898    1s] BuildPlayerDataGenerator Library/BuildPlayerData/Player/RuntimeInitializeOnLoads.json (+1 other)
+*** Tundra build success (20.86 seconds), 127 items updated, 898 evaluated
+Assets\ProjectL\Script\Systems\RuntimeSystem\InGameSystem\ViewSystem\Lobby\LobbyViewScene.cs(94,17): warning CS0252: Possible unintended reference comparison; to get a value comparison, cast the left hand side to type 'Object'
+Total cache size 266920435
+Total cache size after purge 266920435, took 00:00:00.8378223
+Rebuilding Data files because Assets/Resources/PerformanceTestRunInfo.json is dirty (hash)
+Asset Pipeline Refresh (id=804eb426f4d5d584290338a1d5cdf5e4): Total: 0.109 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+SpriteAtlasPacking completed in 0.120600 sec
+Opening scene 'Assets/Scenes/Boot.unity'
+Unloading 974 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Assets/Scenes/Boot.unity'
+	Deserialize:            6004.600 ms
+	Integration:            472.720 ms
+	Integration of assets:  215.447 ms
+	Thread Wait Time:       -1.813 ms
+	Total Operation Time:   6690.954 ms
+Unloading 162 unused Assets / (0.6 MB). Loaded Objects now: 42195.
+Memory consumption went from 0.55 GB to 0.55 GB.
+Total: 29.302800 ms (FindLiveObjects: 2.214900 ms CreateObjectMapping: 2.139800 ms MarkObjects: 24.485100 ms  DeleteObjects: 0.462000 ms)
+
+Created GICache directory at C:/Users/User/AppData/LocalLow/Unity/Caches/GiCache. Took: 0.038s, timestamps: [61.915 - 61.953]
+[GameBootstrap] 에디터 덮어쓰기 사용(ProjectL > Play From Boot 설정): 시작 Combat, 개발 진입 켬(로드아웃 1, 챕터 1, 노드 2, 전투 스테이지 PlacedStage Combat_LD_P22, 시작 아이템 0줄, 시작 아티팩트 0개)
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+ProjectL.Systems.RuntimeSystem.InGameSystem.ViewSystem.Boot.GameBootstrap:ApplyEditorOverrides () (at Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs:700)
+System.Reflection.RuntimeMethodInfo:Invoke (object,System.Reflection.BindingFlags,System.Reflection.Binder,object[],System.Globalization.CultureInfo)
+System.Reflection.MethodBase:Invoke (object,object[])
+ResearchBuildSceneProcessor:OnProcessScene (UnityEngine.SceneManagement.Scene,UnityEditor.Build.Reporting.BuildReport) (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:106)
+UnityEditor.Build.BuildPipelineInterfaces/<>c__DisplayClass18_0:<OnSceneProcess>b__1 (UnityEditor.Build.IProcessSceneWithReport)
+UnityEditor.Build.BuildPipelineInterfaces:InvokeCallbackInterfacesPair<UnityEditor.Build.IProcessScene, UnityEditor.Build.IProcessSceneWithReport> (System.Collections.Generic.List`1<UnityEditor.Build.IProcessScene>,System.Action`1<UnityEditor.Build.IProcessScene>,System.Collections.Generic.List`1<UnityEditor.Build.IProcessSceneWithReport>,System.Action`1<UnityEditor.Build.IProcessSceneWithReport>,bool)
+UnityEditor.Build.BuildPipelineInterfaces:OnSceneProcess (UnityEngine.SceneManagement.Scene,UnityEditor.Build.Reporting.BuildReport)
+UnityEditor.BuildPipeline:BuildPlayerInternalNoCheck (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[],bool)
+UnityEditor.BuildPipeline:BuildPlayerInternal (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (UnityEditor.BuildPlayerOptions)
+ResearchBuild:Run () (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:53)
+
+(Filename: Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/ViewSystem/Boot/GameBootstrap.cs Line: 700)
+
+[ResearchBuild] Boot 씬의 GameBootstrap에 Play From Boot 설정을 적용했습니다(빌드 안에서만).
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+ResearchBuildSceneProcessor:OnProcessScene (UnityEngine.SceneManagement.Scene,UnityEditor.Build.Reporting.BuildReport) (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:107)
+UnityEditor.Build.BuildPipelineInterfaces/<>c__DisplayClass18_0:<OnSceneProcess>b__1 (UnityEditor.Build.IProcessSceneWithReport)
+UnityEditor.Build.BuildPipelineInterfaces:InvokeCallbackInterfacesPair<UnityEditor.Build.IProcessScene, UnityEditor.Build.IProcessSceneWithReport> (System.Collections.Generic.List`1<UnityEditor.Build.IProcessScene>,System.Action`1<UnityEditor.Build.IProcessScene>,System.Collections.Generic.List`1<UnityEditor.Build.IProcessSceneWithReport>,System.Action`1<UnityEditor.Build.IProcessSceneWithReport>,bool)
+UnityEditor.Build.BuildPipelineInterfaces:OnSceneProcess (UnityEngine.SceneManagement.Scene,UnityEditor.Build.Reporting.BuildReport)
+UnityEditor.BuildPipeline:BuildPlayerInternalNoCheck (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[],bool)
+UnityEditor.BuildPipeline:BuildPlayerInternal (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (string[],string,string,UnityEditor.BuildTargetGroup,UnityEditor.BuildTarget,int,UnityEditor.BuildOptions,string[])
+UnityEditor.BuildPipeline:BuildPlayer (UnityEditor.BuildPlayerOptions)
+ResearchBuild:Run () (at Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs:53)
+
+(Filename: Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs Line: 107)
+

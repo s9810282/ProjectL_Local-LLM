@@ -1,0 +1,8 @@
+stage P22 backend il2cpp exit 0 seconds 489 exe True
+[ResearchBuild] status=ok errors=0 seconds=438
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_REL_HIGH_P22
+planner DLL copied into C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_REL_HIGH_P22\ProjectL_Research_Data\Plugins\x86_64 (sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C)
+registry stage value restored
+release-condition build: the planner host is not built
+## built il2cpp development=False stripping high in 490 s (exit ), finished 17:06:32
+## [ResearchBuild] status=ok errors=0 seconds=438

@@ -1,0 +1,14 @@
+status=ok boards=9 same=9 problems=0
+runtime .NET 8.0.7
+fingerprint of the game side 1738:ff9fbdc8f8c757e0
+library ready after 54 ms: on (library workers 6, plans 0)
+board p22/board_01 bytes 36806 rewrite same loadMs 35.6 writeMs 9.6 callMs 456 libPlanMs 448 readMs 1.0 decisions same counts same
+board p22/board_02 bytes 36806 rewrite same loadMs 3.3 writeMs 2.7 callMs 574 libPlanMs 573 readMs 0.7 decisions same counts same
+board p22/board_03 bytes 36865 rewrite same loadMs 1.6 writeMs 2.2 callMs 639 libPlanMs 638 readMs 0.1 decisions same counts same
+board p22/board_04 bytes 37039 rewrite same loadMs 0.7 writeMs 0.7 callMs 215 libPlanMs 213 readMs 0.1 decisions same counts same
+board p30/board_01 bytes 40941 rewrite same loadMs 1.1 writeMs 0.8 callMs 1088 libPlanMs 1086 readMs 0.1 decisions same counts same
+board p30/board_02 bytes 41213 rewrite same loadMs 1.0 writeMs 0.9 callMs 1116 libPlanMs 1115 readMs 0.1 decisions same counts same
+board p30/board_03 bytes 41172 rewrite same loadMs 0.6 writeMs 0.7 callMs 358 libPlanMs 356 readMs 0.2 decisions same counts same
+board p57/board_01 bytes 37638 rewrite same loadMs 1.5 writeMs 1.1 callMs 632 libPlanMs 630 readMs 0.1 decisions same counts same
+board p57/board_02 bytes 39086 rewrite same loadMs 2.4 writeMs 1.4 callMs 524 libPlanMs 523 readMs 0.1 decisions same counts same
+library plan ms sum 5583, round trip ms sum 5624, status at end: on (library workers 6, plans 9)

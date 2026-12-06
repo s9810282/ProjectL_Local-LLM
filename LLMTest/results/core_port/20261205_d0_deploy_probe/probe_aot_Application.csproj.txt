@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 연구용 측정 도구(LLMTest/core_port/README.md). Unity 밖에서 Core 소스를 그대로 묶어 빌드한다. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>ProjectL.Core.Application</AssemblyName>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS1998;CS8632;NU1701</NoWarn>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Core 소스에는 #if UNITY_EDITOR || DEVELOPMENT_BUILD 조건부 코드(개발용 즉시 승리 명령 등)가 있다. 평소 이 프로젝트는 그 기호 없이
+         빌드한다(출시 빌드와 같은 꼴). Unity 에디터·개발 빌드와 같은 꼴로 빌드하려면 -p:ResearchDevelopment=true를 준다
+         (계획 프로그램의 소스 지문을 개발 빌드와 맞출 때, LLMTest/docs/2026-12-03-planner-out-of-process-design.md OP7). -->
+    <DefineConstants Condition="'$(ResearchDevelopment)' == 'true'">$(DefineConstants);DEVELOPMENT_BUILD</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="D:/Unity 6000.0.73f1/Local LLM/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/**/*.cs" />
+    <!-- Editor 폴더(Unity 에디터 전용 스크립트)는 Unity 밖에서 빌드할 수 없어 뺀다.
+         CoreDecisionDump는 Unity 시험 어셈블리(ProjectL.Tests.CoreIntegration)에 붙는 내보내기 시험이라 뺀다(2026-12-01).
+         CoreFixtureTiming은 Unity 시험 어셈블리(ProjectL.Tests.Core)에 붙는 측정 시험이라 뺀다(2026-12-02). -->
+    <Compile Include="D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/**/*.cs"
+             Exclude="D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Editor/**/*.cs;D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/Runtime/**/*.cs;D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/CoreDecisionDump/**/*.cs;D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/CoreFixtureTiming/**/*.cs" />
+    <Compile Remove="D:/Unity 6000.0.73f1/Local LLM/Assets/ResearchEnemyPlanner/PlannerRemoteProtocol.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PlannerRemoteProtocol.cs" />
+    <ProjectReference Include="D:/Unity 6000.0.73f1/Local LLM/LLMTest/core_port/harness/Contracts/Contracts.csproj" />
+    <ProjectReference Include="D:/Unity 6000.0.73f1/Local LLM/LLMTest/core_port/harness/Domain/Domain.csproj" />
+  </ItemGroup>
+</Project>

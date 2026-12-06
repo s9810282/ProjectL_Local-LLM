@@ -1,0 +1,3 @@
+## ABORT: the keyboard was still plugged in after 40 minutes. Nothing started.
+
+[exited with code 6]

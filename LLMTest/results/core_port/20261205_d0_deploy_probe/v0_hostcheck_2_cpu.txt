@@ -1,0 +1,5 @@
+14:43:36	39.7
+14:43:46	37.3
+14:43:51	37.4
+samples	3	over90	0	max	39.7	seconds	25	exit	0
+python cpu-seconds during run	0	waited for python s	0	harness exit	0

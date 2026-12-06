@@ -1,0 +1,18 @@
+  Determining projects to restore...
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Contracts\Contracts.csproj을(를) 70밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Domain\Domain.csproj을(를) 77밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Application\Application.csproj을(를) 191밀리초 동안 복원했습니다.
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj을(를) 19.79초 동안 복원했습니다.
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Application\release\ProjectL.Core.Application.dll
+  PlannerHostProbe -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\PlannerHostProbe\release_win-x64\ProjectL.PlannerHost.dll
+  'vswhere.exe'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는
+  배치 파일이 아닙니다.
+  Generating native code
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Application\release\ProjectL.Core.Application.dll : warning IL2104: Assembly 'ProjectL.Core.Application' produced trim warnings. For more information see https://aka.ms/dotnet-illink/libraries [C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj]
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Application\release\ProjectL.Core.Application.dll : warning IL3053: Assembly 'ProjectL.Core.Application' produced AOT analysis warnings. [C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj]
+  파일 이름, 디렉터리 이름 또는 볼륨 레이블 구문이 잘못되었습니다.
+C:\Users\User\.nuget\packages\microsoft.dotnet.ilcompiler\8.0.7\build\Microsoft.NETCore.Native.targets(370,5): error MSB3073: ""'vswhere.exe'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는;배치 파일이 아닙니다.;C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.38.33130\bin\Hostx64\x64\link.exe" @"C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\obj\PlannerHostProbe\release_win-x64\native\link.rsp"" 명령이 종료되었습니다(코드: 123). [C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj]

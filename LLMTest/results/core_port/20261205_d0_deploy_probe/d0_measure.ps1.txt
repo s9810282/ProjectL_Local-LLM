@@ -1,0 +1,30 @@
+# D-0: run hostcheck / warmcheck against one build of the planner host, bound to 10 cores at low priority, with a CPU log.
+# Waits until python (another session's measurement) is quiet, and notes how much CPU time python used during the run.
+param(
+    [Parameter(Mandatory = $true)][string]$Label,      # e.g. v0_hostcheck_1
+    [Parameter(Mandatory = $true)][string]$HostExe,
+    [Parameter(Mandatory = $true)][string]$Mode        # hostcheck | warmcheck
+)
+$ErrorActionPreference = "Stop"
+$s = "C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad"
+$harness = "$s\harness_dev_c2b\bin\Harness\release\ProjectL.Tests.Core.exe"
+$boards = "LLMTest/results/core_port/20261203_c0b_boards/p22,LLMTest/results/core_port/20261203_c0b_boards/p30,LLMTest/results/core_port/20261203_c0b_boards/p57"
+$warm = "LLMTest/core_port/planner_host/warm"
+if (-not (Test-Path $HostExe)) { throw "host exe missing: $HostExe" }
+$out = "$s\d0\$Label.txt"; $cpu = "$s\d0\${Label}_cpu.txt"
+if (Test-Path $out) { throw "output already there: $out" }
+function Python-Cpu { $t = 0.0; Get-Process python -ErrorAction SilentlyContinue | ForEach-Object { try { $t += $_.CPU } catch { } }; return $t }
+$quiet = 0; $waited = 0
+while ($quiet -lt 2) {
+    $a = Python-Cpu; Start-Sleep -Seconds 5; $b = Python-Cpu
+    if (($b - $a) -lt 0.5) { $quiet++ } else { $quiet = 0; $waited += 5 }
+    if ($waited -gt 900) { Write-Host "## $Label ABORT: python stayed busy for 15 minutes"; exit 4 }
+}
+$arguments = if ($Mode -eq "hostcheck") { "hostcheck `"$HostExe`" $boards 3 --workers 6" } else { "warmcheck `"$HostExe`" $warm $boards 3000 500 --workers 6" }
+$before = Python-Cpu
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$s\run_limited.ps1" -Exe $harness -Arguments $arguments -Out $out -Cpu $cpu -Affinity 0x3FF | ForEach-Object { Write-Host "## $Label cpu: $_" }
+$code = $LASTEXITCODE
+$used = [Math]::Round((Python-Cpu) - $before, 1)
+Add-Content -Path $cpu -Value "python cpu-seconds during run`t$used`twaited for python s`t$waited`tharness exit`t$code" -Encoding ascii
+Write-Host "## $Label exit $code, python cpu-seconds $used, waited $waited s"
+exit $code

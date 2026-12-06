@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Contracts\Contracts.csproj을(를) 70밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Application\Application.csproj을(를) 82밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Domain\Domain.csproj을(를) 82밀리초 동안 복원했습니다.
+D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_native\PlannerNative.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_native\PlannerNative.csproj을(를) 266밀리초 동안 복원했습니다.
+D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_native\PlannerNative.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\Application\release\ProjectL.Core.Application.dll
+  PlannerNative -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\PlannerNative\release_win-x64\ProjectL.PlannerNative.dll
+  Generating native code
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\Application\release\ProjectL.Core.Application.dll : warning IL2104: Assembly 'ProjectL.Core.Application' produced trim warnings. For more information see https://aka.ms/dotnet-illink/libraries [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_native\PlannerNative.csproj]
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\Application\release\ProjectL.Core.Application.dll : warning IL3053: Assembly 'ProjectL.Core.Application' produced AOT analysis warnings. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\planner_native\PlannerNative.csproj]
+     C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\PlannerNative\release_win-x64\native\ProjectL.PlannerNative.lib 라이브러리 및 C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\bin\PlannerNative\release_win-x64\native\ProjectL.PlannerNative.exp 개체를 생성하고 있습니다.
+  PlannerNative -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d1\native_narrow\publish\PlannerNative\release_win-x64\

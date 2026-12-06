@@ -1,0 +1,8 @@
+stage LOBBY backend il2cpp exit 0 seconds 400 exe True
+[ResearchBuild] status=ok errors=0 seconds=369
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_REL_PROJECT_LOBBY
+planner DLL copied into C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_REL_PROJECT_LOBBY\ProjectL_Research_Data\Plugins\x86_64 (sha256 E54524BE9E9E64CAC95678A48C2DC884AA3174649380A722C8EA72A669D4FE2C)
+play kit copied into C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_REL_PROJECT_LOBBY
+release-condition build: the planner host is not built
+## built il2cpp development=False lobby=True stripping project in 400 s (exit ), finished 18:29:17
+## [ResearchBuild] status=ok errors=0 seconds=369

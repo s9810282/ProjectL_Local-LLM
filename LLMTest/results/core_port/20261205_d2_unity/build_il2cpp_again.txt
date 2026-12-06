@@ -1,0 +1,20 @@
+stage P22 backend il2cpp exit 0 seconds 453 exe True
+[ResearchBuild] status=ok errors=0 seconds=421
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P22
+stage P30 backend il2cpp exit 0 seconds 138 exe True
+[ResearchBuild] status=ok errors=0 seconds=113
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P30
+stage P57 backend il2cpp exit 0 seconds 146 exe True
+[ResearchBuild] status=ok errors=0 seconds=126
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P57
+registry stage value restored
+    오류 0개
+
+경과 시간: 00:00:05.15
+planner host: C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe
+  ok       warm_01_p22.bin (36806 bytes)
+  ok       warm_02_p30.bin (40941 bytes)
+  ok       warm_03_p57.bin (37638 bytes)
+  warm boards 3, unreadable 0
+warm boards: readable (C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm)
+## built P22,P30,P57 il2cpp in 745 s (exit 0), finished 18:29:35

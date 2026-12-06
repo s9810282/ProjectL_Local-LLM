@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Domain\Domain.csproj을(를) 89밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Contracts\Contracts.csproj을(를) 83밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Application\Application.csproj을(를) 90밀리초 동안 복원했습니다.
+  C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj을(를) 3.42초 동안 복원했습니다.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v2\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v2\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v2\bin\Application\release\ProjectL.Core.Application.dll
+  PlannerHostProbe -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v2\bin\PlannerHostProbe\release_win-x64\ProjectL.PlannerHost.dll
+  PlannerHostProbe -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v2\publish\PlannerHostProbe\release_win-x64\

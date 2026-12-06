@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- D-0 probe (LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md): the planner host built in other deployment forms.
+       Lives outside the repository; compiles the repository's Program.cs and references the same three Core projects.
+       Pick the form with -p:Variant=v1|v2|v1t|v3a|v3b. -->
+  <PropertyGroup>
+    <RepoRoot>D:\Unity 6000.0.73f1\Local LLM\</RepoRoot>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>ProjectL.PlannerHost</AssemblyName>
+    <RootNamespace>ProjectL.Research.PlannerHost</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'v1' Or '$(Variant)' == 'v2' Or '$(Variant)' == 'v1t'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'v2'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'v1t'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'v3a' Or '$(Variant)' == 'v3b' Or '$(Variant)' == 'v3c'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)LLMTest\core_port\planner_host\Program.cs" />
+    <None Include="$(RepoRoot)LLMTest\core_port\planner_host\warm\*.bin" Link="warm\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="$(RepoRoot)LLMTest\core_port\harness\Contracts\Contracts.csproj" />
+    <ProjectReference Include="$(RepoRoot)LLMTest\core_port\harness\Domain\Domain.csproj" />
+    <ProjectReference Include="$(RepoRoot)LLMTest\core_port\harness\Application\Application.csproj" Condition="'$(Variant)' != 'v3c'" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\probe_aot\Application.csproj" Condition="'$(Variant)' == 'v3c'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Variant)' == 'v3c'">
+    <!-- v3c: the Core assemblies and the base-library assemblies whose members the board codec looks up by name -->
+    <TrimmerRootAssembly Include="ProjectL.Core.Contracts" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Domain" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Application" />
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+    <TrimmerRootAssembly Include="System.Collections" />
+    <TrimmerRootAssembly Include="System.ObjectModel" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Variant)' == 'v3b'">
+    <TrimmerRootAssembly Include="ProjectL.Core.Contracts" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Domain" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Application" />
+  </ItemGroup>
+</Project>

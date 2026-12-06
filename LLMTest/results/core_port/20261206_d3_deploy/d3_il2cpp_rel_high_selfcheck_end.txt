@@ -1,0 +1,6 @@
+before game 0 crashHandlerOfOthers 0
+game start 16:57:40.332
+result file True after 2 s, game exited by itself before that False
+game peakWorkingSetMB 642
+end close exitedAfterMs 344 closedByItself True
+after5s game 0 crashHandler 0

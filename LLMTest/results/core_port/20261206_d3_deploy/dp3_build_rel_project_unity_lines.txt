@@ -1,0 +1,2 @@
+[ResearchBuild] Boot 씬의 GameBootstrap에 Play From Boot 설정을 적용했습니다(빌드 안에서만).
+[ResearchBuild] status=ok errors=0 seconds=631

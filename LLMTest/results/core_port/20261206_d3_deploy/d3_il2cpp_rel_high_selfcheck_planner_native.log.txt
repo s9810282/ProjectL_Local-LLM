@@ -1,0 +1,2 @@
+16:57:40.980 disabled: source fingerprint differs: game 1636:0bf7c84f69bc88af, library 1738:ff9fbdc8f8c757e0
+16:57:40.982 selfcheck status=not-started boards=0 same=0 problems=0

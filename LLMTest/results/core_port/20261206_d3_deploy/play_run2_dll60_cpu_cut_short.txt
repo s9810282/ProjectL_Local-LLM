@@ -1,0 +1,5 @@
+# play kit cpu log, mode dll60, logical cores 16, started 2026-12-06 20:36:50
+# game pid 33536 started 20:36:49.419
+time	gamePercentOfPc	gameCores	pcPercent	gameMemoryMB	gameThreads
+20:36:51	8.0	1.28	31.6	470	105
+20:36:52	4.8	0.76	21.6	487	105

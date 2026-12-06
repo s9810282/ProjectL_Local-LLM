@@ -1,0 +1,5 @@
+16:24:45.946 hello library on workers 6 fingerprint 1749:3dd8839c1c08a3de
+16:24:46.806 plan 1 boardBytes 36806 startMs 121 writeMs 33.6 callMs 799 libReadMs 11.2 libPlanMs 775 libWriteMs 0.4 planBytes 2784 readMs 11.6 libWorkers 6
+16:25:05.377 plan 2 boardBytes 36806 startMs 0 writeMs 4.0 callMs 1008 libReadMs 0.8 libPlanMs 1005 libWriteMs 0.1 planBytes 2773 readMs 0.4 libWorkers 6
+16:25:20.043 plan 3 boardBytes 36865 startMs 0 writeMs 4.1 callMs 1093 libReadMs 0.8 libPlanMs 1091 libWriteMs 0.1 planBytes 2996 readMs 0.7 libWorkers 6
+16:25:44.928 plan 4 boardBytes 37039 startMs 0 writeMs 4.2 callMs 374 libReadMs 1.0 libPlanMs 371 libWriteMs 0.1 planBytes 1802 readMs 0.2 libWorkers 6

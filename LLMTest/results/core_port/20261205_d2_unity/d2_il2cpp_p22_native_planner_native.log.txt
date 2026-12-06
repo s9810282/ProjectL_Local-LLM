@@ -1,0 +1,5 @@
+18:35:37.166 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+18:35:37.797 plan 1 boardBytes 36806 startMs 78 writeMs 7.3 callMs 620 libReadMs 6.7 libPlanMs 610 libWriteMs 0.3 planBytes 2784 readMs 1.8 libWorkers 6
+18:35:56.570 plan 2 boardBytes 36806 startMs 0 writeMs 3.6 callMs 935 libReadMs 0.7 libPlanMs 934 libWriteMs 0.2 planBytes 2773 readMs 0.6 libWorkers 6
+18:36:11.218 plan 3 boardBytes 36865 startMs 0 writeMs 4.2 callMs 1019 libReadMs 0.9 libPlanMs 1018 libWriteMs 0.1 planBytes 2996 readMs 0.3 libWorkers 6
+18:36:36.109 plan 4 boardBytes 37039 startMs 0 writeMs 3.6 callMs 331 libReadMs 0.8 libPlanMs 329 libWriteMs 0.1 planBytes 1802 readMs 0.2 libWorkers 6

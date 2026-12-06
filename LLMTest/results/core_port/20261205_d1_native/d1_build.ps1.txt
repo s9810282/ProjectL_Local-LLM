@@ -1,0 +1,28 @@
+# D-1: build the measurement tool, the JIT planner host and the NativeAOT planner library from the repository sources.
+param([string[]]$What = @("harness", "host", "native"), [string]$NativeFolder = "native", [string]$NativeExtra = "")
+$ErrorActionPreference = "Continue"
+$What = @($What | ForEach-Object { $_.Split(",") })
+$root = "D:\Unity 6000.0.73f1\Local LLM"
+$d1 = Split-Path $PSCommandPath
+# NativeAOT link step: vcvarsall.bat calls vswhere.exe by bare name (see the design doc, section 11).
+$env:PATH = "C:\Program Files (x86)\Microsoft Visual Studio\Installer;" + $env:PATH
+foreach ($w in $What) {
+    $started = Get-Date
+    if ($w -eq "harness") {
+        $log = Join-Path $d1 "build_harness.txt"
+        & dotnet build (Join-Path $root "LLMTest\core_port\harness\Harness") -c Release -p:ResearchDevelopment=true --artifacts-path (Join-Path $d1 "harness") -nologo -v m 2>&1 | Out-File -FilePath $log -Encoding utf8
+    } elseif ($w -eq "host") {
+        $log = Join-Path $d1 "build_host.txt"
+        & dotnet build (Join-Path $root "LLMTest\core_port\planner_host") -c Release -p:ResearchDevelopment=true --artifacts-path (Join-Path $d1 "host") -nologo -v m 2>&1 | Out-File -FilePath $log -Encoding utf8
+    } else {
+        $log = Join-Path $d1 "build_$NativeFolder.txt"
+        $arguments = @("publish", (Join-Path $root "LLMTest\core_port\planner_native"), "-c", "Release", "-p:ResearchDevelopment=true", "--artifacts-path", (Join-Path $d1 $NativeFolder), "-nologo", "-v", "m")
+        if ($NativeExtra -ne "") { $arguments += $NativeExtra }
+        & dotnet @arguments 2>&1 | Out-File -FilePath $log -Encoding utf8
+    }
+    $code = $LASTEXITCODE
+    $seconds = [int]((Get-Date) - $started).TotalSeconds
+    $errors = @(Select-String -Path $log -Pattern "error [A-Z]+\d+").Count
+    $warnings = @(Select-String -Path $log -Pattern "warning [A-Z]+\d+").Count
+    Write-Host "## $w exit $code seconds $seconds error-lines $errors warning-lines $warnings"
+}

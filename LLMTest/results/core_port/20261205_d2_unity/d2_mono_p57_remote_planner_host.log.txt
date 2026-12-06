@@ -1,0 +1,6 @@
+18:09:02.633 warm folder C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\warm
+18:09:02.812 hello host C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerHost\bin\PlannerHost\release\ProjectL.PlannerHost.exe runtime .NET 8.0.7 workers 6 fingerprint 1749:3dd8839c1c08a3de
+18:09:02.813 prestart startMs 183
+18:09:07.477 warmed 3 of 3 ms 4695
+18:10:13.629 plan 1 boardBytes 37638 startMs 0 writeMs 31.1 waitMs 940 hostReadMs 1.7 hostPlanMs 927 hostWriteMs 8.0 planBytes 3428 readMs 7.3 hostWorkers 6
+18:10:45.738 plan 2 boardBytes 39086 startMs 0 writeMs 3.8 waitMs 709 hostReadMs 2.2 hostPlanMs 706 hostWriteMs 0.4 planBytes 3603 readMs 0.5 hostWorkers 6

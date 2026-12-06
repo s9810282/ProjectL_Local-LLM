@@ -1,0 +1,30 @@
+  Determining projects to restore...
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Application\Application.csproj을(를) 77밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Contracts\Contracts.csproj을(를) 72밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Domain\Domain.csproj을(를) 77밀리초 동안 복원했습니다.
+  D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj을(를) 272밀리초 동안 복원했습니다.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d3\harness_rel\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d3\harness_rel\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d3\harness_rel\bin\Application\release\ProjectL.Core.Application.dll
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\BattleEnvironmentPreparationTests.cs(564,53): warning CS0028: 'BattleEnvironmentPreparationTests.Main(int)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\BattlePreparationRuleTests.cs(398,53): warning CS0028: 'BattlePreparationRuleTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\CharacterOwnershipLimitTests.cs(14,49): warning CS0028: 'CharacterOwnershipLimitTests.Main(EntityKey)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\ContractWithPreservationTests.cs(22,53): warning CS0028: 'ContractWithPreservationTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\MainDeckInitialPlacementTests.cs(158,53): warning CS0028: 'MainDeckInitialPlacementTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\MainSpecializationContractTests.cs(254,45): warning CS0028: 'MainSpecializationContractTests.Main(CategoryKey?, int, EntityKey, int, int, int, OwnedTraitGrowth)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\ReconstructionReviveKnockbackTests.cs(175,45): warning CS0028: 'ReconstructionReviveKnockbackTests.Main(CellCoord)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+  Harness -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d3\harness_rel\bin\Harness\release\ProjectL.Tests.Core.dll
+
+빌드했습니다.
+
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\BattleEnvironmentPreparationTests.cs(564,53): warning CS0028: 'BattleEnvironmentPreparationTests.Main(int)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\BattlePreparationRuleTests.cs(398,53): warning CS0028: 'BattlePreparationRuleTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\CharacterOwnershipLimitTests.cs(14,49): warning CS0028: 'CharacterOwnershipLimitTests.Main(EntityKey)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\ContractWithPreservationTests.cs(22,53): warning CS0028: 'ContractWithPreservationTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\MainDeckInitialPlacementTests.cs(158,53): warning CS0028: 'MainDeckInitialPlacementTests.Main()'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\MainSpecializationContractTests.cs(254,45): warning CS0028: 'MainSpecializationContractTests.Main(CategoryKey?, int, EntityKey, int, int, int, OwnedTraitGrowth)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+D:\Unity 6000.0.73f1\Local LLM\Assets\Tests\EditMode\ReconstructionReviveKnockbackTests.cs(175,45): warning CS0028: 'ReconstructionReviveKnockbackTests.Main(CellCoord)'의 시그니처가 잘못되어 진입점이 될 수 없습니다. [D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\harness\Harness\Harness.csproj]
+    경고 7개
+    오류 0개
+
+경과 시간: 00:00:13.36

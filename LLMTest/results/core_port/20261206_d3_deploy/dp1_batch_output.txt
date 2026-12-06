@@ -1,0 +1,119 @@
+## source dll C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll bytes 55454720 sha256 DB357E9014090EBEF0E823A8593D0AA6ABB7689A4203254253503773623E2E4C
+## IL2CPP_P22 copied to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P22\ProjectL_Research_Data\Plugins\x86_64\ProjectLPlannerNative.dll same bytes True
+## IL2CPP_P30 copied to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P30\ProjectL_Research_Data\Plugins\x86_64\ProjectLPlannerNative.dll same bytes True
+## IL2CPP_P57 copied to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_P57\ProjectL_Research_Data\Plugins\x86_64\ProjectLPlannerNative.dll same bytes True
+## MONO_P22 copied to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_P22\ProjectL_Research_Data\Plugins\x86_64\ProjectLPlannerNative.dll same bytes True
+## d3_il2cpp_p22_on before: keyboard device nodes 8, game processes left from earlier 0, free memory 20063 MB
+## d3_il2cpp_p22_on start 16:14:44 backend il2cpp mode on rounds 6 hid [13 interfaces answered], waited for python 0 s
+## d3_il2cpp_p22_on done=True cpu samples	15	over90	0	max	48.4
+## d3_il2cpp_p22_on before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d3_il2cpp_p22_on game start 16:14:45.213
+## d3_il2cpp_p22_on game peakWorkingSetMB 2541
+## d3_il2cpp_p22_on host none
+## d3_il2cpp_p22_on end close exitedAfterMs 0 closedByItself True
+## d3_il2cpp_p22_on after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 110개: 중간 4.1ms, 90% 4.7ms, 가장 김 5.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+waitFrames count=634 median=3.8ms p99=5.9ms max=7.4ms over8.3=0 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 121개: 중간 4.3ms, 90% 4.8ms, 가장 김 5.5ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.1s
+[턴 계획 AI] 준비 시작부터 결정까지 1.1초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 129개: 중간 4.2ms, 90% 4.9ms, 가장 김 5.7ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 42개: 중간 4.3ms, 90% 4.8ms, 가장 김 5.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.4s
+waitFramesAll count=2784 median=4.1ms p99=5.8ms max=11.0ms over8.3=1 over16.7=0 over33=0
+## d3_il2cpp_p22_on python cpu-seconds during run 0, run seconds 167, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20063 MB
+## d3_il2cpp_p22_on log: 16:15:13.810 hello library on workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d3_il2cpp_p22_on log: 16:15:14.633 plan 1 boardBytes 36806 startMs 98 writeMs 12.3 callMs 805 libReadMs 8.4 libPlanMs 794 libWriteMs 0.5 planBytes 2784 readMs 3.4 libWorkers 6
+## d3_il2cpp_p22_on log: plan lines 4
+## d3_il2cpp_p22_on left: [after5s game 0 crashHandler 0 plannerHost 0] games now 0
+## set one:il2cpp:p22:on:6 finished 16:17:31
+## d3_il2cpp_p30_on before: keyboard device nodes 8, game processes left from earlier 0, free memory 20292 MB
+## d3_il2cpp_p30_on start 16:17:53 backend il2cpp mode on rounds 6 hid [13 interfaces answered], waited for python 0 s
+## d3_il2cpp_p30_on done=True cpu samples	13	over90	0	max	46.7
+## d3_il2cpp_p30_on before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d3_il2cpp_p30_on game start 16:17:54.296
+## d3_il2cpp_p30_on game peakWorkingSetMB 2671
+## d3_il2cpp_p30_on host none
+## d3_il2cpp_p30_on end close exitedAfterMs 0 closedByItself True
+## d3_il2cpp_p30_on after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 2.1초, 정산 1482번, 판 매김 282번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 205개: 중간 4.9ms, 90% 5.9ms, 가장 김 8.5ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=2.1s
+waitFrames count=753 median=4.7ms p99=6.9ms max=8.5ms over8.3=1 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 2.1초, 정산 2154번, 판 매김 319번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 203개: 중간 5.0ms, 90% 5.8ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=2.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.6초, 정산 474번, 판 매김 146번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 65개: 중간 4.9ms, 90% 5.4ms, 가장 김 5.8ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.7s
+waitFramesAll count=1521 median=4.8ms p99=7.0ms max=8.5ms over8.3=1 over16.7=0 over33=0
+## d3_il2cpp_p30_on python cpu-seconds during run 0, run seconds 150, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20292 MB
+## d3_il2cpp_p30_on log: 16:18:15.438 hello library on workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d3_il2cpp_p30_on log: 16:18:17.431 plan 1 boardBytes 40942 startMs 87 writeMs 9.3 callMs 1977 libReadMs 10.5 libPlanMs 1964 libWriteMs 0.5 planBytes 3174 readMs 3.1 libWorkers 6
+## d3_il2cpp_p30_on log: plan lines 3
+## d3_il2cpp_p30_on left: [after5s game 0 crashHandler 0 plannerHost 0] games now 0
+## set one:il2cpp:p30:on:6 finished 16:20:23
+## d3_il2cpp_p57_on before: keyboard device nodes 8, game processes left from earlier 0, free memory 20254 MB
+## d3_il2cpp_p57_on start 16:20:45 backend il2cpp mode on rounds 6 hid [13 interfaces answered], waited for python 0 s
+## d3_il2cpp_p57_on done=True cpu samples	16	over90	0	max	31.1
+## d3_il2cpp_p57_on before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d3_il2cpp_p57_on game start 16:20:46.415
+## d3_il2cpp_p57_on game peakWorkingSetMB 2617
+## d3_il2cpp_p57_on host none
+## d3_il2cpp_p57_on end close exitedAfterMs 0 closedByItself True
+## d3_il2cpp_p57_on after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 2588번, 판 매김 1743번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 104개: 중간 4.9ms, 90% 6.1ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+waitFrames count=569 median=4.4ms p99=7.4ms max=7.9ms over8.3=0 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.8초, 정산 1871번, 판 매김 1168번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 77개: 중간 5.1ms, 90% 5.9ms, 가장 김 6.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=4.6s
+waitFramesAll count=1730 median=4.3ms p99=6.7ms max=7.9ms over8.3=0 over16.7=0 over33=0
+## d3_il2cpp_p57_on python cpu-seconds during run 0, run seconds 182, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20254 MB
+## d3_il2cpp_p57_on log: 16:21:54.415 hello library on workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d3_il2cpp_p57_on log: 16:21:55.371 plan 1 boardBytes 37639 startMs 87 writeMs 8.1 callMs 943 libReadMs 7.9 libPlanMs 933 libWriteMs 0.4 planBytes 3428 readMs 2.0 libWorkers 6
+## d3_il2cpp_p57_on log: plan lines 2
+## d3_il2cpp_p57_on left: [after5s game 0 crashHandler 0 plannerHost 0] games now 0
+## set one:il2cpp:p57:on:6 finished 16:23:47
+## d3_mono_p22_on before: keyboard device nodes 8, game processes left from earlier 0, free memory 20254 MB
+## d3_mono_p22_on start 16:24:09 backend mono mode on rounds 6 hid [13 interfaces answered], waited for python 0 s
+## d3_mono_p22_on done=True cpu samples	15	over90	0	max	43.7
+## d3_mono_p22_on before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d3_mono_p22_on game start 16:24:10.555
+## d3_mono_p22_on game peakWorkingSetMB 2577
+## d3_mono_p22_on host none
+## d3_mono_p22_on end close exitedAfterMs 0 closedByItself True
+## d3_mono_p22_on after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 108개: 중간 4.2ms, 90% 5.9ms, 가장 김 7.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.0s
+waitFrames count=621 median=3.9ms p99=7.6ms max=14.1ms over8.3=3 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 117개: 중간 4.3ms, 90% 4.9ms, 가장 김 5.8ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.0s
+[턴 계획 AI] 준비 시작부터 결정까지 1.1초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 127개: 중간 4.2ms, 90% 4.9ms, 가장 김 7.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 45개: 중간 4.1ms, 90% 4.9ms, 가장 김 7.2ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 1개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.4s
+waitFramesAll count=2816 median=4.0ms p99=6.6ms max=16.4ms over8.3=4 over16.7=0 over33=0
+## d3_mono_p22_on python cpu-seconds during run 0, run seconds 175, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20254 MB
+## d3_mono_p22_on log: 16:24:45.946 hello library on workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d3_mono_p22_on log: 16:24:46.806 plan 1 boardBytes 36806 startMs 121 writeMs 33.6 callMs 799 libReadMs 11.2 libPlanMs 775 libWriteMs 0.4 planBytes 2784 readMs 11.6 libWorkers 6
+## d3_mono_p22_on log: plan lines 4
+## d3_mono_p22_on left: [after5s game 0 crashHandler 0 plannerHost 0] games now 0
+## set one:mono:p22:on:6 finished 16:27:04
+## DP1 finished 16:27:04
+
+[exited with code 0]

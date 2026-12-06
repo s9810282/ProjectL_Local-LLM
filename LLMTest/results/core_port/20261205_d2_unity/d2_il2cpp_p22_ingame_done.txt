@@ -1,0 +1,57 @@
+status=ok-stalled problems=0
+player development=True gc=auto screen=1920x1080
+note wait deck=False field=True
+note wait canSelect=False
+placeTry cell=6,0 screen=640,323 units=7
+placeTry cell=5,0 screen=592,356 units=7
+placeTry cell=7,0 screen=688,289 units=7
+placeTry cell=4,0 screen=545,390 units=7
+recorders=2478 timeMarkers=3461 jitNames=
+mainPlaced attempt=4 units=8
+atMainPlaced prewarm off now=22.42s
+gc requested=auto actual=unchanged incremental=True heapMB=24 usedMB=23
+spike round=1 wait t=0.59s ms=8.7 gc=0 | PlayerLoop=8.6; TimeUpdate.WaitForLastPresentationAndUpdateTime=5.8; PostLateUpdate.FinishFrameRendering=1.8; Inl_UniversalRenderTotal=1.7; Inl_RenderCameraStack=1.7; CPU Render Thread Frame Time=1.5; Inl_ScriptableRenderContext.Submit=0.8; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.6; ExecuteRenderGraph=0.6; RenderLoop.ScheduleDraw=0.4
+[턴 계획 AI] 준비 시작부터 결정까지 5.3초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 694개: 중간 3.4ms, 90% 5.1ms, 가장 김 8.7ms, 8.3ms 넘음 1개 | GC 수집 있던 프레임 386개(그중 8.3ms 넘음 0개)
+round=1 atDecision heapMB=24 usedMB=23 collections=388
+lastSubmitToDecision=5.4s
+waitFrames count=1774 median=3.4ms p99=6.4ms max=8.7ms over8.3=1 over16.7=0 over33=0
+spike round=1 after t=0.02s ms=8.9 gc=0 | PlayerLoop=8.8; Core.Calc.EnemyActionExecution=8.3; Update.ScriptRunBehaviourUpdate=6.4; BehaviourUpdate=6.4; PostLateUpdate.FinishFrameRendering=1.6; CPU Render Thread Frame Time=1.6; Inl_UniversalRenderTotal=1.5; Inl_RenderCameraStack=1.5; Core.Combat.Publish=0.8; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.7; Inl_ScriptableRenderContext.Submit=0.7; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.6; ExecuteRenderGraph=0.6; GC.Alloc=0.6; Core.Calc.ProjectionCurrentInput=0.6; Core.Calc.MovementUndoReconcile=0.4; Core.Combat.AssembleInput=0.4; RenderLoop.ScheduleDraw=0.4; Combat.Action.Playback.Enemy.Character.Moved.Dispatch=0.3
+recorders=2489 timeMarkers=3472 jitNames=
+[턴 계획 AI] 준비 시작부터 결정까지 7.9초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 1060개: 중간 3.5ms, 90% 4.6ms, 가장 김 6.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 480개(그중 8.3ms 넘음 0개)
+round=2 atDecision heapMB=24 usedMB=24 collections=872
+lastSubmitToDecision=12.9s
+spike round=2 after t=0.02s ms=8.5 gc=0 | Core.Calc.EnemyActionExecution=8.8; PlayerLoop=8.4; Update.ScriptRunBehaviourUpdate=5.9; BehaviourUpdate=5.9; PostLateUpdate.FinishFrameRendering=1.8; Inl_UniversalRenderTotal=1.7; Inl_RenderCameraStack=1.7; CPU Render Thread Frame Time=1.6; Inl_ScriptableRenderContext.Submit=0.9; Core.Combat.Publish=0.8; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.6; ExecuteRenderGraph=0.6; GC.Alloc=0.6; Core.Calc.ProjectionCurrentInput=0.6; RenderLoop.ScheduleDraw=0.5; Core.Calc.MovementUndoReconcile=0.4; Core.Combat.AssembleInput=0.4
+spike round=2 after t=5.37s ms=8.7 gc=1 | PlayerLoop=8.6; Core.Calc.EnemyActionExecution=6.2; Update.ScriptRunBehaviourUpdate=5.9; BehaviourUpdate=5.9; Core.Combat.AssembleInput=2.0; PostLateUpdate.FinishFrameRendering=1.8; CPU Render Thread Frame Time=1.8; Inl_UniversalRenderTotal=1.7; Inl_RenderCameraStack=1.7; GC.Collect=1.4; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; Inl_ScriptableRenderContext.Submit=0.8; Core.Combat.Publish=0.8; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.6; ExecuteRenderGraph=0.6; RenderLoop.ScheduleDraw=0.5; GC.Alloc=0.4; Core.Calc.CommandCompletion=0.4; Core.Calc.ProjectionCurrentInput=0.4; Core.Calc.MovementUndoReconcile=0.4
+recorders=2490 timeMarkers=3473 jitNames=
+[턴 계획 AI] 준비 시작부터 결정까지 8.0초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 1060개: 중간 3.5ms, 90% 4.7ms, 가장 김 7.4ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 494개(그중 8.3ms 넘음 0개)
+round=3 atDecision heapMB=25 usedMB=24 collections=1371
+lastSubmitToDecision=8.0s
+spike round=3 after t=0.02s ms=8.7 gc=0 | Core.Calc.EnemyActionExecution=8.9; PlayerLoop=8.6; Update.ScriptRunBehaviourUpdate=6.2; BehaviourUpdate=6.2; PostLateUpdate.FinishFrameRendering=1.7; Inl_UniversalRenderTotal=1.6; Inl_RenderCameraStack=1.6; CPU Render Thread Frame Time=1.5; Core.Combat.Publish=0.8; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; Inl_ScriptableRenderContext.Submit=0.7; GC.Alloc=0.6; Core.Calc.ProjectionCurrentInput=0.6; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.5; ExecuteRenderGraph=0.5; Core.Calc.MovementUndoReconcile=0.4; Core.Combat.AssembleInput=0.4; RenderLoop.ScheduleDraw=0.4
+recorders=2496 timeMarkers=3479 jitNames=
+[턴 계획 AI] 준비 시작부터 결정까지 2.5초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 323개: 중간 3.5ms, 90% 4.7ms, 가장 김 6.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 138개(그중 8.3ms 넘음 0개)
+round=4 atDecision heapMB=26 usedMB=26 collections=1514
+lastSubmitToDecision=2.5s
+recorders=2502 timeMarkers=3500 jitNames=
+gcEnd heapMB=28 usedMB=27 collections=1519
+waitFramesAll count=8572 median=3.4ms p99=6.2ms max=8.7ms over8.3=1 over16.7=0 over33=0
+afterFrames count=37283 median=3.1ms p99=4.6ms max=8.9ms over8.3=4 over16.7=0 over33=0
+prewarm off
+watch Core.Calc.EnemyActionExecution first=8.3ms laterFrames=24 laterMax=8.9ms laterMean=5.40ms
+watch Core.Combat.Advance first=1.6ms laterFrames=7 laterMax=3.7ms laterMean=2.51ms
+watch Combat.Action.Playback.Player.Character.Died.Dispatch first=3.2ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Combat.Action.Playback.Player.Character.Died.Handle first=3.1ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Combat.Result.PresentEvent first=0.1ms laterFrames=36 laterMax=3.1ms laterMean=0.30ms
+watch Core.Calc.EnemyPreparation first=2.0ms laterFrames=3165 laterMax=3.1ms laterMean=0.01ms
+watch Combat.Action.Playback.Player.Character.Died.Begin first=2.7ms laterFrames=0 laterMax=0.0ms laterMean=0.00ms
+watch Core.Combat.Publish first=0.7ms laterFrames=37 laterMax=2.6ms laterMean=0.86ms
+watch Core.Combat.Command first=1.6ms laterFrames=4 laterMax=2.5ms laterMean=2.01ms
+watch Core.Combat.AssembleInput first=0.3ms laterFrames=67 laterMax=2.0ms laterMean=0.39ms
+watch Core.Combat.Calculate first=0.6ms laterFrames=12 laterMax=1.4ms laterMean=0.83ms
+watch Combat.Result.Finalize first=0.7ms laterFrames=37 laterMax=1.3ms laterMean=0.67ms
+watch Core.Calc.EnemySourceValidation first=0.0ms laterFrames=19448 laterMax=1.2ms laterMean=0.01ms
+watch Combat.Action.Playback.Enemy.Attack.Handle first=1.1ms laterFrames=3 laterMax=0.1ms laterMean=0.14ms
+watch Core.Combat.Preview first=0.8ms laterFrames=4 laterMax=1.0ms laterMean=0.93ms

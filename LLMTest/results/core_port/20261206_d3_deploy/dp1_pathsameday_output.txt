@@ -1,0 +1,32 @@
+## d3_il2cpp_p22_native_pathsameday before: keyboard device nodes 8, game processes left from earlier 0, free memory 20334 MB
+## d3_il2cpp_p22_native_pathsameday start 16:28:05 backend il2cpp mode native rounds 6 hid [13 interfaces answered], waited for python 0 s
+## d3_il2cpp_p22_native_pathsameday done=True cpu samples	14	over90	0	max	44.3
+## d3_il2cpp_p22_native_pathsameday before game 0 crashHandlerOfOthers 0 plannerHost 0
+## d3_il2cpp_p22_native_pathsameday game start 16:28:05.918
+## d3_il2cpp_p22_native_pathsameday game peakWorkingSetMB 2513
+## d3_il2cpp_p22_native_pathsameday host none
+## d3_il2cpp_p22_native_pathsameday end close exitedAfterMs 0 closedByItself True
+## d3_il2cpp_p22_native_pathsameday after5s game 0 crashHandler 0 plannerHost 0
+status=ok-stalled problems=0
+[턴 계획 AI] 준비 시작부터 결정까지 0.9초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 103개: 중간 4.3ms, 90% 6.2ms, 가장 김 7.1ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.9s
+waitFrames count=606 median=3.8ms p99=6.9ms max=7.4ms over8.3=0 over16.7=0 over33=0
+[턴 계획 AI] 준비 시작부터 결정까지 1.0초, 정산 870번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 121개: 중간 4.3ms, 90% 4.9ms, 가장 김 6.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=6.1s
+[턴 계획 AI] 준비 시작부터 결정까지 1.1초, 정산 805번, 판 매김 219번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 132개: 중간 4.2ms, 90% 4.7ms, 가장 김 5.6ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=1.1s
+[턴 계획 AI] 준비 시작부터 결정까지 0.4초, 정산 332번, 판 매김 90번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 45개: 중간 4.1ms, 90% 4.7ms, 가장 김 5.0ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 0개(그중 8.3ms 넘음 0개)
+lastSubmitToDecision=0.4s
+waitFramesAll count=2825 median=4.0ms p99=6.4ms max=7.4ms over8.3=0 over16.7=0 over33=0
+## d3_il2cpp_p22_native_pathsameday python cpu-seconds during run 0, run seconds 165, hid [13 interfaces answered], waited for python 0 s, keyboard device nodes 8, games left before 0, free memory before 20334 MB
+## d3_il2cpp_p22_native_pathsameday log: 16:28:32.002 hello library C:\Users\User\AppData\Local\Temp\ProjectL_ResearchPlannerNative\ProjectLPlannerNative.dll workers 6 fingerprint 1749:3dd8839c1c08a3de
+## d3_il2cpp_p22_native_pathsameday log: 16:28:32.798 plan 1 boardBytes 36806 startMs 104 writeMs 10.7 callMs 780 libReadMs 8.4 libPlanMs 766 libWriteMs 0.4 planBytes 2784 readMs 2.8 libWorkers 6
+## d3_il2cpp_p22_native_pathsameday log: plan lines 4
+## d3_il2cpp_p22_native_pathsameday left: [after5s game 0 crashHandler 0 plannerHost 0] games now 0
+## set one:il2cpp:p22:native:6:pathsameday finished 16:30:49
+
+[exited with code 0]

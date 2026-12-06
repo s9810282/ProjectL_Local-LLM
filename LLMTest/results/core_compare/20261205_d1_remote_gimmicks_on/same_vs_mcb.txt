@@ -1,0 +1,17 @@
+D-1에서 고친 코드(소스 지문 계산, 계획 함수 묶기, 네이티브 DLL 연결)를 넣은 뒤의 내보내기를 12-02의 게임 안 계산 기록과 견준 결과 (2026-12-05 15:31~15:38, IL2CPP·배포 설계 §13, 판정 선 P1의 Unity 쪽)
+
+조건: 측정 15판(1120~1134) x Hold·Advance·Fight x 6라운드, TurnPlanner, 기믹 켬, Unity 배치 EditMode.
+      실행 인자 -researchPlannerHost(이번에 고친 소스로, 개발 빌드 조건으로 빌드한 지금 꼴 계획 프로그램). 프로세스는 논리 코어 10개로 묶었고, 계획 프로그램은 일꾼 4명으로 돌았다.
+      -researchPlannerNative는 주지 않았다. 그러니 이 실행이 보는 것은 "고친 코드가 Unity에서 컴파일되고, Unity 쪽 소스 지문이 계획 프로그램과 같고, 결정이 전과 같은가"다.
+      네이티브 DLL을 Unity 안에서 부르는 것은 보지 않았다(D-2).
+견준 것: results/core_compare/20261202_mcb_gimmicks_on (12-02, 게임 안 계산)
+
+python LLMTest/tools/core_compare.py same LLMTest/results/core_compare/20261202_mcb_gimmicks_on LLMTest/results/core_compare/20261205_d1_remote_gimmicks_on
+결정 줄 1195 / 1195, 같은 줄 1195/1195, 계획 175개 중 행동 순서가 같은 것 175
+
+계획 175개가 모두 계획 프로그램에서 세워졌다(planner_host.log: 인사 1줄, 요청 175줄, 꺼짐 0). 소스 지문이 달랐다면 꺼졌을 것이다.
+계획을 기다린 시간의 합 141.8초(가장 긴 것 2.97초), 그 가운데 계획 프로그램이 잰 계획 시간 141.3초.
+소스 지문 1749:3dd8839c1c08a3de(meta.json). 12-04까지는 1748:13ae19620f42d684였다. 형식 하나(PlannerNative)가 더해져 바뀌었다.
+Unity 종료 값 0, 시험 1개 통과, 컴파일 오류 0, 내보내기 전체 387초. CPU 표본 39개, 90% 넘음 0, 최대 71.4%.
+Unity 배치 실행이 고쳐 쓴 무관한 에셋 셋(FMOD 이벤트 목록, SCDream7 글꼴, com.unity.sequences 설정)은 git checkout으로 되돌렸다.
+unity.log와 results.xml은 지웠고 jsonl 셋은 앞 기록들처럼 gzip으로 묶었다.

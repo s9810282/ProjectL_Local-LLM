@@ -1,0 +1,2 @@
+18:30:40	38.1
+cpu samples	1	over90	0	max	38.1

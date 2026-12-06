@@ -1,0 +1,23 @@
+--- Assets/ResearchEnemyPlanner/PlannerRemoteProtocol.cs (repository, unchanged)
++++ probe_aot/PlannerRemoteProtocol.cs (scratch copy used only for v3c)
+@@ -153,16 +153,8 @@
+             Assembly home = typeof(PlannerRemoteProtocol).Assembly;
+             var assemblies = new List<Assembly> { home };
+-            foreach (AssemblyName name in home.GetReferencedAssemblies())
+-            {
+-                if (!name.Name.StartsWith("ProjectL.", StringComparison.Ordinal)) continue;
+-                try
+-                {
+-                    assemblies.Add(Assembly.Load(name));
+-                }
+-                catch (Exception)
+-                {
+-                    // 못 읽은 어셈블리는 지문에서 빠진다. 두 쪽이 같은 꼴로 빠지지 않으면 지문이 달라져 드러난다.
+-                }
+-            }
++            // D-0 probe copy only (not the repository file): NativeAOT does not support Assembly.GetReferencedAssemblies().
++            // Name the two other Core assemblies by one type each instead.
++            assemblies.Add(typeof(ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.CombatCommandInput).Assembly);
++            assemblies.Add(typeof(ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Artifact.ArtifactPlacementRules).Assembly);
+             ulong hash = 14695981039346656037UL;
+             int count = 0;

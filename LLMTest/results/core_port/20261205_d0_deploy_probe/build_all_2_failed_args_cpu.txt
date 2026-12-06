@@ -1,0 +1,2 @@
+14:24:25	40
+samples	1	over90	0	max	40	seconds	1	exit	0

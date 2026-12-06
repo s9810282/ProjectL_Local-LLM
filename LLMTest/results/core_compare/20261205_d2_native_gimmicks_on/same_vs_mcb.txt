@@ -1,0 +1,17 @@
+계획 DLL을 켠 내보내기를 12-02의 게임 안 계산 기록과 견준 결과 (2026-12-05 16:33~16:37, IL2CPP·배포 설계 §16 UN1, 판정 선 U1)
+
+조건: 측정 15판(1120~1134) x Hold·Advance·Fight x 6라운드, TurnPlanner, 기믹 켬, Unity 배치 EditMode.
+      실행 인자 -researchPlannerNative(지금 소스로, 개발 빌드 조건으로 빌드한 NativeAOT DLL, ProjectLPlannerNative.dll 52.9MB).
+      프로세스는 논리 코어 10개로 묶었다. DLL의 일꾼은 6명이었다(Unity의 Mono가 논리 코어를 16개로 알려 주었다).
+      Unity의 Mono 실행기 안에서 이 DLL을 올리고 부른 첫 실행이다.
+견준 것: results/core_compare/20261202_mcb_gimmicks_on (12-02, 게임 안 계산)
+
+python LLMTest/tools/core_compare.py same LLMTest/results/core_compare/20261202_mcb_gimmicks_on LLMTest/results/core_compare/20261205_d2_native_gimmicks_on
+결정 줄 1195 / 1195, 같은 줄 1195/1195, 계획 175개 중 행동 순서가 같은 것 175
+
+계획 175개가 모두 DLL에서 세워졌다(planner_native.log: 인사 1줄, 요청 175줄, 꺼짐 0). 소스 지문 1749:3dd8839c1c08a3de로 Unity 쪽과 DLL이 같다.
+DLL을 부른 시간의 합 133.8초(가장 긴 것 2.35초), 그 가운데 DLL이 잰 계획 시간 133.3초. 게임 쪽에서 판을 바이트로 바꾸는 데 평균 4.3ms(맨 처음 37ms), 계획을 되살리는 데 평균 0.4ms.
+(같은 내보내기를 지금 꼴 계획 프로그램으로 돌린 것은 141.8초였다, 20261205_d1_remote_gimmicks_on. 일꾼 수가 다르다: 프로그램 4명, DLL 6명.)
+Unity 종료 값 0, 시험 1개 통과, 컴파일 오류 0, 내보내기 전체 239초. CPU 표본 24개, 90% 넘음 0, 최대 54%. 시스템 오류 창은 뜨지 않았다.
+Unity 배치 실행이 고쳐 쓴 무관한 에셋 셋(FMOD 이벤트 목록, SCDream7 글꼴, com.unity.sequences 설정)은 git checkout으로 되돌렸다.
+unity.log와 results.xml은 지웠고 jsonl 셋은 앞 기록들처럼 gzip으로 묶었다.

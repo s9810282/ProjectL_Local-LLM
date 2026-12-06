@@ -1,0 +1,25 @@
+계획 DLL이 기대는 파일과 내보내는 함수 (2026-12-05 19시 무렵, Visual Studio의 dumpbin /dependents, /exports. 읽기만 했다)
+대상: %TEMP%/ProjectL_ResearchPlannerNative/ProjectLPlannerNative.dll, 55,454,720바이트(52.9MB). D-2 측정에 쓴 파일이다.
+
+기대는 DLL
+    ADVAPI32.dll
+    bcrypt.dll
+    KERNEL32.dll
+    ole32.dll
+    USER32.dll
+    api-ms-win-crt-heap-l1-1-0.dll
+    api-ms-win-crt-math-l1-1-0.dll
+    api-ms-win-crt-string-l1-1-0.dll
+    api-ms-win-crt-convert-l1-1-0.dll
+    api-ms-win-crt-runtime-l1-1-0.dll
+    api-ms-win-crt-stdio-l1-1-0.dll
+
+내보내는 함수
+    DotNetRuntimeDebugHeader
+    planner_cancel
+    planner_fingerprint
+    planner_last_error
+    planner_plan
+
+읽기: Windows 기본 DLL 다섯과 C 실행 라이브러리(api-ms-win-crt-*, Windows 10에 들어 있다)뿐이다. .NET 실행기나 Visual C++ 재배포 꾸러미(vcruntime140.dll 등)는 목록에 없다.
+이것은 파일 표를 본 것이다. .NET이 없는 다른 PC에서 실제로 돌려 본 것은 아니다(설계 문서 §18 R4).

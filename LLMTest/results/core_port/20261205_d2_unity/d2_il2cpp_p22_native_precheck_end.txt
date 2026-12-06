@@ -1,0 +1,6 @@
+before game 0 crashHandlerOfOthers 0 plannerHost 0
+game start 17:55:38.134
+game peakWorkingSetMB 1055
+host none
+end close exitedAfterMs 0 closedByItself True
+after5s game 0 crashHandler 0 plannerHost 0

@@ -1,0 +1,37 @@
+# D-1: run hostcheck (JIT planner host) or nativecheck (NativeAOT planner library, in-process) with the measurement tool,
+# bound to 10 cores at low priority, with a CPU log. Waits until python (another session's measurement) is quiet.
+param(
+    [Parameter(Mandatory = $true)][string]$Label,
+    [Parameter(Mandatory = $true)][string]$Mode,       # hostcheck | nativecheck
+    [string]$NativeFolder = "native_narrow"
+)
+$ErrorActionPreference = "Stop"
+$s = "C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad"
+$d1 = "$s\d1"
+$harness = "$d1\harness\bin\Harness\release\ProjectL.Tests.Core.exe"
+$hostExe = "$d1\host\bin\PlannerHost\release\ProjectL.PlannerHost.exe"
+$dll = "$d1\$NativeFolder\publish\PlannerNative\release_win-x64\ProjectL.PlannerNative.dll"
+$boards = "LLMTest/results/core_port/20261203_c0b_boards/p22,LLMTest/results/core_port/20261203_c0b_boards/p30,LLMTest/results/core_port/20261203_c0b_boards/p57"
+foreach ($f in @($harness, $hostExe, $dll)) { if (-not (Test-Path $f)) { throw "missing: $f" } }
+$out = "$d1\$Label.txt"; $cpu = "$d1\${Label}_cpu.txt"
+if (Test-Path $out) { throw "output already there: $out" }
+function Python-Cpu { $t = 0.0; Get-Process python -ErrorAction SilentlyContinue | ForEach-Object { try { $t += $_.CPU } catch { } }; return $t }
+# CPU seconds python processes used between two snapshots (per process id, so a process that ends does not make it negative;
+# what an ended process used after the first snapshot is not seen).
+function Python-Snapshot { $m = @{}; Get-Process python -ErrorAction SilentlyContinue | ForEach-Object { try { $m[$_.Id] = $_.CPU } catch { } }; return $m }
+function Python-Used($a, $b) { $u = 0.0; foreach ($k in $b.Keys) { $was = 0.0; if ($a.ContainsKey($k)) { $was = $a[$k] }; if ($b[$k] -gt $was) { $u += $b[$k] - $was } }; return $u }
+$quiet = 0; $waited = 0
+while ($quiet -lt 2) {
+    $a = Python-Cpu; Start-Sleep -Seconds 5; $b = Python-Cpu
+    if (($b - $a) -lt 0.5) { $quiet++ } else { $quiet = 0; $waited += 5 }
+    if ($waited -gt 900) { Write-Host "## $Label ABORT: python stayed busy for 15 minutes"; exit 4 }
+}
+if ($Mode -eq "hostcheck") { $arguments = "hostcheck `"$hostExe`" $boards 3 --workers 6" }
+else { $arguments = "nativecheck $boards 3 -researchPlannerNative `"$dll`" -researchPlannerNativeWorkers 6 -researchPlannerNativeLog `"$d1\${Label}_native.log`"" }
+$before = Python-Snapshot
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$s\run_limited.ps1" -Exe $harness -Arguments $arguments -Out $out -Cpu $cpu -Affinity 0x3FF | ForEach-Object { Write-Host "## $Label cpu: $_" }
+$code = $LASTEXITCODE
+$used = [Math]::Round((Python-Used $before (Python-Snapshot)), 1)
+Add-Content -Path $cpu -Value "python cpu-seconds during run`t$used`twaited for python s`t$waited`tharness exit`t$code" -Encoding ascii
+Write-Host "## $Label exit $code, python cpu-seconds $used, waited $waited s; planner hosts left: $(@(Get-Process ProjectL.PlannerHost -ErrorAction SilentlyContinue).Count)"
+exit $code

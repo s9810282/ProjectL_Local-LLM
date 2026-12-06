@@ -1,0 +1,24 @@
+# Runs a program with the Windows error dialogs turned off for it and its children (the error mode is inherited),
+# so a crashing probe build ends at once instead of waiting behind a system error box.
+param([Parameter(Mandatory = $true)][string]$Exe, [string]$Arguments = "", [int]$TimeoutSeconds = 15)
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ProbeErrorMode
+{
+    [DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);
+}
+"@
+# SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+[void][ProbeErrorMode]::SetErrorMode(0x8003)
+$info = New-Object System.Diagnostics.ProcessStartInfo
+$info.FileName = $Exe; $info.Arguments = $Arguments; $info.UseShellExecute = $false
+$info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+$p = [System.Diagnostics.Process]::Start($info)
+$p.StandardInput.Close()
+$err = $p.StandardError.ReadToEndAsync()
+$watch = [System.Diagnostics.Stopwatch]::StartNew()
+if (-not $p.WaitForExit($TimeoutSeconds * 1000)) { $p.Kill(); Write-Host "STILL RUNNING after $TimeoutSeconds s (killed): the error box was not suppressed"; exit 9 }
+Write-Host ("exited after {0} ms with code 0x{1:X8}" -f $watch.ElapsedMilliseconds, $p.ExitCode)
+$text = $err.Result; if ($text.Length -gt 300) { $text = $text.Substring(0, 300) }
+Write-Host $text

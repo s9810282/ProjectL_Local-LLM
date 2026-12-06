@@ -1,0 +1,9 @@
+  Determining projects to restore...
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  복원할 모든 프로젝트가 최신 상태입니다.
+C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\probe\PlannerHostProbe.csproj : warning NU1903: 'Microsoft.DotNet.ILCompiler' 8.0.7 패키지에 알려진 높은 심각도 취약성인 https://github.com/advisories/GHSA-p3jp-9v83-76w9이(가) 있습니다.
+  Contracts -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Contracts\release\ProjectL.Core.Contracts.dll
+  Domain -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Domain\release\ProjectL.Core.Domain.dll
+  Application -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\Application\release\ProjectL.Core.Application.dll
+  PlannerHostProbe -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\bin\PlannerHostProbe\release_win-x64\ProjectL.PlannerHost.dll
+  PlannerHostProbe -> C:\Users\User\AppData\Local\Temp\claude\614e553a36c43366\11f5a462-6426-4452-aac7-685ae7e6c9ec\scratchpad\d0\v3a\publish\PlannerHostProbe\release_win-x64\

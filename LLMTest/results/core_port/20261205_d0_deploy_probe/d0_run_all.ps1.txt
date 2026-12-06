@@ -1,0 +1,18 @@
+# D-0 measurement sequence. hostcheck: v0, v1, v2, v1t, v3c, v0 again (drift). warmcheck: v0, v1, v2, v3c.
+$d0 = Split-Path $PSCommandPath
+$pub = "publish\PlannerHostProbe\release_win-x64\ProjectL.PlannerHost.exe"
+$exe = @{
+    v0  = Join-Path $d0 "v0\bin\PlannerHost\release\ProjectL.PlannerHost.exe"
+    v1  = Join-Path $d0 "v1\$pub"
+    v2  = Join-Path $d0 "v2\$pub"
+    v1t = Join-Path $d0 "v1t\$pub"
+    v3c = Join-Path $d0 "v3c\$pub"
+}
+$plan = @(@("v0", "hostcheck", "1"), @("v1", "hostcheck", "1"), @("v2", "hostcheck", "1"), @("v1t", "hostcheck", "1"), @("v3c", "hostcheck", "1"), @("v0", "hostcheck", "2"),
+          @("v0", "warmcheck", "1"), @("v1", "warmcheck", "1"), @("v2", "warmcheck", "1"), @("v3c", "warmcheck", "1"))
+foreach ($step in $plan) {
+    $label = "$($step[0])_$($step[1])_$($step[2])"
+    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $d0 "d0_measure.ps1") -Label $label -HostExe $exe[$step[0]] -Mode $step[1]
+    Write-Host "## $label finished $(Get-Date -Format HH:mm:ss) exit $LASTEXITCODE; planner hosts left: $(@(Get-Process ProjectL.PlannerHost -ErrorAction SilentlyContinue).Count)"
+}
+Write-Host "## all done $(Get-Date -Format HH:mm:ss)"

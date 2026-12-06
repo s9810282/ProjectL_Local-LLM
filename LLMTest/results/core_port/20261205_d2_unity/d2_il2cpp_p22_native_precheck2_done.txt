@@ -1,0 +1,29 @@
+status=ok problems=0
+player development=True gc=auto screen=1920x1080
+note wait deck=False field=False
+note wait deck=False field=True
+note wait canSelect=False
+placeTry cell=6,0 screen=640,323 units=7
+placeTry cell=5,0 screen=592,356 units=7
+placeTry cell=7,0 screen=688,289 units=7
+placeTry cell=4,0 screen=545,390 units=7
+recorders=2478 timeMarkers=3461 jitNames=
+mainPlaced attempt=4 units=8
+atMainPlaced prewarm off now=24.62s
+gc requested=auto actual=unchanged incremental=True heapMB=24 usedMB=24
+[턴 계획 AI] 준비 시작부터 결정까지 0.7초, 정산 749번, 판 매김 203번, 일꾼 2명 | 성향 겁 0.5 기회 0.5 메인 배수 3 메인 거리 1% 걸음 10 증원 0.5 한 턴 더 켬 빔 4 후보 6/3 다시 매김 4 행동 규칙 0.25 걸음 대상 고정 켬 기회 모으기 켬
+[턴 계획 AI] 기다린 프레임 83개: 중간 3.8ms, 90% 6.4ms, 가장 김 6.9ms, 8.3ms 넘음 0개 | GC 수집 있던 프레임 2개(그중 8.3ms 넘음 0개)
+round=1 atDecision heapMB=34 usedMB=23 collections=3
+lastSubmitToDecision=0.8s
+waitFrames count=546 median=3.5ms p99=6.7ms max=6.9ms over8.3=0 over16.7=0 over33=0
+spike round=1 after t=0.27s ms=9.1 gc=0 | PlayerLoop=9.0; Core.Calc.EnemyActionExecution=8.3; Update.ScriptRunBehaviourUpdate=6.3; BehaviourUpdate=6.3; CPU Render Thread Frame Time=1.7; PostLateUpdate.FinishFrameRendering=1.7; Inl_UniversalRenderTotal=1.7; Inl_RenderCameraStack=1.6; Inl_UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.8; Core.Combat.Publish=0.8; Inl_ScriptableRenderContext.Submit=0.7; UniversalRenderPipeline.RenderSingleCameraInternal: Main Camera=0.6; GC.Alloc=0.6; ExecuteRenderGraph=0.5; Core.Calc.ProjectionCurrentInput=0.5; Core.Calc.MovementUndoReconcile=0.4; RenderLoop.ScheduleDraw=0.4; Combat.Action.Playback.Enemy.Character.Moved.Dispatch=0.4; Core.Combat.AssembleInput=0.3
+recorders=2489 timeMarkers=3472 jitNames=
+gcEnd heapMB=34 usedMB=23 collections=6
+afterFrames count=3660 median=3.1ms p99=5.6ms max=9.1ms over8.3=1 over16.7=0 over33=0
+prewarm off
+watch Core.Calc.EnemyActionExecution first=8.3ms laterFrames=6 laterMax=6.2ms laterMean=4.81ms
+watch Core.Calc.EnemyPreparation first=2.4ms laterFrames=90 laterMax=3.8ms laterMean=0.08ms
+watch Core.Combat.Command first=1.7ms laterFrames=1 laterMax=1.8ms laterMean=1.79ms
+watch Core.Combat.Advance first=1.6ms laterFrames=1 laterMax=1.7ms laterMean=1.71ms
+watch Combat.Result.Finalize first=0.7ms laterFrames=9 laterMax=1.2ms laterMean=0.63ms
+watch Core.Combat.Preview first=0.8ms laterFrames=1 laterMax=1.0ms laterMean=1.01ms
