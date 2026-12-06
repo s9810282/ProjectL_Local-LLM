@@ -15,6 +15,7 @@
 | `LLMTest/core_port/autoplay/` + `Assets/ResearchEnemyPlanner/Editor/` | 열려 있는 에디터에서 재생·메인 배치·전투 진입·턴 종료를 스스로 돌려 계획 AI 콘솔 줄을 받는 자동 재생([`autoplay/README.md`](autoplay/README.md)) |
 | `LLMTest/core_port/harness/` | Unity 밖에서 Core를 묶어 계획 AI를 돌려 보는 측정 도구(저장소 시험이 아니다) |
 | `LLMTest/core_port/planner_host/` | 연구용 계획 프로그램(2026-12-03, [다른 프로세스 설계](../docs/2026-12-03-planner-out-of-process-design.md)): 게임 밖 .NET 8 프로그램이 표준 입력으로 판을 받아 계획을 세우고 표준 출력으로 돌려준다. 시작 코드만 있고 본체는 계획 AI 폴더의 `PlannerRemoteHost.cs`다. 인자 `--workers N`(일꾼 수), `--parent 프로세스번호`(그 프로세스가 끝나면 스스로 끝난다). `--warm 폴더`(2026-12-04, 설계 §14: 그 폴더의 판 파일 `*.bin`으로 뜨자마자 계획을 한 번씩 돌려 데운다. 진짜 요청이 오면 데우기를 멈춘다), `--check-warm 폴더`(계획을 받지 않고 그 폴더의 판을 읽을 수 있는지만 보고 끝난다. 읽지 못한 판 수가 종료 값). 데우는 판은 `planner_host/warm/`에 있고 빌드가 실행 파일 옆 `warm/`으로 복사한다(그 폴더의 README). 게임 쪽 연결은 `PlannerRemote.cs`다(2026-12-04, 실행 인자 `-researchPlannerHost`로만 켠다) |
+| `LLMTest/core_port/planner_native/` | 연구용 계획 DLL(2026-12-05, [IL2CPP·배포 설계](../docs/2026-12-05-planner-il2cpp-deploy-design.md) §13): 계획 AI를 .NET의 NativeAOT로 미리 기계어로 만든 공유 라이브러리. 게임이 프로세스를 띄우지 않고 P/Invoke로 부른다(IL2CPP에서도 쓸 수 있는 길). 내보내는 함수(`Exports.cs`)와 "남길 것" 목록(`Roots.xml`)만 있고 본체는 계획 AI 폴더의 `PlannerRemoteHost.PlanBytes`다. 빌드와 함수 목록은 그 폴더의 `README.md`. Unity 에디터 배치·Mono 빌드·IL2CPP 빌드에서 불리는 것을 확인했다(2026-12-05 D-2, 같은 설계 §17). 빌드 폴더에 넣어 이름으로 찾는 것과 출시 조건 IL2CPP 빌드의 자체 점검도 됐다(2026-12-06 D-3, §20) | — |
 | `LLMTest/core_port/decision_dump/` + `Assets/ResearchEnemyPlanner/CoreDecisionDump/` | 게임 Core의 적 AI(Utility)를 운영 스테이지에서 돌려 결정 직전 판·고른 행동·후보 점수를 내보내는 시험과 실행 스크립트. 시뮬레이터의 게임 AI 복제·엔진을 게임과 맞대 본다(2026-11-30, [`decision_dump/README.md`](decision_dump/README.md)). 2026-12-01부터 이 폴더의 턴 계획 AI로도 돌릴 수 있다(`-Model TurnPlanner`): Core 안에서 계획 AI를 재고 시뮬레이터 계획 AI와 맞대 본 기록은 [`docs/2026-12-01-core-planner-in-core.md`](../docs/2026-12-01-core-planner-in-core.md) |
 | `LLMTest/core_port/check_stage/` | 재생 확인용 스테이지 `Combat_Research_AiCheck`를 만드는 스크립트(`make_check_stage.py`, `--remove`로 지움)와 시뮬레이터 미리 보기(`preview.py`). 스테이지 에셋 셋과 표 등록 둘을 만든다. 무엇을 보는 판인지는 [판 값 고치기 이식 설계](../docs/2026-11-19-research-planner-value-fix-port-design.md) §8.6 |
 
@@ -36,7 +37,9 @@
 | `PlannerBoardDump.cs` | 연구용 측정(2026-12-03, 같은 설계 C-0b): 실행 인자 `-researchDumpBoards 폴더`가 있을 때만, 게임이 계획 하나를 세울 때마다 판 바이트(`board_NN.bin`)와 그 실행기가 세운 계획·시간(`board_NN.txt`)을 적는다. 인자가 없으면 아무 일도 하지 않는다 | — (Core 판에만) |
 | `PlannerRemote.cs` | 연구용(2026-12-04, 다른 프로세스 설계 C-1b): 게임 쪽 연결. 실행 인자 `-researchPlannerHost 프로그램경로`가 있을 때만, 계획을 도는 일 스레드(`EnemyTurnPlanner.Run`)가 계획을 게임 밖 계획 프로그램에 먼저 맡긴다. 처음 필요할 때 프로그램을 자식 프로세스로 띄우고 표준 입출력으로 틀을 주고받는다. 소스 지문이 다르거나, 파일이 없거나, 오류 답·통로 끊김·시간 넘김(기본 30초, `-researchPlannerHostTimeout 밀리초`)이면 그 실행 동안 끄고 null을 돌려줘 그 자리에서 지금처럼 계산하게 한다. `-researchPlannerHostLog 파일`을 주면 요청마다 시간을 적는다. 인자가 없으면 돌지 않는다 | — (Core 판에만) 미리 띄우기(2026-12-04, 설계 §14 C-2b): 게임이 시작할 때 `Runtime/ResearchPlannerPrestart.cs`가 리플렉션으로 `Prestart()`를 부르면 일 스레드가 프로그램을 그때 띄우고 실행 파일 옆 `warm` 폴더(또는 `-researchPlannerWarm 폴더`)를 `--warm`으로 넘긴다. 프로그램이 보내는 "데움" 틀은 로그와 상태 줄(`warmed 3/3`)에만 적는다. `-researchPlannerPrestart off`면 전처럼 첫 계획 요청 때 띄우고 데우지 않는다 |
 | `PlannerRemoteProtocol.cs` | 연구용(2026-12-03, 다른 프로세스 설계 C-1a): 게임과 계획 프로그램이 주고받는 틀(길이 + 종류 + 요청 번호 + 본문)의 읽기·쓰기와 소스 지문(Core 어셈블리 셋의 형식 이름·필드 이름을 해시한 값) | — (Core 판에만) |
-| `PlannerRemoteHost.cs` | 연구용(같은 설계): 계획 프로그램의 본체. 요청을 읽는 스레드와 계획을 도는 스레드를 따로 두고, 취소가 오면 돌던 계획을 멈추며, 들어오는 줄이 닫히면 끝난다. 계획 프로그램(다른 어셈블리)이 불러야 해서 형식이 공개다. 게임은 부르지 않는다 | — (Core 판에만) |
+| `PlannerRemoteHost.cs` | 연구용(같은 설계): 계획 프로그램의 본체. 요청을 읽는 스레드와 계획을 도는 스레드를 따로 두고, 취소가 오면 돌던 계획을 멈추며, 들어오는 줄이 닫히면 끝난다. 계획 프로그램(다른 어셈블리)이 불러야 해서 형식이 공개다. 게임은 부르지 않는다. "판 바이트 → 계획 바이트" 한 걸음은 `PlanBytes`로 묶여 있고(2026-12-05) 계획 DLL도 이것을 부른다 | — (Core 판에만) |
+| `PlannerNative.cs` | 연구용(2026-12-05, IL2CPP·배포 설계 §13): 게임 쪽에서 계획을 네이티브 DLL(`LLMTest/core_port/planner_native`)에 맡기는 연결. 실행 인자 `-researchPlannerNative DLL경로`가 있을 때만, 계획을 도는 일 스레드가 먼저 DLL에 맡긴다. DLL을 올리고 소스 지문을 견주며, 없음·지문 다름·오류·30초 넘김이면 그 실행 동안 끄고 게임 안에서 계산한다. 취소 신호는 DLL의 취소 함수로 전한다. `-researchPlannerNativeWorkers N`, `-researchPlannerNativeLog 파일`. 꺼질 때는 까닭과 예외 내용을 로그에 적는다. Windows 전용. IL2CPP 빌드에서는 아래 `link.xml`이 있어야 한다. 인자 값 `on`이면 빌드의 Plugins 폴더에서 이름으로 찾는다. 자체 점검 `SelfCheck`(2026-12-06, §19 DP2): 저장된 판으로 "판을 바이트로 → DLL → 계획 되살리기"를 밟아 계획 기록과 견준다. 게임 시작 때 `Runtime/ResearchPlannerSelfCheck.cs`가 실행 인자 `-researchPlannerSelfCheck 판폴더`가 있을 때만 부른다(출시 조건 빌드에는 전투로 바로 들어가는 개발 진입이 없어서 만든 확인 길이다) | — (Core 판에만) |
+| `link.xml` | 연구용(2026-12-05, IL2CPP·배포 설계 §17.2): IL2CPP 빌드가 걷어내지 말아야 할 기본 라이브러리 형식 목록(`List`, `Dictionary`, `HashSet`, `ReadOnlyCollection` 등 여덟). 판 옮기기(`PlannerBoardCodec`)가 그 형식들의 멤버를 이름으로 찾는데 IL2CPP는 코드가 직접 쓰지 않는 멤버를 걷어낸다. 없으면 IL2CPP 빌드에서 "판을 바이트로"가 실패해 DLL 연결이 꺼진다. Mono 빌드와 에디터에는 영향이 없다. 2026-12-06에 Core 어셈블리 셋(`ProjectL.Core.Contracts`·`Domain`·`Application`)을 통째로 남기는 줄을 더했다: 걷어내기 수준이 Minimal보다 세면 쓰지 않는 Core 형식이 걷혀 소스 지문이 DLL과 달라지기 때문이다(High에서 확인, §20). 이 프로젝트의 IL2CPP 기본 수준 Minimal에서는 그 줄이 하는 일이 없다 | — (Core 판에만) |
 | `PlannerReply.cs` | 깊은 V: 한 턴 더 보기(위험 판에서 플레이어 유닛을 차례대로 둔 뒤 판의 빠른 V). 옛 깊은 V(위험 판·기회 판에서 따로 고른 응수)도 남김. 한 턴 더 본 끝 판에는 기믹 손실 항을 넣지 않는다(기믹이 이미 일어난 판) | `reply.py` |
 
 기존 파일에 넣은 연결 줄(`hooks.patch`):
@@ -201,6 +204,18 @@ dotnet run --project LLMTest/core_port/harness/Harness --no-build -- remotecheck
 ```
 
 게임 쪽 연결 코드 확인(다른 프로세스 설계 C-1b). 게임이 쓰는 것과 같은 `PlannerRemote.TryPlan`을 이 도구 안에서 부른다. 이 도구의 실행 인자 `-researchPlannerHost 경로`로 켠다(`-researchPlannerHostLog`·`-researchPlannerHostTimeout`도 같이 쓸 수 있다. 이 셋은 모드 인자에서 걸러진다). 폴더들의 판마다 계획을 맡기고, null이 오면 게임처럼 그 자리에서 계산한 뒤 기록과 견준다. 둘째 인자는 `normal`·`kill`(셋째 판 도중 프로그램을 죽인다)·`cancel`(첫 판을 150ms 뒤에 취소한다)이다. 끝에 연결 코드의 상태 줄을 적는다. 계획이 다른 판 수가 종료 값이다. 2026-12-03 결과: 여섯 가지 상황 모두 계획이 같음(`LLMTest/results/core_port/20261204_c1b_remote/`). drill `prestart`는 게임이 시작할 때처럼 `PlannerRemote.Prestart`를 먼저 부르고 "데움" 알림을 기다린 뒤 판을 맡긴다(데우는 판을 모두 계획했어야 한다). `prestartearly`는 부르자마자 첫 판을 맡긴다(데우기가 도중에 그만뒀다고 알려 와야 한다). `-researchPlannerPrestart off`를 함께 주면 미리 띄우기가 아무 일도 하지 않는지를 본다.
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- nativecheck LLMTest/results/core_port/20261203_c0b_boards/p22,LLMTest/results/core_port/20261203_c0b_boards/p30 3 -researchPlannerNative <ProjectLPlannerNative.dll 경로> -researchPlannerNativeWorkers 6
+```
+
+네이티브 DLL 확인([IL2CPP·배포 설계](../docs/2026-12-05-planner-il2cpp-deploy-design.md) §13, 판정 선 P2~P6). 게임이 쓰는 것과 같은 연결 코드(`PlannerNative`)로 이 도구의 프로세스 안에 계획 DLL을 올려 부른다. 폴더들의 `board_NN.bin`을 셋째 인자만큼 돌며 판을 바이트로 바꿔 DLL에 넘기고, 받은 계획을 `.txt`의 계획과 견준다. 이어서 틀린 바이트(오류 값이 오고 다음 계획이 정상인지), 취소(1초 안에 멈추는지), 게임의 입구 `TryPlan`으로 한 바퀴를 본다. DLL 빌드는 `planner_native/README.md`. DLL이 잡지 못한 오류로 죽으면 이 도구가 Windows 시스템 오류 창과 함께 죽는다.
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- selfcheck LLMTest/results/core_port/20261203_c0b_boards <결과 파일> -researchPlannerNative <ProjectLPlannerNative.dll 경로> -researchPlannerNativeWorkers 6
+```
+
+자체 점검(같은 설계 §19 DP2). 게임이 시작할 때 도는 것과 같은 함수(`PlannerNative.SelfCheck`)를 이 도구에서 부른다. 판 폴더 바로 아래 폴더들의 `board_NN.bin`을 읽어 다시 바이트로 바꾸고 DLL에 맡겨 `.txt`의 계획과 견준다. 결과 파일의 첫 줄이 `status=ok …`가 아니면 종료 값이 1이다. 측정 도구와 DLL은 같은 조건(둘 다 `-p:ResearchDevelopment=true`, 또는 둘 다 없이)으로 빌드해야 지문이 맞는다.
 
 ```bash
 dotnet run --project LLMTest/core_port/harness/Harness --no-build -- warmboards <폴더>

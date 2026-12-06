@@ -12,6 +12,7 @@ param(
     [switch]$Jobs,                 # 계획마다 일 크기를 잰다(여러 코어 설계 MC-0). 계획을 한 번 더 세우므로 시간이 약 두 배
     [int]$Workers = 0,             # 계획 AI 일꾼 수(여러 코어 설계 MC5). 0이면 게임 기본값(논리 코어 6개 이상이면 2명)
     [string]$PlannerHost = "",     # 계획을 게임 밖 계획 프로그램에 맡긴다(다른 프로세스 설계 C-1b). 프로그램 경로. 비우면 게임 안에서 계산한다
+    [string]$PlannerNative = "",   # 계획을 네이티브 DLL에 맡긴다(IL2CPP·배포 설계 §16 UN1). DLL 경로. 비우면 쓰지 않는다
     [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe",
     [int64]$Affinity = 0x3FF       # 쓸 논리 코어(기본 10개). 0이면 제한 없음
 )
@@ -41,6 +42,7 @@ $arguments = @(
 )
 if ($Workers -gt 0) { $arguments += @("-researchPlannerWorkers", "$Workers") }
 if ($PlannerHost -ne "") { $arguments += @("-researchPlannerHost", "`"$PlannerHost`"", "-researchPlannerHostLog", "`"$(Join-Path $Out 'planner_host.log')`"") }
+if ($PlannerNative -ne "") { $arguments += @("-researchPlannerNative", "`"$PlannerNative`"", "-researchPlannerNativeLog", "`"$(Join-Path $Out 'planner_native.log')`"") }
 $started = Get-Date
 $process = Start-Process -FilePath $Unity -ArgumentList $arguments -PassThru
 try {

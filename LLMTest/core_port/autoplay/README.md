@@ -65,7 +65,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/b
 powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/build_player.ps1 -Stages P22 -Backend il2cpp
 ```
 
-- 빌드가 시작할 스테이지는 이 PC의 Play From Boot 설정(레지스트리의 에디터 설정 값)이다. 스크립트가 빌드마다 그 값을 바꾸고 끝나면 원래 값으로 되돌린다. 아는 스테이지는 P22·P30·P57이다(스크립트 안의 표).
+- 빌드가 시작할 스테이지는 이 PC의 Play From Boot 설정(레지스트리의 에디터 설정 값)이다. 스크립트가 빌드마다 그 값을 바꾸고 끝나면 원래 값으로 되돌린다. 아는 스테이지는 P22·P30·P57이다(스크립트 안의 표). 빌드 도중 끊기면(2026-12-05에 PC가 꺼졌다) 바뀐 값이 남으므로, 스크립트가 원래 값을 `%TEMP%\ProjectL_ResearchBuildLogs\boot_stage_original.txt`에 적어 두고 다음 실행에서 먼저 되돌린다.
 - `-Backend il2cpp`는 Unity에 `-researchBackend il2cpp`를 넘긴다. `Editor/ResearchBuild.cs`가 그 빌드 동안만 스크립팅 뒷단을 IL2CPP로, 코드 걷기를 Minimal로 바꾸고 되돌린다(자동 재생이 게임의 비공개 멤버를 이름으로 찾아서 약하게 둔다).
 - 걸리는 시간과 크기(2026-12-03, P22): Mono 106초·2.5GB, IL2CPP 576초·4.4GB.
 - 빌드 결과는 로그의 `[ResearchBuild] status=` 줄이다(로그는 `%TEMP%/ProjectL_ResearchBuildLogs`).
@@ -97,6 +97,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/r
 - 2026-12-04 밤 결과(미리 띄워 데우기 켬·끔, P22·P30·P57): `LLMTest/results/core_port/20261204_c2c_build/summary.txt`와 `judgement.txt`. 첫 적 턴의 세 판 합이 12.95초에서 4.20초가 됐다([다른 프로세스 설계](../../docs/2026-12-03-planner-out-of-process-design.md) §14.12).
 - `run_player_cpu.ps1`의 `end.txt`에 두 줄이 더 있다(2026-12-04 밤): `before …`(게임을 띄우기 전에 있던 게임·다른 프로그램의 충돌 처리기·계획 프로그램 수)와 `game start 시:분:초`(게임 프로세스 시작 시각). 게임을 띄우기 전부터 있던 충돌 처리기(다른 Unity 게임 것)는 `after5s`의 수에서 뺀다.
 - **게임 빌드를 여러 번 띄우는 측정은 키보드(Corsair K68)를 뽑아 두고 한다.** 12-04 밤에 키보드를 꽂은 채 아홉 번 띄워 두 번, 게임이 뜬 직후에 키보드가 대답을 멈췄다(같은 문서 §15.1~§15.3). 뽑아 둔 여덟 번은 멈추지 않았다. 키보드가 빠졌는지는 `Get-PnpDevice -PresentOnly`로 `VID_1B1C&PID_1B3F`가 없는지 본다(HID 질문을 하지 않으므로 멈출 것이 없다).
+- `end.txt`에 `game peakWorkingSetMB N`(게임 프로세스의 가장 높았던 메모리) 줄이 더 있다(2026-12-05).
+- 계획 DLL 켬(2026-12-05, [IL2CPP·배포 설계](../../docs/2026-12-05-planner-il2cpp-deploy-design.md) §17): `-Extra "-researchPlannerNative <DLL 경로> -researchPlannerNativeLog <파일>"`. Mono 빌드와 IL2CPP 빌드 모두 된다. 결과: `LLMTest/results/core_port/20261205_d2_unity/summary.txt`. IL2CPP 빌드의 적 턴 계획 시간 합이 세 판에서 76.8초(게임 안 계산) → 8.7초, Mono 빌드에서는 게임 밖 계획 + 미리 데우기와 같은 8.9초.
+- **DLL을 빌드 폴더에 넣기와 출시 조건 빌드(2026-12-06, 같은 설계 §19~§20).**
+  - `build_player.ps1 -NativeDll <DLL 경로>`: 빌드 뒤에 DLL을 `<빌드>\ProjectL_Research_Data\Plugins\x86_64\`에 복사한다. 그러면 `-researchPlannerNative on`으로 게임이 이름으로 찾는다(IL2CPP·Mono 개발 빌드에서 확인, 경로를 줄 때와 시간이 같다). DLL은 게임과 같은 조건으로 만든 것이어야 한다: 개발 빌드에는 `-p:ResearchDevelopment=true`로, 출시 조건 빌드에는 그것 없이.
+  - `build_player.ps1 -Release`: 개발 빌드가 아닌 출시 조건 빌드. 출력 폴더는 `…_IL2CPP_REL_<수준>_P22`. **이 빌드에는 게임의 개발 진입(전투로 바로)이 없어 자동 재생이 전투에 닿지 못한다.** 계획 프로그램은 만들지 않는다.
+  - `build_player.ps1 -Stripping project|minimal|low|medium|high`: IL2CPP 빌드의 코드 걷기 수준. 없으면 전처럼 minimal, `project`는 프로젝트 설정 그대로. 이 프로젝트의 IL2CPP 기본값은 Minimal이다(빌드 로그의 `projectStripping=`).
+  - `run_selfcheck.ps1 -Build <빌드 폴더> -Label <이름>`: 게임을 띄워 계획 DLL의 자체 점검을 돌린다. 게임이 시작할 때 저장된 판 9개(`LLMTest/results/core_port/20261203_c0b_boards`)를 게임 쪽 코드로 읽어 DLL에 맡기고 그때의 계획 기록과 견준다. 결과는 `%TEMP%\ProjectL_ResearchRun\<이름>\selfcheck.txt`(첫 줄 `status=ok boards=9 same=9 problems=0`). 10초쯤 걸리고, 끝나면 창을 닫는다. `-Library <DLL 경로>`를 주면 이름으로 찾지 않고 그 파일을 올린다.
+  - 걸린 시간(P22): 출시 조건 IL2CPP 빌드 721초(Minimal), 488초(High). 결과: `LLMTest/results/core_port/20261206_d3_deploy/summary.txt`.
+  - **주의(같은 날 저녁에 알게 됨):** `-Release`만 준 빌드는 이 PC의 Play From Boot 설정(전투로 바로)이 구워져 있어 시작 직후 게임이 오류로 멈춘다(출시 조건에는 개발 진입이 없다). 자체 점검은 그래도 돈다. 사람이 돌려 볼 빌드에는 아래 `-Lobby`를 함께 준다.
+- **로비에서 시작하는 플레이용 빌드(2026-12-06 저녁, 같은 설계 §22).**
+  - `build_player.ps1 -Backend il2cpp -Release -Stripping project -NativeDll <출시 조건 DLL> -Lobby`: Play From Boot 설정을 굽지 않고 Boot 씬에 저장된 값 그대로(로비 시작) 빌드한다. 레지스트리를 건드리지 않는다. 출력 폴더 `%TEMP%\ProjectL_ResearchBuild_IL2CPP_REL_PROJECT_LOBBY`.
+  - `play_kit/`의 파일이 빌드 폴더에 복사된다. `run_with_planner_dll.bat`(DLL 켬), `run_without_planner_dll.bat`(DLL 끔), `run_with_planner_dll_60fps.bat`(DLL 켬 + 프레임 상한 60). 셋 다 게임과 함께 `cpu_log.ps1`을 띄워 게임 프로세스의 CPU를 1초마다 `logs\cpu_<방식>_<시각>.txt`에 적는다. 설명은 `README.txt`.
+  - `Runtime/ResearchFrameCap.cs`: 실행 인자 `-researchFrameInfo`(게임의 프레임 설정과 5초마다의 초당 프레임 수를 게임 로그에 적는다), `-researchFrameCap N`(프레임 상한). 인자가 없으면 아무 일도 하지 않는다. 이 프로젝트의 품질 설정은 수직 동기가 꺼져 있고 게임 코드에 프레임 상한이 없다.
 
 ### HID 장치 감시 (2026-12-04)
 

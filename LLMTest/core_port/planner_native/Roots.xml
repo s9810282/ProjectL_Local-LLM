@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연구용 계획 DLL이 걷어내지 말아야 할 기본 라이브러리 형식(LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §13 PN3).
+     판 옮기기(Assets/ResearchEnemyPlanner/PlannerBoardCodec.cs)가 이 형식들의 생성자·속성·필드를 이름으로 찾는다.
+     판이나 계획에 새 컬렉션 형식이 들어가면 여기에 더한다. -->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Collections.Generic.List`1" preserve="all" />
+    <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
+    <type fullname="System.Collections.Generic.HashSet`1" preserve="all" />
+    <type fullname="System.Collections.Generic.EqualityComparer`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IEqualityComparer`1" preserve="all" />
+    <type fullname="System.Collections.Generic.KeyValuePair`2" preserve="all" />
+    <type fullname="System.Collections.ObjectModel.Collection`1" preserve="all" />
+    <type fullname="System.Collections.ObjectModel.ReadOnlyCollection`1" preserve="all" />
+    <type fullname="System.Collections.ObjectModel.ReadOnlyDictionary`2" preserve="all" />
+    <type fullname="System.ReadOnlyMemory`1" preserve="all" />
+    <type fullname="System.Memory`1" preserve="all" />
+    <type fullname="System.Nullable`1" preserve="all" />
+    <type fullname="System.ValueTuple`2" preserve="all" />
+    <type fullname="System.ValueTuple`3" preserve="all" />
+    <type fullname="System.Tuple`2" preserve="all" />
+  </assembly>
+  <assembly fullname="System.Collections">
+    <type fullname="System.Collections.Generic.HashSet`1" preserve="all" />
+    <type fullname="System.Collections.Generic.SortedDictionary`2" preserve="all" />
+    <type fullname="System.Collections.Generic.SortedSet`1" preserve="all" />
+    <type fullname="System.Collections.Generic.Queue`1" preserve="all" />
+    <type fullname="System.Collections.Generic.Stack`1" preserve="all" />
+  </assembly>
+  <assembly fullname="System.ObjectModel">
+    <type fullname="System.Collections.ObjectModel.ReadOnlyDictionary`2" preserve="all" />
+  </assembly>
+</linker>

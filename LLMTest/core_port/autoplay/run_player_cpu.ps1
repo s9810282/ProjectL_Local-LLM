@@ -55,10 +55,11 @@ $gameStart = "game start {0:HH:mm:ss.fff}" -f $process.StartTime
 $done = Join-Path $out "done.txt"
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $samples = New-Object System.Collections.Generic.List[string]
-$over = 0; $max = 0.0; $tick = 0; $hostKilled = ""; $hostSeen = ""
+$over = 0; $max = 0.0; $tick = 0; $hostKilled = ""; $hostSeen = ""; $gamePeak = 0
 while (-not (Test-Path $done) -and (Get-Date) -lt $deadline -and -not $process.HasExited) {
     $p = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
     if ($p -and $p.MainWindowHandle -ne 0) { [void][ResearchWindow]::Front($p.MainWindowHandle) }
+    if ($p) { try { $gamePeak = [Math]::Max($gamePeak, [Math]::Round($p.PeakWorkingSet64 / 1MB)) } catch { } }
     Start-Sleep -Seconds 2
     $tick++
     $seen = Get-CimInstance Win32_Process -Filter "Name='ProjectL.PlannerHost.exe'" | Select-Object -First 1
@@ -84,6 +85,7 @@ Start-Sleep -Seconds 3
 $endLines = New-Object System.Collections.Generic.List[string]
 $endLines.Add($before)
 $endLines.Add($gameStart)
+$endLines.Add("game peakWorkingSetMB $gamePeak")
 if ($hostKilled -ne "") { $endLines.Add($hostKilled) }
 if ($hostSeen -ne "") { $endLines.Add($hostSeen) }
 $hostInfo = Get-CimInstance Win32_Process -Filter "Name='ProjectL.PlannerHost.exe'" | Select-Object -First 1

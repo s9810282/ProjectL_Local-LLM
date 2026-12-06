@@ -25,8 +25,11 @@ public static class HarnessProgram
         }
         // -researchPlannerHost 경로, -researchPlannerHostLog 파일, -researchPlannerHostTimeout 밀리초: 계획 AI(PlannerRemote)가 실행 인자에서
         // 바로 읽는다(다른 프로세스 설계 C-1b). 여기서는 모드 인자에 섞이지 않게 걸러 내기만 한다.
+        // -researchPlannerNative DLL경로, -researchPlannerNativeLog 파일, -researchPlannerNativeWorkers N: 네이티브 DLL 연결(PlannerNative)이
+        // 같은 식으로 읽는다(IL2CPP·배포 설계 §13).
         foreach (string research in new[] { "-researchPlannerHost", "-researchPlannerHostLog", "-researchPlannerHostTimeout",
-                     "-researchPlannerPrestart", "-researchPlannerWarm" })
+                     "-researchPlannerPrestart", "-researchPlannerWarm",
+                     "-researchPlannerNative", "-researchPlannerNativeLog", "-researchPlannerNativeWorkers" })
         {
             int at = Array.FindIndex(args, a => string.Equals(a, research, StringComparison.OrdinalIgnoreCase));
             if (at >= 0 && at + 1 < args.Length) args = args.Where((a, i) => i != at && i != at + 1).ToArray();
@@ -49,6 +52,18 @@ public static class HarnessProgram
                 args.Length > 3 ? args[3].Split(',').Select(int.Parse).ToArray() : new[] { 1, 2, 3, 6 });
         if (args.Length > 1 && args[0] == "remotecheck")
             return RemoteCheck(args[1].Split(','), args.Length > 2 ? args[2] : "normal");
+        // 네이티브 DLL 확인(IL2CPP·배포 설계 §13 PN5). DLL 경로는 실행 인자 -researchPlannerNative로 준다.
+        if (args.Length > 1 && args[0] == "nativecheck")
+            return NativeCheck(args[1].Split(','), args.Length > 2 ? int.Parse(args[2]) : 3);
+        // 게임이 시작할 때 도는 자체 점검과 같은 함수를 이 도구에서 부른다(IL2CPP·배포 설계 §19 DP2). DLL은 -researchPlannerNative로 준다.
+        // 인자: 판 폴더(바로 아래 폴더들의 board_NN.bin을 읽는다), 결과 파일. 결과의 첫 줄이 status=ok가 아니면 종료 값 1이다.
+        if (args.Length > 2 && args[0] == "selfcheck")
+        {
+            PlannerNative.SelfCheck(args[1], args[2]);
+            string[] result = System.IO.File.Exists(args[2]) ? System.IO.File.ReadAllLines(args[2]) : new[] { "(no result file)" };
+            foreach (string line in result) Console.WriteLine(line);
+            return result[0].StartsWith("status=ok ", StringComparison.Ordinal) ? 0 : 1;
+        }
         // 데우는 판 만들기와 데우기 확인(다른 프로세스 설계 §14 C-2a).
         if (args.Length > 1 && args[0] == "warmboards")
             return WarmBoards(args[1], args.Length > 2 ? args[2].Split(',') : WarmFixtureIds, args.Length > 3 ? int.Parse(args[3]) : 1);
@@ -1333,6 +1348,155 @@ public static class HarnessProgram
         }
         Console.WriteLine($"boards {number}, planned outside {PlannerRemote.RemotePlans}, planned inside {inside}, plans that differ {problems}");
         Console.WriteLine($"status at end: {PlannerRemote.Status}");
+        return problems;
+    }
+
+    /// <summary>
+    /// 네이티브 DLL 확인(LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §13 PN5, 판정 선 P2~P6). 게임이 쓰는 것과 같은 연결 코드
+    /// (<c>PlannerNative</c>)로, 이 도구의 프로세스 안에 계획 DLL을 올려 부른다. 이 도구의 실행 인자 <c>-researchPlannerNative DLL경로</c>로 켠다
+    /// (<c>-researchPlannerNativeWorkers N</c>, <c>-researchPlannerNativeLog 파일</c>도 같이 쓸 수 있다).
+    /// 폴더들의 <c>board_NN.bin</c>(Unity 빌드가 내보낸 판)을 passes바퀴 돌며, 판을 바이트로 바꿔 DLL에 넘기고 받은 계획을 되살려
+    /// 같은 이름의 <c>.txt</c>(그 빌드가 세운 계획)와 견준다. 이어서 틀린 바이트(오류 값이 오고 다음 계획이 정상인지),
+    /// 취소(1초 안에 멈추고 다음 계획이 정상인지), 게임의 입구 <c>PlannerNative.TryPlan</c>으로 한 바퀴를 본다. 선을 못 지킨 수가 종료 값이다.
+    /// DLL 안에서 잡지 못한 오류가 나면 이 도구가 Windows 시스템 오류 창과 함께 죽는다(같은 문서 §11).
+    /// </summary>
+    static int NativeCheck(string[] folders, int passes)
+    {
+        int problems = 0;
+        Console.WriteLine($"status at start: {PlannerNative.Status}, fingerprint of this side {PlannerRemoteProtocol.Fingerprint()}");
+        var boards = new List<(string label, byte[] bytes, CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules, EnemyTurnPlannerStyle style,
+            List<string> expected, double unityPlanMs)>();
+        foreach (var folder in folders)
+            foreach (var file in System.IO.Directory.GetFiles(folder, "board_*.bin").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                var record = System.IO.File.ReadAllLines(System.IO.Path.ChangeExtension(file, ".txt"));
+                string planMeta = record.First(l => l.StartsWith("# planMs ", StringComparison.Ordinal)).Substring(9);
+                byte[] bytes = System.IO.File.ReadAllBytes(file);
+                var root = (object[])PlannerBoardCodec.Read(bytes);
+                boards.Add((System.IO.Path.GetFileName(folder.TrimEnd('/', '\\')) + "/" + System.IO.Path.GetFileNameWithoutExtension(file), bytes,
+                    (CombatCommandInput)root[0], (IReadOnlyList<IMovementTileRule>)root[1], (EnemyTurnPlannerStyle)root[2],
+                    record.Where(l => l.Length > 0 && !l.StartsWith("# ", StringComparison.Ordinal)).ToList(),
+                    double.Parse(planMeta.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture)));
+            }
+
+        bool Same(EnemyTurnPlan plan, List<string> expected, out bool counts)
+        {
+            var lines = PlannerBoardDump.PlanLines(plan);
+            counts = lines[0] == expected[0];
+            return lines.Skip(1).SequenceEqual(expected.Skip(1));
+        }
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        bool started = PlannerNative.EnsureStarted();
+        Console.WriteLine($"library ready: {(started ? "yes" : "NO")} after {watch.Elapsed.TotalMilliseconds:F0} ms — status [{PlannerNative.Status}]");
+        if (!started)
+        {
+            Console.WriteLine("problems 1");
+            return 1;
+        }
+        Console.WriteLine($"boards {boards.Count}, passes {passes}");
+        Console.WriteLine("pass board          |   bytes | unity planMs | round trip ms | lib read/plan/write ms | outside the plan ms | unity/round trip | decisions | counts");
+
+        var roundTrips = new double[boards.Count];
+        var firstPlanMs = new double[boards.Count];
+        var lastPlanMs = new double[boards.Count];
+        var passTrip = new double[passes];
+        var passPlan = new double[passes];
+        double unitySum = boards.Sum(b => b.unityPlanMs), worstOutside = 0;
+        for (int pass = 0; pass < passes; pass++)
+            for (int index = 0; index < boards.Count; index++)
+            {
+                var board = boards[index];
+                // 게임의 TryPlan과 같은 걸음: 판을 바이트로 → DLL → 계획 되살리기.
+                watch.Restart();
+                byte[] encoded = PlannerBoardCodec.Write(new object[] { board.input, board.rules, board.style });
+                byte[] planBytes = PlannerNative.PlanBytes(encoded, default, out double[] times, out string problem);
+                EnemyTurnPlan plan = planBytes == null ? null : (EnemyTurnPlan)PlannerBoardCodec.Read(planBytes);
+                double ms = watch.Elapsed.TotalMilliseconds;
+                roundTrips[index] = ms;
+                passTrip[pass] += ms;
+                if (plan == null)
+                {
+                    problems++;
+                    Console.WriteLine($"{pass + 1,4} {board.label,-14} | {encoded.Length,7} | {board.unityPlanMs,12:F0} | {ms,13:F0} | {problem}");
+                    continue;
+                }
+                passPlan[pass] += times[1];
+                if (pass == 0) firstPlanMs[index] = times[1];
+                lastPlanMs[index] = times[1];
+                bool same = Same(plan, board.expected, out bool counts);
+                if (!same) problems++;
+                double outside = ms - times[1];
+                if (pass > 0) worstOutside = Math.Max(worstOutside, outside);
+                Console.WriteLine($"{pass + 1,4} {board.label,-14} | {encoded.Length,7} | {board.unityPlanMs,12:F0} | {ms,13:F0} | " +
+                    $"{times[0],6:F1}/{times[1],6:F0}/{times[2],5:F1} | {outside,19:F1} | {board.unityPlanMs / ms,15:F1}x | " +
+                    $"{(same ? "same" : "DIFF"),9} | {(counts ? "same" : "DIFF")}");
+            }
+        for (int pass = 0; pass < passes; pass++)
+            Console.WriteLine($"pass {pass + 1}: round trip sum {passTrip[pass]:F0} ms, library plan sum {passPlan[pass]:F0} ms; unity plan sum {unitySum:F0} ms => {unitySum / passTrip[pass]:F1}x");
+        Console.WriteLine($"outside the plan (board to bytes + the call + reading the board + writing and reading the plan), worst after the first pass: {worstOutside:F1} ms");
+        if (lastPlanMs[0] > 0)
+            Console.WriteLine($"first plan of a fresh library: {boards[0].label} {firstPlanMs[0]:F0} ms, the same board in the last pass {lastPlanMs[0]:F0} ms => {firstPlanMs[0] / lastPlanMs[0]:F2}x");
+
+        int slow = Array.IndexOf(roundTrips, roundTrips.Max()), fast = Array.IndexOf(roundTrips, roundTrips.Min());
+        byte[] fastBytes = PlannerBoardCodec.Write(new object[] { boards[fast].input, boards[fast].rules, boards[fast].style });
+        byte[] slowBytes = PlannerBoardCodec.Write(new object[] { boards[slow].input, boards[slow].rules, boards[slow].style });
+
+        // 틀린 바이트: 오류 값이 오고(죽지 않고), 그 뒤의 계획은 정상으로 돈다.
+        byte[] bad = PlannerNative.PlanBytes(new byte[16], default, out _, out string badProblem);
+        byte[] afterBytes = PlannerNative.PlanBytes(fastBytes, default, out _, out string afterProblem);
+        bool errorOk = bad == null && badProblem != null && badProblem.StartsWith("library error", StringComparison.Ordinal) && afterBytes != null &&
+                       Same((EnemyTurnPlan)PlannerBoardCodec.Read(afterBytes), boards[fast].expected, out _);
+        if (!errorOk) problems++;
+        Console.WriteLine($"bad bytes: {(errorOk ? "ok" : "PROBLEM")} — answer [{badProblem ?? "a plan came back"}], next request {(afterBytes != null ? "planned" : afterProblem)}");
+
+        // 취소: 가장 오래 걸리는 판을 맡기고 150ms 뒤에 취소 신호를 누른다. 1초 안에 취소로 돌아오고, 다음 계획이 정상이어야 한다.
+        string outcome;
+        double cancelMs;
+        using (var cancel = new System.Threading.CancellationTokenSource())
+        {
+            var task = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    byte[] got = PlannerNative.PlanBytes(slowBytes, cancel.Token, out _, out string why);
+                    return got != null ? "returned a plan (not cancelled)" : "returned null: " + why;
+                }
+                catch (OperationCanceledException)
+                {
+                    return "cancelled";
+                }
+            });
+            System.Threading.Thread.Sleep(150);
+            watch.Restart();
+            cancel.Cancel();
+            bool finished = task.Wait(10000);
+            cancelMs = watch.Elapsed.TotalMilliseconds;
+            outcome = finished ? task.Result : "still running after 10 s";
+        }
+        watch.Restart();
+        byte[] nextBytes = PlannerNative.PlanBytes(fastBytes, default, out _, out string nextProblem);
+        double nextMs = watch.Elapsed.TotalMilliseconds;
+        bool cancelOk = outcome == "cancelled" && cancelMs < 1000 && nextBytes != null &&
+                        Same((EnemyTurnPlan)PlannerBoardCodec.Read(nextBytes), boards[fast].expected, out _);
+        if (!cancelOk) problems++;
+        Console.WriteLine($"cancel: {(cancelOk ? "ok" : "PROBLEM")} — {boards[slow].label} (takes {roundTrips[slow]:F0} ms) cancelled after 150 ms: {outcome} " +
+                          $"{cancelMs:F0} ms after the signal; then {boards[fast].label} {(nextBytes != null ? "answered" : nextProblem)} in {nextMs:F0} ms");
+
+        // 게임의 입구(TryPlan)로 한 바퀴: 판을 받아 계획을 돌려주고, 연결이 꺼지지 않아야 한다.
+        int through = 0;
+        foreach (var board in boards)
+        {
+            var plan = PlannerNative.TryPlan(board.input, board.rules, board.style, default);
+            if (plan != null && Same(plan, board.expected, out _)) through++;
+        }
+        bool entryOk = through == boards.Count && PlannerNative.Enabled;
+        if (!entryOk) problems++;
+        Console.WriteLine($"TryPlan (the game's entry): {(entryOk ? "ok" : "PROBLEM")} — {through} of {boards.Count} boards planned by the library with the same decisions; status [{PlannerNative.Status}]");
+
+        using (var self = System.Diagnostics.Process.GetCurrentProcess())
+            Console.WriteLine($"this process (tool + library): peak working set {self.PeakWorkingSet64 / (1024.0 * 1024.0):F0} MB");
+        Console.WriteLine($"problems {problems}");
         return problems;
     }
 

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 연구용 계획 DLL(LLMTest/docs/2026-12-05-planner-il2cpp-deploy-design.md §13 PN3). 계획 AI를 .NET의 NativeAOT로 미리 기계어로 만든
+       공유 라이브러리다. 게임이 P/Invoke로 부른다. Core 소스는 측정 도구의 프로젝트 셋을 그대로 쓴다(같은 소스 한 벌).
+       이 프로젝트에는 내보내는 함수(Exports.cs)와 "남길 것" 목록만 있다.
+       빌드: dotnet publish -c Release -p:ResearchDevelopment=true (개발 빌드와 지문을 맞출 때). C++ 빌드 도구가 필요하다(README). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 이름에 점을 넣지 않는다. 점이 있으면 Windows가 뒤쪽을 확장자로 보아, 실행기가 이름으로 찾을 때 .dll을 붙이지 않을 수 있다(설계 §16 UN0). -->
+    <AssemblyName>ProjectLPlannerNative</AssemblyName>
+    <RootNamespace>ProjectL.Research.PlannerNative</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <!-- GC는 기본 설정(워크스테이션)이다. 계획 프로그램과 같다. -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../harness/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../harness/Domain/Domain.csproj" />
+    <ProjectReference Include="../harness/Application/Application.csproj" />
+  </ItemGroup>
+  <!-- 남길 것. NativeAOT는 쓰지 않는 코드와 그 정보를 걷어낸다. 판 옮기기(PlannerBoardCodec)와 소스 지문은 형식의 필드를 이름으로 훑으므로
+       Core 어셈블리 셋은 통째로 남긴다(안 남기면 "필드 목록이 다릅니다"). 판 옮기기는 기본 라이브러리의 컬렉션도 생성자·속성을 이름으로
+       찾는다. 그 형식들은 Roots.xml에 적는다. -p:PlannerNativeBroadRoots=true 를 주면 기본 라이브러리를 통째로 남긴다(크지만 확실한 길). -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="ProjectL.Core.Contracts" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Domain" />
+    <TrimmerRootAssembly Include="ProjectL.Core.Application" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PlannerNativeBroadRoots)' != 'true'">
+    <TrimmerRootDescriptor Include="Roots.xml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PlannerNativeBroadRoots)' == 'true'">
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+    <TrimmerRootAssembly Include="System.Collections" />
+    <TrimmerRootAssembly Include="System.ObjectModel" />
+  </ItemGroup>
+</Project>
