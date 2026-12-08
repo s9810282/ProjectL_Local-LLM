@@ -38,4 +38,9 @@ def make_enemy_policy(name: str):
         return game_from_name(name)
     if name.startswith("plan"):
         return planner_from_name(Side.ENEMY, name)
+    if name == "tac" or name.startswith("tac:"):
+        # 새로 짠 룰(병종 수준, 설계 docs/2026-12-06-rule-ai-rebuild-design.md, 계획 TP-1). 다른 정책의 실행이
+        # 이 코드를 읽지 않도록 여기서 가져온다. tac[:reckless|:cautious][:c0][:k0][:p0][:l·g·m·s·t<값>]
+        from ..tac_ai import tac_from_name
+        return tac_from_name(name)
     raise ValueError(f"모르는 적 정책: {name} (있는 것: {', '.join(ENEMY_POLICIES)}, game:g0·game:s0, plan1·plan4·plan8)")

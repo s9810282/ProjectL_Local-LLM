@@ -1,0 +1,18 @@
+Combat_LD_P20: 같음 (행동 22개, player_win, r3)
+Combat_LD_P21: 같음 (행동 37개, player_win, r4)
+Combat_LD_P22: 같음 (행동 100개, enemy_win, r11)
+Combat_LD_P23: 같음 (행동 37개, player_win, r4)
+Combat_LD_P24: 같음 (행동 113개, enemy_win, r11)
+Combat_LD_P25: 같음 (행동 33개, player_win, r3)
+Combat_LD_P26: 같음 (행동 56개, player_win, r6)
+Combat_LD_P27: 같음 (행동 18개, player_win, r2)
+Combat_LD_P28: 같음 (행동 33개, player_win, r3)
+Combat_LD_P29: 같음 (행동 51개, player_win, r4)
+Combat_LD_P30: 같음 (행동 142개, enemy_win, r15)
+Combat_LD_P31: 같음 (행동 51개, player_win, r5)
+Combat_LD_P32: 같음 (행동 55개, player_win, r5)
+Combat_LD_P33: 같음 (행동 99개, player_win, r10)
+Combat_LD_P34: 같음 (행동 49개, player_win, r5)
+
+15/15판이 12-02 기록과 같다
+{"seconds": 68, "cpu_samples": 6, "cpu_max": 17.0, "cpu_mean": 15.5, "cpu_over_90": 0}
