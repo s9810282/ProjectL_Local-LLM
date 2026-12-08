@@ -1,0 +1,12 @@
+{
+ "folders": [
+  "results\\sim\\20261208T062142Z_gv2_def_g1",
+  "results\\sim\\20261208T062142Z_gv2_def_g2",
+  "results\\sim\\20261208T062142Z_gv2_def_g3",
+  "results\\sim\\20261208T062142Z_gv2_def_g4",
+  "results\\sim\\20261208T062142Z_gv2_def_g5"
+ ],
+ "battles": 360,
+ "same": 360,
+ "seconds": 42.5
+}
