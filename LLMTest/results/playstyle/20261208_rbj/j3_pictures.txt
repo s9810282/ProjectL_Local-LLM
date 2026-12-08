@@ -1,0 +1,17 @@
+# 그림의 네 판 — 고침 5를 켠 저장 기록과 끈 설정(`:w0`)의 수 (상대 `plan8:c1`, 씨앗 9)
+
+| 설정 | 판 | 켠 쪽(저장) | 끈 쪽 | 처음 네 라운드의 수가 같음 | 판 전체의 수가 같음 |
+|---|---|---|---|---|---|
+| `tac` | P22 | enemy_win 10라운드 | enemy_win 10라운드 | 예 | 예 |
+| `tac` | P25 | player_win 3라운드 | player_win 3라운드 | 예 | 예 |
+| `tac` | P30 | enemy_win 10라운드 | enemy_win 10라운드 | 예 | 예 |
+| `tac` | P34 | enemy_win 10라운드 | enemy_win 10라운드 | 예 | 예 |
+| `tac:reckless` | P22 | enemy_win 14라운드 | enemy_win 15라운드 | 예 | 아니오 |
+| `tac:reckless` | P25 | player_win 3라운드 | player_win 3라운드 | 예 | 예 |
+| `tac:reckless` | P30 | enemy_win 9라운드 | enemy_win 9라운드 | 예 | 예 |
+| `tac:reckless` | P34 | enemy_win 8라운드 | enemy_win 8라운드 | 예 | 예 |
+| `tac:cautious` | P22 | enemy_win 14라운드 | enemy_win 14라운드 | 예 | 예 |
+| `tac:cautious` | P25 | player_win 3라운드 | player_win 3라운드 | 예 | 예 |
+| `tac:cautious` | P30 | enemy_win 20라운드 | enemy_win 20라운드 | 예 | 예 |
+| `tac:cautious` | P34 | enemy_win 7라운드 | enemy_win 7라운드 | 예 | 예 |
+{"seconds": 112, "cpu_samples": 11, "cpu_max": 67.6, "cpu_mean": 55.3, "cpu_over_90": 0}

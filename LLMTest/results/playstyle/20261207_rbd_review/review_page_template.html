@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>까닭 없는 움직임 검토</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 배치: 맨 위에 무엇을 어떻게 추렸는지와 그림 읽는 법. 그 아래 꼴마다 구역 하나((다) 먼저, 그다음 (나)). 구역 안에 사례 카드가 나란히 놓이고, 카드마다 그 턴 시작 판 · 보이는 것 · 까닭 · 항별 점수 표가 위에서 아래로 놓인다. 측정의 지표 값과 판정은 싣지 않는다. */
+:root{
+  --bg:#f1f3f2; --surface:#fbfcfb; --ink:#1b2325; --muted:#5a686b; --line:#d3dad9;
+  --ground:#e3e8e4; --grid:#cdd5d1; --wall:#4a575c; --cliff:#1e2628; --cliff-hatch:#5c6b71;
+  --weak:#d9cfae; --weak-crack:#8a7a45; --tornado:#6b7a80;
+  --enemy:#c5412a; --enemy-ink:#fff8f5; --enemy-soft:#f0cdc4;
+  --ally:#2a6aa8; --ally-ink:#f4f9ff;
+  --hit:#1b2325; --hurt:#d08a00; --hp:#3f8f5f; --hp-bg:#b9c3c0;
+  --accent:#1e6a5a; --accent-ink:#f3fbf8; --warn:#a85a00; --warn-soft:#fbe9cf;
+  --flaw:#8a2f6b; --flaw-soft:#f3dcec;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-data:"IBM Plex Mono",Consolas,"Malgun Gothic",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+    --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+    --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+    --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+    --ally:#62aee8; --ally-ink:#06131d;
+    --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+    --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+    --flaw:#e08cc4; --flaw-soft:#3f2136;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+  --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+  --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+  --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+  --ally:#62aee8; --ally-ink:#06131d;
+  --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+  --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+  --flaw:#e08cc4; --flaw-soft:#3f2136;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.65 var(--font-body);margin:0}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+h1,h2{text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.defs{position:absolute}
+.gutter{max-width:1320px;margin:0 auto;padding-left:16px;padding-right:16px}
+
+.top{padding-block:32px 24px;display:flex;flex-direction:column;gap:20px}
+.top h1{font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.lead{max-width:70ch}
+.lead strong{font-weight:600}
+.overall{font-size:16px;font-weight:600;max-width:70ch}
+.how{display:flex;flex-direction:column;gap:6px;max-width:74ch;color:var(--muted);font-size:14px}
+.how li{padding-left:14px;position:relative}
+.how li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);align-items:center}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.legend .board{width:auto;height:auto}
+.legend .sep{width:1px;height:16px;background:var(--line)}
+
+.bar{position:sticky;top:0;z-index:9;background:var(--bg);border-block:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;padding-block:8px}
+.bar .cap{font-size:12px;color:var(--muted);margin-right:6px}
+.bar button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.5}
+.bar button:hover{border-color:var(--muted)}
+
+main{display:flex;flex-direction:column;gap:56px;padding-block:32px 72px}
+.pattern{display:flex;flex-direction:column;gap:18px;scroll-margin-top:60px}
+.pattern-head{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--line);padding-top:14px}
+.pattern-head h2{font-size:24px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.pattern-head p{color:var(--muted);font-size:14px;max-width:78ch}
+.tag{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12.5px;font-weight:600;line-height:1.7;padding:0 9px;border-radius:4px}
+.tag.g-da{background:var(--flaw-soft);color:var(--flaw)}
+.tag.g-na{background:var(--warn-soft);color:var(--warn)}
+
+.cases{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:900px){.cases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case{display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.case-head{display:flex;flex-direction:column;gap:2px}
+.case-head h3{font-size:17px;font-weight:700;line-height:1.3}
+.case-head .meta{font:400 12.5px var(--font-data);color:var(--muted);overflow-wrap:anywhere}
+.case figure{max-width:520px}
+.case figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.says{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.says div{border-left:3px solid var(--line);padding-left:10px}
+.says div.see{border-left-color:var(--enemy)}
+.says div.why{border-left-color:var(--accent)}
+.says dt{font-size:12.5px;font-weight:600;color:var(--muted)}
+.says dd{font-size:14.5px;line-height:1.6}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:12.5px;min-width:520px;width:100%}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td.what,th.what{text-align:left;white-space:normal;min-width:150px}
+td{font-family:var(--font-data)}
+td.what{font-family:var(--font-body)}
+td.what small{display:block;color:var(--muted);font:400 11.5px var(--font-data)}
+td.sum{font-weight:500}
+td.zero{color:var(--muted)}
+
+.board{display:block;width:100%;height:auto}
+.board .ground{fill:var(--ground)}
+.board .grid{fill:none;stroke:var(--grid);stroke-width:.35}
+.board .wall{fill:var(--wall)}
+.board .cliff{fill:var(--cliff)}
+.board .cliff-hatch{fill:none;stroke:var(--cliff-hatch);stroke-width:.6;stroke-linecap:round}
+.board .weak{fill:var(--weak)}
+.board .weak-crack{fill:none;stroke:var(--weak-crack);stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
+.board .tornado{fill:none;stroke:var(--tornado);stroke-width:1.1;stroke-linecap:round}
+.board .other{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:1 1}
+.board .hq{fill:var(--enemy-soft)}
+.board .hq-frame{fill:none;stroke:var(--enemy);stroke-width:.7}
+.board .hq-label{fill:var(--enemy);font:700 4.4px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .axis{fill:var(--muted);font:400 3.2px var(--font-data);text-anchor:middle;dominant-baseline:central}
+.board .ghost{fill:none;stroke:var(--enemy);stroke-width:.7;stroke-dasharray:1.4 1.1}
+.board .path{fill:none;stroke:var(--enemy);stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.mv-head{fill:var(--enemy)}
+.board .shot{fill:none;stroke:var(--hit);stroke-width:.9;stroke-dasharray:2 1.5;stroke-linecap:round}
+.board .hitring{fill:none;stroke:var(--hit);stroke-width:1}
+.board .kill{fill:none;stroke:var(--hit);stroke-width:1.5;stroke-linecap:round}
+.board .act.dim{opacity:.28}
+.board .act.dim .path{stroke-width:1.1}
+.board .unit .body{stroke:var(--ground);stroke-width:.5}
+.board .unit.e .body{fill:var(--enemy)}
+.board .unit.p .body{fill:var(--ally)}
+.board .unit.e .glyph{fill:var(--enemy-ink)}
+.board .unit.p .glyph{fill:var(--ally-ink)}
+.board .glyph{font:700 5.2px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .num{font:500 2.7px var(--font-data);text-anchor:end;dominant-baseline:central;fill:var(--ink)}
+.board .hpbg{fill:var(--hp-bg)}
+.board .hp{fill:var(--hp)}
+.board .hp.hurt{fill:var(--hurt)}
+.board .focus{fill:none;stroke:var(--warn);stroke-width:1.4}
+.board .could{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:2.4 1.4;stroke-linecap:round}
+.board .could-cell{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:1.6 1.1}
+.board .phantom-cell{fill:none;stroke:var(--flaw);stroke-width:1.1;stroke-dasharray:1.6 1.1}
+.board .phantom-ring{fill:none;stroke:var(--flaw);stroke-width:1.2}
+.board .blocker{fill:none;stroke:var(--flaw);stroke-width:1.2;stroke-dasharray:2 1.2}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <marker id="mv-head" viewBox="0 0 6 6" refX="4.6" refY="3" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0.6 0.8L5.4 3L0.6 5.2Z" class="mv-head"/></marker>
+</defs></svg>
+
+<header class="gutter top">
+  <h1>까닭 없는 움직임 검토</h1>
+  <p class="lead">새로 짠 룰 기반 적 AI의 본 측정 360판을 다시 돌려, 적 유닛 하나하나의 한 턴을 모두 살폈습니다. 공격 없이 물러난 것, 움직일 수 있는데 제자리에 선 것, 앞 턴의 이동을 되돌린 것, 칠 수 있는데 치지 않은 것을 기계적으로 추리고, 결정 기록의 항별 점수로 까닭을 읽어 꼴로 묶었습니다. 이 페이지는 그 가운데 <strong>판만 보면 까닭이 보이지 않는 꼴</strong>의 대표 사례입니다.</p>
+  <p class="overall">측정의 지표 값과 판정은 싣지 않았습니다. 꼴마다 얼마나 잦은지는 보고서(review.md)에 있습니다.</p>
+  <ul class="how">
+    <li>그림은 그 적 턴이 <strong>시작할 때</strong>의 판입니다. 주황 고리가 살핀 유닛이고, 빨간 화살표가 그 유닛의 이동입니다. 같은 턴의 다른 적 유닛의 행동은 흐리게 그렸습니다.</li>
+    <li>초록 점선은 그 유닛이 <strong>칠 수 있었던 공격</strong>입니다(점선 네모 칸에 서서 점선이 닿는 상대를 침).</li>
+    <li>표의 점수는 결정 기록의 항별 점수(‰, 유닛 값 1,000 = 유닛 하나)입니다. 고른 수와 견준 수가 어느 항에서 갈렸는지 보입니다.</li>
+    <li>사례는 꼴마다 하나나 둘을 골랐습니다. 꼴을 가른 기준과 전체 목록은 보고서에 있습니다.</li>
+  </ul>
+  <ul class="legend" aria-label="그림 읽는 법">
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit e"><circle class="body" cx="5" cy="5" r="4.2"/><text class="glyph" x="5" y="5.2">포</text></g></svg>적 유닛</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit p"><rect class="body" x="1" y="1" width="8" height="8" rx="1.5"/><text class="glyph" x="5" y="5.2">메</text></g></svg>플레이어 유닛</li>
+    <li>메 메인 직군 · 기 기병 · 중 중장 · 포 포병 (작은 숫자는 유닛 번호)</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 12 12" width="22" height="22"><circle class="focus" cx="6" cy="6" r="5"/></svg>살핀 유닛</li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><circle class="ghost" cx="4.5" cy="5" r="3.4"/><polyline class="path" points="8,5 19,5" marker-end="url(#mv-head)"/></svg>이동</li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><rect class="could-cell" x="1" y="1" width="8" height="8"/><line class="could" x1="9" y1="5" x2="23" y2="5"/></svg>칠 수 있었던 공격</li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><rect class="phantom-cell" x="1" y="1" width="8" height="8"/><circle class="phantom-ring" cx="18" cy="5" r="4"/></svg>닿는다고 본 공격 칸과 그 대상</li>
+    <li><svg class="board" viewBox="0 0 12 12" width="22" height="22"><circle class="blocker" cx="6" cy="6" r="5"/></svg>길을 막은 제 편</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="wall" width="10" height="10"/></svg>벽</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="cliff" width="10" height="10"/><path class="cliff-hatch" d="M1.5 8.5L8.5 1.5M1.5 4.5L4.5 1.5M5.5 8.5L8.5 5.5"/></svg>낭떠러지</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="weak" width="10" height="10"/><path class="weak-crack" d="M2 2.5l2.2 2-1 2.2 3 1.3"/></svg>약한 지반</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="hq" width="10" height="10"/><rect class="hq-frame" x=".35" y=".35" width="9.3" height="9.3"/></svg>적 본진</li>
+  </ul>
+</header>
+
+<nav class="bar" aria-label="꼴로 이동">
+  <div class="gutter bar-in" id="jump"><span class="cap">꼴</span></div>
+</nav>
+
+<div class="gutter">
+  <main id="patterns"></main>
+</div>
+
+<script type="application/json" id="ev-data">__DATA__</script>
+<script>
+(function () {
+  const ALL = JSON.parse(document.getElementById('ev-data').textContent);
+  const NS = 'http://www.w3.org/2000/svg';
+  const GLYPH = { MAIN: '메', RIDER: '기', HEAVY: '중', CANNON: '포', BOSS: '보' };
+  const CAT_NAME = { MAIN: '메인 직군', RIDER: '기병', HEAVY: '중장', CANNON: '포병', BOSS: '보스' };
+  const OUTCOME = { enemy_win: '적 승', player_win: '플레이어 승', timeout: '시간 초과' };
+  const TERMS = [['gain', '얻는 것'], ['will', '공격 의지'], ['next', '다음 턴'], ['loss', '잃는 것'], ['together', '함께 맞음'], ['advance', '전진'], ['place', '병종 자리']];
+  const C = 10, ML = 7, MR = 1.5, MT = 1.5, MB = 7;
+
+  function svgEl(name, attrs, parent) {
+    const node = document.createElementNS(NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const key in (attrs || {})) {
+      if (key === 'class') node.className = attrs[key];
+      else if (key === 'text') node.textContent = attrs[key];
+      else node.setAttribute(key, attrs[key]);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+
+  function terrain(svg, kind, x, y) {
+    if (kind === 'WALL') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'wall' }, svg);
+    } else if (kind === 'CLIFF') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'cliff' }, svg);
+      svgEl('path', { d: `M${x + 1.5} ${y + 8.5}L${x + 8.5} ${y + 1.5}M${x + 1.5} ${y + 4.5}L${x + 4.5} ${y + 1.5}M${x + 5.5} ${y + 8.5}L${x + 8.5} ${y + 5.5}`, class: 'cliff-hatch' }, svg);
+    } else if (kind === 'WEAK_GROUND') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'weak' }, svg);
+      svgEl('path', { d: `M${x + 2} ${y + 2.5}l2.2 2-1 2.2 3 1.3`, class: 'weak-crack' }, svg);
+    } else if (kind === 'TORNADO') {
+      svgEl('path', { d: `M${x + 1.8} ${y + 2.6}h6.4M${x + 2.8} ${y + 5}h4.4M${x + 3.8} ${y + 7.4}h2.4`, class: 'tornado' }, svg);
+    } else {
+      svgEl('rect', { x: x + 1, y: y + 1, width: C - 2, height: C - 2, class: 'other' }, svg);
+    }
+  }
+
+  function drawBoard(item, label) {
+    const board = item.board;
+    const W = ML + item.w * C + MR, H = MT + item.h * C + MB;
+    const X = x => ML + x * C, Y = y => MT + (item.h - 1 - y) * C;
+    const CX = x => X(x) + C / 2, CY = y => Y(y) + C / 2;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'board', role: 'img', 'aria-label': label });
+    svgEl('rect', { x: ML, y: MT, width: item.w * C, height: item.h * C, class: 'ground' }, svg);
+    let lines = '';
+    for (let i = 0; i <= item.w; i++) lines += `M${ML + i * C} ${MT}V${MT + item.h * C}`;
+    for (let j = 0; j <= item.h; j++) lines += `M${ML} ${MT + j * C}H${ML + item.w * C}`;
+    svgEl('path', { d: lines, class: 'grid' }, svg);
+    const cliffs = new Set(board.cliffs.map(c => c[0] + ',' + c[1]));
+    for (const [x, y, kind] of item.terrain) if (!cliffs.has(x + ',' + y)) terrain(svg, kind, X(x), Y(y));
+    for (const [x, y] of board.cliffs) terrain(svg, 'CLIFF', X(x), Y(y));
+    if (board.hq.length) {
+      const xs = board.hq.map(c => c[0]), ys = board.hq.map(c => c[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      for (const [x, y] of board.hq) svgEl('rect', { x: X(x), y: Y(y), width: C, height: C, class: 'hq' }, svg);
+      svgEl('rect', { x: X(x0) + .35, y: Y(y1) + .35, width: (x1 - x0 + 1) * C - .7, height: (y1 - y0 + 1) * C - .7, class: 'hq-frame' }, svg);
+      svgEl('text', { x: (X(x0) + X(x1) + C) / 2, y: (Y(y1) + Y(y0) + C) / 2 + .2, class: 'hq-label' }, svg).textContent = '본진';
+    }
+    for (let x = 0; x < item.w; x++) svgEl('text', { x: CX(x), y: MT + item.h * C + 3.6, class: 'axis' }, svg).textContent = x;
+    for (let y = 0; y < item.h; y++) svgEl('text', { x: ML - 3.5, y: CY(y) + .2, class: 'axis' }, svg).textContent = y;
+
+    const gMoves = svgEl('g', {}, svg), gShots = svgEl('g', {}, svg), gUnits = svgEl('g', {}, svg), gMarks = svgEl('g', {}, svg);
+    item.actions.forEach(action => {
+      const mine = action.id === item.uid;
+      if (action.t === 'move') {
+        const pts = action.path.map(p => [CX(p[0]), CY(p[1])]);
+        const g = svgEl('g', { class: 'act' + (mine ? '' : ' dim') }, gMoves);
+        svgEl('circle', { cx: pts[0][0], cy: pts[0][1], r: 3.4, class: 'ghost' }, g);
+        const n = pts.length;
+        if (n >= 2) {
+          const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
+          const dEnd = Math.hypot(bx - ax, by - ay);
+          if (dEnd > 0) { const cut = Math.min(2.2, Math.max(0, dEnd - 1)); pts[n - 1] = [bx - (bx - ax) / dEnd * cut, by - (by - ay) / dEnd * cut]; }
+          const [sx, sy] = pts[0], [tx, ty] = pts[1];
+          const dStart = Math.hypot(tx - sx, ty - sy);
+          if (dStart > 0) { const cut = Math.min(3.4, Math.max(0, dStart - .5)); pts[0] = [sx + (tx - sx) / dStart * cut, sy + (ty - sy) / dStart * cut]; }
+          svgEl('polyline', { points: pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' '), class: 'path', 'marker-end': 'url(#mv-head)' }, g);
+        }
+      } else {
+        const g = svgEl('g', { class: 'act' + (mine ? '' : ' dim') }, gShots);
+        for (const hit of action.hits) {
+          const hx = CX(hit.x), hy = CY(hit.y);
+          svgEl('line', { x1: CX(action.x), y1: CY(action.y), x2: hx, y2: hy, class: 'shot' }, g);
+          svgEl('circle', { cx: hx, cy: hy, r: 4.9, class: 'hitring' }, g);
+          if (hit.killed) svgEl('path', { d: `M${hx - 3} ${hy - 3}L${hx + 3} ${hy + 3}M${hx + 3} ${hy - 3}L${hx - 3} ${hy + 3}`, class: 'kill' }, g);
+        }
+      }
+    });
+
+    for (const unit of board.units) {
+      const enemy = unit.side === 'E';
+      const g = svgEl('g', { class: 'unit ' + (enemy ? 'e' : 'p') }, gUnits);
+      const ux = CX(unit.x), uy = CY(unit.y) - .8;
+      svgEl('title', {}, g).textContent = `${enemy ? '적' : '플레이어'} ${CAT_NAME[unit.cat] || unit.cat} ${unit.id}번 · 체력 ${unit.hp}/${unit.max} · (${unit.x}, ${unit.y})`;
+      if (enemy) svgEl('circle', { cx: ux, cy: uy, r: 3.8, class: 'body' }, g);
+      else svgEl('rect', { x: ux - 3.6, y: uy - 3.6, width: 7.2, height: 7.2, rx: 1.4, class: 'body' }, g);
+      svgEl('text', { x: ux, y: uy + .25, class: 'glyph' }, g).textContent = GLYPH[unit.cat] || '?';
+      svgEl('text', { x: X(unit.x) + 9.6, y: Y(unit.y) + 1.9, class: 'num' }, g).textContent = unit.id;
+      const ratio = Math.max(0, Math.min(1, unit.hp / unit.max));
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: 7.4, height: 1.1, class: 'hpbg' }, g);
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: (7.4 * ratio).toFixed(2), height: 1.1, class: 'hp' + (unit.hp < unit.max ? ' hurt' : '') }, g);
+    }
+    const focus = board.units.find(unit => unit.id === item.uid);
+    if (focus) svgEl('circle', { cx: CX(focus.x), cy: CY(focus.y) - .8, r: 5.1, class: 'focus' }, gMarks);
+    if (item.skipped) {
+      const [fx, fy] = item.skipped.from;
+      svgEl('rect', { x: X(fx) + .9, y: Y(fy) + .9, width: C - 1.8, height: C - 1.8, class: 'could-cell' }, gMarks);
+      for (const [tx, ty] of item.skipped.targets) svgEl('line', { x1: CX(fx), y1: CY(fy), x2: CX(tx), y2: CY(ty) - .8, class: 'could' }, gMarks);
+    }
+    if (item.phantom) {
+      for (const [px, py] of item.phantom.cells) svgEl('rect', { x: X(px) + .9, y: Y(py) + .9, width: C - 1.8, height: C - 1.8, class: 'phantom-cell' }, gMarks);
+      const [tx, ty] = item.phantom.target;
+      svgEl('circle', { cx: CX(tx), cy: CY(ty) - .8, r: 5.1, class: 'phantom-ring' }, gMarks);
+    }
+    for (const [bx, by] of item.blockers || []) svgEl('circle', { cx: CX(bx), cy: CY(by) - .8, r: 5.1, class: 'blocker' }, gMarks);
+    return svg;
+  }
+
+  function signed(value) { return value > 0 ? '+' + value : String(value); }
+
+  function optionTable(options) {
+    const table = el('table');
+    const head = el('tr', {}, el('th', { class: 'what', scope: 'col', text: '수' }));
+    for (const [, name] of TERMS) head.append(el('th', { scope: 'col', text: name }));
+    head.append(el('th', { scope: 'col', text: '합' }));
+    table.append(el('thead', {}, head));
+    const body = el('tbody');
+    for (const option of options) {
+      const where = `(${option.cell[0]}, ${option.cell[1]}) ${option.move ? '이동' : '제자리'}${option.attack ? ' + 공격' : ''}`;
+      const row = el('tr', {}, el('td', { class: 'what' }, option.label, el('small', { text: where })));
+      for (const [key] of TERMS) {
+        const value = option.terms[key] || 0;
+        row.append(el('td', { class: value === 0 ? 'zero' : '', text: value === 0 ? '0' : signed(value) }));
+      }
+      row.append(el('td', { class: 'sum', text: String(option.total) }));
+      body.append(row);
+    }
+    table.append(body);
+    return el('div', { class: 'scroll' }, table);
+  }
+
+  const main = document.getElementById('patterns');
+  const jump = document.getElementById('jump');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ALL.patterns.forEach(pattern => {
+    const id = 'pattern-' + pattern.code.toLowerCase();
+    const section = el('section', { class: 'pattern', id },
+      el('header', { class: 'pattern-head' },
+        el('span', { class: 'tag ' + (pattern.group === '다' ? 'g-da' : 'g-na'), text: `(${pattern.group}) ${pattern.groupName}` }),
+        el('h2', { text: pattern.name }),
+        el('p', { text: pattern.desc })));
+    const cases = el('div', { class: 'cases' });
+    ALL.cases.filter(item => item.code === pattern.code).forEach(item => {
+      const title = `${item.stage} · ${item.round}라운드 · 적 ${CAT_NAME[item.cat] || item.cat} ${item.uid}번`;
+      const figure = el('figure', {}, drawBoard(item, title + ' 적 턴 시작 판'), el('figcaption', { text: `${item.round}라운드 적 턴 시작 판` }));
+      cases.append(el('article', { class: 'case' },
+        el('header', { class: 'case-head' },
+          el('h3', { text: title }),
+          el('span', { class: 'meta', text: `상대 ${item.player} · 씨앗 ${item.seed} · 판 결과 ${OUTCOME[item.outcome] || item.outcome}, ${item.rounds}라운드` })),
+        figure,
+        el('dl', { class: 'says' },
+          el('div', { class: 'see' }, el('dt', { text: '판에서 보이는 것' }), el('dd', { text: item.see })),
+          el('div', { class: 'why' }, el('dt', { text: '결정 기록으로 읽은 까닭' }), el('dd', { text: item.why }))),
+        optionTable(item.options)));
+    });
+    section.append(cases);
+    main.append(section);
+    const button = el('button', { type: 'button', text: pattern.short });
+    button.addEventListener('click', () => document.getElementById(id).scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
+    jump.append(button);
+  });
+})();
+</script>
+</body>
+</html>

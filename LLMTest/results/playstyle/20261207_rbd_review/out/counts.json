@@ -1,0 +1,169 @@
+{
+ "tac": {
+  "battles": 360,
+  "unit_turns": 8235,
+  "retreat": 209,
+  "hold": 314,
+  "undo": 63,
+  "decline": 241,
+  "decline_still": 40,
+  "sidestep": 155,
+  "hold_stuck": 21,
+  "any": 632,
+  "decline_streak3": 27,
+  "enemy_turns": 2360,
+  "silent_turns": 35,
+  "cause": {
+   "retreat": {
+    "loss": 124,
+    "동점": 22,
+    "next": 39,
+    "advance": 18,
+    "견줄 후보 없음": 2,
+    "together": 4
+   },
+   "hold": {
+    "loss": 93,
+    "동점": 119,
+    "견줄 후보 없음": 18,
+    "advance": 67,
+    "next": 14,
+    "together": 1,
+    "place": 2
+   },
+   "undo": {
+    "동점": 43,
+    "loss": 15,
+    "advance": 4,
+    "next": 1
+   },
+   "decline": {
+    "loss": 145,
+    "견줄 후보 없음": 18,
+    "next": 76,
+    "together": 2
+   }
+  }
+ },
+ "game-asset": {
+  "battles": 360,
+  "unit_turns": 7415,
+  "retreat": 375,
+  "hold": 228,
+  "undo": 82,
+  "decline": 301,
+  "decline_still": 47,
+  "sidestep": 226,
+  "hold_stuck": 8,
+  "any": 875,
+  "decline_streak3": 9,
+  "enemy_turns": 2135,
+  "silent_turns": 64,
+  "cause": {
+   "retreat": {
+    "-": 375
+   },
+   "hold": {
+    "-": 228
+   },
+   "undo": {
+    "-": 82
+   },
+   "decline": {
+    "-": 301
+   }
+  }
+ },
+ "tac:reckless": {
+  "battles": 360,
+  "unit_turns": 7386,
+  "retreat": 144,
+  "hold": 172,
+  "undo": 63,
+  "decline": 64,
+  "decline_still": 12,
+  "sidestep": 118,
+  "hold_stuck": 10,
+  "any": 407,
+  "decline_streak3": 0,
+  "enemy_turns": 2114,
+  "silent_turns": 5,
+  "cause": {
+   "retreat": {
+    "loss": 52,
+    "advance": 18,
+    "next": 27,
+    "동점": 43,
+    "together": 2,
+    "견줄 후보 없음": 2
+   },
+   "hold": {
+    "loss": 13,
+    "advance": 58,
+    "next": 3,
+    "견줄 후보 없음": 9,
+    "동점": 89
+   },
+   "undo": {
+    "동점": 45,
+    "next": 8,
+    "advance": 4,
+    "loss": 6
+   },
+   "decline": {
+    "next": 51,
+    "loss": 4,
+    "견줄 후보 없음": 8,
+    "together": 1
+   }
+  }
+ },
+ "tac:cautious": {
+  "battles": 360,
+  "unit_turns": 8259,
+  "retreat": 566,
+  "hold": 469,
+  "undo": 176,
+  "decline": 439,
+  "decline_still": 68,
+  "sidestep": 297,
+  "hold_stuck": 33,
+  "any": 1251,
+  "decline_streak3": 62,
+  "enemy_turns": 2241,
+  "silent_turns": 106,
+  "cause": {
+   "retreat": {
+    "loss": 407,
+    "together": 1,
+    "advance": 45,
+    "동점": 83,
+    "next": 24,
+    "견줄 후보 없음": 4,
+    "gain": 1,
+    "place": 1
+   },
+   "hold": {
+    "동점": 151,
+    "loss": 236,
+    "advance": 67,
+    "견줄 후보 없음": 10,
+    "together": 2,
+    "place": 2,
+    "next": 1
+   },
+   "undo": {
+    "loss": 56,
+    "동점": 111,
+    "advance": 7,
+    "next": 2
+   },
+   "decline": {
+    "loss": 376,
+    "견줄 후보 없음": 7,
+    "next": 55,
+    "together": 1
+   }
+  }
+ }
+}

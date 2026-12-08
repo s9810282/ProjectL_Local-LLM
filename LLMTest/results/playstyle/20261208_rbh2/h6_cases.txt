@@ -1,0 +1,27 @@
+# 고친 룰로 다시 돌린 사례 (이미 본 검증용 씨앗, 보고)
+
+## 1 본 측정에서 시간 초과가 났던 여덟 판
+
+| 설정 | 판 | 상대 | 씨앗 | 고치기 전 | 고친 뒤 | 라운드 | 가만히 있은 유닛의 몫 |
+|---|---|---|---|---|---|---|---|
+| `tac` | P30 | `plan8:c1` | 3 | 시간 초과 | enemy_win | 13 | 0.021 |
+| `tac:reckless` | P24 | `plan8:c1` | 7 | 시간 초과 | enemy_win | 11 | 0.0 |
+| `tac:reckless` | P33 | `plan8:r0:c1` | 2 | 시간 초과 | enemy_win | 15 | 0.018 |
+| `tac:cautious` | P22 | `plan8:r0:c1` | 5 | 시간 초과 | enemy_win | 16 | 0.183 |
+| `tac:cautious` | P24 | `plan8:c1` | 7 | 시간 초과 | enemy_win | 13 | 0.049 |
+| `tac:cautious` | P26 | `rush` | 7 | 시간 초과 | enemy_win | 7 | 0.042 |
+| `tac:cautious` | P30 | `plan8:c1` | 7 | 시간 초과 | enemy_win | 13 | 0.09 |
+| `tac:cautious` | P33 | `plan8:c1` | 5 | 시간 초과 | enemy_win | 15 | 0.034 |
+
+## 2 P34 · rush · 씨앗 1 — 중장 4번의 처음 네 라운드
+
+- 1라운드 이동 (5, 8) → (6, 7)
+- 1라운드 공격 → Unit_Cowboy 10
+- 2라운드 이동 (6, 7) → (6, 8)
+- 2라운드 공격 → Unit_ShotGun 5
+- 3라운드 이동 (6, 8) → (7, 6)
+- 3라운드 공격 → Unit_Akimbo 6
+- 4라운드 이동 (7, 6) → (6, 5)
+- 4라운드 공격 → Unit_Akimbo 6
+- 판의 결과: player_win, 5라운드 (고치기 전: 2~3라운드에 공격 없이 기다림)
+{"seconds": 50, "cpu_samples": 5, "cpu_max": 34.3, "cpu_mean": 29.9, "cpu_over_90": 0}

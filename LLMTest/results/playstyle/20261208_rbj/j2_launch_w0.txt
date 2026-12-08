@@ -1,0 +1,7 @@
+stamp 20261207T195411Z, 묶음 5개, 한 번에 5개
+끝 20261207T195411Z_rbj_w0_g1: 0 (235초)
+끝 20261207T195411Z_rbj_w0_g3: 0 (248초)
+끝 20261207T195411Z_rbj_w0_g2: 0 (267초)
+끝 20261207T195411Z_rbj_w0_g4: 0 (345초)
+끝 20261207T195411Z_rbj_w0_g5: 0 (356초)
+{"stamp": "20261207T195411Z", "jobs": {"20261207T195411Z_rbj_w0_g1": 0, "20261207T195411Z_rbj_w0_g3": 0, "20261207T195411Z_rbj_w0_g2": 0, "20261207T195411Z_rbj_w0_g4": 0, "20261207T195411Z_rbj_w0_g5": 0}, "seconds": 356, "cpu_samples": 35, "cpu_max": 68.2, "cpu_mean": 37.8, "cpu_over_90": 0, "mask": "0x3ff", "priority": "BelowNormal", "max_parallel": 5, "start_below": 65.0, "held_seconds": 0}

@@ -1,0 +1,30 @@
+{
+ "stamp": "20261207T101600Z",
+ "jobs": {
+  "20261207T101600Z_rbc3d_tac_g1": 0,
+  "20261207T101600Z_rbc3d_tac_g2": 0,
+  "20261207T101600Z_rbc3d_tac_g3": 0,
+  "20261207T101600Z_rbc3d_reckless_g1": 0,
+  "20261207T101600Z_rbc3d_tac_g4": 0,
+  "20261207T101600Z_rbc3d_tac_g5": 0,
+  "20261207T101600Z_rbc3d_reckless_g2": 0,
+  "20261207T101600Z_rbc3d_reckless_g3": 0,
+  "20261207T101600Z_rbc3d_reckless_g4": 0,
+  "20261207T101600Z_rbc3d_cautious_g1": 0,
+  "20261207T101600Z_rbc3d_reckless_g5": 0,
+  "20261207T101600Z_rbc3d_cautious_g2": 0,
+  "20261207T101600Z_rbc3d_cautious_g3": 0,
+  "20261207T101600Z_rbc3d_cautious_g4": 0,
+  "20261207T101600Z_rbc3d_cautious_g5": 0
+ },
+ "seconds": 110,
+ "cpu_samples": 11,
+ "cpu_max": 65.4,
+ "cpu_mean": 49.1,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 6,
+ "start_below": 65.0,
+ "held_seconds": 5
+}

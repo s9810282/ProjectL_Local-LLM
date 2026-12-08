@@ -1,0 +1,17 @@
+stamp 20261207T124613Z, 묶음 15개, 한 번에 6개
+끝 20261207T124613Z_rbh_tac_g1: 0 (21초)
+끝 20261207T124613Z_rbh_tac_g3: 0 (26초)
+끝 20261207T124613Z_rbh_tac_g2: 0 (27초)
+끝 20261207T124613Z_rbh_reckless_g1: 0 (31초)
+끝 20261207T124613Z_rbh_tac_g4: 0 (40초)
+끝 20261207T124613Z_rbh_reckless_g2: 0 (46초)
+끝 20261207T124613Z_rbh_tac_g5: 0 (47초)
+끝 20261207T124613Z_rbh_reckless_g3: 0 (50초)
+끝 20261207T124613Z_rbh_cautious_g1: 0 (61초)
+끝 20261207T124613Z_rbh_reckless_g4: 0 (62초)
+끝 20261207T124613Z_rbh_reckless_g5: 0 (67초)
+끝 20261207T124613Z_rbh_cautious_g3: 0 (68초)
+끝 20261207T124613Z_rbh_cautious_g2: 0 (69초)
+끝 20261207T124613Z_rbh_cautious_g4: 0 (79초)
+끝 20261207T124613Z_rbh_cautious_g5: 0 (91초)
+{"stamp": "20261207T124613Z", "jobs": {"20261207T124613Z_rbh_tac_g1": 0, "20261207T124613Z_rbh_tac_g3": 0, "20261207T124613Z_rbh_tac_g2": 0, "20261207T124613Z_rbh_reckless_g1": 0, "20261207T124613Z_rbh_tac_g4": 0, "20261207T124613Z_rbh_reckless_g2": 0, "20261207T124613Z_rbh_tac_g5": 0, "20261207T124613Z_rbh_reckless_g3": 0, "20261207T124613Z_rbh_cautious_g1": 0, "20261207T124613Z_rbh_reckless_g4": 0, "20261207T124613Z_rbh_reckless_g5": 0, "20261207T124613Z_rbh_cautious_g3": 0, "20261207T124613Z_rbh_cautious_g2": 0, "20261207T124613Z_rbh_cautious_g4": 0, "20261207T124613Z_rbh_cautious_g5": 0}, "seconds": 91, "cpu_samples": 9, "cpu_max": 45.8, "cpu_mean": 35.3, "cpu_over_90": 0, "mask": "0x3ff", "priority": "BelowNormal", "max_parallel": 6, "start_below": 65.0, "held_seconds": 0}

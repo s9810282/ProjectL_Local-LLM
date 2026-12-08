@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P23', 'Combat_LD_P24', 'Combat_LD_P25']",
+    "seeds": "1",
+    "seed_start": "116",
+    "player": "rush,plan8:c1",
+    "enemy": "tac:cautious",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261207T172043Z_rbh2_cautious_g2"
+  },
+  "battles": 6
+}

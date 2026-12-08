@@ -1,0 +1,54 @@
+# 20261207T094456Z_rbc3c_tac: 30판
+- 제 편 맞힘: 6
+  Combat_LD_P21__tac__rush__116 12라운드 Unit_UndeadCannon_ArmorBreaker가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_Demon_SoloAction']
+  Combat_LD_P21__tac__rush__116 12라운드 Unit_UndeadCannon_ArmorBreaker가 Unit_Demon_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadHeavy']
+  Combat_LD_P24__tac__rush__116 10라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadHeavy_SoloAction']
+  Combat_LD_P24__tac__rush__116 10라운드 Unit_UndeadCannon가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P29__tac__plan8-c1__116 5라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P30__tac__rush__116 12라운드 Unit_UndeadCannon가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+
+# 20261207T094456Z_rbc3c_reckless: 30판
+- 제 편 맞힘: 5
+  Combat_LD_P22__tac-reckless__rush__116 6라운드 Unit_UndeadCannon가 Unit_Gravekeeper를 맞힘(피해 4), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P24__tac-reckless__rush__116 8라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P29__tac-reckless__plan8-c1__116 5라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P30__tac-reckless__plan8-c1__116 9라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P30__tac-reckless__rush__116 6라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+
+# 20261207T094456Z_rbc3c_cautious: 30판
+- 제 편 맞힘: 7
+  Combat_LD_P22__tac-cautious__plan8-c1__116 12라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadHeavy_SoloAction(쓰러짐)']
+  Combat_LD_P22__tac-cautious__plan8-c1__116 12라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 11), 함께 맞은 것 ['Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P22__tac-cautious__rush__116 7라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P29__tac-cautious__plan8-c1__116 10라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P32__tac-cautious__rush__116 6라운드 Unit_UndeadCannon가 Unit_Demon를 맞힘(피해 5), 함께 맞은 것 ['Unit_Demon(쓰러짐)', 'Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P32__tac-cautious__rush__116 6라운드 Unit_UndeadCannon가 Unit_Demon를 맞힘(피해 5), 함께 맞은 것 ['Unit_Demon', 'Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P32__tac-cautious__rush__116 6라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Demon', 'Unit_Demon(쓰러짐)', 'Unit_Akimbo(쓰러짐)']
+
+# 20261207T094456Z_rbc3c_game: 30판
+
+
+# 20261207T091931Z_rbc3_l50a100: 60판
+- 제 편 맞힘: 14
+- 추락: 무너짐 뒤(앞 사건 move, Unit_Gravekeeper): 1
+  Combat_LD_P22__tac-l50-a100__plan8-c1__114 9라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P22__tac-l50-a100__rush__115 6라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P24__tac-l50-a100__rush__114 9라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadHeavy']
+  Combat_LD_P24__tac-l50-a100__rush__114 9라운드 Unit_UndeadCannon가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P26__tac-l50-a100__plan8-c1__114 12라운드 Unit_UndeadCannon_ArmorBreaker가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P26__tac-l50-a100__plan8-c1__115 13라운드 Unit_UndeadCannon_SoloAction가 Unit_UndeadRider_Disarm를 맞힘(피해 4), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P29__tac-l50-a100__plan8-c1__115 12라운드 Unit_UndeadCannon_StationaryFire가 Unit_Demon를 맞힘(피해 12), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadRider_Disarm(쓰러짐)']
+  Combat_LD_P29__tac-l50-a100__plan8-c1__115 12라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadRider_Disarm를 맞힘(피해 11), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_Demon']
+  Combat_LD_P30__tac-l50-a100__plan8-c1__115 1라운드 추락 Unit_Gravekeeper 칸 (7, 8) — 무너짐 뒤(앞 사건 move, Unit_Gravekeeper)
+  Combat_LD_P30__tac-l50-a100__rush__114 8라운드 Unit_UndeadCannon가 Unit_Gravekeeper를 맞힘(피해 11), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P31__tac-l50-a100__plan8-c1__114 8라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_UndeadHeavy']
+  Combat_LD_P31__tac-l50-a100__plan8-c1__114 8라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P33__tac-l50-a100__plan8-c1__115 9라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadHeavy를 맞힘(피해 5), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)', 'Unit_Demon_AnkleBreaker(쓰러짐)']
+  Combat_LD_P33__tac-l50-a100__plan8-c1__115 9라운드 Unit_UndeadCannon_StationaryFire가 Unit_Demon_AnkleBreaker를 맞힘(피해 5), 함께 맞은 것 ['Unit_UndeadHeavy', 'Unit_Akimbo(쓰러짐)']
+  Combat_LD_P34__tac-l50-a100__rush__114 12라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadHeavy_SoloAction를 맞힘(피해 11), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+
+# 20261207T081009Z_rbc_game: 60판
+- 제 편 맞힘: 2
+  Combat_LD_P24__game__plan8-c1__114 8라운드 Unit_UndeadCannon_StationaryFire가 Unit_UndeadCannon_SoloAction를 맞힘(피해 12), 함께 맞은 것 ['Unit_Akimbo(쓰러짐)']
+  Combat_LD_P32__game__plan8-c1__115 4라운드 Unit_UndeadCannon가 Unit_UndeadCannon를 맞힘(피해 6), 함께 맞은 것 ['Unit_ShotGun']
+

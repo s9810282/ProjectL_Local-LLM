@@ -1,0 +1,25 @@
+{
+ "stamp": "20261207T093750Z",
+ "jobs": {
+  "20261207T093750Z_rbc3_s50_g1": 0,
+  "20261207T093750Z_rbc3_s50_g3": 0,
+  "20261207T093750Z_rbc3_s150_g1": 0,
+  "20261207T093750Z_rbc3_s50_g2": 0,
+  "20261207T093750Z_rbc3_s50_g5": 0,
+  "20261207T093750Z_rbc3_s50_g4": 0,
+  "20261207T093750Z_rbc3_s150_g2": 0,
+  "20261207T093750Z_rbc3_s150_g3": 0,
+  "20261207T093750Z_rbc3_s150_g4": 0,
+  "20261207T093750Z_rbc3_s150_g5": 0
+ },
+ "seconds": 124,
+ "cpu_samples": 12,
+ "cpu_max": 53.0,
+ "cpu_mean": 43.2,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 6,
+ "start_below": 65.0,
+ "held_seconds": 0
+}

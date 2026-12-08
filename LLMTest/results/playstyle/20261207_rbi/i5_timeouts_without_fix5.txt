@@ -1,0 +1,14 @@
+# RB-i의 시간 초과 판을 고침 5 없이 다시 돌림 (보고)
+
+- 바꿔 낀 것의 확인: `tac:reckless` · P33 · `plan8:r0:c1` · 씨앗 2 — 고침 5 없이 timeout 20라운드(계획 §7.7의 기록: 시간 초과), 고침 5로 enemy_win 15라운드(§7.8의 기록: enemy_win 15라운드)
+
+| 설정 | 판 | 상대 | 씨앗 | 고침 5(측정한 룰) | 라운드 | 고침 5 없이 | 라운드 |
+|---|---|---|---|---|---|---|---|
+| `tac` | P32 | `plan8:c1` | 13 | timeout | 20 | enemy_win | 19 |
+| `tac` | P33 | `plan8:c1` | 8 | timeout | 20 | enemy_win | 12 |
+| `tac:reckless` | P26 | `plan8:c1` | 10 | timeout | 20 | timeout | 20 |
+| `tac:reckless` | P34 | `plan8:c1` | 11 | timeout | 20 | timeout | 20 |
+| `tac:cautious` | P30 | `rush` | 15 | timeout | 20 | timeout | 20 |
+| `tac:cautious` | P30 | `plan8:c1` | 12 | timeout | 20 | timeout | 20 |
+| `tac:cautious` | P33 | `plan8:c1` | 14 | timeout | 20 | enemy_win | 17 |
+{"seconds": 93, "cpu_samples": 9, "cpu_max": 10.7, "cpu_mean": 9.0, "cpu_over_90": 0}

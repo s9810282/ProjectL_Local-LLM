@@ -1,0 +1,11 @@
+{
+ "name": "cautious",
+ "pattern": "20261207T101937Z_rbd_cautious_g*",
+ "battles": 360,
+ "replay_same": 360,
+ "replay_differs": [],
+ "shadow_same": 360,
+ "shadow_differs": [],
+ "unit_turns": 8504,
+ "seconds": 53.7
+}

@@ -1,0 +1,2 @@
+{"name": "game", "pattern": "20261202T000516Z_ms_game_g*", "battles": 360, "replay_same": 360, "replay_differs": [], "shadow_same": 0, "shadow_differs": [], "unit_turns": 7699, "seconds": 34.7}
+{"seconds": 35, "cpu_samples": 3, "cpu_max": 71.4, "cpu_mean": 64.9, "cpu_over_90": 0}

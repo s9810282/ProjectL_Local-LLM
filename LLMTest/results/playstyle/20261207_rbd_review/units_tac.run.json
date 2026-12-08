@@ -1,0 +1,11 @@
+{
+ "name": "tac",
+ "pattern": "20261207T101937Z_rbd_tac_g*",
+ "battles": 360,
+ "replay_same": 360,
+ "replay_differs": [],
+ "shadow_same": 360,
+ "shadow_differs": [],
+ "unit_turns": 8580,
+ "seconds": 46.6
+}

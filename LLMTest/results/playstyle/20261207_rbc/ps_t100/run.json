@@ -1,0 +1,12 @@
+{
+ "folders": [
+  "results\\sim\\20261207T094048Z_rbc3_t100_g1",
+  "results\\sim\\20261207T094048Z_rbc3_t100_g2",
+  "results\\sim\\20261207T094048Z_rbc3_t100_g3",
+  "results\\sim\\20261207T094048Z_rbc3_t100_g4",
+  "results\\sim\\20261207T094048Z_rbc3_t100_g5"
+ ],
+ "battles": 60,
+ "same": 60,
+ "seconds": 11.2
+}
