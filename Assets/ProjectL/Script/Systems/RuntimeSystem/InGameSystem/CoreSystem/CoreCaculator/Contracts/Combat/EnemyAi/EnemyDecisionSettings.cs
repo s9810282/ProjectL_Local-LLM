@@ -9,7 +9,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
     public enum EnemyDecisionModel
     {
         Utility = 0,
-        TurnPlanner = 1
+        TurnPlanner = 1,
+        // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md). 유닛 하나씩 칸 × 조준을 매기는 룰과 그 성격 둘.
+        Tactical = 2,
+        TacticalReckless = 3,
+        TacticalCautious = 4
     }
 
     /// <summary>

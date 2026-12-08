@@ -47,6 +47,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// </summary>
         internal EnemyPlanner.EnemyTurnPlan TurnPlan { get; set; }
 
+        /// <summary>
+        /// 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md). 이번 적 진영 턴 동안 결정끼리 이어지는 상태다
+        /// (Assets/ResearchEnemyPlanner/Tac). 전투나 진영 턴이 바뀌면(<see cref="EnterScope"/>) 버린다.
+        /// </summary>
+        internal EnemyTactical.TacTurn TacTurn { get; set; }
+
         // 시험·측정용 수치다. 결정에는 쓰지 않는다.
         internal int ScopeResets { get; private set; }
         internal int ForecastHits { get; private set; }
@@ -70,6 +76,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             _threatReads = null;
             _threat = null;
             TurnPlan = null;
+            // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md)
+            TacTurn = null;
         }
 
         /// <summary>놓친 이유별 횟수다(구조:처음 다른 항목, 측정용). 보관한 항목이 없으면 "empty"다.</summary>

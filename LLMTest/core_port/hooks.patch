@@ -44,17 +44,22 @@ index 4527a9eff..02ef7f2c5 100644
          public void Validate()
          {
 diff --git a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
-index b34684f2e..b017925e7 100644
+index b34684f2e5..ea6db1bd07 100644
 --- a/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
 +++ b/Assets/ProjectL/Script/Systems/DataBaseSystem/Data/InGame/Table/EnemyAi/Item/EnemyAiTuningDataSO.cs
-@@ -47,9 +47,26 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
+@@ -47,9 +47,31 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
          [SerializeField, Range(0, EnemyDecisionSettings.MaxTuningPercent)]
          private int nextTurnApproachPercent = EnemyDecisionSettings.DefaultNextTurnApproachPercent;
  
 +        // 연구 저장소 전용 연결(LLMTest/docs/2026-11-18-core-turn-planner-port-design.md CP2). 팀 저장소에는 없는 칸이다.
 +        [Header("적 AI 종류 (연구용)")]
++        // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md) — 설명 글에 Tactical 셋을 더했다.
 +        [Tooltip("Utility: 지금 게임 적 AI(기본).\n" +
-+            "TurnPlanner: 연구용 턴 계획 AI(Assets/ResearchEnemyPlanner). 적 턴 전체를 한 번에 계획하고, 위 세 조정값은 쓰지 않습니다.")]
++            "TurnPlanner: 연구용 턴 계획 AI(Assets/ResearchEnemyPlanner). 적 턴 전체를 한 번에 계획하고, 위 세 조정값은 쓰지 않습니다.\n" +
++            "Tactical: 연구용 새 룰(Assets/ResearchEnemyPlanner/Tac). 유닛 하나씩 설 수 있는 칸과 그 칸의 공격을 점수로 매겨 고릅니다. " +
++            "위 세 조정값과 아래 프리셋은 쓰지 않습니다.\n" +
++            "TacticalReckless: 같은 룰의 무모한 성격(잃는 것을 절반으로 보고 전진을 1.5배로 봅니다).\n" +
++            "TacticalCautious: 같은 룰의 신중한 성격(잃는 것을 1.5배로 보고 전진을 0.7배로 봅니다).")]
 +        [SerializeField]
 +        private EnemyDecisionModel decisionModel = EnemyDecisionModel.Utility;
 +
@@ -323,7 +328,7 @@ index 4f6779c85..85e8a1dac 100644
          {
              long elapsed = end - start;
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
-index 864e3c833..ded1b92e9 100644
+index 864e3c833c..0ec2b6dae8 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSession.cs
 @@ -21,6 +21,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
@@ -335,7 +340,7 @@ index 864e3c833..ded1b92e9 100644
  
          public EnemyDecisionSession(CombatCommandInput input, IReadOnlyList<IMovementTileRule> movementRules,
              EnemyDecisionSettings settings)
-@@ -61,10 +63,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
+@@ -61,10 +63,25 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
              Diagnostics = diagnostics ?? new EnemyDecisionDiagnostics();
              _immediateCompatibility = immediateCompatibility;
              _steps = (immediateCompatibility ? SelectImmediate(input, movementRules, settings) :
@@ -345,6 +350,11 @@ index 864e3c833..ded1b92e9 100644
 +                    ? EnemyPlanner.EnemyTurnPlanner.Steps(input, movementRules, settings.PlannerStyle, sideCache, Diagnostics,
 +                        decision => _selected = decision,
 +                        () => SelectUtility(input, movementRules, settings, sideCache), waiting => _waiting = waiting)
++                    // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md)
++                    : EnemyTactical.EnemyTactical.Handles(settings.DecisionModel)
++                        ? EnemyTactical.EnemyTactical.Steps(input, movementRules, settings.DecisionModel, sideCache, Diagnostics,
++                            decision => _selected = decision,
++                            () => SelectUtility(input, movementRules, settings, sideCache))
 +                    : SelectUtility(input, movementRules, settings, sideCache)).GetEnumerator();
          }
  
@@ -358,10 +368,10 @@ index 864e3c833..ded1b92e9 100644
          internal string WorkPhase { get; private set; } = "DecisionInitialize";
          public EnemyDecision Decision => _selected ?? throw new InvalidOperationException("행동 선택이 끝나지 않았습니다.");
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
-index 0bdb1b20b..81cb0513b 100644
+index 0bdb1b20bb..71dd6e60c8 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs
-@@ -41,6 +41,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
+@@ -41,6 +41,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
          private EnemyThreatField.ReadSet _threatReads;
          private EnemyThreatField _threat;
  
@@ -371,22 +381,30 @@ index 0bdb1b20b..81cb0513b 100644
 +        /// </summary>
 +        internal EnemyPlanner.EnemyTurnPlan TurnPlan { get; set; }
 +
++        /// <summary>
++        /// 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md). 이번 적 진영 턴 동안 결정끼리 이어지는 상태다
++        /// (Assets/ResearchEnemyPlanner/Tac). 전투나 진영 턴이 바뀌면(<see cref="EnterScope"/>) 버린다.
++        /// </summary>
++        internal EnemyTactical.TacTurn TacTurn { get; set; }
++
          // 시험·측정용 수치다. 결정에는 쓰지 않는다.
          internal int ScopeResets { get; private set; }
          internal int ForecastHits { get; private set; }
-@@ -63,6 +69,7 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
+@@ -63,6 +75,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
              _forecast = null;
              _threatReads = null;
              _threat = null;
 +            TurnPlan = null;
++            // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md)
++            TacTurn = null;
          }
  
          /// <summary>놓친 이유별 횟수다(구조:처음 다른 항목, 측정용). 보관한 항목이 없으면 "empty"다.</summary>
 diff --git a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
-index 5ae529b56..abb5d4617 100644
+index 5ae529b56e..42eb47b414 100644
 --- a/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
 +++ b/Assets/ProjectL/Script/Systems/RuntimeSystem/InGameSystem/CoreSystem/CoreCaculator/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs
-@@ -2,6 +2,120 @@ using System;
+@@ -2,6 +2,124 @@ using System;
  
  namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi
  {
@@ -397,7 +415,11 @@ index 5ae529b56..abb5d4617 100644
 +    public enum EnemyDecisionModel
 +    {
 +        Utility = 0,
-+        TurnPlanner = 1
++        TurnPlanner = 1,
++        // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md). 유닛 하나씩 칸 × 조준을 매기는 룰과 그 성격 둘.
++        Tactical = 2,
++        TacticalReckless = 3,
++        TacticalCautious = 4
 +    }
 +
 +    /// <summary>
@@ -507,7 +529,7 @@ index 5ae529b56..abb5d4617 100644
      /// <summary>결정을 시작할 때 고정하는 선택적 평가 한도와 기획 조정값이다.</summary>
      public sealed class EnemyDecisionSettings
      {
-@@ -26,12 +140,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
+@@ -26,12 +144,20 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
          public int DeathTradeThresholdPercent { get; }
          public int ThreatAversionPercent { get; }
          public int NextTurnApproachPercent { get; }

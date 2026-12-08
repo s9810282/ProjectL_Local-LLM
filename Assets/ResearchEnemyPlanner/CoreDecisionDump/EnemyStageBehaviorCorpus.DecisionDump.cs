@@ -85,16 +85,24 @@ namespace ProjectL.Tests.CoreIntegration
             // 고르게 되어 있다). RESEARCH_DUMP_MODEL=TurnPlanner면 연구용 턴 계획 AI를 돌리고, 성향 값은 조정 에셋의 프리셋에
             // RESEARCH_DUMP_STYLE(예: "g0,l0")을 덧씌운다.
             var tuned = MeasurementTuning(production, "production").settings;
-            bool planner = string.Equals(Environment.GetEnvironmentVariable("RESEARCH_DUMP_MODEL"), "TurnPlanner",
-                StringComparison.OrdinalIgnoreCase);
+            string modelName = Environment.GetEnvironmentVariable("RESEARCH_DUMP_MODEL");
+            bool planner = string.Equals(modelName, "TurnPlanner", StringComparison.OrdinalIgnoreCase);
             var style = DumpStyle(tuned.PlannerStyle, Environment.GetEnvironmentVariable("RESEARCH_DUMP_STYLE"));
-            var model = planner ? EnemyDecisionModel.TurnPlanner : EnemyDecisionModel.Utility;
+            // 새 룰 tac(LLMTest/docs/2026-12-08-tac-core-port-design.md): RESEARCH_DUMP_MODEL이 Tactical · TacticalReckless · TacticalCautious면 그 종류다.
+            var model = planner ? EnemyDecisionModel.TurnPlanner : DumpTacModel(modelName) ?? EnemyDecisionModel.Utility;
+            // 진단: RESEARCH_DUMP_TAC_TOP=<수>면 새 룰의 결정 기록에 위쪽 후보를 그만큼 남긴다(평소 6개). 결정은 바뀌지 않는다.
+            if (int.TryParse(Environment.GetEnvironmentVariable("RESEARCH_DUMP_TAC_TOP"), out int tacTop) && tacTop > 0)
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacValues.RecordTop = tacTop;
+            // 새 룰의 기믹 읽기(설계 §12 GH6): RESEARCH_DUMP_TAC_HAZARD=0이면 끈다(기믹 읽기를 넣기 전과 같은 결정). 그 밖에는 켠다.
+            bool tacHazard = Environment.GetEnvironmentVariable("RESEARCH_DUMP_TAC_HAZARD") != "0";
+            ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacValues.ReadHazards = tacHazard;
             var settings = new EnemyDecisionSettings(tuned.AttackCandidateLimit, tuned.MoveCandidateLimit, tuned.RefinedMoveLimit,
                 tuned.FollowupAimLimit, tuned.ActorPreviewLimit, tuned.DecisionPreviewLimit, tuned.AlternateRouteNodeLimit,
                 tuned.DeathTradeThresholdPercent, tuned.ThreatAversionPercent, tuned.NextTurnApproachPercent, model, style);
             Assert.That(settings.DecisionModel, Is.EqualTo(model));
             File.WriteAllText(Path.Combine(folder, "meta.json"), DumpObj(
                 "tunedDecisionModel", DumpStr(tuned.DecisionModel.ToString()), "decisionModel", DumpStr(settings.DecisionModel.ToString()),
+                "tacHazard", tacHazard ? "true" : "false",
                 "style", DumpStyleJson(style),
                 "attackCandidateLimit", DumpNum(settings.AttackCandidateLimit), "moveCandidateLimit", DumpNum(settings.MoveCandidateLimit),
                 "refinedMoveLimit", DumpNum(settings.RefinedMoveLimit), "followupAimLimit", DumpNum(settings.FollowupAimLimit),
@@ -409,22 +417,41 @@ namespace ProjectL.Tests.CoreIntegration
                             "made", planAfter != null && !ReferenceEquals(planBefore, planAfter)
                                 ? DumpPlan(input, planAfter, _settings.PlannerStyle) : "null");
                     }
+                    // 새 룰 tac: 이 결정의 결정 기록(설계 FP13)을 같이 적는다. 턴 상태가 없으면 null이다.
+                    string tac = null, tacTiming = null;
+                    if (DumpTacModel(_settings.DecisionModel.ToString()).HasValue)
+                    {
+                        tac = _cache.TacTurn?.Record ?? "null";
+                        // 결정 시간(설계 V6): 세션을 만든 때부터 결정이 준비될 때까지, 구간(Step) 수, 한 번 멈출 때까지 가장 긴 구간.
+                        tacTiming = DumpObj("ms", DumpReal(_decideMs), "steps", DumpNum(_decideSteps),
+                            "maxStepMs", DumpReal(_decideMaxStepMs));
+                    }
                     _decisions.WriteLine(DumpDecision(_stage, _script, round, ordinal, input, decision, transition, diagnostics, rejects,
-                        plan));
+                        plan, tac, tacTiming));
                     Decisions++;
                     Require(transition.Accepted, "적 결정 거절: " + transition.Reason);
                     Require(_battle.Publisher.Publish(transition), "적 결정 게시");
                 }
             }
 
+            // 마지막 Decide의 결정 시간(ms). 세션 만들기를 첫 구간으로 세고, 정산(AdvancePrepared)은 세지 않는다.
+            private double _decideMs, _decideMaxStepMs;
+            private int _decideSteps;
+
             // 운영 준비 경로와 같은 세션으로 결정 하나를 정산한다(EnemyStageBehaviorCorpus.CorpusRun.Decide의 세션 갈래).
             private (CombatCommandTransition transition, EnemyDecision decision, int rejects) Decide(CombatCommandInput input,
                 EnemyDecisionDiagnostics diagnostics)
             {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 using var session = new EnemyDecisionSession(input, Rules, _settings, diagnostics, _cache);
+                double mark = clock.Elapsed.TotalMilliseconds;
+                _decideMs = 0;
+                _decideMaxStepMs = mark;
+                _decideSteps = 1;
                 int rejects = 0;
                 while (true)
                 {
+                    clock.Start();
                     for (int guard = 0; !session.IsReady;)
                     {
                         if (session.IsWaiting)
@@ -436,7 +463,13 @@ namespace ProjectL.Tests.CoreIntegration
                         }
                         Require(guard++ < 4_000_000, "적 결정이 끝나지 않았습니다.");
                         session.Step();
+                        double now = clock.Elapsed.TotalMilliseconds;
+                        if (now - mark > _decideMaxStepMs) _decideMaxStepMs = now - mark;
+                        mark = now;
+                        _decideSteps++;
                     }
+                    clock.Stop();
+                    _decideMs = clock.Elapsed.TotalMilliseconds;
                     var decision = session.Decision;
                     var transition = CombatCommandCalculator.AdvancePrepared(input, decision, Rules);
                     if (transition.Accepted || decision.Kind == EnemyDecisionKind.EndEnemyPhase) return (transition, decision, rejects);
@@ -450,7 +483,7 @@ namespace ProjectL.Tests.CoreIntegration
         // 결정 하나: 결정 직전 판(유닛·구조물·지형·턴)과 고른 행동, 행위자별 후보 점수.
         private static string DumpDecision(StageRootData stage, string script, int round, int ordinal, CombatCommandInput input,
             EnemyDecision decision, CombatCommandTransition transition, EnemyDecisionDiagnostics diagnostics, int rejects,
-            string plan = null)
+            string plan = null, string tac = null, string tacTiming = null)
         {
             var records = new List<string>();
             for (int i = 0; i < diagnostics.ActorRecordCount; i++)
@@ -471,7 +504,25 @@ namespace ProjectL.Tests.CoreIntegration
                 "refinedMoves", DumpNum(diagnostics.RefinedMoves), "capHits", DumpNum(diagnostics.CapHits),
                 "events", DumpStr(string.Join(",", transition.Events.Select(e => e.Kind))),
                 "records", DumpArr(records));
-            return plan == null ? DumpMerge(head, world, tail) : DumpMerge(head, world, tail, DumpObj("plan", plan));
+            string line = plan == null ? DumpMerge(head, world, tail) : DumpMerge(head, world, tail, DumpObj("plan", plan));
+            if (tac == null) return line;
+            // 하붑(모래폭풍) 기믹의 지금 영역. 영역 안팎을 가로지르는 칸 조준은 게임이 거절한다(HaboobTargetingRules).
+            // 시뮬레이터에는 이 규칙이 없어서, 맞대 보기 도구가 영역이 있는 줄을 따로 셀 수 있게 적는다. 기믹이 없으면 null이다.
+            string haboob = "null";
+            foreach (var entry in input.State.Gimmicks.Entries)
+                if (entry is HaboobGimmickState storm)
+                    haboob = DumpObj("phase", DumpStr(storm.Phase.ToString()), "cells", DumpCells(storm.Cells));
+            return tacTiming == null
+                ? DumpMerge(line, DumpObj("tac", tac, "haboob", haboob))
+                : DumpMerge(line, DumpObj("tac", tac, "tacTiming", tacTiming, "haboob", haboob));
+        }
+
+        // 새 룰 tac의 종류 이름(대소문자 무시)이면 그 종류, 아니면 null. 환경 변수 RESEARCH_DUMP_MODEL과 결정 줄의 tac 칸이 함께 쓴다.
+        private static EnemyDecisionModel? DumpTacModel(string name)
+        {
+            foreach (var model in new[] { EnemyDecisionModel.Tactical, EnemyDecisionModel.TacticalReckless, EnemyDecisionModel.TacticalCautious })
+                if (string.Equals(name, model.ToString(), StringComparison.OrdinalIgnoreCase)) return model;
+            return null;
         }
 
         // 성향 값 덧씌우기: "g0"(승리 대상 노림 끔)·"g1.5", "l0"/"l1"(한 턴 더 보기), "i0.25"(행동 규칙), "v0"/"v1"(걸음 벌점 대상 고정),

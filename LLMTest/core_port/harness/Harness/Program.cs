@@ -5,6 +5,7 @@ using System.Linq;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyPlanner;
+using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Combat.EnemyAi;
 using ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands;
@@ -113,6 +114,14 @@ public static class HarnessProgram
             return Dump(args[1], args.Length > 2 ? args[2].Split(',') : EnemyAiBenchmarkFixtures.Ids,
                 args.Length > 3 ? args[3].Split(',').Select(int.Parse).ToArray() : new[] { 1, 7 },
                 args.Length > 4 ? args[4] != "l0" : EnemyTurnPlannerStyle.Default.Lookahead);
+        // 새 룰 tac 연기 시험(LLMTest/docs/2026-12-08-tac-core-port-design.md §11.1): 벤치마크 판에서 새 룰 세 종류로 적 턴 전체를 게임처럼 돈다.
+        // 인자: 판 ID들(MIX = 병종 넷 · 벽 · 본진이 있는 판, TER = MIX에 지형과 속박 · 무장 해제를 더한 판, STL = 적의 체력이 낮은 판),
+        // 씨앗들, 결정 기록을 적을 파일("-"면 적지 않음), 적 턴 수(기본 1. 2 이상이면 플레이어가 아무것도 하지 않고 턴을 넘긴다).
+        // 기존 모드의 동작은 바꾸지 않는다.
+        if (args.Length > 0 && args[0] == "tac")
+            return Tac(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids.Concat(new[] { "MIX", "TER", "STL" }).ToArray(),
+                args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1 },
+                args.Length > 3 && args[3] != "-" ? args[3] : null, args.Length > 4 ? int.Parse(args[4]) : 1);
         var ids = args.Length > 0 ? args[0].Split(',') : EnemyAiBenchmarkFixtures.Ids;
         var seeds = args.Length > 1 ? args[1].Split(',').Select(int.Parse).ToArray() : new[] { 1 };
         var rules = EnemyAiBenchmarkFixtures.Rules;
@@ -2179,6 +2188,386 @@ public static class HarnessProgram
         var main = input.Characters.Single(c => c.OwnershipRole == ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Roster.CharacterOwnershipRole.Main);
         return input.WithWorld(input.State, input.Characters, input.Main.With(currentHealth: main.Health.CurrentHealth,
             persistentMaxHealth: main.Health.MaxHealth, persistentAttack: main.Stats.AttackPower), input.SoulCounts, input.Souls, input.EnvironmentBindings);
+    }
+
+    /// <summary>
+    /// 새 룰 tac의 연기 시험(LLMTest/docs/2026-12-08-tac-core-port-design.md §11.1). 판 · 씨앗 · 종류(Tactical · TacticalReckless · TacticalCautious)마다
+    /// 적 턴 전체를 게임처럼(결정마다 새 세션, 같은 옆 캐시, 받아들인 결정을 정산해 다음 판으로) 돌려 한 줄씩 적는다:
+    /// 결정 수, 거절 수, 지금 AI로 넘긴 수(CapHits), 결정 하나의 시간(최대 · 평균, ms), 세션 한 걸음의 최대 시간, 행동 목록(대괄호는 결정을 낸 방식).
+    /// 판마다 먼저 새 룰의 벽 가림 판정(TacBoard.Blocks)이 게임의 공격 가림(AttackOcclusionResolver.FindBlock)과 같은 답을 내는지 벽 둘레의 칸 짝으로 견준다.
+    /// records에 파일 경로를 주면 결정마다의 결정 직전 판과 결정 기록(설계 FP13의 JSON)을 한 줄씩 적는다.
+    /// turns가 2 이상이면 적 턴을 그만큼 잇는다: 적 턴이 끝나면 플레이어가 아무것도 하지 않고 턴을 넘긴다(계획 AI의 턴 넘기기 함수를 쓴다).
+    /// 턴이 바뀔 때 턴 상태가 비워지고 대치 수가 이어지는지 보는 데 쓴다. 맨 앞에서 전투별 기억(TacBattles)의 규칙을 따로 확인한다.
+    /// 예외 · 거절 · 넘김 · 벽 판정 어긋남 · 기억 규칙 어긋남이 있으면 종료 값이 0이 아니다.
+    /// 환경 변수 RESEARCH_TAC_HAZARD=0이면 새 룰의 기믹 읽기를 끈다(설계 문서 §12 GH6. 기믹 읽기를 넣기 전과 같은 결정).
+    /// </summary>
+    static int Tac(string[] ids, int[] seeds, string records, int turns)
+    {
+        ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacValues.ReadHazards =
+            Environment.GetEnvironmentVariable("RESEARCH_TAC_HAZARD") != "0";
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var kinds = new[] { EnemyDecisionModel.Tactical, EnemyDecisionModel.TacticalReckless, EnemyDecisionModel.TacticalCautious };
+        var lines = records == null ? null : new List<string>();
+        int problems = TacMemoryCheck();
+        Console.WriteLine("fixture seed kind | decisions rejects fallbacks | decision ms max mean | step ms max | wall pairs blocked differ | replay | actions");
+        foreach (var id in ids)
+            foreach (var seed in seeds)
+            {
+                CombatCommandInput input;
+                int pairs, blocked, differ;
+                try
+                {
+                    input = id == "MIX" ? TacMixBoard(seed, false) : id == "TER" ? TacMixBoard(seed, true)
+                        : id == "STL" ? TacStallBoard(seed) : Consistent(id, seed);
+                    (pairs, blocked, differ) = TacWallCheck(input);
+                }
+                catch (Exception e)
+                {
+                    problems++;
+                    Console.WriteLine($"{id,-4} {seed,3} | BOARD ERROR {e.GetType().Name}: {e.Message}");
+                    continue;
+                }
+                problems += differ;
+                foreach (var kind in kinds)
+                {
+                    TacBattles.Forget();
+                    var settings = new EnemyDecisionSettings(decisionModel: kind);
+                    var cache = new EnemyDecisionSideCache();
+                    var board = input;
+                    int decisions = 0, rejects = 0, fallbacks = 0;
+                    double maxStep = 0;
+                    var times = new List<double>();
+                    var actions = new List<string>();
+                    string failure = null;
+                    int turn = 1;
+                    var simulator = new PlannerSimulator(rules);
+                    try
+                    {
+                        for (int guard = 0; guard < 128 * turns; guard++)
+                        {
+                            var diagnostics = new EnemyDecisionDiagnostics();
+                            var watch = Stopwatch.StartNew();
+                            using var session = new EnemyDecisionSession(board, rules, settings, diagnostics, cache);
+                            CombatCommandTransition transition;
+                            while (true)
+                            {
+                                while (!session.IsReady)
+                                {
+                                    long before = watch.ElapsedTicks;
+                                    session.Step();
+                                    maxStep = Math.Max(maxStep, (watch.ElapsedTicks - before) * 1000.0 / Stopwatch.Frequency);
+                                }
+                                transition = CombatCommandCalculator.AdvancePrepared(board, session.Decision, rules);
+                                if (transition.Accepted || session.Decision.Kind == EnemyDecisionKind.EndEnemyPhase) break;
+                                rejects++;
+                                actions.Add("REJECTED " + Text(session.Decision) + " (" + transition.Reason + ")");
+                                session.RejectSelected();
+                            }
+                            times.Add(watch.Elapsed.TotalMilliseconds);
+                            decisions++;
+                            fallbacks += diagnostics.CapHits;
+                            var tac = cache.TacTurn;
+                            actions.Add(Text(session.Decision) + " [" + (tac?.How ?? "?") + "]");
+                            if (tac?.Failure != null) failure = tac.Failure;
+                            lines?.Add($"{{\"fixture\":\"{id}\",\"seed\":{seed},\"kind\":\"{kind}\",\"turn\":{turn},\"ordinal\":{decisions}," +
+                                $"\"decision\":\"{Text(session.Decision)}\",\"board\":{TacBoardJson(board)},\"tac\":{tac?.Record ?? "null"}}}");
+                            if (!transition.Accepted)
+                            {
+                                actions.Add("REJECTED-END (" + transition.Reason + ")");
+                                problems++;
+                                break;
+                            }
+                            if (transition.Outcome.IsStageEnded) break;
+                            if (session.Decision.Kind != EnemyDecisionKind.EndEnemyPhase)
+                            {
+                                board = CombatCommandComposition.Project(transition);
+                                continue;
+                            }
+                            if (turn >= turns) break;
+                            // 다음 적 턴으로: 적 턴 끝 → 플레이어 턴 시작 → 플레이어가 그대로 턴 종료 → 적 턴 시작.
+                            var player = PlannerReply.TurnToPlayer(new PlannerState(board, StageOutcome.InProgress), simulator, (uint)seed);
+                            var enemy = player == null || player.IsEnded ? player : PlannerReply.TurnToEnemy(
+                                PlannerBoard.Rebuild(player.Input, CombatProcessingKind.Command, CombatCommandKind.EndPlayerTurn), simulator, (uint)seed);
+                            if (enemy == null || enemy.IsEnded)
+                            {
+                                actions.Add(enemy == null ? "TURN-PASS-REJECTED" : "STAGE-ENDED");
+                                if (enemy == null) problems++;
+                                break;
+                            }
+                            board = enemy.Input;
+                            turn++;
+                            actions.Add("|");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        problems++;
+                        failure = e.GetType().Name + ": " + e.Message;
+                        Console.WriteLine(e.StackTrace?.Split('\n').Take(12).Aggregate((a, b) => a + "\n" + b));
+                    }
+                    if (rejects > 0 || fallbacks > 0) problems++;
+                    // 준비 취소 흉내: 결정마다 세션을 한 번 준비만 하고 버린 뒤 다시 열어도 같은 턴이 나와야 한다(턴 상태 되돌리기).
+                    string replay;
+                    try
+                    {
+                        replay = TacTurnActions(input, kind, false).SequenceEqual(TacTurnActions(input, kind, true)) ? "same" : "DIFF";
+                    }
+                    catch (Exception e)
+                    {
+                        replay = "ERROR " + e.GetType().Name + ": " + e.Message;
+                    }
+                    if (replay != "same") problems++;
+                    Console.WriteLine($"{id,-4} {seed,3} {kind,-16} | {decisions,3} {rejects,3} {fallbacks,3} | " +
+                        $"{(times.Count > 0 ? times.Max() : 0),7:F1} {(times.Count > 0 ? times.Average() : 0),7:F1} | {maxStep,7:F1} | " +
+                        $"{pairs,6} {blocked,6} {differ,3} | {replay} | {string.Join("  ", actions)}");
+                    if (failure != null) Console.WriteLine("     failure: " + failure);
+                }
+            }
+        if (lines != null) System.IO.File.WriteAllText(records, string.Join("\n", lines) + "\n", new System.Text.UTF8Encoding(false));
+        Console.WriteLine(problems == 0 ? "tac smoke: no problems" : $"tac smoke: {problems} problem(s)");
+        return problems;
+    }
+
+    /// <summary>
+    /// 새 룰로 적 턴 하나를 게임처럼 돌린 행동 목록. ghost면 결정마다 세션을 한 번 준비만 하고 버린 뒤(게임의 준비 취소) 다시 연다.
+    /// 버린 세션이 미리 고친 턴 상태를 다음 세션이 되돌려야 두 목록이 같다.
+    /// </summary>
+    static List<string> TacTurnActions(CombatCommandInput input, EnemyDecisionModel kind, bool ghost)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var settings = new EnemyDecisionSettings(decisionModel: kind);
+        TacBattles.Forget();
+        var cache = new EnemyDecisionSideCache();
+        var board = input;
+        var actions = new List<string>();
+        for (int guard = 0; guard < 128; guard++)
+        {
+            if (ghost)
+            {
+                using var dropped = new EnemyDecisionSession(board, rules, settings, new EnemyDecisionDiagnostics(), cache);
+                while (!dropped.IsReady) dropped.Step();
+            }
+            using var session = new EnemyDecisionSession(board, rules, settings, new EnemyDecisionDiagnostics(), cache);
+            while (!session.IsReady) session.Step();
+            var transition = CombatCommandCalculator.AdvancePrepared(board, session.Decision, rules);
+            actions.Add(Text(session.Decision) + " [" + (cache.TacTurn?.How ?? "?") + "] " + (cache.TacTurn?.Record ?? "null"));
+            if (!transition.Accepted || session.Decision.Kind == EnemyDecisionKind.EndEnemyPhase || transition.Outcome.IsStageEnded) break;
+            board = CombatCommandComposition.Project(transition);
+        }
+        return actions;
+    }
+
+    /// <summary>
+    /// 전투별 기억(TacBattles, 설계 FP7)의 규칙을 확인한다: 첫 적 턴은 대치 수 0, 칠 수 있었는데 아무도 치지 않은 턴 뒤에는 +1,
+    /// 누가 쳤으면 0, 같은 진영 턴이 보관 칸 없이 이어지면 그대로, 같은 순번인데 보관 칸이 다르면 새 전투, 순번이 뒤로 가면 새 전투.
+    /// 어긋난 수를 돌려준다.
+    /// </summary>
+    static int TacMemoryCheck()
+    {
+        var input = Consistent("N5", 1);
+        CombatCommandInput At(long sequence) => input.WithWorld(input.State.With(turn: new CombatTurnFacts(StagePhase.Combat,
+            CombatControllerPhase.Enemy, sequence, input.State.Turn.CompletedPlayerTurnCount)), input.Characters, input.Main,
+            input.SoulCounts, input.Souls, input.EnvironmentBindings);
+        int wrong = 0;
+        void Expect(string name, TacTurn turn, int stall, bool could, bool struck)
+        {
+            if (turn.Stall == stall && turn.Could == could && turn.Struck == struck) return;
+            wrong++;
+            Console.WriteLine($"memory check FAILED at {name}: stall {turn.Stall} could {turn.Could} struck {turn.Struck} (expected {stall} {could} {struck})");
+        }
+        TacBattles.Forget();
+        var first = new EnemyDecisionSideCache();
+        var a = TacBattles.Begin(At(2), first);
+        Expect("first turn", a, 0, false, false);
+        a.Could = true;
+        TacBattles.Remember(a);
+        var b = TacBattles.Begin(At(4), new EnemyDecisionSideCache());
+        Expect("after a turn that could strike but did not", b, 1, false, false);
+        b.Could = true;
+        TacBattles.Remember(b);
+        var c = TacBattles.Begin(At(6), first);
+        Expect("second stalled turn (same cache object, as the dump test does)", c, 2, false, false);
+        Expect("same turn again without a cache", TacBattles.Begin(At(6), null), 2, false, false);
+        c.Could = true;
+        c.Struck = true;
+        TacBattles.Remember(c);
+        Expect("same turn again without a cache, flags kept", TacBattles.Begin(At(6), null), 2, true, true);
+        var d = TacBattles.Begin(At(8), new EnemyDecisionSideCache());
+        Expect("after a turn where someone struck", d, 0, false, false);
+        d.Could = true;
+        TacBattles.Remember(d);
+        Expect("same sequence with another cache = another battle", TacBattles.Begin(At(8), new EnemyDecisionSideCache()), 0, false, false);
+        var e = TacBattles.Begin(At(10), new EnemyDecisionSideCache());
+        Expect("next turn of the new battle", e, 0, false, false);
+        e.Could = true;
+        TacBattles.Remember(e);
+        Expect("sequence went backwards = another battle", TacBattles.Begin(At(2), new EnemyDecisionSideCache()), 0, false, false);
+        TacBattles.Forget();
+        Console.WriteLine(wrong == 0 ? "tac memory check: ok" : $"tac memory check: {wrong} wrong");
+        return wrong;
+    }
+
+    /// <summary>
+    /// 결정 직전 판을 JSON으로 적는다(연기 시험의 기록 파일용): 판 크기, 벽 칸, 구조물, 필드에 산 유닛의 수치 · 지정 방식 · 상태.
+    /// 시뮬레이터의 tac을 같은 판에 세워 결정을 견주는 데 쓴다(시험 판은 에셋이 없어 유닛 정의를 여기서 함께 적는다).
+    /// </summary>
+    static string TacBoardJson(CombatCommandInput input)
+    {
+        var state = input.State;
+        string Cell(CellCoord c) => $"[{c.X},{c.Y}]";
+        string Flag(bool value) => value ? "true" : "false";
+        var units = input.Characters.Where(TacBoard.OnField).OrderBy(c => c.EntityId.Value).Select(c =>
+        {
+            var profile = CombatCommandCalculator.RequiredProfile(input, c);
+            var method = profile.Method;
+            return $"{{\"id\":{c.EntityId.Value},\"key\":\"{c.CharacterKey}\",\"owner\":\"{c.Owner}\",\"main\":{Flag(TacBoard.IsMain(c))}," +
+                $"\"cell\":{Cell(c.Anchor.Value)},\"cells\":{c.OccupiedCells.Count},\"hp\":{c.Health.CurrentHealth},\"maxHp\":{c.Health.MaxHealth}," +
+                $"\"attack\":{c.Stats.AttackPower},\"defense\":{c.Stats.PhysicalDefense},\"move\":{c.Stats.MoveRange},\"range\":{c.Stats.AppointRange}," +
+                $"\"use\":\"{c.ActionUse}\",\"category\":{(int)c.Stats.Category.Key},\"leap\":{Flag(TacBoard.HasLeap(c))}," +
+                $"\"bind\":{Flag(CombatActionAdmission.IsMovementRestricted(c))},\"disarm\":{Flag(CombatActionAdmission.IsAttackRestricted(c))}," +
+                $"\"canAttack\":{Flag(profile.Definition.Behavior.CanBasicAttack)},\"canMove\":{Flag(profile.Definition.Behavior.CanMoveVoluntarily)}," +
+                $"\"shape\":{(int)method.Shape},\"choice\":{(int)method.ChoiceMode},\"splash\":{(int)method.Splash},\"splashPercent\":{method.SplashPercent}," +
+                $"\"angle\":{(int)method.ChoiceAngle},\"delivery\":{(int)profile.Occlusion.Delivery},\"propagation\":{(int)profile.Occlusion.Propagation}," +
+                $"\"traits\":[{string.Join(",", c.Stats.TraitStatuses.ToArray().Select(t => "\"" + t.Key + "\""))}]}}";
+        });
+        var walls = state.Environment.Tiles.OfType<StaticTerrainFact>().Where(t => t.Active && t.Kind == StaticTerrainKind.Wall).Select(t => Cell(t.Cell));
+        var terrain = state.Environment.Tiles.OfType<StaticTerrainFact>().Where(t => t.Active && t.Kind != StaticTerrainKind.Wall).Select(t =>
+            $"{{\"kind\":\"{t.Kind}\",\"cell\":{Cell(t.Cell)},\"threshold\":{t.EntryThreshold},\"entries\":{t.EntryCount}}}");
+        var others = state.Environment.Tiles.Where(t => !(t is StaticTerrainFact)).Select(t => "\"" + t.GetType().Name + "\"");
+        var structures = state.Structures.Where(s => !s.IsDestroyed).OrderBy(s => s.EntityId.Value).Select(s =>
+            $"{{\"id\":{s.EntityId.Value},\"owner\":\"{s.Owner}\",\"cells\":[{string.Join(",", s.OccupiedCells.Select(Cell))}]," +
+            $"\"hp\":{s.Health.CurrentHealth},\"maxHp\":{s.Health.MaxHealth}}}");
+        return $"{{\"w\":{state.BoardWidth},\"h\":{state.BoardHeight},\"sequence\":{state.Turn.ControllerTurnSequence},\"cut\":{state.WallBlocking.CornerCutTicks}," +
+            $"\"gimmicks\":{state.Gimmicks.Entries.Count},\"walls\":[{string.Join(",", walls)}],\"terrain\":[{string.Join(",", terrain)}]," +
+            $"\"otherTiles\":[{string.Join(",", others)}]," +
+            $"\"structures\":[{string.Join(",", structures)}],\"units\":[{string.Join(",", units)}]}}";
+    }
+
+    /// <summary>
+    /// 벽 둘레의 칸 짝마다 새 룰의 벽 가림 판정과 게임의 공격 가림 판정(고지대 · 벽 넘김 없이)을 견준다: (견준 짝, 막힌 짝, 답이 다른 짝).
+    /// 벽이 없는 판은 견줄 것이 없다.
+    /// </summary>
+    static (int pairs, int blocked, int differ) TacWallCheck(CombatCommandInput input)
+    {
+        var board = new TacBoard(input, Owner.Enemy);
+        int pairs = 0, blocked = 0, differ = 0;
+        var near = new HashSet<CellCoord>();
+        foreach (var run in board.Walls.Runs)
+            foreach (var wall in run.Cells)
+                for (int dx = -5; dx <= 5; dx++)
+                    for (int dy = -5; dy <= 5; dy++)
+                    {
+                        var cell = new CellCoord(wall.X + dx, wall.Y + dy);
+                        if (board.Inside(cell)) near.Add(cell);
+                    }
+        foreach (var start in near)
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dy = -4; dy <= 4; dy++)
+                {
+                    var end = new CellCoord(start.X + dx, start.Y + dy);
+                    if ((dx == 0 && dy == 0) || !board.Inside(end)) continue;
+                    pairs++;
+                    bool mine = board.Blocks(start, end);
+                    bool game = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Domain.Combat.AttackOcclusionResolver.FindBlock(
+                        start, end, board.Walls,
+                        ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Results.AttackOcclusionPhase.Direct, false) != null;
+                    if (mine) blocked++;
+                    if (mine != game) differ++;
+                }
+        return (pairs, blocked, differ);
+    }
+
+    /// <summary>
+    /// 대치 깨기를 보는 판: N5에서 적을 하나(14번)만 남기고 공격력 1 · 체력 20(최대 100)으로 낮춘다. 칠 수 있는 칸은 아군 둘 이상이 닿아
+    /// 잡힐 수 있는 칸이고 얻는 것은 작아서, 칠 수 있는데도 치지 않고 물러나는 턴이 생긴다. 그런 턴이 이어지면 공격 의지가 올라 친다.
+    /// 턴을 여럿 이어(넷째 인자) 대치 수가 턴 사이에 이어지는지 본다.
+    /// </summary>
+    static CombatCommandInput TacStallBoard(int seed)
+    {
+        var input = Consistent("N5", seed);
+        return CombatCommandTestData.With(input, characters: input.Characters.Where(c => c.Owner != Owner.Enemy || c.EntityId.Value == 14)
+            .Select(c => c.Owner != Owner.Enemy ? c : CombatCommandTestData.With(CombatCommandTestData.Character(c.EntityId.Value,
+                c.CharacterKey, c.Anchor.Value, Owner.Enemy, 1), hp: 20, appointRange: 4)).ToArray());
+    }
+
+    /// <summary>
+    /// 새 룰 연기 시험용 판. 벤치마크 판은 유닛이 모두 메인 직군이고 본진이 없어 병종 줄 · 자리 항 · 본진 배수 · 포병의 한 방이 돌지 않는다.
+    /// N8에서 적 여덟을 병종 넷(메인 직군 · 기병 · 중장 · 포병 둘씩)으로, 아군 셋을 포병 · 중장 · 기병으로 바꾸고, 포병에게 둘레 번짐 50%를,
+    /// 기병에게 도약을 주고, ㄱ자 벽 하나와 적 본진을 놓는다. terrain이면 고지대 · 모래폭풍 · 낭떠러지 · 약한 지반(다음 진입에 무너지는 것과
+    /// 아닌 것)도 놓고, 양쪽에 속박된 유닛과 무장 해제된 유닛을 하나씩 둔다(TER 판).
+    /// </summary>
+    static CombatCommandInput TacMixBoard(int seed, bool terrain)
+    {
+        var input = Consistent("N8", seed);
+        var categories = new Dictionary<EntityKey, CategoryKey>
+        {
+            [EntityKey.Unit_MainCharacter] = CategoryKey.Main, [EntityKey.Unit_Cowboy] = CategoryKey.Cannon,
+            [EntityKey.Unit_DynamiteHammer] = CategoryKey.Heavy, [EntityKey.Unit_Sniper] = CategoryKey.Rider,
+            [EntityKey.Unit_Demon] = CategoryKey.Main, [EntityKey.Unit_ShotGun] = CategoryKey.Rider,
+            [EntityKey.Unit_Akimbo] = CategoryKey.Heavy, [EntityKey.Unit_Gravekeeper] = CategoryKey.Cannon
+        };
+        var enemyKeys = new[] { EntityKey.Unit_Demon, EntityKey.Unit_ShotGun, EntityKey.Unit_Akimbo, EntityKey.Unit_Gravekeeper };
+        var characters = input.Characters.Select(c =>
+        {
+            var unit = c.Owner != Owner.Enemy ? c : CombatCommandTestData.With(CombatCommandTestData.Character(c.EntityId.Value,
+                enemyKeys[(c.EntityId.Value - 11) % 4], c.Anchor.Value, Owner.Enemy, 10), appointRange: 4);
+            return CombatCommandTestData.With(unit, category:
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.CategorySnapshot.CreateStateless(
+                    categories[unit.CharacterKey]));
+        }).ToArray();
+        var plain = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.None, 0);
+        var splash = new TargetingMethodSpec(TargetingShape.RadialSquare, TargetingChoiceMode.Single, TargetingSplash.Radial, 50);
+        var profiles = categories.Select(pair => new CombatAttackProfile(CombatCommandTestData.Spec(pair.Key, 10, pair.Value),
+            pair.Value == CategoryKey.Cannon ? splash : plain)).ToArray();
+        input = CombatCommandTestData.With(input, characters: characters, profiles: profiles);
+        if (terrain)
+        {
+            // 속박(이동 제한): 적 15, 아군 3. 무장 해제(공격 제한): 적 17, 아군 4.
+            ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.StatusEffectSet Restricted(
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.StatusEffectKey key, TraitKey trait) =>
+                new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.StatusEffectSet(
+                    new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.AppliedStatus[]
+                    {
+                        new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.ActionRestrictionStatus(key,
+                            new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.EffectOriginKey(
+                                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.EffectOwnerKind.Trait,
+                                2, (int)trait, "tac-smoke"), 2)
+                    });
+            var bind = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.StatusEffectKey.Bind;
+            var disarm = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.CombatEffects.StatusEffectKey.Disarm;
+            input = CombatCommandTestData.With(input, characters: input.Characters.Select(c =>
+                c.EntityId.Value == 15 || c.EntityId.Value == 3 ? c.WithStatusEffects(Restricted(bind, TraitKey.AnkleBreaker))
+                : c.EntityId.Value == 17 || c.EntityId.Value == 4 ? c.WithStatusEffects(Restricted(disarm, TraitKey.Disarm)) : c).ToArray());
+        }
+        foreach (var rider in new[] { EntityKey.Unit_ShotGun, EntityKey.Unit_Sniper })
+            input = TraitCombatFixtures.Equip(input, rider,
+                new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Commands.Traits.LeapTraitSpec());
+        var walls = new List<StaticTerrainFact>(new[] { new CellCoord(3, 3), new CellCoord(4, 3), new CellCoord(4, 4) }
+            .Select((cell, index) => WallStateLifecycleTests.Wall(100 + index, cell)));
+        if (terrain)
+        {
+            var both = new[] { Owner.Player, Owner.Enemy };
+            long next = 200;
+            foreach (var cell in new[] { new CellCoord(0, 0), new CellCoord(0, 1), new CellCoord(1, 0), new CellCoord(1, 1), new CellCoord(6, 0) })
+                walls.Add(new StaticTerrainFact(next++, cell, StaticTerrainKind.HighGround, true, both));
+            foreach (var cell in new[] { new CellCoord(2, 0), new CellCoord(6, 1), new CellCoord(3, 0), new CellCoord(7, 3) })
+                walls.Add(new StaticTerrainFact(next++, cell, StaticTerrainKind.Sandstorm, true, both));
+            foreach (var cell in new[] { new CellCoord(5, 3), new CellCoord(6, 3), new CellCoord(2, 2) })
+                walls.Add(new StaticTerrainFact(next++, cell, StaticTerrainKind.Cliff, true, both));
+            walls.Add(new StaticTerrainFact(next++, new CellCoord(4, 1), StaticTerrainKind.WeakGround, true, both, 1, 0));
+            walls.Add(new StaticTerrainFact(next++, new CellCoord(3, 1), StaticTerrainKind.WeakGround, true, both, 3, 0));
+            walls.Add(new StaticTerrainFact(next++, new CellCoord(5, 0), StaticTerrainKind.WeakGround, true, both, 2, 1));
+        }
+        var environment = new MovementEnvironmentFacts(walls);
+        var hqCell = new CellCoord(10, 2);
+        var hq = new StructureCombatFacts(new EntityId(40), new StructureSpec(EntityKey.Structure_Headquarters, 1, 1,
+            new[] { CellCoord.Zero }, 30, false, 0),
+            new ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Contracts.Snapshots.HealthStateSnapshot(30, 30),
+            hqCell, Rotation4.R0, new[] { hqCell }, Owner.Enemy);
+        var state = input.State.With(structures: new[] { hq }, environment: environment,
+            environmentProgress: EnvironmentProgressFacts.Initial(environment, (uint)seed));
+        return input.WithWorld(state, input.Characters, input.Main, input.SoulCounts, input.Souls,
+            new EnvironmentSemanticBindings(walls.Select(w => w.Id).ToArray(), Array.Empty<long>(), Array.Empty<EntityId>()));
     }
 
     /// <summary>

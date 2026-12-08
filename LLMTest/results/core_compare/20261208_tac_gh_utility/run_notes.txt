@@ -1,0 +1,12 @@
+지금 게임 AI 내보내기 — 기믹 읽기(설계 문서 §12)의 확인 (2026-12-08 14:43:35~14:44:35)
+
+쓰는 곳: H8: 다른 종류는 그대로인가. 견줄 폴더 20261208_tac_v2_utility_final
+
+조건: 스테이지 1120~1134(15판) x Hold,Advance,Fight x 6라운드, Utility, 기믹 켬, Unity 배치 EditMode. 프로세스는 논리 코어 10개로 묶고 우선순위를 낮췄다. meta.json의 tacHazard = true.
+조정 에셋의 Decision Model은 TacticalCautious였다(사용자가 에디터 재생용으로 바꾼 값. 내보내기는 -Model로 종류를 정하므로 결정에 쓰이지 않는다).
+결정 줄 1564개. Unity 종료 값 0, 시험 1개 중 통과 1(결과 Passed), 컴파일 오류(error CS) 0, 내보내기 전체 73초.
+CPU 표본 7개(10초마다, cpu.txt), 90% 넘음 0, 최대 29.6%, 평균 13.6%.
+
+견줌과 판정은 설계 문서 §12.7에 있다.
+
+unity.log와 results.xml은 위 값을 옮겨 적고 지웠고, jsonl 셋은 앞 기록들처럼 gzip으로 묶었다.

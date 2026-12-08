@@ -1,0 +1,3 @@
+60ì¤„ â†’ D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_compare\20261208_tac_cautious_gh\placements.tsv (êµ¬ì„±: ['Unit_Akimbo', 'Unit_Cowboy', 'Unit_ShotGun', 'Unit_Ballista'])
+Unity Á¾·á °ª 0, 107ÃÊ, °á°ú D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_compare\20261208_tac_cautious_gh
+{"seconds": 108, "cpu_samples": 10, "cpu_max": 16.9, "cpu_mean": 9.9, "cpu_over_90": 0}

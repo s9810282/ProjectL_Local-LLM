@@ -4,6 +4,7 @@
 
 - **이 저장소(Local LLM)에만 있다.** 팀 저장소(Project_L)·develop에는 올리지 않았다(2026-11-18 사용자 결정).
 - 기본은 지금 게임 적 AI(Utility)다. 조정 에셋에서 고를 때만 계획 AI가 돈다.
+- **2026-12-08부터 같은 폴더에 새 룰 `tac`의 Core 판도 있다**(`Assets/ResearchEnemyPlanner/Tac/`, [설계와 실행 기록](../docs/2026-12-08-tac-core-port-design.md)). 시뮬레이터 `sim/tac_ai.py`를 옮긴 것이고, 이것도 조정 에셋에서 고를 때만 돈다. 12-08에 하네스 빌드, 결정 내보내기, 시뮬레이터와의 견줌까지 확인했다(§4의 "새 룰 tac의 12-08 확인"). Unity 에디터 재생과 빌드는 확인하지 않았다.
 
 ## 1 파일
 
@@ -42,6 +43,19 @@
 | `link.xml` | 연구용(2026-12-05, IL2CPP·배포 설계 §17.2): IL2CPP 빌드가 걷어내지 말아야 할 기본 라이브러리 형식 목록(`List`, `Dictionary`, `HashSet`, `ReadOnlyCollection` 등 여덟). 판 옮기기(`PlannerBoardCodec`)가 그 형식들의 멤버를 이름으로 찾는데 IL2CPP는 코드가 직접 쓰지 않는 멤버를 걷어낸다. 없으면 IL2CPP 빌드에서 "판을 바이트로"가 실패해 DLL 연결이 꺼진다. Mono 빌드와 에디터에는 영향이 없다. 2026-12-06에 Core 어셈블리 셋(`ProjectL.Core.Contracts`·`Domain`·`Application`)을 통째로 남기는 줄을 더했다: 걷어내기 수준이 Minimal보다 세면 쓰지 않는 Core 형식이 걷혀 소스 지문이 DLL과 달라지기 때문이다(High에서 확인, §20). 이 프로젝트의 IL2CPP 기본 수준 Minimal에서는 그 줄이 하는 일이 없다 | — (Core 판에만) |
 | `PlannerReply.cs` | 깊은 V: 한 턴 더 보기(위험 판에서 플레이어 유닛을 차례대로 둔 뒤 판의 빠른 V). 옛 깊은 V(위험 판·기회 판에서 따로 고른 응수)도 남김. 한 턴 더 본 끝 판에는 기믹 손실 항을 넣지 않는다(기믹이 이미 일어난 판) | `reply.py` |
 
+새 룰 tac 코드(`Assets/ResearchEnemyPlanner/Tac/`, 2026-12-08. 계획 AI의 파일은 고치지 않고 부르기만 한다):
+
+| 파일 | 하는 일 | 시뮬레이터 원본(`sim/tac_ai.py`) |
+|---|---|---|
+| `EnemyTactical.cs` | 세션이 부르는 입구 `Steps`, 고르는 자리 `Choose`(기본은 룰의 선택), 세션 하나의 일(남겨 둔 공격 잇기 → 순서대로 유닛 매기기 → 한 번 더 묻기 → 진영 종료), 예외·거절이면 지금 AI로 넘김, 결정 기록 | `TacPolicy.act`·`_act`·`_decide`·`_ordered` |
+| `TacContext.cs` | 유닛 하나의 결정 동안의 계산: 잃는 것, 함께 맞음, 다음 턴, 전진, 병종 자리, 내가 칠 수 있는 칸, 기다리는 칸, 후보 매기기 | `_Context`, `TacPolicy.options` |
+| `TacBoard.cs` | 판 읽기, 자리만 옮긴 판(`CombatMovementCalculator.MoveTo` + `WithWorld`. 엔진으로 이동을 돌리지 않는다), 조준과 맞는 대상, 피해(`CombatDamageCalculator.Attack`, 공통 피해는 기본 공격력), 벽 가림(게임의 벽 형상과 `WallSegmentClipper`), 걸음 지도(막는 칸을 받는다) | `_relocated`·`_walk`·`_hits`·`estimate` |
+| `TacReach.cs` | 상대 유닛마다 병종 수준의 도달(설 수 있는 칸 × 사거리 네모, 포병의 둘레 번짐) | `class_reach` |
+| `TacOption.cs` | 후보 하나, 동점 열쇠, 기록용 JSON | `Option` |
+| `TacTurn.cs` | 적 진영 턴 하나 동안의 상태(`EnemyDecisionSideCache.TacTurn`에 둔다), 전투별 기억(대치 깨기의 수), 준비가 취소된 세션의 상태 되돌리기 | `TacPolicy`의 턴 상태 |
+| `TacValues.cs` | 상수, 병종 줄, 성격 줄, 유닛 값 식 | 상수, `value_loss` |
+| `TacHazards.cs` | 기믹 경고 읽기(2026-12-08, 설계 문서 §12): 게임 AI와 같은 공통 위험 예보(`StageHazardForecast`)를 세션마다 한 번 만들고, 후보 칸마다 기믹으로 잃는 것을 묻는다. 확실히 죽는 칸은 조건 F4로 빼고, 그 밖의 손실은 여덟째 항 "기믹"으로 점수에 뺀다. 스위치 `TacValues.ReadHazards`(기본 켬) | — (게임 쪽 판에만. 시뮬레이터에는 기믹이 없다) |
+
 기존 파일에 넣은 연결 줄(`hooks.patch`):
 
 | 파일 | 넣은 것 |
@@ -59,11 +73,22 @@
 | `…/LifeCycleSystem/LifeCycles/Combat/Plans/CombatPlan.cs` | 판단 12행: 연출이 남아 있어도 자동 국면의 적 결정 준비(`PrepareAdvance`)는 등록한다(2026-11-19 속도 방향 A, 병렬 설계 §20). 준비된 결정의 실행·그 밖의 자동 진행은 그대로 연출 끝 뒤 |
 | `…/ViewSystem/Boot/GameBootstrap.cs` | 개발 빌드를 실행 인자 `-researchNoTutorial`로 띄우면 튜토리얼 자동 시작을 끔(2026-11-20, 빌드 자동 재생용, 병렬 설계 §26). 에디터·출시 빌드에는 영향 없음 |
 
+새 룰 tac의 연결 줄(2026-12-08, 같은 `hooks.patch`. 위 표의 파일 가운데 넷에 더했다):
+
+| 파일 | 넣은 것 |
+|---|---|
+| `…/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs` | 열거형 값 `Tactical = 2`·`TacticalReckless = 3`·`TacticalCautious = 4` |
+| `…/Application/Combat/EnemyAi/EnemyDecisionSession.cs` | 생성자 갈래 하나: 그 세 값이면 `EnemyTactical.Steps`. 기다림 표시는 건드리지 않는다 |
+| `…/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs` | 턴 상태 보관 칸 `TacTurn`, 범위가 바뀌면 비움 |
+| `…/EnemyAi/Item/EnemyAiTuningDataSO.cs` | 인스펙터 설명 글에 새 값 셋의 뜻 |
+
 ## 2 켜고 끄기
 
 1. Unity에서 `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset`을 연다.
 2. "적 AI 종류 (연구용)"의 **Decision Model**을 `TurnPlanner`로 바꾸고 재생한다. 값은 게임 시작 때 한 번 읽는다.
 3. 끝나면 `Utility`로 되돌린다. 에셋에 칸이 없거나 `Utility`면 지금 게임과 똑같다.
+
+새 룰 tac(2026-12-08): 같은 **Decision Model** 칸에서 `Tactical`(기준)·`TacticalReckless`(무모)·`TacticalCautious`(신중)를 고른다. Planner Preset 칸과 위의 세 조정값은 쓰지 않는다. 콘솔 줄은 남기지 않는다. 끝나면 원래 값으로 되돌린다. 값은 게임 시작 때 한 번 읽으므로 재생을 누르기 전에 바꾼다. 12-08 현재 에셋의 값은 `TurnPlanner`다.
 
 성향 바꾸기(2026-11-18, [Core 이식 설계](../docs/2026-11-18-core-turn-planner-port-design.md) §11):
 
@@ -132,6 +157,33 @@ dotnet run --project LLMTest/core_port/harness/Harness --no-build -- N5,N8,G16 1
 - 계획 AI로 적 턴 전체를 게임처럼(행동마다 새 세션) 돌린 결과: 행동 수, 거절 수, 지금 AI로 넘긴 수, 보관 계획 사용 수.
 
 판의 메인 지속 상태는 판의 메인 캐릭터에 맞춰 고친다(시험 판은 빈 판의 값을 쓰는데, 지금 AI는 플레이어 메인을 움직여 보지 않아 드러나지 않던 불일치다).
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- tac [판 목록] [씨앗 목록] [기록 파일] [적 턴 수]
+```
+
+새 룰 tac의 연기 시험(2026-12-08): 벤치마크 판(기존 11종 + 병종·지형을 섞은 MIX·TER, 대치 깨기가 도는 STL)에서 세 종류로 적 턴을 게임처럼(결정마다 새 세션) 끝까지 두고, 줄마다 결정 수·거절 수·지금 AI로 넘긴 수·결정 시간·벽 가림 견줌·준비 취소 흉내를 적는다. 문제가 없으면 마지막 줄이 `tac smoke: no problems`다. 인자를 비우면 판 14종 × 씨앗 1 × 적 턴 1이다.
+
+Unity의 운영 스테이지에서 시뮬레이터 `tac`과 맞대 보는 것은 결정 내보내기로 한다: `run_dump.ps1 -Model Tactical`(또는 `TacticalReckless`·`TacticalCautious`) → `python LLMTest/tools/core_compare.py tac <폴더>`(설계 문서 §5의 V3~V5).
+
+- 새 룰로 내보낸 결정 줄에는 칸 셋이 더 붙는다: `tac`(결정 기록), `tacTiming`(결정 시간: `ms`, 구간 수 `steps`, 가장 긴 구간 `maxStepMs`), `haboob`(하붑 기믹의 지금 영역. 기믹이 없으면 null).
+- 게임은 하붑 영역 안팎을 가로지르는 칸 조준을 거절하고 시뮬레이터에는 그 규칙이 없다. 그래서 하붑이 있는 판(P27 · P28 · P31 · P33 · P34)에서 결정이 갈린다. 견줌 도구는 하붑 영역이 있는 줄을 outside 묶음에서 따로 세고(12-08 사용자 결정 Q-F6), 그 줄을 main에 둔 처음 묶음으로 센 값도 요약 첫머리에 함께 적는다. `core_compare.py tac <폴더> --haboob-rule`은 그 규칙을 시뮬레이터에 덧씌우고 견주는 진단이다(결과는 `tac_compare_haboob_rule/`). 12-08 실행의 결과와 판정은 설계 문서 §11.3 · §11.4에 있다.
+- `run_dump.ps1 -TacTop <수>`는 결정 기록에 남기는 위쪽 후보 수를 늘리는 진단 스위치다(평소 6). 결정은 바뀌지 않는다.
+- 기믹 읽기(2026-12-08, 설계 문서 §12): 새 룰은 기본으로 기믹 경고를 읽는다. `run_dump.ps1 -TacHazard 0`과 하네스의 환경 변수 `RESEARCH_TAC_HAZARD=0`이 끈다(넣기 전과 같은 결정). `meta.json`의 `tacHazard`에 켬 · 끔이 남는다. 예보가 있는 세션의 결정 기록에는 `gimmick: {cells, doomed}`와 후보의 `terms.hazard` · `facts.gimmick` · `facts.doomed`가 더 붙는다. 견줌 도구는 `gimmick.cells > 0`인 줄을 outside로 센다(시뮬레이터가 읽지 않는 것).
+- `python LLMTest/tools/core_compare.py gimmick <폴더> [<폴더> …]`는 적 유닛이 전투가 아닌 일(기믹 · 지형)로 잃은 체력과 쓰러진 수를 센다(본체는 `tools/core_gimmick_loss.py`). 판 사진을 차례로 놓고 적의 이동 · 적 진영 종료 · 플레이어 턴 끝 사이에 준 체력을 센다.
+
+새 룰 tac의 12-08 확인(운영 스테이지 15판 × 각본 셋 × 6라운드, 기믹 켬. 자세한 기록은 설계 문서 §11.3 · §11.4):
+
+| 확인 | 결과 |
+|---|---|
+| 기존 두 종류가 그대로인가 | 지금 게임 AI 1,564줄, 턴 계획 AI 1,195줄과 계획 175개가 앞 기록과 모두 같다 |
+| 지금 게임 AI로 넘긴 결정 | 세 종류 모두 0 |
+| 시뮬레이터 `tac`과 같은 결정(미리 적은 선 98%) | 처음 적어 둔 묶음으로 기준 97.96% · 무모 97.64% · 신중 97.64%. **선을 넘지 못했다.** 갈린 줄은 모두 하붑 영역이 있는 줄이고, 그 줄을 따로 세면 남는 열 판은 세 종류 모두 100%다 |
+| 결정 시간(Unity 에디터 배치, Mono) | 평균 35~39ms, 최대 0.3초쯤. 결정 하나의 계산이 거의 한 구간에 몰려 있어 적 턴에 한 프레임이 그만큼 멈출 수 있다. 기믹 읽기를 켜면 평균이 4ms쯤 는다(34.9 → 38.9ms) |
+| 기믹으로 잃는 것(기믹 읽기를 넣기 전 → 넣은 뒤) | 쓰러진 유닛 25 · 20 · 22기 → 1 · 1 · 2기, 잃은 체력 427 · 309 · 391 → 24 · 28 · 38. 지금 게임 AI는 5기 · 80이다. 끄면 넣기 전과 결정이 모두 같다(설계 문서 §12.7) |
+
+- 하붑이 있는 네 판(P27 · P28 · P33 · P34)은 모든 줄에 영역이 있어서 견줌의 main에 남지 않는다. 그 판에서 두 쪽이 같은 룰이라는 근거는 `--haboob-rule` 진단(세 종류 모두 main 100%, 항과 턴 상태 차이 0)이다.
+- 확인하지 않은 것: Unity 에디터 재생, 빌드(IL2CPP), 빌드에서의 결정 시간.
 
 ```bash
 dotnet run --project LLMTest/core_port/harness/Harness --no-build -- profile N8

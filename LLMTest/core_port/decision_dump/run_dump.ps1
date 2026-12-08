@@ -7,8 +7,14 @@ param(
     [string]$Scripts = "",         # 비우면 Hold,Advance,Fight
     [int]$Rounds = 6,
     [switch]$NoGimmicks,           # 전투 정의에서 스테이지 기믹을 뺀다(시뮬레이터 측정 조건)
-    [string]$Model = "Utility",    # 적 AI 종류: Utility(게임 기본) 또는 TurnPlanner(연구용 턴 계획 AI)
+    # 적 AI 종류: Utility(게임 기본), TurnPlanner(연구용 턴 계획 AI),
+    # Tactical · TacticalReckless · TacticalCautious(연구용 새 룰 tac과 그 성격 둘. 결정 줄에 tac 칸이 붙는다)
+    [ValidateSet("Utility", "TurnPlanner", "Tactical", "TacticalReckless", "TacticalCautious")]
+    [string]$Model = "Utility",
     [string]$Style = "",           # 계획 AI 성향 값 덧씌우기(예: "g0,l0"). 비우면 조정 에셋의 프리셋 값
+    [int]$TacTop = 0,              # 진단: 새 룰의 결정 기록에 남기는 위쪽 후보 수(0이면 평소대로 6개). 결정은 바뀌지 않는다
+    [ValidateSet(0, 1)]
+    [int]$TacHazard = 1,           # 새 룰의 기믹 읽기(설계 문서 §12). 0이면 끈다(기믹 읽기를 넣기 전과 같은 결정)
     [switch]$Jobs,                 # 계획마다 일 크기를 잰다(여러 코어 설계 MC-0). 계획을 한 번 더 세우므로 시간이 약 두 배
     [int]$Workers = 0,             # 계획 AI 일꾼 수(여러 코어 설계 MC5). 0이면 게임 기본값(논리 코어 6개 이상이면 2명)
     [string]$PlannerHost = "",     # 계획을 게임 밖 계획 프로그램에 맡긴다(다른 프로세스 설계 C-1b). 프로그램 경로. 비우면 게임 안에서 계산한다
@@ -33,6 +39,8 @@ $env:RESEARCH_DUMP_GIMMICKS = $(if ($NoGimmicks) { "off" } else { "on" })
 $env:RESEARCH_DUMP_MODEL = $Model
 $env:RESEARCH_DUMP_STYLE = $Style
 $env:RESEARCH_DUMP_JOBS = $(if ($Jobs) { "on" } else { "" })
+$env:RESEARCH_DUMP_TAC_TOP = $(if ($TacTop -gt 0) { "$TacTop" } else { "" })
+$env:RESEARCH_DUMP_TAC_HAZARD = "$TacHazard"
 $arguments = @(
     "-batchmode", "-nographics", "-projectPath", "`"$root`"",
     "-runTests", "-testPlatform", "EditMode",

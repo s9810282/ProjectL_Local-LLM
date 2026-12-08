@@ -68,6 +68,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     ? EnemyPlanner.EnemyTurnPlanner.Steps(input, movementRules, settings.PlannerStyle, sideCache, Diagnostics,
                         decision => _selected = decision,
                         () => SelectUtility(input, movementRules, settings, sideCache), waiting => _waiting = waiting)
+                    // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md)
+                    : EnemyTactical.EnemyTactical.Handles(settings.DecisionModel)
+                        ? EnemyTactical.EnemyTactical.Steps(input, movementRules, settings.DecisionModel, sideCache, Diagnostics,
+                            decision => _selected = decision,
+                            () => SelectUtility(input, movementRules, settings, sideCache))
                     : SelectUtility(input, movementRules, settings, sideCache)).GetEnumerator();
         }
 

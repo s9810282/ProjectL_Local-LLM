@@ -1,0 +1,11 @@
+새 룰(무모) 내보내기 — V5의 첫 실행 (2026-12-08 08:23~08:24)
+
+조건: 스테이지 1120,1121,1122,1123,1124,1125,1126,1127,1128,1129,1130,1131,1132,1133,1134 x Hold,Advance,Fight x 6라운드, TacticalReckless, 기믹 켬, Unity 배치 EditMode. 프로세스는 논리 코어 10개로 묶고 우선순위를 낮췄다.
+결정 줄 1527개. Unity 종료 값 0, 시험 1개 중 통과 1(결과 Passed), 컴파일 오류(error CS) 0, 내보내기 전체 99초.
+CPU 표본 9개(10초마다, cpu.txt), 90% 넘음 0, 최대 19.8%, 평균 10.5%.
+
+시뮬레이터와의 견줌: tac_compare/summary.md (python LLMTest/tools/core_compare.py tac <이 폴더>).
+이 실행의 결정 줄에는 하붑 영역이 적혀 있지 않다. 같은 종류를 다시 내보낸 20261208_tac_reckless_h가 결정 1줄도 다르지 않고(core_compare.py same) 하붑 영역을 함께 적는다.
+결정 줄의 tacTiming(결정 시간)은 이 실행부터 들어 있다.
+
+unity.log와 results.xml은 위 값을 옮겨 적고 지웠고, jsonl 셋은 앞 기록들처럼 gzip으로 묶었다.

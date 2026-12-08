@@ -4,6 +4,7 @@
   python tools/core_compare.py definitions <dump 폴더>               # Core가 읽은 유닛 정의와 시뮬레이터 에셋 읽기 견주기
   python tools/core_compare.py compare <dump 폴더> [--out <폴더>]    # 같은 판에서 복제 결정과 비교
   python tools/core_compare.py transitions <dump 폴더>               # Core 행동을 시뮬레이터 엔진에 넣어 다음 판과 비교
+  python tools/core_compare.py tac <dump 폴더> [--out <폴더>]        # 새 룰(Tactical)로 내보낸 결정을 시뮬레이터 tac과 비교
 
 설계·결과: docs/2026-11-30-core-replica-decision-compare.md
 """
@@ -1239,6 +1240,22 @@ def cmd_hazards(args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- 새 룰(Tactical) 대 시뮬레이터 tac
+def cmd_tac(args) -> int:
+    """설계 docs/2026-12-08-tac-core-port-design.md FP13 · V3~V5. 본체는 tools/core_tac_compare.py다."""
+    import core_tac_compare
+    folder = Path(args.dump)
+    default = folder / ("tac_compare_haboob_rule" if args.haboob_rule else "tac_compare")
+    return core_tac_compare.run_tac(folder, Path(args.out) if args.out else default, args.stages,
+                                    sys.modules[__name__], haboob_rule=args.haboob_rule)
+
+
+def cmd_gimmick(args) -> int:
+    """설계 docs/2026-12-08-tac-core-port-design.md §12 H4. 본체는 tools/core_gimmick_loss.py다."""
+    import core_gimmick_loss
+    return core_gimmick_loss.run_gimmick([Path(name) for name in args.dumps], sys.modules[__name__])
+
+
 # ---------------------------------------------------------------- 두 내보내기가 같은가
 def cmd_same(args) -> int:
     """두 내보내기의 적 결정이 줄마다 같은지 본다(회귀 확인). 견주는 것은 (스테이지, 각본, 라운드, 순번, 고른 행동)과,
@@ -1339,6 +1356,16 @@ def main() -> int:
     p.add_argument("--stages", help="쉼표로 나눈 판 이름(P20,P21 …)만")
     p.add_argument("--all-details", action="store_true", help="같은 결정이어도 항이 다르면 mismatches.jsonl에 적는다")
     p.set_defaults(func=cmd_compare)
+    p = sub.add_parser("tac")
+    p.add_argument("dump")
+    p.add_argument("--out")
+    p.add_argument("--stages", help="쉼표로 나눈 판 이름(P20,P21 …)만")
+    p.add_argument("--haboob-rule", action="store_true",
+                   help="진단: 게임의 하붑 조준 규칙을 시뮬레이터에 덧씌우고 견준다(결과는 tac_compare_haboob_rule)")
+    p.set_defaults(func=cmd_tac)
+    p = sub.add_parser("gimmick", help="적 유닛이 전투가 아닌 일(기믹 · 지형)로 잃은 체력을 센다")
+    p.add_argument("dumps", nargs="+")
+    p.set_defaults(func=cmd_gimmick)
     p = sub.add_parser("outcomes")
     p.add_argument("dump")
     p.add_argument("--seeds", type=int, default=6)
