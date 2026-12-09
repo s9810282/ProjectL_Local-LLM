@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 연구용 확인 프로그램(LLMTest/docs/2026-12-04-llm-unit-choice-plan.md TP-21).
+       게임이 쓸 실행기(LLM for Unity의 LlamaLib)를 Unity 밖에서 불러, 같은 모델 파일로 형식이 묶인 답을 받는지 본다.
+       게임 파일과 측정 도구(harness)는 건드리지 않는다. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>ProjectL.LlmProbe</AssemblyName>
+    <RootNamespace>ProjectL.Research.LlmProbe</RootNamespace>
+    <Nullable>disable</Nullable>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LlamaLib" Version="2.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 빌드 산출물 폴더(artifacts/, GPU 방식마다 하위 폴더)의 생성 코드가 소스로 잡히지 않게 뺀다. -->
+    <Compile Remove="artifacts/**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+{
+  "_note": "LLM 단계의 실행기 설정(계획 docs/2026-12-04-llm-unit-choice-plan.md §7.2·§7.3). 게임이 쓸 LlamaLib을 core_port/llm_probe의 물음 받기 모드로 부른다. 2026-12-04 사용자 결정(Q-F4): GPU 방식 cuBLAS, 프롬프트 캐시 끔. backend는 exe를 빌드한 GPU 방식이다(다른 방식으로 빌드한 exe를 가리키면 함께 고친다. tinyBLAS 빌드는 core_port/llm_probe/artifacts/bin/…에 있다). 환경 변수 LLM_RUNNER_CONFIG로 다른 설정 파일을 줄 수 있다.",
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "exe": "core_port/llm_probe/artifacts/cublas/bin/LlmProbe/release_win-x64/ProjectL.LlmProbe.exe",
+  "model": "C:/Users/User/.ollama/models/blobs/sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "modelLabel": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+  },
+  "cachePrompt": false,
+  "timeoutSeconds": 180
+}

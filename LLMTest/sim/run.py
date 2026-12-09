@@ -158,6 +158,8 @@ def run_battle(stage: StageDef, assets: GameAssets, player: Policy, enemy: Polic
                                           "deep_seconds": round(stats.deep_seconds, 3)}
             if policy.intent is not None:      # 의도 층이 있을 때만: 국면 시간표(없으면 기록 꼴이 옛것과 같다)
                 record.planner[side.value]["intent"] = policy.intent.timetable()
+        elif hasattr(policy, "battle_summary"):    # 고르는 이 정책(sim/llm_policy.py): 결정·요청 요약
+            record.planner[side.value] = policy.battle_summary()
     record.seconds = round(time.perf_counter() - started, 2)
     return record, actions_log + [{"log": state.log}] if keep_actions else []
 
@@ -276,7 +278,10 @@ def main(argv: list[str] | None = None) -> int:
         for enemy_name in args.enemy.split(","):
             for style in args.player.split(","):
                 for seed in range(args.seed_start, args.seed_start + args.seeds):
-                    record, actions = run_battle(stage, assets, make_player_policy(style), make_enemy_policy(enemy_name),
+                    enemy_policy = make_enemy_policy(enemy_name)
+                    if hasattr(enemy_policy, "attach_run"):    # 고르는 이 정책: 결정·요청 기록을 실행 폴더에 남긴다
+                        enemy_policy.attach_run(out, name, style)
+                    record, actions = run_battle(stage, assets, make_player_policy(style), enemy_policy,
                                                  seed, args.max_rounds, args.log)
                     records.append(record)
                     print(f"{name:<16} {enemy_name:<8} {style:<9} seed {seed}: {record.outcome:<10} "

@@ -455,6 +455,17 @@ class GameAIPolicy(Policy):
         """하위 정책이 더하는 위치 벌점(게임 AI 자체는 없음)."""
         return 0
 
+    def choose(self, decision: "_Decision", actor: Unit, field: "EngagementField | None", hold: Scored,
+               options: list[Scored], kept: list[Scored]) -> Scored | None:
+        """고르는 자리(LLM 단계 계획 docs/2026-12-04-llm-unit-choice-plan.md TP-1). 유닛 하나의 후보가 다 만들어지고
+        바닥(치명 거르기·제자리보다 나은 것만)을 지난 뒤에 불린다. kept = 바닥을 지난 후보, options = 후보 전체.
+        게임 AI는 kept의 최고점을 고르고 동점은 칸 순서로 깬다. 남은 것이 없으면 None(제자리).
+        하위 정책(sim/llm_policy.py)이 이 메서드만 바꿔 다른 방법으로 고른다."""
+        if not kept:
+            return None
+        top = max(o.total for o in kept)
+        return min((o for o in kept if o.total == top), key=Scored.intent)
+
     def act(self, state: BattleState):
         if state.turn_side is not self.side:
             raise ValueError(f"{self.name}: 지금은 {state.turn_side.value} 턴입니다")
@@ -571,12 +582,12 @@ class _Decision:
                                               o.precise, o.lethal) for o in options],
                                  # 항별 점수(Core 결정 맞대 보기 tools/core_compare.py가 읽는다)
                                  "holdDetail": hold.detail, "details": [o.detail for o in options]}
-        if not kept:
-            self.reasons[actor.uid] = ("no_option" if not options else
-                                       "lethal_only" if not safe else "exchange_loss")
-            return None
-        top = max(o.total for o in kept)
-        return min((o for o in kept if o.total == top), key=Scored.intent)
+        chosen = self.policy.choose(self, actor, field, hold, options, kept)
+        if chosen is None:
+            # 고르는 이가 제자리를 스스로 골랐으면(바닥 없는 설정) 그 이유를 이미 적어 두었다.
+            self.reasons.setdefault(actor.uid, "no_option" if not options else
+                                    "lethal_only" if not safe else "exchange_loss")
+        return chosen
 
     # ---- 이동 (EnemyActionCandidates.MoveSteps, SelectBeam) ----
     def _landings(self, actor: Unit) -> dict[Cell, tuple[Cell, ...]]:
@@ -630,20 +641,37 @@ class _Decision:
         state = self.state
         return cell in state.weak_entries and state.weak_entries[cell] + 1 >= state.board.weak_threshold[cell]
 
-    def _followup(self, world: BattleState, actor_uid: int, field: EngagementField, precise: bool) -> int:
-        """종점에서의 후속 공격 하나: 값이 큰 대상부터(유닛이 본진보다 앞), 처음 찾은 조준(followupOnly)."""
+    def _relocated(self, actor: Unit, cell: Cell) -> BattleState:
+        """유닛을 그 칸에 옮겨 놓은 판(어림 이동: 진입 효과 없이 자리만 바꾼다). 이동 뒤 공격을 어림할 때 쓴다."""
+        relocated = self.state.clone()
+        mover = relocated.units[actor.uid]
+        mover.cell, mover.use = cell, ActionUse.MOVED
+        mover.statuses["moved"] = 1
+        relocated.turn_side = self.side
+        return relocated
+
+    def _followup_aim(self, world: BattleState, actor_uid: int, field: EngagementField) -> tuple[bool, object]:
+        """종점에서의 후속 공격 하나의 조준: 값이 큰 대상부터(유닛이 본진보다 앞), 처음 찾은 조준(followupOnly).
+        (찾았나, 조준)을 돌려준다. 조준은 None일 수 있다(전체 공격)."""
         mover = world.units[actor_uid]
         if not mover.alive or not can_attack(world, mover):
-            return 0
+            return False, None
         units, structures = opponents(world, self.side)
         targets = sorted(units, key=lambda u: (-field.values.get(u.uid, 0), u.uid)) + structures
         for target in targets:
             for aim in aims_for_target(world, mover, target_cells(target)):
                 if delivers(world, mover, aim, target):
-                    if precise:
-                        return precise_benefit(world, apply(world, Attack(actor_uid, aim)), self.side, self.objective)
-                    return rough_benefit(world, mover, aim, self.objective)
-        return 0
+                    return True, aim
+        return False, None
+
+    def _followup(self, world: BattleState, actor_uid: int, field: EngagementField, precise: bool) -> int:
+        """종점에서의 후속 공격 하나의 값."""
+        found, aim = self._followup_aim(world, actor_uid, field)
+        if not found:
+            return 0
+        if precise:
+            return precise_benefit(world, apply(world, Attack(actor_uid, aim)), self.side, self.objective)
+        return rough_benefit(world, world.units[actor_uid], aim, self.objective)
 
     def _blast_delta(self, world: BattleState, mover: Unit, cell: Cell, hp: int, hold_blast: int | None) -> int:
         """P1 이동 값(EnemySelfDestructPosition.MoveDelta) = 종점 값 − 제자리 값. 제자리 값이 없거나 종점에서 죽으면 0.
@@ -682,11 +710,7 @@ class _Decision:
                 beam.append(cell)
         moves = []
         for cell in beam:
-            relocated = state.clone()
-            mover = relocated.units[actor.uid]
-            mover.cell, mover.use = cell, ActionUse.MOVED
-            mover.statuses["moved"] = 1
-            relocated.turn_side = self.side
+            relocated = self._relocated(actor, cell)
             followup = self._followup(relocated, actor.uid, field, False) if field.is_attack_position(cell) else 0
             facts = self._position(actor, actor.hp, cell, field, 0, field.progress(actor.cell, cell), followup)
             # P1 최종 점수(EnemyDecisionSession PositionFacts): 다른 유닛 배치를 투영하지 못하면(worldUnresolved) 0.

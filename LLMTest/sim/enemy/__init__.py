@@ -31,7 +31,8 @@ def game_from_name(name: str) -> GameAIPolicy:
 
 
 def make_enemy_policy(name: str):
-    """greedy, game[:g0][:s0], game-default, plan{K}[:f겁][:o기회][:r다시 매김][:d빔 다양성](턴 계획 AI, 예: plan4:f0.8:o0.3, plan4:r0, plan4:d1)."""
+    """greedy, game[:g0][:s0], game-default, plan{K}[:f겁][:o기회][:r다시 매김][:d빔 다양성](턴 계획 AI, 예: plan4:f0.8:o0.3, plan4:r0, plan4:d1),
+    band<Δ>:rand·band<Δ>:t0·band<Δ>:t60·band<Δ>:llm:reckless·band<Δ>:llm:cautious·pick:rand·llm(고르는 이, sim/llm_policy.py)."""
     if name in ENEMY_POLICIES:
         return ENEMY_POLICIES[name]()
     if name.split(":")[0] in ("game", "game-default"):
@@ -43,4 +44,10 @@ def make_enemy_policy(name: str):
         # 이 코드를 읽지 않도록 여기서 가져온다. tac[:reckless|:cautious][:c0][:k0][:p0][:l·g·m·s·t<값>]
         from ..tac_ai import tac_from_name
         return tac_from_name(name)
-    raise ValueError(f"모르는 적 정책: {name} (있는 것: {', '.join(ENEMY_POLICIES)}, game:g0·game:s0, plan1·plan4·plan8)")
+    if name.startswith("band") or name in ("pick:rand", "llm"):
+        # 룰의 바닥 안에서 고르는 이를 갈아 끼운 설정(LLM 단계, docs/2026-12-04-llm-unit-choice-plan.md TP-4).
+        # LLM을 쓰지 않는 실행이 실행기 코드를 읽지 않도록 여기서 가져온다.
+        from ..llm_policy import picker_from_name
+        return picker_from_name(name)
+    raise ValueError(f"모르는 적 정책: {name} (있는 것: {', '.join(ENEMY_POLICIES)}, game:g0·game:s0, plan1·plan4·plan8, "
+                     "band<Δ>:rand·band<Δ>:t0·band<Δ>:llm:reckless, pick:rand, llm)")

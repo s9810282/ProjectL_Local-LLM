@@ -1,0 +1,16 @@
+{
+  "_note": "LLM 단계의 실행기 설정 — 더 큰 모델 Qwen3.5-9B용(계획 docs/2026-12-04-llm-unit-choice-plan.md §7.5 Q-C3). 기본 설정(config/llm_runner.json, 4B)과 다른 것은 모델 파일뿐이다. 쓰려면 환경 변수 LLM_RUNNER_CONFIG에 이 파일의 경로를 준다.",
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "exe": "core_port/llm_probe/artifacts/cublas/bin/LlmProbe/release_win-x64/ProjectL.LlmProbe.exe",
+  "model": "C:/Users/User/.ollama/models/blobs/sha256-03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+  "modelLabel": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+  },
+  "cachePrompt": false,
+  "timeoutSeconds": 180
+}
