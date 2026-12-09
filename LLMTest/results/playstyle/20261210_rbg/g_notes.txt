@@ -1,0 +1,16 @@
+RB-g1 결정 기록 페이지(2026-12-10). 설계와 실행 기록: docs/2026-12-10-decision-page-and-wrapup-design.md.
+새 측정 없음, LLM 실행 없음. 저장된 기록만 읽었다.
+
+- rbg_page_data.py        기록 → 자료. 사용(LLMTest에서):
+                          python results/playstyle/20261210_rbg/rbg_page_data.py 20261208T161635Z_rbe3_lreck 20261208T161635Z_rbe3_lcaut
+                            results/playstyle/20261209_rbm/gate_seed133_v2 results/playstyle/20261209_rbm/gate_seed132
+                            results/playstyle/20261210_rbg/rbg_data.json
+                          기록끼리 맞지 않으면 "[맞지 않음]"으로 멈춘다.
+- rbg_data.json           자료(JSON 배열, 기록 하나가 한 줄: meta 1, battle 8, slow 2).
+- rbg_page_template.html  틀. __DATA__ 자리에 자료가 들어간다(비우면 옆의 rbg_data.json을 읽는다).
+- rbg_page_build.py       만들기: python results/playstyle/20261210_rbg/rbg_page_build.py <자료> <이 폴더>
+- index.html              자료를 안에 넣은 페이지. 파일을 바로 열어 본다.
+- publish/                게시용 두 파일(index.html, rbg_data.json). 게시 주소 https://claude.ai/artifact/4mGUv3iko6GtpdHVciSH1x
+
+읽은 기록: results/sim/20261208T161635Z_rbe3_{lreck,lcaut}_g1~g5 의 판 P22 · P25 · P30 · P34, 상대 plan8:c1, 씨앗 25
+(battles/*.json, tac_decisions.jsonl, tac_pick.jsonl, tac_llm_requests.jsonl)와 느린 층 가름 실험 두 폴더(lists.jsonl, picks.jsonl).
