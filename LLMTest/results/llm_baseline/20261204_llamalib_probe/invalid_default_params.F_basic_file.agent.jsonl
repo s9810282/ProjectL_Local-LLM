@@ -1,0 +1,14 @@
+{"file":"F01.role.json","route":"agent","round":0,"ms":4873,"response":"{\"scores\": [6, 8, 4], \"choice\": \"c2\", \"reason\": \"?멸컙 二쇱썝蹂몄쓣 吏곸젒 怨듦꺽?섏뿬 泥대젰??以꾩씠怨??ㅼ쓬 ?댁뿉???꾪삊?????덈뒗 理쒖꽑???寃??쒕굹由ъ삤瑜??좏깮?덉뒿?덈떎.\"}"}
+{"file":"F01.victory.json","route":"agent","round":0,"ms":3255,"response":"{\"scores\": [9, 10, 5], \"choice\": \"c2\", \"reason\": \"二쇱씤怨듭쓣 怨듦꺽?섏뿬 ?밸━ 媛?μ꽦???믪씠??寃껋씠 理쒖꽑?대떎\"}"}
+{"file":"F02.role.json","route":"agent","round":0,"ms":4362,"response":"{\"scores\": [7, 8, 4], \"choice\": \"c2\", \"reason\": \"Shotgun??嫄곗뒳?촆Q瑜?6 移몄쑝濡?諛?대궡???덉쟾?섍쾶 ?좎??섎뒗 ?숈떆???곸쓣 ?꾪삊?????덉뒿?덈떎.\"}"}
+{"file":"F02.victory.json","route":"agent","round":0,"ms":4109,"response":"{\"scores\": [1, 5, 0], \"choice\": \"c1\", \"reason\": \"二쇱씤怨듭쓣 利됱떆 怨듦꺽?섏뿬 HP 6??以꾩씠怨??ㅼ쓬 ?댁뿉 利됱떆 怨듦꺽?????덈뒗 理쒖쟻???꾩튂濡??대룞?덈떎.\"}"}
+{"file":"F03.role.json","route":"agent","round":0,"ms":4168,"response":"{\"scores\": [6, 10, 3], \"choice\": \"c2\", \"reason\": \"嫄곕━ 1源뚯? ?대룞?섏뿬 ?ㅼ쓬 ?댁뿉???꾪삊?????덉쑝硫댁꽌 硫붿씤 罹먮┃?곕? 怨듦꺽???밸━瑜??욌떦源곷땲??\"}"}
+{"file":"F03.victory.json","route":"agent","round":0,"ms":3886,"response":"{\"scores\": [5, 10, 5], \"choice\": \"c2\", \"reason\": \"?대룞 ??硫붿씤 罹먮┃?곕? 怨듦꺽?섏뿬 二쇰젰???쒓굅?섍퀬, ?ㅼ쓬 ?댁뿉???꾪삊?????덈뒗 理쒖쟻???꾩튂濡??대룞?⑸땲??\"}"}
+{"file":"F04.role.json","route":"agent","round":0,"ms":4071,"response":"{\n  \"scores\": [10, 2],\n  \"choice\": \"c1\",\n  \"reason\": \"怨듦꺽?쇰줈 硫붿씤 罹먮┃?곗쓽 泥대젰??6?쇰줈 以꾩씠怨? ?ㅼ쓬 ?댁뿉???꾪삊?????덈뒗 嫄곕━瑜??좎??섎뒗 寃껋씠 媛???④낵?곸엯?덈떎.\"\n}"}
+{"file":"F04.victory.json","route":"agent","round":0,"ms":3356,"response":"{\"scores\": [9, 2], \"choice\": \"c1\", \"reason\": \"怨듦꺽?섏뿬 ?뚮젅?댁뼱??二쇱뿭 HP瑜?以꾩씠怨? ?ㅼ쓬 ?댁뿉???꾪삊?????덈뒗 ?꾩튂?먯꽌 ?밸━??湲곗뿬?⑸땲??\"}"}
+{"file":"F04b.role.json","route":"agent","round":0,"ms":3764,"response":"{\"scores\": [8, 2], \"choice\": \"c1\", \"reason\": \"怨듦꺽?쇰줈 二쇱씤怨듭쓽 HP瑜???텛怨??ㅼ쓬 ?닿퉴吏 ?꾪삊???꾩튂瑜??좎??섏뿬 ?밸━ 湲고쉶瑜?洹밸??뷀빀?덈떎.\"}"}
+{"file":"F04b.victory.json","route":"agent","round":0,"ms":3126,"response":"{\"scores\": [10, 5], \"choice\": \"c1\", \"reason\": \"怨듦꺽?쇰줈 二쇱씤怨듭뿉寃?移섎챸?瑜??낇엳怨??밸━ 議곌굔??利됱떆 ?ъ꽦?쒕떎.\"}"}
+{"file":"F05.role.json","route":"agent","round":0,"ms":4541,"response":"{\n  \"scores\": [\n    8,\n    7,\n    3\n  ],\n  \"choice\": \"c1\",\n  \"reason\": \"?먯궡??(Hazards) ???쇳븯硫댁꽌 硫붿씤 罹먮┃?곗뿉寃?吏곸젒 怨듦꺽?섏뿬 ?밸━ 議곌굔??異⑹”?⑸땲??\"\n}"}
+{"file":"F05.victory.json","route":"agent","round":0,"ms":4194,"response":"{\"scores\": [5, 7, 3], \"choice\": \"c2\", \"reason\": \"?대룞 ??怨듦꺽?섏뿬 吏?먮떒 (akimbo) ???ㅼ튂怨? ?ㅼ쓬 ?댁뿉 ?꾪뿕 (hazard) ??諛쏆? ?딄퀬 ?뚮젅?댁뼱瑜??꾪삊?????덉뒿?덈떎.\"}"}
+{"file":"F06.role.json","route":"agent","round":0,"ms":4169,"response":"{\n  \"scores\": [\n    8,\n    2\n  ],\n  \"choice\": \"c1\",\n  \"reason\": \"怨듦꺽?쇰줈 ?뚮젅?댁뼱??HP瑜???텛怨?利됱떆 ?꾪삊 ?λ젰???좎??섎뒗 寃껋씠 ?대룞??鍮꾪빐 ?⑥뵮 ?좊━?섎떎.\"\n}"}
+{"file":"F06.victory.json","route":"agent","round":0,"ms":3529,"response":"{\"scores\": [9, 5], \"choice\": \"c1\", \"reason\": \"怨듦꺽?섏뿬 ?뚮젅?댁뼱 二쇱씤怨듭쓣 利됱떆 ?誘몄??섍퀬, ?ㅼ쓬 ?댁뿉 ?ㅼ떆 怨듦꺽?????덈뒗 理쒖꽑???꾩튂濡??좎??⑸땲??\"}"}

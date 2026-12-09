@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:11:37.6439952Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"기대 피해가 0 인 상태에서 HQ 와 자기가 모두 안전하므로 가장 좋은 선택입니다.\", \"scores\": [10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1052547900,
+  "load_duration": 5136500,
+  "prompt_eval_count": 684,
+  "prompt_eval_cached_count": 431,
+  "prompt_eval_duration": 195795000,
+  "eval_count": 41,
+  "eval_duration": 808396000
+}

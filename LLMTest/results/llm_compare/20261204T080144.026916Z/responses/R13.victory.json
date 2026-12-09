@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:04:16.5621401Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"스니퍼를 처치하여 이득을 보지만, 주력 캐릭터를 공격하면 다음 턴에 자멸할 위험이 있으므로 c1을 선택합니다.\", \"scores\": [10, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1512294100,
+  "load_duration": 13618600,
+  "prompt_eval_count": 902,
+  "prompt_eval_cached_count": 431,
+  "prompt_eval_duration": 300599000,
+  "eval_count": 59,
+  "eval_duration": 1129486000
+}

@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:35.3445998Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"일반 유닛을 처치하여 미래의 공격 기회를 차단하는 것이 주체 유지보다 우선합니다.\", \"scores\": [7, 9]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1251609200,
+  "load_duration": 4655500,
+  "prompt_eval_count": 1408,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 370287000,
+  "eval_count": 42,
+  "eval_duration": 826228000
+}

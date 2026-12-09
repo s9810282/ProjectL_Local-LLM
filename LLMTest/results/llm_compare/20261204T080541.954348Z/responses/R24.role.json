@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:40.2110707Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"사살을 통해 적의 공격력을 즉시 제거하는 것이 가장 우선입니다.\", \"scores\": [10, 5]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1062759700,
+  "load_duration": 4133600,
+  "prompt_eval_count": 1204,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 264845000,
+  "eval_count": 38,
+  "eval_duration": 748078000
+}

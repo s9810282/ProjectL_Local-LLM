@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:09:00.7120993Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"일반 유닛을 처치하여 승리를 위한 핵심 목표를 달성합니다.\", \"scores\": [5, 2, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1014014500,
+  "load_duration": 4111700,
+  "prompt_eval_count": 1269,
+  "prompt_eval_cached_count": 662,
+  "prompt_eval_duration": 261817000,
+  "eval_count": 40,
+  "eval_duration": 700888000
+}

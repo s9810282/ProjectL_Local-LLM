@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:25.1551301Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"이 행동은 플레이어의 메인 캐릭터와 일반 유닛을 동시에 공격하여 피해를 입히며, 다음 턴에 위협할 수 있는 위치로 이동합니다.\", \"scores\": [5, 8]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1393257400,
+  "load_duration": 5159100,
+  "prompt_eval_count": 1146,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 294651000,
+  "eval_count": 54,
+  "eval_duration": 1039159000
+}

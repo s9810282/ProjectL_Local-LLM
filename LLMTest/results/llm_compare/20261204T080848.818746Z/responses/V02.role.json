@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:54.7541513Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"c2 destroys headquarters and loses the battle, while c1 deals damage to the main\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1163109500,
+  "load_duration": 4675700,
+  "prompt_eval_count": 1286,
+  "prompt_eval_cached_count": 820,
+  "prompt_eval_duration": 298964000,
+  "eval_count": 40,
+  "eval_duration": 811808000
+}

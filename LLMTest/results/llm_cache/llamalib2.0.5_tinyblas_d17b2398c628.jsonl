@@ -1,0 +1,39 @@
+{"key": "39677d5cedb10b298abfdb920a43e467aef9745a016fb98c84803ba5b7b1c2d8", "content": "{\"scores\": [9, 8], \"choice\": \"c1\"}", "ms": 2966, "tokensEvaluated": 1002, "tokensPredicted": 17}
+{"key": "7b07b0b81b3913b836fd392c7fba8b83e9501a49ac3099a03ce871017bd91171", "content": "{\"scores\": [9, 8], \"choice\": \"c1\"}", "ms": 2915, "tokensEvaluated": 1002, "tokensPredicted": 17}
+{"key": "b8ab17089458679d5dd61be6af56f901db881be2d673c9561ddc472fe4ce17a3", "content": "{\"scores\": [0, 0, 10], \"choice\": \"c3\"}", "ms": 3236, "tokensEvaluated": 1003, "tokensPredicted": 21}
+{"key": "1ba55471ec3578f2b9b5a8c6ac4ec2cd0623fcdfa4d1622d1bae793d5e73a881", "content": "{\"scores\": [3, 0, 0], \"choice\": \"c1\"}", "ms": 3317, "tokensEvaluated": 1003, "tokensPredicted": 20}
+{"key": "c61879d4786b3247fa6a4e7cba410cf7c00dc7b316d027a959ad78b9f07883d6", "content": "{\"scores\": [8, 5, 2], \"choice\": \"c1\"}", "ms": 3605, "tokensEvaluated": 1088, "tokensPredicted": 20}
+{"key": "dbc96f03e8d7deca2213a69eaa526aa0f4979dbaeac92bf14f5b3f29f4383241", "content": "{\"scores\": [8, 7, 10], \"choice\": \"c3\"}", "ms": 3327, "tokensEvaluated": 1088, "tokensPredicted": 21}
+{"key": "526f94c6ed34618f1b588846c8f83760c7504f8fa9666c65e4799109f6e0481b", "content": "{\"scores\": [9, 8], \"choice\": \"c1\"}", "ms": 2788, "tokensEvaluated": 947, "tokensPredicted": 17}
+{"key": "619244fddbd0cb205be794cd76468a955184da039b5564813c9b97e367da0c3b", "content": "{\"scores\": [10, 9], \"choice\": \"c1\"}", "ms": 2972, "tokensEvaluated": 947, "tokensPredicted": 18}
+{"key": "c586796769c43f35bc31107def3c24f34e9a7f64df781f97fa4b61c801ca7a98", "content": "{\"scores\": [0, 1], \"choice\": \"c2\"}", "ms": 2836, "tokensEvaluated": 967, "tokensPredicted": 17}
+{"key": "9b042f9f9835cd2a5ca003174ba1c69e0422dfe3211b81d8169fbf1e8c34930b", "content": "{\"scores\": [5, 10], \"choice\": \"c2\"}", "ms": 2885, "tokensEvaluated": 967, "tokensPredicted": 18}
+{"key": "e061ff5d338b3162c14862b4ea46fc045882f486a7a5f5ed9e52110bee409a1b", "content": "{\"scores\": [8, 7, 6], \"choice\": \"c1\"}", "ms": 3298, "tokensEvaluated": 1035, "tokensPredicted": 20}
+{"key": "792b788ba1df1e2f9b4bad4ef06847478d9563db5510f6b0ea690868c887ec4d", "content": "{\"scores\": [8, 7, 6], \"choice\": \"c1\"}", "ms": 3238, "tokensEvaluated": 1035, "tokensPredicted": 20}
+{"key": "ac042e49572f6d2323e8d92670cbf3d369242a6da9f9c329caaaeddc08a5a995", "content": "{\"scores\": [5, 8, 9, 9, 9], \"choice\": \"c3\"}", "ms": 3414, "tokensEvaluated": 1067, "tokensPredicted": 26}
+{"key": "268d398f97736cdfa84b52a7e902c5babeeb7bd6c64699ec5b32b97a942a1068", "content": "{\"scores\": [3, 4, 5, 6, 10], \"choice\": \"c5\"}", "ms": 3465, "tokensEvaluated": 1067, "tokensPredicted": 27}
+{"key": "bf74befc44c70c862505991124cda2949d7acafe720db9809b3fbcf09be8f9a2", "content": "{\"scores\": [10, 8], \"choice\": \"c1\"}", "ms": 2962, "tokensEvaluated": 999, "tokensPredicted": 18}
+{"key": "32ac9c938b45b1f95881a83e2b21b6544a5de6699cd3e07602e8ad05733ade9d", "content": "{\"scores\": [10, 10], \"choice\": \"c1\"}", "ms": 2997, "tokensEvaluated": 999, "tokensPredicted": 19}
+{"key": "8ffefffdf6f0eab74891fc05f51cbe50bd15297ecbefad7e733b2ee5677de8a9", "content": "{\"scores\": [10, 10, 5], \"choice\": \"c1\"}", "ms": 2999, "tokensEvaluated": 1000, "tokensPredicted": 22}
+{"key": "4d343718fcbabbdc8b459fdb3705ef3cd61e6ac61ab6b9d512ad341c9314a773", "content": "{\"scores\": [8, 2, 2], \"choice\": \"c1\"}", "ms": 3026, "tokensEvaluated": 1000, "tokensPredicted": 20}
+{"key": "1e8afb538b614ca1bb81c272e6bb29b82d6afeccacbcb3955b92171385e9ef5b", "content": "{\"scores\": [8, 9, 10], \"choice\": \"c3\"}", "ms": 3303, "tokensEvaluated": 1085, "tokensPredicted": 21}
+{"key": "2b23435294ba1364e5da9f4fa9c3e4fe50e7c6bfa06de6718544c3ac64bc8b57", "content": "{\"scores\": [10, 8, 5], \"choice\": \"c1\"}", "ms": 3246, "tokensEvaluated": 1085, "tokensPredicted": 21}
+{"key": "d4609c1aad6b9681fd2e4cd507f9d2fe38c75c41c66d157c60b57876f9d1652a", "content": "{\"scores\": [10, 9], \"choice\": \"c1\"}", "ms": 2806, "tokensEvaluated": 944, "tokensPredicted": 18}
+{"key": "7353558b76e8c8c8568d57b8dc0e6204f7a152b7951eda9dde5cca222c8d4d1c", "content": "{\"scores\": [10, 10], \"choice\": \"c1\"}", "ms": 2976, "tokensEvaluated": 944, "tokensPredicted": 19}
+{"key": "97934634163cbd6d230a5a2cf5d3851c7237ee3b73960f82b897b3fc9e87fe24", "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 3080, "tokensEvaluated": 964, "tokensPredicted": 18}
+{"key": "45f0c6670317b462833fe5a609a7ce7964c390da174bd8a3c3ab509e896ad7fb", "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 5115, "tokensEvaluated": 964, "tokensPredicted": 18}
+{"key": "43720630f12c38cd58a2e0e8de04931219843038fa5511ed3e4533abd195c16a", "content": "{\"scores\": [8, 9, 10], \"choice\": \"c3\"}", "ms": 3659, "tokensEvaluated": 1032, "tokensPredicted": 21}
+{"key": "12a7190fc8e81db88896e3bdc4831a8d3cecb4c722c18af6d2b4aa0007906c22", "content": "{\"scores\": [10, 8, 5], \"choice\": \"c1\"}", "ms": 6341, "tokensEvaluated": 1032, "tokensPredicted": 21}
+{"key": "1651f5ed37a47671fd25c3bb2ca6e6bf35383b278d6b3d6e20adf8211bdb1e56", "content": "{\"scores\": [2, 6, 9, 9, 1, 1], \"choice\": \"c3\"}", "ms": 6906, "tokensEvaluated": 1181, "tokensPredicted": 29}
+{"key": "a18c7d757bc25f03a74798d8b49cc07f133b17a733c2772f4d7ef6682797d611", "content": "{\"scores\": [2, 10], \"choice\": \"c2\"}", "ms": 5976, "tokensEvaluated": 906, "tokensPredicted": 18}
+{"key": "b11f67affd99c94ff7fa4fdc94e217416c7e3ab6e82040f06a60469de8d74321", "content": "{\"scores\": [0, 0, 0, 10], \"choice\": \"c4\"}", "ms": 5972, "tokensEvaluated": 1011, "tokensPredicted": 24}
+{"key": "b59804b8cf30a95116c50e46985c5ac08a13e90910078040b4d1d2d4aba9de29", "content": "{\"scores\": [3, 8, 8, 10, 0, 0], \"choice\": \"c4\"}", "ms": 8971, "tokensEvaluated": 1210, "tokensPredicted": 30}
+{"key": "7d81b36d60ab8124cd768cabacfdd4c90e6f07f3aaf575c7027627253936ce6b", "content": "{\"scores\": [1, 10], \"choice\": \"c2\"}", "ms": 5470, "tokensEvaluated": 907, "tokensPredicted": 18}
+{"key": "c57b707316a4da01515be903d38dce31209c49c49e1ed50fc3cdc0e4fc198255", "content": "{\"scores\": [2, 2, 3, 10], \"choice\": \"c4\"}", "ms": 5942, "tokensEvaluated": 1012, "tokensPredicted": 24}
+{"key": "0c51e587690ce0a3da4dc9cede691125a2c7691794b7c90ba732d5522f6c39dd", "content": "{\"scores\": [2, 10, 5, 4, 3], \"choice\": \"c2\"}", "ms": 6966, "tokensEvaluated": 1112, "tokensPredicted": 27}
+{"key": "7da9052fb545c0b5d6789dacb903b856aecb9386a79c1adeed22e4960bacbccd", "content": "{\"scores\": [3, 8, 10], \"choice\": \"c3\"}", "ms": 5606, "tokensEvaluated": 991, "tokensPredicted": 21}
+{"key": "4df1298e52533d6f1ae023f13cab453b49c98e689f98d1582e2f1d9963cef3b7", "content": "{\"scores\": [0, 2, 3, 8, 1, 4, 0, 5, 0, 6], \"choice\": \"c4\"}", "ms": 10244, "tokensEvaluated": 1688, "tokensPredicted": 41}
+{"key": "fa988b110fe5d640cd5675099a11ed11de23256c7bb21e3466b47d3895f6fd01", "content": "{\"scores\": [3, 4, 4, 4, 8, 8, 10], \"choice\": \"c7\"}", "ms": 8050, "tokensEvaluated": 1217, "tokensPredicted": 33}
+{"key": "082bb8c7776949eeedd528b6f204b42b10e9adfb36c23f819242aa7543deb507", "content": "{\"scores\": [5, 10], \"choice\": \"c2\"}", "ms": 5433, "tokensEvaluated": 858, "tokensPredicted": 18}
+{"key": "c8330ca235568b0b38615057d6fb2f6adf62991f8eee69b751ced9526b1a996c", "content": "{\"scores\": [3, 2, 2, 4, 1, 10], \"choice\": \"c6\"}", "ms": 8435, "tokensEvaluated": 1079, "tokensPredicted": 30}
+{"key": "31e728143d5bca384e757c0ae7454fce9906e77cc42a54ddf4bc5acc4bf59363", "content": "{\"scores\": [1, 10], \"choice\": \"c2\"}", "ms": 6499, "tokensEvaluated": 831, "tokensPredicted": 18}

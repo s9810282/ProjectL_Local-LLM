@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:10:23.2749839Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"이동 후 공격으로 메인 캐릭터를 6 HP 손상시키고, 다음 턴에 즉시 공격할 수 있는 위치로 이동하여 다음 턴에 죽을 위험이 있는 c2보다 훨씬\", \"scores\": [5, 2, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 2304503000,
+  "load_duration": 5765100,
+  "prompt_eval_count": 1782,
+  "prompt_eval_cached_count": 914,
+  "prompt_eval_duration": 610860000,
+  "eval_count": 65,
+  "eval_duration": 1626874000
+}

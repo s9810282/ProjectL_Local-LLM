@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:16.1858658Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"이 행동으로 주군의 HP를 0으로 만들어 즉시 승리할 수 있습니다.\", \"scores\": [0, 0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1154969700,
+  "load_duration": 5227400,
+  "prompt_eval_count": 1301,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 300264000,
+  "eval_count": 42,
+  "eval_duration": 790959000
+}

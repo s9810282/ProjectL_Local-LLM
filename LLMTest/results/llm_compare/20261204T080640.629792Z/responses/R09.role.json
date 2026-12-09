@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:04.3239431Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"일반 유닛을 처치하여 미래 행동을 제거하는 것이 더 중요합니다.\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1102365400,
+  "load_duration": 4619800,
+  "prompt_eval_count": 1356,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 332570000,
+  "eval_count": 38,
+  "eval_duration": 711681000
+}

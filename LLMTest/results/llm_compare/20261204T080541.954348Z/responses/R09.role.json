@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:06.7603428Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"정규 유닛을 처치하여 미래 행동을 제거하는 것이 주체 생존보다 우선하며, 동맹 유닛의 손실은 불가피하므로 이 행동이 최선입니다.\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1521259400,
+  "load_duration": 4362100,
+  "prompt_eval_count": 1356,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 336635000,
+  "eval_count": 60,
+  "eval_duration": 1131818000
+}

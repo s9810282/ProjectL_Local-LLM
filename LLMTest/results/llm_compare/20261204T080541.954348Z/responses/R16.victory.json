@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:18.7613635Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"이 행동으로 플레이어가 즉시 사망하고 승리할 수 있습니다.\", \"scores\": [10, 0, 5]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1084846800,
+  "load_duration": 3700000,
+  "prompt_eval_count": 1173,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 305307000,
+  "eval_count": 38,
+  "eval_duration": 724026000
+}

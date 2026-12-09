@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:23.7592439Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"공격은 다음 턴에 자기가 죽게 되므로, 이동하여 안전한 위치를 확보하는 것이 더 유리합니다.\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1291469200,
+  "load_duration": 5859900,
+  "prompt_eval_count": 1275,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 302593000,
+  "eval_count": 47,
+  "eval_duration": 925175000
+}

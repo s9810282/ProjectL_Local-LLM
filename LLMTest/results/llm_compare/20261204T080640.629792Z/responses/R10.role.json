@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:06.6678063Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"Demon unit must survive to threaten the main character next turn; c2 keeps HP at\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1137468400,
+  "load_duration": 4766200,
+  "prompt_eval_count": 1154,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 239812000,
+  "eval_count": 40,
+  "eval_duration": 841180000
+}

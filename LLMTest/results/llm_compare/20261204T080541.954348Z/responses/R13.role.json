@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:15.2444837Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"주인공을 공격하는 대신 sniper 를 처치하는 행동은 승리 조건을 충족시키지 못하므로, 다음 턴까지 생존할 수 있는 sniper 를 제거하는게\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1522287500,
+  "load_duration": 4694900,
+  "prompt_eval_count": 1266,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 300095000,
+  "eval_count": 58,
+  "eval_duration": 1167400000
+}

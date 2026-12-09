@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:04:56.2579655Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Gravekeeper의 주요 역할은 HQ 보호와 플레이어 유닛의 밀어내기 (Knockback) 이므로, 다음 턴에도 위협할 수 있는 위치를 유지\", \"scores\": [9, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1457520100,
+  "load_duration": 4287500,
+  "prompt_eval_count": 1027,
+  "prompt_eval_cached_count": 542,
+  "prompt_eval_duration": 298457000,
+  "eval_count": 58,
+  "eval_duration": 1111474000
+}

@@ -1,0 +1,88 @@
+{"file": "R01.role.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 3280, "wallMs": 3306, "tokensEvaluated": 969, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R01.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 5], \"choice\": \"c1\"}", "ms": 2776, "wallMs": 2777, "tokensEvaluated": 858, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R02.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 2], \"choice\": \"c1\"}", "ms": 2968, "wallMs": 2970, "tokensEvaluated": 990, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R02.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 6], \"choice\": \"c1\"}", "ms": 2855, "wallMs": 2856, "tokensEvaluated": 879, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R03.role.json", "round": 0, "ok": true, "content": "{\"scores\": [5, 10], \"choice\": \"c2\"}", "ms": 2957, "wallMs": 2958, "tokensEvaluated": 988, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R03.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2807, "wallMs": 2809, "tokensEvaluated": 877, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R04.role.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 8], \"choice\": \"c1\"}", "ms": 2636, "wallMs": 2637, "tokensEvaluated": 955, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R04.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 3003, "wallMs": 3004, "tokensEvaluated": 844, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R05.role.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 3094, "wallMs": 3095, "tokensEvaluated": 1027, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R05.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 2738, "wallMs": 2739, "tokensEvaluated": 916, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R06.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3853, "wallMs": 3854, "tokensEvaluated": 1047, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R06.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 10], \"choice\": \"c2\"}", "ms": 3733, "wallMs": 3734, "tokensEvaluated": 936, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R07.role.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 2444, "wallMs": 2445, "tokensEvaluated": 1110, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R07.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 3186, "wallMs": 3187, "tokensEvaluated": 999, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R08.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2860, "wallMs": 2861, "tokensEvaluated": 1054, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R08.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 10], \"choice\": \"c2\"}", "ms": 2839, "wallMs": 2840, "tokensEvaluated": 943, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R09.role.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 1], \"choice\": \"c2\"}", "ms": 3166, "wallMs": 3167, "tokensEvaluated": 1103, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R09.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 1], \"choice\": \"c2\"}", "ms": 2914, "wallMs": 2915, "tokensEvaluated": 992, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R10.role.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2751, "wallMs": 2752, "tokensEvaluated": 901, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R10.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2516, "wallMs": 2517, "tokensEvaluated": 790, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R11.role.json", "round": 0, "ok": true, "content": "{\"scores\": [10], \"choice\": \"c1\"}", "ms": 2376, "wallMs": 2377, "tokensEvaluated": 795, "tokensPredicted": 15, "stop": "eos"}
+{"file": "R11.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [10], \"choice\": \"c1\"}", "ms": 2069, "wallMs": 2070, "tokensEvaluated": 684, "tokensPredicted": 15, "stop": "eos"}
+{"file": "R13.role.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2888, "wallMs": 2889, "tokensEvaluated": 1013, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R13.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 2752, "wallMs": 2753, "tokensEvaluated": 902, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R14.role.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2822, "wallMs": 2823, "tokensEvaluated": 953, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R14.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2532, "wallMs": 2533, "tokensEvaluated": 842, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R16.role.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0, 5], \"choice\": \"c1\"}", "ms": 3153, "wallMs": 3153, "tokensEvaluated": 1048, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R16.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0, 5], \"choice\": \"c1\"}", "ms": 2825, "wallMs": 2826, "tokensEvaluated": 937, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R17.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2907, "wallMs": 2908, "tokensEvaluated": 1019, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R17.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2757, "wallMs": 2758, "tokensEvaluated": 908, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R18.role.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 0, 10], \"choice\": \"c3\"}", "ms": 3393, "wallMs": 3394, "tokensEvaluated": 1106, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R18.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 0, 10], \"choice\": \"c3\"}", "ms": 3034, "wallMs": 3034, "tokensEvaluated": 995, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R19.role.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 3047, "wallMs": 3048, "tokensEvaluated": 1022, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R19.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2924, "wallMs": 2925, "tokensEvaluated": 911, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R20.role.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2932, "wallMs": 2933, "tokensEvaluated": 1021, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R20.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2759, "wallMs": 2760, "tokensEvaluated": 910, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R21.role.json", "round": 0, "ok": true, "content": "{\"scores\": [5, 8, 10], \"choice\": \"c3\"}", "ms": 3568, "wallMs": 3568, "tokensEvaluated": 1211, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R21.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [5, 8, 10], \"choice\": \"c3\"}", "ms": 3305, "wallMs": 3306, "tokensEvaluated": 1100, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R22.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3290, "wallMs": 3291, "tokensEvaluated": 1155, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R22.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3070, "wallMs": 3070, "tokensEvaluated": 1044, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R23.role.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 2745, "wallMs": 2746, "tokensEvaluated": 932, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R23.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 2556, "wallMs": 2557, "tokensEvaluated": 821, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R24.role.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2767, "wallMs": 2769, "tokensEvaluated": 951, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R24.victory.json", "round": 0, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2556, "wallMs": 2557, "tokensEvaluated": 840, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R01.role.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 3096, "wallMs": 3097, "tokensEvaluated": 969, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R01.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 5], \"choice\": \"c1\"}", "ms": 2818, "wallMs": 2819, "tokensEvaluated": 858, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R02.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 2], \"choice\": \"c1\"}", "ms": 3012, "wallMs": 3013, "tokensEvaluated": 990, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R02.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 6], \"choice\": \"c1\"}", "ms": 3238, "wallMs": 3239, "tokensEvaluated": 879, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R03.role.json", "round": 1, "ok": true, "content": "{\"scores\": [5, 10], \"choice\": \"c2\"}", "ms": 3624, "wallMs": 3625, "tokensEvaluated": 988, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R03.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3048, "wallMs": 3048, "tokensEvaluated": 877, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R04.role.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 8], \"choice\": \"c1\"}", "ms": 3379, "wallMs": 3380, "tokensEvaluated": 955, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R04.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 3193, "wallMs": 3195, "tokensEvaluated": 844, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R05.role.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 4099, "wallMs": 4100, "tokensEvaluated": 1027, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R05.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 3607, "wallMs": 3608, "tokensEvaluated": 916, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R06.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3851, "wallMs": 3852, "tokensEvaluated": 1047, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R06.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 10], \"choice\": \"c2\"}", "ms": 3022, "wallMs": 3023, "tokensEvaluated": 936, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R07.role.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 3659, "wallMs": 3660, "tokensEvaluated": 1110, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R07.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 2820, "wallMs": 2821, "tokensEvaluated": 999, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R08.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3183, "wallMs": 3184, "tokensEvaluated": 1054, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R08.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 10], \"choice\": \"c2\"}", "ms": 2798, "wallMs": 2799, "tokensEvaluated": 943, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R09.role.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 1], \"choice\": \"c2\"}", "ms": 3167, "wallMs": 3168, "tokensEvaluated": 1103, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R09.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 1], \"choice\": \"c2\"}", "ms": 2864, "wallMs": 2865, "tokensEvaluated": 992, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R10.role.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2854, "wallMs": 2855, "tokensEvaluated": 901, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R10.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2576, "wallMs": 2577, "tokensEvaluated": 790, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R11.role.json", "round": 1, "ok": true, "content": "{\"scores\": [10], \"choice\": \"c1\"}", "ms": 2409, "wallMs": 2410, "tokensEvaluated": 795, "tokensPredicted": 15, "stop": "eos"}
+{"file": "R11.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [10], \"choice\": \"c1\"}", "ms": 2053, "wallMs": 2054, "tokensEvaluated": 684, "tokensPredicted": 15, "stop": "eos"}
+{"file": "R13.role.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2889, "wallMs": 2890, "tokensEvaluated": 1013, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R13.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 0], \"choice\": \"c1\"}", "ms": 2715, "wallMs": 2716, "tokensEvaluated": 902, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R14.role.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2757, "wallMs": 2758, "tokensEvaluated": 953, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R14.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2553, "wallMs": 2554, "tokensEvaluated": 842, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R16.role.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0, 5], \"choice\": \"c1\"}", "ms": 3315, "wallMs": 3316, "tokensEvaluated": 1048, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R16.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0, 5], \"choice\": \"c1\"}", "ms": 2993, "wallMs": 2994, "tokensEvaluated": 937, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R17.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3100, "wallMs": 3101, "tokensEvaluated": 1019, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R17.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2895, "wallMs": 2896, "tokensEvaluated": 908, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R18.role.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 0, 10], \"choice\": \"c3\"}", "ms": 3450, "wallMs": 3451, "tokensEvaluated": 1106, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R18.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 0, 10], \"choice\": \"c3\"}", "ms": 2958, "wallMs": 2959, "tokensEvaluated": 995, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R19.role.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2884, "wallMs": 2885, "tokensEvaluated": 1022, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R19.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [10, 0], \"choice\": \"c1\"}", "ms": 2745, "wallMs": 2746, "tokensEvaluated": 911, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R20.role.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2895, "wallMs": 2896, "tokensEvaluated": 1021, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R20.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [9, 5], \"choice\": \"c1\"}", "ms": 2753, "wallMs": 2754, "tokensEvaluated": 910, "tokensPredicted": 17, "stop": "eos"}
+{"file": "R21.role.json", "round": 1, "ok": true, "content": "{\"scores\": [5, 8, 10], \"choice\": \"c3\"}", "ms": 3573, "wallMs": 3574, "tokensEvaluated": 1211, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R21.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [5, 8, 10], \"choice\": \"c3\"}", "ms": 3322, "wallMs": 3323, "tokensEvaluated": 1100, "tokensPredicted": 21, "stop": "eos"}
+{"file": "R22.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3371, "wallMs": 3372, "tokensEvaluated": 1155, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R22.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 3184, "wallMs": 3185, "tokensEvaluated": 1044, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R23.role.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 2725, "wallMs": 2726, "tokensEvaluated": 932, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R23.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [0, 10], \"choice\": \"c2\"}", "ms": 2559, "wallMs": 2559, "tokensEvaluated": 821, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R24.role.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2743, "wallMs": 2744, "tokensEvaluated": 951, "tokensPredicted": 18, "stop": "eos"}
+{"file": "R24.victory.json", "round": 1, "ok": true, "content": "{\"scores\": [8, 10], \"choice\": \"c2\"}", "ms": 2607, "wallMs": 2608, "tokensEvaluated": 840, "tokensPredicted": 18, "stop": "eos"}

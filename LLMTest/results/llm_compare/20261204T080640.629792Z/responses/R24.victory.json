@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:36.5099583Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"플레이어의 정규 병력을 처치하여 미래의 위협을 제거하고 승리 확률을 높입니다.\", \"scores\": [5, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1141729400,
+  "load_duration": 4883300,
+  "prompt_eval_count": 1076,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 262567999,
+  "eval_count": 42,
+  "eval_duration": 825609000
+}

@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:10:13.0830861Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"공격으로 메인 캐릭터를 6 HP 손상시키고, 다음 턴에 위협할 수 있는 위치로 이동하여 전술적 우위를 점합니다.\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1807893300,
+  "load_duration": 5145600,
+  "prompt_eval_count": 1371,
+  "prompt_eval_cached_count": 744,
+  "prompt_eval_duration": 464705000,
+  "eval_count": 54,
+  "eval_duration": 1272452000
+}

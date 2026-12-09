@@ -1,0 +1,13 @@
+{
+ "enemy-band80:rand": {
+  "picker": "rand",
+  "delta": 80,
+  "floor": true,
+  "persona": null,
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd",
+   "rev"
+  ]
+ }
+}

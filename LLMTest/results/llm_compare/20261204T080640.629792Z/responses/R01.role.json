@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:43.6646053Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"이 행동으로 주군의 HP가 0이 되어 승리하므로 가장 우선순위로 선택합니다.\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1154375000,
+  "load_duration": 6208500,
+  "prompt_eval_count": 1222,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 275949000,
+  "eval_count": 44,
+  "eval_duration": 820438000
+}

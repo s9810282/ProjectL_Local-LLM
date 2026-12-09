@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:47.2467995Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"일반 유닛을 처치하여 미래 공격을 차단하는 것이 주 캐릭터를 공격하는 것보다 우선합니다.\", \"scores\": [8, 9]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1172340000,
+  "load_duration": 4892900,
+  "prompt_eval_count": 1113,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 275034000,
+  "eval_count": 44,
+  "eval_duration": 840070000
+}

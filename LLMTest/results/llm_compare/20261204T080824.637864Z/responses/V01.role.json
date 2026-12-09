@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:28.0343347Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"이 행동으로 적을 완전히 격파하고 승리할 수 있으므로 가장 우선시해야 합니다.\", \"scores\": [10, 8]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1143461800,
+  "load_duration": 5161000,
+  "prompt_eval_count": 1332,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 315654000,
+  "eval_count": 41,
+  "eval_duration": 767052000
+}

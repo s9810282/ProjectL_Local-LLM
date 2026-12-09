@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:09.5637611Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"이동으로 인해 즉시 사망하거나 다음 턴까지 생존하지 못하므로, 현재 위치에서 다음 턴까지 위협할 수 있는 상태인 대기 (wait) 를 선택합니다\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1470770200,
+  "load_duration": 6293500,
+  "prompt_eval_count": 1154,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 247834000,
+  "eval_count": 60,
+  "eval_duration": 1170729000
+}

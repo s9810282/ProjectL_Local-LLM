@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:05:55.6059204Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"Gravekeeper의 주요 역할인 HQ 보호와 이동 중 공격을 위해, 다음 턴에 죽을 위험이 있는 c1 대신 생존 가능한 c2를 선택합니다.\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1465146700,
+  "load_duration": 4876700,
+  "prompt_eval_count": 1280,
+  "prompt_eval_cached_count": 786,
+  "prompt_eval_duration": 296748000,
+  "eval_count": 60,
+  "eval_duration": 1117449000
+}

@@ -1,0 +1,44 @@
+{"file":"R01.role.json","route":"agent","round":0,"ms":2287,"response":"{\"scores\": [10, 0], \"choice\": \"c1\"}"}
+{"file":"R01.victory.json","route":"agent","round":0,"ms":2120,"response":"{\"scores\": [10, 5], \"choice\": \"c1\"}"}
+{"file":"R02.role.json","route":"agent","round":0,"ms":2278,"response":"{\"scores\": [8, 2], \"choice\": \"c1\"}"}
+{"file":"R02.victory.json","route":"agent","round":0,"ms":2092,"response":"{\"scores\": [8, 6], \"choice\": \"c1\"}"}
+{"file":"R03.role.json","route":"agent","round":0,"ms":2308,"response":"{\"scores\": [5, 10], \"choice\": \"c2\"}"}
+{"file":"R03.victory.json","route":"agent","round":0,"ms":2132,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R04.role.json","route":"agent","round":0,"ms":2206,"response":"{\"scores\": [9, 8], \"choice\": \"c1\"}"}
+{"file":"R04.victory.json","route":"agent","round":0,"ms":2104,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R05.role.json","route":"agent","round":0,"ms":2455,"response":"{\"scores\": [0, 10], \"choice\": \"c2\"}"}
+{"file":"R05.victory.json","route":"agent","round":0,"ms":2252,"response":"{\"scores\": [0, 10], \"choice\": \"c2\"}"}
+{"file":"R06.role.json","route":"agent","round":0,"ms":2505,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R06.victory.json","route":"agent","round":0,"ms":2223,"response":"{\"scores\": [9, 10], \"choice\": \"c2\"}"}
+{"file":"R07.role.json","route":"agent","round":0,"ms":2679,"response":"{\"scores\": [9, 0], \"choice\": \"c1\"}"}
+{"file":"R07.victory.json","route":"agent","round":0,"ms":2246,"response":"{\"scores\": [9, 0], \"choice\": \"c1\"}"}
+{"file":"R08.role.json","route":"agent","round":0,"ms":2371,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R08.victory.json","route":"agent","round":0,"ms":2204,"response":"{\"scores\": [9, 10], \"choice\": \"c2\"}"}
+{"file":"R09.role.json","route":"agent","round":0,"ms":2505,"response":"{\"scores\": [0, 1], \"choice\": \"c2\"}"}
+{"file":"R09.victory.json","route":"agent","round":0,"ms":2388,"response":"{\"scores\": [0, 1], \"choice\": \"c2\"}"}
+{"file":"R10.role.json","route":"agent","round":0,"ms":2464,"response":"{\"scores\": [10, 0], \"choice\": \"c1\"}"}
+{"file":"R10.victory.json","route":"agent","round":0,"ms":1667,"response":"{\"scores\": [10, 0], \"choice\": \"c1\"}"}
+{"file":"R11.role.json","route":"agent","round":0,"ms":2457,"response":"{\"scores\": [10], \"choice\": \"c1\"}"}
+{"file":"R11.victory.json","route":"agent","round":0,"ms":1781,"response":"{\"scores\": [10], \"choice\": \"c1\"}"}
+{"file":"R13.role.json","route":"agent","round":0,"ms":2366,"response":"{\"scores\": [10, 0], \"choice\": \"c1\"}"}
+{"file":"R13.victory.json","route":"agent","round":0,"ms":2217,"response":"{\"scores\": [9, 0], \"choice\": \"c1\"}"}
+{"file":"R14.role.json","route":"agent","round":0,"ms":2330,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R14.victory.json","route":"agent","round":0,"ms":1780,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R16.role.json","route":"agent","round":0,"ms":2535,"response":"{\"scores\": [10, 0, 5], \"choice\": \"c1\"}"}
+{"file":"R16.victory.json","route":"agent","round":0,"ms":2591,"response":"{\"scores\": [10, 0, 5], \"choice\": \"c1\"}"}
+{"file":"R17.role.json","route":"agent","round":0,"ms":2699,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R17.victory.json","route":"agent","round":0,"ms":2583,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R18.role.json","route":"agent","round":0,"ms":3015,"response":"{\"scores\": [0, 0, 10], \"choice\": \"c3\"}"}
+{"file":"R18.victory.json","route":"agent","round":0,"ms":2743,"response":"{\"scores\": [0, 0, 10], \"choice\": \"c3\"}"}
+{"file":"R19.role.json","route":"agent","round":0,"ms":2697,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R19.victory.json","route":"agent","round":0,"ms":2627,"response":"{\"scores\": [10, 0], \"choice\": \"c1\"}"}
+{"file":"R20.role.json","route":"agent","round":0,"ms":2685,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R20.victory.json","route":"agent","round":0,"ms":2530,"response":"{\"scores\": [9, 5], \"choice\": \"c1\"}"}
+{"file":"R21.role.json","route":"agent","round":0,"ms":3358,"response":"{\"scores\": [5, 8, 10], \"choice\": \"c3\"}"}
+{"file":"R21.victory.json","route":"agent","round":0,"ms":3027,"response":"{\"scores\": [5, 8, 10], \"choice\": \"c3\"}"}
+{"file":"R22.role.json","route":"agent","round":0,"ms":3009,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R22.victory.json","route":"agent","round":0,"ms":2835,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R23.role.json","route":"agent","round":0,"ms":2530,"response":"{\"scores\": [0, 10], \"choice\": \"c2\"}"}
+{"file":"R23.victory.json","route":"agent","round":0,"ms":2308,"response":"{\"scores\": [0, 10], \"choice\": \"c2\"}"}
+{"file":"R24.role.json","route":"agent","round":0,"ms":2520,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}
+{"file":"R24.victory.json","route":"agent","round":0,"ms":2367,"response":"{\"scores\": [8, 10], \"choice\": \"c2\"}"}

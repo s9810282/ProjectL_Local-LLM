@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:03:50.5810571Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"Gravekeeper의 주요 역할인 HQ 보호와 플레이어 유닛의 밀어내기 (Knockback) 를 위해 HQ HP 3을 유지하는 것이 필수적이기\", \"scores\": [0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1432491600,
+  "load_duration": 6436700,
+  "prompt_eval_count": 1027,
+  "prompt_eval_cached_count": 533,
+  "prompt_eval_duration": 260245000,
+  "eval_count": 58,
+  "eval_duration": 1114955000
+}

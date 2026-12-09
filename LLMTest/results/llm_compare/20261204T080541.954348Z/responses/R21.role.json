@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:32.7244536Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Regular unit kill is the highest priority, and this action achieves that while a\",\"scores\": [10, 5, 5]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1323440000,
+  "load_duration": 5148900,
+  "prompt_eval_count": 1464,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 377808000,
+  "eval_count": 41,
+  "eval_duration": 886702000
+}

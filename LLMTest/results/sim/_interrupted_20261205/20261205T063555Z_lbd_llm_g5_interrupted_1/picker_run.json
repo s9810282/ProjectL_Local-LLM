@@ -1,0 +1,27 @@
+{
+ "enemy-llm": {
+  "picker": "llm",
+  "delta": null,
+  "floor": false,
+  "persona": null,
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd"
+  ],
+  "prompt": "battle.neutral.v1.txt",
+  "promptSha256": "a00ef311b0dcfad8502c060422f7fc13436bc303d4d63e1ff2554f5bd91c435e",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "cublas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ }
+}

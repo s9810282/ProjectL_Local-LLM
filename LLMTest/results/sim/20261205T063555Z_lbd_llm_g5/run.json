@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P32', 'Combat_LD_P33', 'Combat_LD_P34']",
+    "seeds": "2",
+    "seed_start": "0",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "llm",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261205T063555Z_lbd_llm_g5"
+  },
+  "battles": 18
+}

@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:10:58.780746Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"공격 후 다음 턴에 즉시 사망할 위험이 있으므로 이동하여 생존하는 것이 우선입니다.\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1250963000,
+  "load_duration": 4784000,
+  "prompt_eval_count": 1521,
+  "prompt_eval_cached_count": 914,
+  "prompt_eval_duration": 416199000,
+  "eval_count": 42,
+  "eval_duration": 772119000
+}

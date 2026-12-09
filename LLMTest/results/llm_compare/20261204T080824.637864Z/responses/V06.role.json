@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:41.8777421Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Gravekeeper의 주된 역할인 HQ 접근을 방해하는 knockback 효과를 주면서, 다음 턴에도 위협할 수 있는 위치를 유지하는 것이 더\", \"scores\": [10, 8]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1440629700,
+  "load_duration": 4159900,
+  "prompt_eval_count": 1301,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 290021000,
+  "eval_count": 56,
+  "eval_duration": 1096004000
+}

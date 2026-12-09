@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:04:53.5557618Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"공격 시 다음 턴에 사망할 위험이 있으므로, 이동하여 주력 캐릭터를 위협할 위치로 접근하는 것이 더 안전합니다.\",\"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1318161600,
+  "load_duration": 4859300,
+  "prompt_eval_count": 955,
+  "prompt_eval_cached_count": 542,
+  "prompt_eval_duration": 271921000,
+  "eval_count": 51,
+  "eval_duration": 996892000
+}

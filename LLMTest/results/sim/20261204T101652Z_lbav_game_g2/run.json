@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P23', 'Combat_LD_P24', 'Combat_LD_P25']",
+    "seeds": "2",
+    "seed_start": "0",
+    "player": "plan8:c1",
+    "enemy": "game",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261204T101652Z_lbav_game_g2"
+  },
+  "battles": 6
+}

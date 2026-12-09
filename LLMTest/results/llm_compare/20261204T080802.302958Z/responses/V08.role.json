@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:24.2604033Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"사격으로 스니퍼를 즉시 처치하여 위협을 제거하고, 다음 턴에도 메인 캐릭터를 위협할 수 있는 위치로 이동하는 것이 가장 유리합니다.\", \"scores\": [5, 0, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1461647800,
+  "load_duration": 5045200,
+  "prompt_eval_count": 1111,
+  "prompt_eval_cached_count": 570,
+  "prompt_eval_duration": 307127000,
+  "eval_count": 61,
+  "eval_duration": 1103667000
+}

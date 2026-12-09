@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:10.7114536Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"기대되는 피해가 0 이고 다음 턴까지 생존할 수 있는 유일한 행동이므로 선택합니다.\", \"scores\": [10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1125020900,
+  "load_duration": 4408600,
+  "prompt_eval_count": 920,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 188769000,
+  "eval_count": 45,
+  "eval_duration": 882781000
+}

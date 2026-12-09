@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:19.9212187Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"이 행동으로 일반 유닛을 처치하여 미래 행동을 완전히 차단하므로, 유닛이 죽더라도 승리 조건을 충족하는 것이 더 우선입니다.\", \"scores\": [0, 10, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1446941700,
+  "load_duration": 5264300,
+  "prompt_eval_count": 1231,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 332631000,
+  "eval_count": 57,
+  "eval_duration": 1050492000
+}

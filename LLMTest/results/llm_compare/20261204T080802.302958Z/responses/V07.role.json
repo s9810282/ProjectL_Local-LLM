@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:21.6626455Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"공격으로 메인 캐릭터를 1 HP 손상시키고, 다음 턴에 위협할 수 있는 위치로 이동하며, 자멸하지 않고 승리 조건을 달성합니다.\",\"scores\": [0, 5, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1493597700,
+  "load_duration": 4138500,
+  "prompt_eval_count": 1082,
+  "prompt_eval_cached_count": 537,
+  "prompt_eval_duration": 315614000,
+  "eval_count": 60,
+  "eval_duration": 1127538000
+}

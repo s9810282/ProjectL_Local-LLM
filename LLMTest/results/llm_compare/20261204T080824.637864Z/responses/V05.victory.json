@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:37.0655026Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"이 행동은 정찰병 (akimbo) 을 즉시 처치하여 미래의 위협을 제거하므로 가장 우선시됩니다.\", \"scores\": [10, 5, 5]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1406566800,
+  "load_duration": 4707200,
+  "prompt_eval_count": 1269,
+  "prompt_eval_cached_count": 662,
+  "prompt_eval_duration": 346361000,
+  "eval_count": 52,
+  "eval_duration": 1005704000
+}

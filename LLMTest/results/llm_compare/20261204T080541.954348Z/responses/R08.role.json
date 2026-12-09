@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:03.6348927Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"Gravekeeper의 역할인 적을 HQ 방향으로 밀어내는 효과 (knockback) 가 주된 목표에 더 부합합니다.\", \"scores\": [5, 8]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1314270400,
+  "load_duration": 4673200,
+  "prompt_eval_count": 1307,
+  "prompt_eval_cached_count": 788,
+  "prompt_eval_duration": 318444000,
+  "eval_count": 50,
+  "eval_duration": 938410000
+}

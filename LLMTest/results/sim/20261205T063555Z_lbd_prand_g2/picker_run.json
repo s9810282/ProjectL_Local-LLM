@@ -1,0 +1,12 @@
+{
+ "enemy-pick:rand": {
+  "picker": "rand",
+  "delta": null,
+  "floor": false,
+  "persona": null,
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd"
+  ]
+ }
+}

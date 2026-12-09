@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:51.1949938Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"공격 행동은 다음 턴에 자기가 죽게 되므로, 현재 턴에 무효화되지 않는 이동이 더 안전합니다.\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1312478200,
+  "load_duration": 5252200,
+  "prompt_eval_count": 1208,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 257156000,
+  "eval_count": 51,
+  "eval_duration": 995389000
+}

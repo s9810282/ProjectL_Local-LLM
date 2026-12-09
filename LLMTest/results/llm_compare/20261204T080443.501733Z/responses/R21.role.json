@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:05:33.7000646Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"일반 유닛을 처치하여 전술적 이점을 얻고, 다음 턴에 주체 공격을 위협할 수 있는 위치를 유지하며 HQ 보호에 기여합니다.\", \"scores\": [5, 4, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1596517500,
+  "load_duration": 5213100,
+  "prompt_eval_count": 1211,
+  "prompt_eval_cached_count": 542,
+  "prompt_eval_duration": 382946000,
+  "eval_count": 62,
+  "eval_duration": 1160751000
+}

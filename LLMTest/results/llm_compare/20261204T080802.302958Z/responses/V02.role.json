@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:08:07.9177107Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"주인공을 공격하여 승리 기회를 유지해야 하며, HQ 파괴를 초래하는 c2는 절대 선택할 수 없습니다.\", \"scores\": [8, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1271917300,
+  "load_duration": 5730400,
+  "prompt_eval_count": 1033,
+  "prompt_eval_cached_count": 567,
+  "prompt_eval_duration": 283046000,
+  "eval_count": 50,
+  "eval_duration": 938013000
+}

@@ -1,0 +1,20 @@
+{
+ "stamp": "20261204T101652Z",
+ "jobs": {
+  "20261204T101652Z_lbav_game_g1": 0,
+  "20261204T101652Z_lbav_game_g3": 0,
+  "20261204T101652Z_lbav_game_g2": 0,
+  "20261204T101652Z_lbav_game_g5": 0,
+  "20261204T101652Z_lbav_game_g4": 0
+ },
+ "seconds": 75,
+ "cpu_samples": 7,
+ "cpu_max": 62.3,
+ "cpu_mean": 51.9,
+ "cpu_over_90": 0,
+ "mask": "0x3ff",
+ "priority": "BelowNormal",
+ "max_parallel": 10,
+ "start_below": 65.0,
+ "held_seconds": 0
+}

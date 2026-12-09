@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:05:50.4189404Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"일반 유닛을 처치하여 미래 공격을 차단하는 것이 주체 HP 감소보다 우선합니다.\", \"scores\": [5, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1154126300,
+  "load_duration": 4694500,
+  "prompt_eval_count": 1241,
+  "prompt_eval_cached_count": 786,
+  "prompt_eval_duration": 288646000,
+  "eval_count": 43,
+  "eval_duration": 814803000
+}

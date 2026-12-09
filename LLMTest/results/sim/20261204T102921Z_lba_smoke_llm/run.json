@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P22']",
+    "seeds": "1",
+    "seed_start": "100",
+    "player": "rush",
+    "enemy": "band80:llm:cautious,band80:llm:reckless,llm",
+    "max_rounds": "2",
+    "log": "True",
+    "out": "results\\sim\\20261204T102921Z_lba_smoke_llm"
+  },
+  "battles": 3
+}

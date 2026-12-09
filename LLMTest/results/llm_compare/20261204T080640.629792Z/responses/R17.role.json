@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:18.4720525Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Regular unit kill is the highest priority action for a Gravekeeper to remove a威胁\", \"scores\": [10, 8]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1151733600,
+  "load_duration": 5145500,
+  "prompt_eval_count": 1272,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 298990000,
+  "eval_count": 39,
+  "eval_duration": 789497000
+}

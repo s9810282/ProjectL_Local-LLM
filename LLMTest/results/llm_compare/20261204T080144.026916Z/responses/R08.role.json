@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:04:07.8546822Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c2\", \"reason\": \"Gravekeeper의 핵심 역할인 플레이어 유닛을 HQ에 접근하지 못하게 밀어내는 효과 (knockback) 가 c2 에서 나타나므로 이 선택\", \"scores\": [8, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1514722200,
+  "load_duration": 5769400,
+  "prompt_eval_count": 1054,
+  "prompt_eval_cached_count": 535,
+  "prompt_eval_duration": 320929000,
+  "eval_count": 59,
+  "eval_duration": 1140501000
+}

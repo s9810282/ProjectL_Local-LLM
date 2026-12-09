@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P26', 'Combat_LD_P27', 'Combat_LD_P28']",
+    "seeds": "2",
+    "seed_start": "100",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "band80:rand",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261204T122835Z_lbb_b80_g3"
+  },
+  "battles": 18
+}

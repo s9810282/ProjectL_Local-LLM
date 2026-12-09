@@ -1,0 +1,12 @@
+{
+ "folders": [
+  "results\\sim\\20261204T122835Z_lbb_game_g1",
+  "results\\sim\\20261204T122835Z_lbb_game_g2",
+  "results\\sim\\20261204T122835Z_lbb_game_g3",
+  "results\\sim\\20261204T122835Z_lbb_game_g4",
+  "results\\sim\\20261204T122835Z_lbb_game_g5"
+ ],
+ "battles": 90,
+ "same": 90,
+ "seconds": 11.4
+}

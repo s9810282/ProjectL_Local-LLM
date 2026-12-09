@@ -1,0 +1,13 @@
+{
+ "enemy-band80:t0": {
+  "picker": "rule",
+  "delta": 80,
+  "floor": true,
+  "persona": null,
+  "rescoreThreatPercent": 0,
+  "orders": [
+   "fwd",
+   "rev"
+  ]
+ }
+}

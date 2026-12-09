@@ -1,0 +1,79 @@
+{
+ "enemy-band80:llm:cautious": {
+  "picker": "llm",
+  "delta": 80,
+  "floor": true,
+  "persona": "cautious",
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.persona.v1.cautious.txt",
+  "promptSha256": "073e6031c38e3b1c188442c8435ce1f46b429a16019ffaaf5b564407345edc54",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "tinyblas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ },
+ "enemy-band80:llm:reckless": {
+  "picker": "llm",
+  "delta": 80,
+  "floor": true,
+  "persona": "reckless",
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.persona.v1.reckless.txt",
+  "promptSha256": "5f3248146abec3b30a022d2ff20e052eb4ccf3b8983cf39b85e521169353653c",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "tinyblas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ },
+ "enemy-llm": {
+  "picker": "llm",
+  "delta": null,
+  "floor": false,
+  "persona": null,
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd"
+  ],
+  "prompt": "battle.neutral.v1.txt",
+  "promptSha256": "af9d0b844ac01f94aa39d2757a12ee9f56d6da85314e1aa9afec14f0c1beb994",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "tinyblas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ }
+}

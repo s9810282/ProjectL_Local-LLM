@@ -1,0 +1,24 @@
+{
+ "delta": 80,
+ "players": [
+  "plan8:c1",
+  "rush"
+ ],
+ "lists": 364,
+ "runner": {
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "options": {
+   "temperature": 0,
+   "seed": 42,
+   "n_predict": 200
+  },
+  "cachePrompt": false
+ },
+ "promptSha256": {
+  "reckless": "8965a0316b9630f34e68a278bc8b5bdf0ee07da61073cee1a82f34ba69392152",
+  "cautious": "ff4a3ad7cd5fa530bf464ea574dad148953e6dbcde2de51c22baf8ca81eee780"
+ }
+}

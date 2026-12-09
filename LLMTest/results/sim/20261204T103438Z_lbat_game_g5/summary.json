@@ -1,0 +1,42 @@
+[
+  {
+    "enemy": "enemy-game-asset",
+    "player": "player-plan8:c1",
+    "battles": 6,
+    "enemy_win": 0.333,
+    "player_win": 0.667,
+    "timeout": 0.0,
+    "rounds": 8.67,
+    "first_enemy_attack_round": 1.33,
+    "never_attacked": 0,
+    "enemy_hold_ratio": 0.023,
+    "mean_gap": 5.16,
+    "player_units_lost": 2.33,
+    "enemy_units_lost": 7,
+    "seconds": 10.29,
+    "enemy_flip": null,
+    "player_flip": 0.661,
+    "enemy_beam_results": null,
+    "player_beam_results": 3.15
+  },
+  {
+    "enemy": "enemy-game-asset",
+    "player": "player-rush",
+    "battles": 6,
+    "enemy_win": 0.5,
+    "player_win": 0.5,
+    "timeout": 0.0,
+    "rounds": 8.5,
+    "first_enemy_attack_round": 1,
+    "never_attacked": 0,
+    "enemy_hold_ratio": 0.017,
+    "mean_gap": 5.27,
+    "player_units_lost": 2.5,
+    "enemy_units_lost": 4.33,
+    "seconds": 1.85,
+    "enemy_flip": null,
+    "player_flip": null,
+    "enemy_beam_results": null,
+    "player_beam_results": null
+  }
+]

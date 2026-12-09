@@ -1,0 +1,28 @@
+{
+ "enemy-band80:llm:cautious": {
+  "picker": "llm",
+  "delta": 80,
+  "floor": true,
+  "persona": "cautious",
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.persona.v3.cautious.txt",
+  "promptSha256": "1ecf43269f155231883deb4a1956131e44190072d6268758ccd8bfda6c96a830",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "cublas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ }
+}

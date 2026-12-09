@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:05:24.7097291Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Gravekeeper의 핵심 역할인 HQ 보호와 플레이어 유닛의 거리 증가 (Knockback) 를 위해 이동하는 것이 가장 적절합니다.\", \"scores\": [8, 0, 0]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1428313000,
+  "load_duration": 4667400,
+  "prompt_eval_count": 1106,
+  "prompt_eval_cached_count": 542,
+  "prompt_eval_duration": 337180000,
+  "eval_count": 55,
+  "eval_duration": 1041742000
+}

@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:07:28.3558811Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"정규 유닛을 처치하여 미래의 공격을 차단하고, 다음 턴에 주체 HP가 5로 떨어지더라도 현재 유닛이 살아남아 다음 턴에 참여할 수 있습니다.\", \"scores\": [5, 5, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1764208000,
+  "load_duration": 5312800,
+  "prompt_eval_count": 1336,
+  "prompt_eval_cached_count": 667,
+  "prompt_eval_duration": 378561000,
+  "eval_count": 70,
+  "eval_duration": 1328491000
+}

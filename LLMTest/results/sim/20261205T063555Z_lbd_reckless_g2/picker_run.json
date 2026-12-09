@@ -1,0 +1,28 @@
+{
+ "enemy-band80:llm:reckless": {
+  "picker": "llm",
+  "delta": 80,
+  "floor": true,
+  "persona": "reckless",
+  "rescoreThreatPercent": null,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.persona.v2.reckless.txt",
+  "promptSha256": "8965a0316b9630f34e68a278bc8b5bdf0ee07da61073cee1a82f34ba69392152",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "cublas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ }
+}

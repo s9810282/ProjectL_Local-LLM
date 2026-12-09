@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:10:46.5542358Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c3\", \"reason\": \"사냥꾼을 처치하여 다음 턴의 공격원을 제거하고, 메인 캐릭터에게도 6의 피해를 입히며 승리 확률을 높입니다.\", \"scores\": [5, 6, 10]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1154475900,
+  "load_duration": 4172700,
+  "prompt_eval_count": 1674,
+  "prompt_eval_cached_count": 1670,
+  "prompt_eval_duration": 45792000,
+  "eval_count": 58,
+  "eval_duration": 1093846000
+}

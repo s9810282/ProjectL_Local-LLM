@@ -1,0 +1,41 @@
+15:46:57 reckless g1 종료 코드 0
+15:53:33 reckless g2 종료 코드 0
+16:01:12 reckless g3 종료 코드 0
+16:12:10 reckless g4 종료 코드 0
+16:21:16 reckless g5 종료 코드 0
+16:26:51 cautious g1 종료 코드 0
+16:34:30 cautious g2 종료 코드 0
+16:45:27 다시 띄움(세션이 끊겨 이어서)
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g1
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g2
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g3
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g4
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g5
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_cautious_g1
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_cautious_g2
+16:45:32 cautious g3 종료 코드 0
+16:45:33 cautious g4 종료 코드 0
+16:45:34 cautious g5 종료 코드 0
+16:45:35 llm g1 종료 코드 0
+16:45:36 llm g2 종료 코드 0
+16:45:37 llm g3 종료 코드 0
+16:45:38 llm g4 종료 코드 0
+16:45:38 llm g5 종료 코드 0
+모두 끝
+16:49:26 다시 띄움(저장한 답 파일의 깨진 끝줄을 건너뛰게 고친 뒤)
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g1
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g2
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g3
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g4
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_reckless_g5
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_cautious_g1
+건너뜀(끝난 묶음) results/sim/20261205T063555Z_lbd_cautious_g2
+16:52:28 cautious g3 종료 코드 0
+16:59:56 cautious g4 종료 코드 0
+17:06:20 cautious g5 종료 코드 0
+17:13:26 llm g1 종료 코드 0
+17:20:21 llm g2 종료 코드 0
+17:27:05 llm g3 종료 코드 0
+17:38:00 llm g4 종료 코드 0
+17:46:21 llm g5 종료 코드 0
+17:46:21 모두 끝

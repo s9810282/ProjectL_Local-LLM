@@ -1,0 +1,17 @@
+{
+  "model": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+  "created_at": "2026-12-04T08:06:53.9379152Z",
+  "message": {
+    "role": "assistant",
+    "content": "{\"choice\": \"c1\", \"reason\": \"Gravekeeper의 다음 턴까지 생존해야 본거지 보호와 추격에 유리하므로, 다음 턴에 사망하는 c2 대신 안전한 c1을 선택합니다.\", \"scores\": [0, 1]}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 1507605200,
+  "load_duration": 5663100,
+  "prompt_eval_count": 1280,
+  "prompt_eval_cached_count": 795,
+  "prompt_eval_duration": 302899000,
+  "eval_count": 60,
+  "eval_duration": 1138918000
+}
