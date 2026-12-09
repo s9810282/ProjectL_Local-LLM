@@ -1,0 +1,23 @@
+== tac 모드
+16:02:07 PC 전체 CPU 26.3% (10초)
+exit 0
+{"seconds": 50, "cpu_samples": 4, "cpu_max": 31.9, "cpu_mean": 29.7, "cpu_over_90": 0}
+tac 기록이 이 작업을 시작하기 전과 같다(2,151줄)
+== tacllm 모드
+16:03:07 PC 전체 CPU 30.4% (10초)
+exit 0
+tac llm text check: ok (prompts 2, schemas 8, answers 43, fake answers 60, unit names 27)
+totals: abandoned=28 adopted=2276 cached=2698 decided=6177 disagree=598 error:parse=226 error:request=84 error:timeout=84 listener threw=1240 single=667 skip:errors=1200 skip:no_oracle=920 skip:win=122 waits=2163 notices=88
+tac llm: no problems
+56
+0
+같은 줄 8271 ms 칸만 다른 줄 71 그 밖이 다른 줄 0 None
+8342
+== 전체 시험
+16:06:37 PC 전체 CPU 28.6% (10초)
+exit 0
+Ran 649 tests in 75.394s
+
+OK (skipped=1)
+{"seconds": 76, "cpu_samples": 7, "cpu_max": 39.6, "cpu_mean": 30.8, "cpu_over_90": 0}
+== 끝

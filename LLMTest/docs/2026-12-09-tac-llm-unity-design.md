@@ -438,3 +438,85 @@ python LLMTest/tools/core_compare.py tac LLMTest/results/core_compare/20261209_t
 1. Unity 에디터 재생은 하지 않았다(사용자 확인). 지금은 LLM 종류를 골라도 묻는 길이 비어 `Tactical`과 같은 수를 둔다.
 2. §9.2의 "확인하지 못한 것" 가운데 3(진짜 LLM · 프레임에서의 기다림 · 지연) · 4(이유 문장 스위치) · 5(계획 프로그램과 DLL의 소스 지문)는 그대로다.
 3. §9.2의 "정해 주실 것"(오류 세 번 뒤 그만 묻는 범위, 채택 여부를 Unity 쪽에 알리는 자리)은 그대로 열려 있다.
+
+### 9.5 RB-f2.2 Unity 쪽 코드 (2026-12-09, 사용자 "RB-f2.2 진행해")
+
+**상태: Unity 쪽 폴더 `Assets/ResearchEnemyLlm/`을 만들었고, LLM for Unity 패키지가 없는 지금 상태로 저장소가 Unity에서 컴파일되는 것까지 확인했다. 여기서 멈춘다: 다음은 사용자의 패키지 설치다(§6).** 커밋하지 않았다. 에디터 재생은 하지 않았다(사용자 확인).
+
+**정해진 것**(12-09 사용자, 구현 앞에 여쭘)
+
+| 질문 | 답 | 설계와 달라진 것 |
+|---|---|---|
+| Unity 쪽 폴더를 어셈블리 하나로 두나 둘로 나누나 | **둘로 나눈다** | FU5는 "폴더 전체가 패키지가 있을 때만 컴파일된다"였다. 본체는 패키지 없이도 컴파일되고, 패키지를 부르는 파일 하나만 패키지가 있을 때 컴파일된다. 그래서 이번에 본체를 컴파일 확인할 수 있었고, 패키지 설치 전에 가짜 실행기로 에디터 재생을 볼 수 있다 |
+| 채택 여부를 Unity 쪽에 알리는 공개 자리를 Core에 더하나(§9.2에서 열어 둔 것) | **더한다** | `TacOracle.Decided`(문자열 하나). FU2의 "자리 하나만 공개"에 자리가 하나 더 늘었다(공개 형은 그대로 둘) |
+
+**패키지에 대해 소스에서 읽은 것**(GitHub `undreamai/LLMUnity` 태그 v3.0.3 · `undreamai/LlamaLib` 태그 v2.0.5. 설치해서 확인한 것이 아니다)
+
+| 읽은 것 | 쓰임 |
+|---|---|
+| 패키지 이름 `ai.undream.llm`, 판 3.0.3, 어셈블리 `undream.llmunity.Runtime`. `com.unity.nuget.newtonsoft-json`에 기댄다(이 프로젝트에 이미 있다) | 패키지 쪽 어셈블리의 조건(`versionDefines` → `defineConstraints`)과 참조 |
+| LlamaLib의 C# 소스가 패키지 안에 들어 있다(`Runtime/LlamaLib/`, 이름 공간 `UndreamAI.LlamaLib`, 형이 공개). `LLMUnitySetup.LlamaLibVersion = "v2.0.5"` | **부르는 길 가(LlamaLib 객체를 직접)가 될 것으로 본다.** 판도 측정에 쓴 2.0.5와 같다(§1에서 2.0.4인지 2.0.5인지 갈렸던 것) |
+| 컴포넌트 `LLM`이 `public LLMService llmService`를 내준다. `model` · `numGPULayers` · `contextSize`를 정하고 켜면 `Awake`에서 다른 스레드로 모델을 올린다(`started` · `failed`) | 모델은 컴포넌트가 올리고(네이티브 라이브러리와 GPU 방식을 그쪽이 고른다), 그 서비스에 LlamaLib 에이전트를 만든다 |
+| LlamaLib `LLMAgent(LLMLocal, string)`, `SystemPrompt`, `SetCompletionParameters(JObject)`, `SetGrammar(string)`, `Chat(화면, 기록에 남길지, 콜백, 답을 JSON으로)` | 확인 프로그램(`llm_probe`)의 물음 받기 모드와 같은 호출 |
+| 네이티브 라이브러리는 패키지가 에디터에서 처음 올라올 때 내려받는다(`LlamaLib-v2.0.5.zip`. 확인 프로그램의 안내에는 1.8GB로 적혀 있다). 푸는 곳은 `Assets/StreamingAssets/` 아래로 읽었다 | 설치할 때 내려받는 양과 저장소에 넣지 않을 폴더 |
+| 패키지의 `package.json`은 Unity 2022.3을 적는다(README는 Unity 6에서 시험했다고 한다) | 설치 뒤 컴파일에서 확인한다 |
+
+**만든 것과 고친 것**
+
+| 곳 | 내용 |
+|---|---|
+| `Assets/ResearchEnemyLlm/` 새 폴더(`.meta` 포함) | 어셈블리 둘, 스크립트 여섯(1,139줄), `link.xml` |
+| `ProjectL.Research.Llm.asmdef` | 본체. `ProjectL.Core.Application`(공개 자리)과 `Unity.InputSystem`(겹쳐 그리기의 F9)만 참조한다. 패키지를 참조하지 않는다 |
+| `ResearchLlmHost.cs` 375 | 게임이 시작할 때 `TacOracle.Ask` · `Decided` · `Notice`를 채운다. 요청을 줄에 세워 실행기에 하나씩 보내고 답이 오면 Core의 표를 채운다. 모델은 첫 요청 때 올린다. 실행기가 모델을 올리지 못하면 묻는 길을 비운다 |
+| `ResearchLlmBackend.cs` 217 | 실행기의 자리 `IResearchLlmBackend`와 목록, 가짜 실행기(`same` · `first` · `garbage`) |
+| `ResearchLlmConfig.cs` 145 | 설정(어떻게 돌릴지 · 모델 파일 · 기록 폴더). 요청 조건과 모델을 올리는 값은 측정에 쓴 값으로 고정(FU7) |
+| `ResearchLlmLog.cs` 170 | `meta.json` · `requests.jsonl` · `decisions.jsonl` |
+| `ResearchLlmOverlay.cs` 110 | 겹쳐 그리기(IMGUI)와 에디터 메뉴 `ProjectL/Research/LLM 묻는 길` |
+| `LlmUnity/ProjectL.Research.Llm.LlmUnity.asmdef` · `LlmUnity/ResearchLlmUnityBackend.cs` 122 | 패키지로 LLM을 부르는 실행기. 패키지 `ai.undream.llm`이 3.x로 있을 때만 기호 `RESEARCH_LLM_UNITY`가 생기고 그때만 컴파일된다 |
+| `Tac/TacOracle.cs` (+8) · `Tac/EnemyTactical.cs` (+26) | **적 AI 코드 변경.** 공개 자리 `TacOracle.Decided`와, 고르는 층이 끝날 때 그 자리에 알리는 `Announce`. 결정과 결정 기록은 바뀌지 않는다. 받는 쪽의 예외는 삼킨다 |
+| `core_port/harness/Harness/Program.cs` (+46 −2) | `tacllm` 모드가 결정을 받는 자리를 더 본다 |
+| `core_port/README.md` | §1(Unity 쪽 파일 표) · §2(켜고 끄기) |
+
+- 연결 줄은 고치지 않았다(`hooks.patch` 그대로). 씬 · 프리팹 · 게임의 View · `Packages/manifest.json`도 그대로다.
+- 고르는 층의 흐름과 화면 글자(Core)는 §9.2~§9.4에서 확인한 그대로다. 이 Phase가 Core에 더한 것은 알림뿐이다.
+
+**게임에서의 흐름**
+
+1. 게임이 시작하면 본체가 설정을 읽고 실행기를 고른다. 묻는 길을 비워 두는 때: 꺼 둠, 패키지가 없음, 모델 파일이 없음. 그때 콘솔에 `[새 룰 LLM]` 한 줄을 남기고 끝난다(Core는 룰의 선택을 둔다).
+2. 적 AI 종류가 LLM 둘 가운데 하나이고 고를 것이 둘 이상이면 Core가 `Ask`를 부른다. 본체는 표를 만들어 바로 돌려주고 요청을 줄에 세운다.
+3. 첫 요청이면 모델을 올리기 시작한다(그동안 요청은 줄에서 기다린다. Core의 첫 요청 시간 제한은 120초다).
+4. 실행기가 답하면 다음 프레임에 표를 채우고 기록에 한 줄 남긴다. Core는 그 답을 읽고 뒤집은 순서를 묻거나 결정을 낸다.
+5. Core가 결정 하나를 정하면 `Decided`로 알린다. 본체가 기록에 남기고 겹쳐 그리기에 한 줄을 더한다(채택 · 갈림 · 오류 · 오류가 이어져 묻지 않음).
+
+**확인한 것**
+
+| 확인 | 결과 |
+|---|---|
+| **Unity 배치 컴파일(패키지 없음)** | 오류 0. 본체 어셈블리 `ProjectL.Research.Llm.dll`이 만들어졌고 패키지 쪽 어셈블리는 만들어지지 않았다(의도대로). Unity가 다른 파일을 고치지 않았다 |
+| Unity에서 결정이 그대로인가 | 같은 배치 실행에서 스테이지 1120을 가짜 `mixed`로 내보내 §9.4의 폴더와 견줌: 결정 71/71줄 같음 |
+| 본체의 형 검사(Unity 밖) | 에디터 조건 · 빌드 조건 모두 오류 0, 경고 0 |
+| 패키지 쪽의 형 검사 | 오류 0. **다만 진짜 패키지가 아니라, 위의 "소스에서 읽은 것"으로 만든 흉내에 대고 본 것이다** |
+| 하네스 빌드 | 오류 0 |
+| LLM이 아닌 세 종류가 그대로인가 | `tac` 모드의 결정 기록 2,151줄이 RB-f2.1을 시작하기 전과 바이트까지 같다 |
+| 결정을 받는 자리 | `tacllm` 문제 0. 고르는 층의 줄마다 한 번 불렸고(6,177번) 글자의 꼴이 맞다. 받는 쪽이 예외를 내는 56실행에서 결정이 그대로다. 결정 기록 8,342줄은 더하기 전과 시간 초과의 `ms` 칸 71줄만 다르다 |
+| 전체 시험 | 649건 통과(건너뜀 1) |
+
+- 출력: `LLMTest/results/core_port/20261209_f22_unity/`, Unity 배치 실행은 `LLMTest/results/core_compare/20261209_tacllm_mixed_f22check/`.
+- CPU: 90%를 넘은 표본 없음(Unity 배치 최대 59.6%, 하네스 최대 49.4%). 띄우기 전마다 PC 전체 CPU가 50% 아래인지 봤다.
+
+**확인하지 못한 것**
+
+1. **본체가 게임 안에서 도는 것.** 컴파일까지만 봤다. 요청을 줄에 세우고 표를 채우는 흐름, 겹쳐 그리기, 기록 파일은 에디터 재생에서 한 번도 돌지 않았다. 패키지 없이 가짜 실행기로 볼 수 있다(아래).
+2. **패키지 쪽 실행기.** 진짜 패키지에 대고 컴파일한 적이 없다. 모델 파일을 절대 경로로 가리킬 수 있는지(Ollama가 받아 둔 파일은 확장자가 없다), 컴포넌트가 고르는 GPU 방식이 측정의 cuBLAS와 같은지, 다른 스레드에서 `Chat`을 불러도 되는지는 설치 뒤에야 안다(RB-f2.3).
+3. IL2CPP 빌드, `link.xml`.
+
+**사용자가 할 일**
+
+| # | 할 일 | 무엇을 보나 |
+|---|---|---|
+| 1 | (패키지 설치 전에 할 수 있다) 에디터 메뉴 `ProjectL/Research/LLM 묻는 길`에서 `가짜: 늘 같은 후보 → 채택`을 고르고, 조정 에셋의 Decision Model을 `TacticalLlmReckless`로 두고 재생 | 적 턴에 적이 유닛마다 3초쯤(요청 둘 × 1.5초) 기다렸다 두는가. 그동안 화면이 멈추지 않는가. 왼쪽 위에 겹쳐 그리기가 뜨고 "채택" 줄이 쌓이는가. `LLMTest/results/unity_llm/날짜_시각/`에 기록이 남는가 |
+| 2 | 패키지 설치: Package Manager → Add package from git URL → `https://github.com/undreamai/LLMUnity.git#v3.0.3` | 설치하면 패키지가 LlamaLib 네이티브 라이브러리를 내려받는다(1.8GB로 알고 있다. 받는 동안 에디터를 닫지 않는다). 콘솔에 컴파일 오류가 뜨면 그대로 알려 주면 된다(RB-f2.3에서 고친다) |
+| 3 | 설치 뒤 메뉴를 `패키지로 묻기 (기본)`으로 되돌린다 | — |
+
+- 1의 가짜 실행기는 Core의 견줌용 가짜(`TacFakeOracle`)와 다른 것이다. 화면의 후보 가운데 사실 글자가 글자 순서로 가장 앞인 것을 고른다(두 순서에서 같은 후보라 늘 채택된다). 수가 그럴듯한지 보는 용도가 아니라 흐름을 보는 용도다.
+- 끝나면 메뉴와 Decision Model을 원래 값으로 되돌린다.
