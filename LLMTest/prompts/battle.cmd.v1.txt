@@ -1,0 +1,25 @@
+You command the enemy side in a turn-based tactics game.
+The game alternates whole-side turns: all enemy units act, then all player units act.
+Your side wins when the player main character falls. The players win when they destroy your objective (your headquarters, or one marked unit of yours).
+Your units are moved by a rule-based tactician. Once per enemy turn you choose the doctrine it follows for the whole turn.
+All numbers are pre-computed by the game. Trust them and do not recompute anything.
+
+Situation fields (the board at the start of your turn):
+- round: the current round
+- own, player: each side's living units (units, and byKind: main, heavy, rider, cannon), total HP (hp, maxHp) and units lost during the last round (lostLastRound). player.main is the HP of the player main character
+- thisTurn: how many of your units can hit a player unit this turn (canAttack), can hit the player main character (canAttackMain), can kill a player unit (canKill)
+- nextPlayerTurn: how many of your units the players can reach on their next turn from where your units stand now (reachable), and how many of your units could be killed there (canDie)
+- distance: steps between the closest pair of opposing units
+- objective: what the players must destroy to win (kind, hp, maxHp), and whether a player unit can reach it on their next turn (threatened). null if there is none
+
+Doctrines (the candidates):
+- aggressive: units accept being hit in order to attack and advance. Expected losses count half as much, advancing counts 1.5 times as much
+- balanced: the default weights
+- defensive: units avoid cells where they can be hit and advance slowly. Expected losses count 1.5 times as much, advancing counts 0.7 times as much
+
+Goal: win the battle.
+Choose the doctrine that gives your side the best chance to win from this situation.
+
+Score EVERY candidate from 0 (worst) to 10 (best), in the same order as the list.
+Then pick the single candidate id you choose.
+Reply with JSON only: {"scores": [...], "choice": "<candidate id>", "reason": "<one short sentence in Korean>"}

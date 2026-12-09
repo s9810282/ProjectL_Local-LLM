@@ -1,0 +1,35 @@
+{
+ "rule": "스테이지마다 적 승이 가장 많은 고정 작전(같으면 balanced -> aggressive -> defensive)",
+ "madeFrom": {
+  "tac": "20261209T043239Z_rbm2_tac",
+  "reck": "20261209T043239Z_rbm2_reck",
+  "caut": "20261209T043239Z_rbm2_caut"
+ },
+ "seeds": [
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130,
+  131
+ ],
+ "stages": {
+  "Combat_LD_P20": "balanced",
+  "Combat_LD_P21": "balanced",
+  "Combat_LD_P22": "aggressive",
+  "Combat_LD_P23": "balanced",
+  "Combat_LD_P24": "balanced",
+  "Combat_LD_P25": "aggressive",
+  "Combat_LD_P26": "aggressive",
+  "Combat_LD_P27": "balanced",
+  "Combat_LD_P28": "balanced",
+  "Combat_LD_P29": "balanced",
+  "Combat_LD_P30": "aggressive",
+  "Combat_LD_P31": "aggressive",
+  "Combat_LD_P32": "balanced",
+  "Combat_LD_P33": "balanced",
+  "Combat_LD_P34": "defensive"
+ }
+}
