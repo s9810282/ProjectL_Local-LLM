@@ -166,6 +166,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>그 번호의 유닛(이 판의 사실). 없으면 null.</summary>
         internal CharacterCombatFacts Find(int id) => _units.TryGetValue(id, out var unit) ? unit : null;
 
+        /// <summary>그 번호의 구조물(이 판의 사실). 없으면 null. 화면 글자(<see cref="TacScreen"/>)가 맞는 구조물의 체력을 읽는다.</summary>
+        internal StructureCombatFacts FindStructure(int id) => _structureById.TryGetValue(id, out var structure) ? structure : null;
+
         /// <summary>
         /// 지금 공격할 수 있나(시뮬레이터 <c>rules.can_attack</c>): 행동 사용이 남았고, 기본 공격을 하는 유닛이고, 공격 제한(무장 해제 등)이 없다.
         /// 계획 AI의 후보 만들기(<see cref="PlannerCandidates.EnemySteps"/>)와 같은 조건이다.

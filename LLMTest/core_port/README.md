@@ -56,6 +56,20 @@
 | `TacValues.cs` | 상수, 병종 줄, 성격 줄, 유닛 값 식 | 상수, `value_loss` |
 | `TacHazards.cs` | 기믹 경고 읽기(2026-12-08, 설계 문서 §12): 게임 AI와 같은 공통 위험 예보(`StageHazardForecast`)를 세션마다 한 번 만들고, 후보 칸마다 기믹으로 잃는 것을 묻는다. 확실히 죽는 칸은 조건 F4로 빼고, 그 밖의 손실은 여덟째 항 "기믹"으로 점수에 뺀다. 스위치 `TacValues.ReadHazards`(기본 켬) | — (게임 쪽 판에만. 시뮬레이터에는 기믹이 없다) |
 
+새 룰 위의 LLM 고르는 층(같은 폴더, 2026-12-09, [설계와 실행 기록](../docs/2026-12-09-tac-llm-unity-design.md). Core 쪽만 있다. LLM을 부르는 Unity 쪽 폴더는 아직 없다):
+
+| 파일 | 하는 일 | 시뮬레이터 원본 |
+|---|---|---|
+| `TacScreen.cs` | LLM에게 주는 화면 글자: 머리(유닛 · 플레이어 · 우리), 후보의 사실, 글자가 같은 후보의 묶음, 정해진 순서와 뒤집은 순서, 묶음 상한 8, 답의 형식(JSON 스키마) 글자. 시뮬레이터와 글자까지 같다 | `sim/tac_llm.py`의 `build_view` · `screen_facts` · `View.render`, `sim/llm_policy.py`의 `answer_schema` |
+| `TacPicker.cs` | 고르는 층: 허용 범위(최고점 − 100‰), 이기는 수는 묻지 않음, 묶음 하나면 그것, 두 순서로 하나씩 묻기, 같으면 채택 · 다르면 룰의 선택, 답 읽기, 같은 (지시문, 화면, 형식)의 답 기억(전투 동안), 시간 초과, 오류가 세 번 이어지면 그 전투에서는 그만 묻기. 결정 기록의 `picks` 줄 | `TacPickerPolicy.choose` · `_pick` · `_ask`, `read_answer` |
+| `TacOracle.cs` | 묻는 길의 자리. **이 폴더에서 이 파일의 두 형(`TacOracle` · `TacOracleTicket`)만 공개다**(Unity 쪽 어셈블리가 채운다). 문자열만 주고받는다: (지시문, 화면, 형식) → 표(끝났나 · 답 글자 · 오류 종류 · 걸린 ms). 시간 제한 둘(요청 20초, 첫 답 전 120초), 이유 문장 스위치 `WantReason`(기본 끔), 알림 자리 `Notice` | 실행기(`LlamaLibRunner.ask`) |
+| `TacPrompts.cs` | 지시문 v2 둘의 글자(상수)와 고정한 SHA256. `LLMTest/prompts/battle.tac.v2.*.txt`에서 만든 것이다. 손으로 고치지 않는다 | `PROMPT_FILES` |
+| `TacFakeOracle.cs` | 가짜 묻는 길(하네스 · 결정 내보내기용. 게임은 부르지 않는다): 덜 맞는 쪽 `safest`, 앞서는 쪽 `boldest`, 늘 첫 별칭 `first`, 못 읽을 답 `garbage`, 요청 오류 `refuse`, 답 없음 `silent`, 화면마다 넷을 섞는 `mixed`. 같은 규칙이 `tools/core_tac_compare.py`에 있다 | 시험의 가짜 실행기 |
+| `TacJsonReader.cs` | 작은 JSON 읽기와 글자 적기(JSON 라이브러리를 쓰지 않는다). 받아들이는 글자를 파이썬 `json.loads`에 맞췄다. LLM의 답과 가짜 묻는 길이 쓴다 | `json` |
+
+- `EnemyTactical.cs`의 유닛 하나의 결정은 셋으로 나뉘었다: `Weigh`(후보와 룰의 선택) → `Layer`(고르는 층. LLM의 답을 기다릴 수 있다) → `Settle`(기록). LLM이 아닌 종류는 `Layer`에서 지금까지처럼 `EnemyTactical.Pick`을 지나고 멈추지 않는다.
+- `TacTurn.cs`의 전투별 기억(`TacBattles`)에 고르는 층의 오류가 이어진 수가 더 있다. 새 전투가 시작하면 기억해 둔 LLM의 답도 비운다.
+
 기존 파일에 넣은 연결 줄(`hooks.patch`):
 
 | 파일 | 넣은 것 |
@@ -82,6 +96,14 @@
 | `…/Application/Combat/EnemyAi/EnemyDecisionSideCache.cs` | 턴 상태 보관 칸 `TacTurn`, 범위가 바뀌면 비움 |
 | `…/EnemyAi/Item/EnemyAiTuningDataSO.cs` | 인스펙터 설명 글에 새 값 셋의 뜻 |
 
+LLM 고르는 층의 연결 줄(2026-12-09, 같은 `hooks.patch`. 위 표의 파일 가운데 셋에 더했다):
+
+| 파일 | 넣은 것 |
+|---|---|
+| `…/Contracts/Combat/EnemyAi/EnemyDecisionSettings.cs` | 열거형 값 `TacticalLlmReckless = 5`·`TacticalLlmCautious = 6` |
+| `…/Application/Combat/EnemyAi/EnemyDecisionSession.cs` | 새 룰의 갈래에 기다림 표시를 넘기는 인자 하나(`waiting => _waiting = waiting`, 턴 계획 AI와 같은 줄). `IsWaiting`의 설명 글 |
+| `…/EnemyAi/Item/EnemyAiTuningDataSO.cs` | 인스펙터 설명 글에 새 값 둘의 뜻 |
+
 ## 2 켜고 끄기
 
 1. Unity에서 `Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset`을 연다.
@@ -89,6 +111,8 @@
 3. 끝나면 `Utility`로 되돌린다. 에셋에 칸이 없거나 `Utility`면 지금 게임과 똑같다.
 
 새 룰 tac(2026-12-08): 같은 **Decision Model** 칸에서 `Tactical`(기준)·`TacticalReckless`(무모)·`TacticalCautious`(신중)를 고른다. Planner Preset 칸과 위의 세 조정값은 쓰지 않는다. 콘솔 줄은 남기지 않는다. 끝나면 원래 값으로 되돌린다. 값은 게임 시작 때 한 번 읽으므로 재생을 누르기 전에 바꾼다. 12-08 현재 에셋의 값은 `TurnPlanner`다.
+
+LLM 고르는 층(2026-12-09): 같은 칸에 `TacticalLlmReckless`·`TacticalLlmCautious`가 있다. **지금은 고를 수 있지만 LLM에 묻지 않는다**: 묻는 길(`TacOracle.Ask`)을 채우는 Unity 쪽 폴더(`Assets/ResearchEnemyLlm/`, 설계 문서의 RB-f2.2)가 아직 없어서 `Tactical`과 같은 수를 둔다.
 
 성향 바꾸기(2026-11-18, [Core 이식 설계](../docs/2026-11-18-core-turn-planner-port-design.md) §11):
 
@@ -171,6 +195,35 @@ Unity의 운영 스테이지에서 시뮬레이터 `tac`과 맞대 보는 것은
 - `run_dump.ps1 -TacTop <수>`는 결정 기록에 남기는 위쪽 후보 수를 늘리는 진단 스위치다(평소 6). 결정은 바뀌지 않는다.
 - 기믹 읽기(2026-12-08, 설계 문서 §12): 새 룰은 기본으로 기믹 경고를 읽는다. `run_dump.ps1 -TacHazard 0`과 하네스의 환경 변수 `RESEARCH_TAC_HAZARD=0`이 끈다(넣기 전과 같은 결정). `meta.json`의 `tacHazard`에 켬 · 끔이 남는다. 예보가 있는 세션의 결정 기록에는 `gimmick: {cells, doomed}`와 후보의 `terms.hazard` · `facts.gimmick` · `facts.doomed`가 더 붙는다. 견줌 도구는 `gimmick.cells > 0`인 줄을 outside로 센다(시뮬레이터가 읽지 않는 것).
 - `python LLMTest/tools/core_compare.py gimmick <폴더> [<폴더> …]`는 적 유닛이 전투가 아닌 일(기믹 · 지형)로 잃은 체력과 쓰러진 수를 센다(본체는 `tools/core_gimmick_loss.py`). 판 사진을 차례로 놓고 적의 이동 · 적 진영 종료 · 플레이어 턴 끝 사이에 준 체력을 센다.
+
+LLM 고르는 층의 확인(2026-12-09, [설계와 실행 기록](../docs/2026-12-09-tac-llm-unity-design.md) §5 · §9.2). LLM은 쓰지 않고 가짜 묻는 길로 본다.
+
+```bash
+dotnet run --project LLMTest/core_port/harness/Harness --no-build -- tacllm [판 목록] [씨앗 목록] [기록 파일] [적 턴 수]
+```
+
+```bash
+python LLMTest/tools/core_tac_harness.py <기록 파일>
+```
+
+- `tacllm`은 저장소 루트에서 돌린다. 먼저 글자를 본다: 지시문 상수가 파일 · 고정한 SHA256과 같은가, 답의 형식 글자 · 답 읽기 · 가짜 묻는 길이 시뮬레이터와 같은가(기대값은 `harness/tac_llm_cases.json`. 시험 `tests/test_core_tac_llm.py`가 그 파일을 시뮬레이터의 함수와 견준다. 다시 만들 때는 `python LLMTest/tests/test_core_tac_llm.py --write-cases`).
+- 그다음 판마다 LLM 두 종류로 ① 묻는 길을 비우고 돌려 `Tactical`과 같은 행동인지, ② 가짜 묻는 길 일곱 가지와 늦게 답하는 가짜로 끝까지 돌려 채택 · 불일치 · 오류 · 시간 초과 · 그만 묻기를 세고, ③ 같은 판에서 세션을 두 번 열어도 같은 화면을 다시 묻지 않는지, ④ 기다리던 세션을 버리고 다시 열어도 새로 묻지 않는지 본다. 문제가 없으면 마지막 줄이 `tac llm: no problems`다. 인자를 비우면 판 14종 × 씨앗 1 × 적 턴 2다.
+- `core_tac_harness.py`는 그 기록 파일(또는 `tac` 모드의 기록 파일)을 줄마다 시뮬레이터와 맞대 본다: 행동, 고른 후보의 항과 사실, 턴 상태, 고르는 층의 줄, 화면 글자. 다른 것이 있는 묶음 수가 종료 값이다. Unity 없이 돈다.
+
+Unity의 운영 스테이지에서 보는 것은 결정 내보내기로 한다(설계 §5의 U1~U3). 에디터를 닫고 돌린다.
+
+| 확인 | 내보내기 | 견줌 |
+|---|---|---|
+| U1 묻는 길이 비면 룰과 같다 | `run_dump.ps1 -Out <폴더A> -Model TacticalLlmReckless -TacScreen 1` | `python LLMTest/tools/core_compare.py same <Tactical로 내보낸 폴더> <폴더A>`(결정 줄이 모두 같아야 한다) |
+| U2 화면이 글자까지 같다 | 위의 폴더A(화면을 실었다) | `python LLMTest/tools/core_compare.py tac <폴더A>`의 "U2 화면 글자(main)" 줄(선 98%, 기대 100%) |
+| U3 같은 가짜 묻는 길로 같은 수 | `run_dump.ps1 -Out <폴더B> -Model TacticalLlmReckless -TacOracle mixed -TacScreen 1` | `python LLMTest/tools/core_compare.py tac <폴더B>`의 main 같음 비율(선 98%)과 "U3 고르는 층의 줄" |
+
+- `-TacOracle`은 `none`(기본, 묻는 길을 비운다) · `safest` · `boldest` · `first` · `garbage` · `mixed`다. `-TacScreen 1`은 결정 기록에 화면 글자를 싣는다(결정은 바뀌지 않는다). 둘 다 `meta.json`에 남고 견줌 도구가 읽는다.
+- LLM 종류로 내보낸 결정 줄의 `tac` 칸에는 `llm`(성격)과 `picks`(고르는 층을 지난 결정마다 한 줄: `unit` · `listed` · `groups` · `cut` · `rule` · `picked` · `how` · `skip` · `error` · `detail` · `ms` · `requests` · `cached` · `reason`, 스위치가 켜졌으면 `screen`)가 더 붙는다. `how`는 `single` · `adopted` · `disagree` · `error` · `skip`이고 `skip`은 `win`(이기는 수) · `no_oracle`(묻는 길이 빔) · `errors`(오류가 이어져 그 전투에서 그만 묻기)다.
+- 견줌 도구는 Core만 가진 규칙(묻는 길이 빔, 그만 묻기, 고르는 층의 예외)으로 Core가 묻지 않은 결정에서는 시뮬레이터도 묻지 않게 하고 룰의 선택을 둔다. 기믹 예보나 하붑 영역이 낀 줄은 지금처럼 outside다(그 줄의 화면은 U2의 main에 세지 않는다).
+- 12-09에 하네스의 확인과 결정 내보내기(U1~U3)를 했다. 처음에는 U1만 넘고 U2 · U3은 넘지 못했다(화면 글자 main 16/457, 가짜 `mixed`의 결정 main 725/808). 까닭은 화면의 유닛 이름 하나였다: Core는 유닛 키의 열거 이름 `Unit_UndeadCannonCart`를, 시뮬레이터는 유닛 에셋의 파일 이름 `Unit_UndeadCannon`을 적는다(설계 문서 §9.3).
+- 그래서 화면의 유닛 이름은 `TacScreen.NameOf`를 지난다: 열거 이름이 에셋 파일 이름과 다른 유닛만 시뮬레이터의 이름으로 바꾼다(지금은 한 줄. 같은 표가 `tools/core_tac_compare.py`의 `SCREEN_NAMES`에 있고 시험이 유닛 에셋과 견준다). 키 13은 에셋이 둘(`Unit_Demon` · `Unit_Demon_SelfDestruct`)이라 Core가 가를 수 없어 `Unit_Demon`을 적는다.
+- **고친 뒤 다시 내보낸 판정은 모두 넘음이다**(설계 문서 §9.4): U1 1,562/1,562줄, U2 화면 글자 main 457/457, U3 가짜 `mixed`의 결정 main 791/791(고르는 층의 줄이 다른 줄 0). 폴더는 `results/core_compare/20261209_tacllm_none_fix1` · `_mixed_fix1`(못 넘은 처음 실행은 `_none` · `_mixed`).
 
 새 룰 tac의 12-08 확인(운영 스테이지 15판 × 각본 셋 × 6라운드, 기믹 켬. 자세한 기록은 설계 문서 §11.3 · §11.4):
 

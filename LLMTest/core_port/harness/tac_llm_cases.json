@@ -1,0 +1,1048 @@
+{
+ "about": "하네스 tacllm 모드가 Core의 글자를 견주는 기대값. LLMTest/tests/test_core_tac_llm.py가 만들고 시뮬레이터와 견준다. 손으로 고치지 않는다.",
+ "schemas": [
+  {
+   "count": 1,
+   "reason": false,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":1,\"maxItems\":1},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\"]}},\"required\":[\"scores\",\"choice\"]}"
+  },
+  {
+   "count": 1,
+   "reason": true,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":1,\"maxItems\":1},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}"
+  },
+  {
+   "count": 2,
+   "reason": false,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":2,\"maxItems\":2},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\"]}},\"required\":[\"scores\",\"choice\"]}"
+  },
+  {
+   "count": 2,
+   "reason": true,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":2,\"maxItems\":2},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}"
+  },
+  {
+   "count": 3,
+   "reason": false,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}"
+  },
+  {
+   "count": 3,
+   "reason": true,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}"
+  },
+  {
+   "count": 8,
+   "reason": false,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":8,\"maxItems\":8},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\",\"c5\",\"c6\",\"c7\",\"c8\"]}},\"required\":[\"scores\",\"choice\"]}"
+  },
+  {
+   "count": 8,
+   "reason": true,
+   "text": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":8,\"maxItems\":8},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\",\"c5\",\"c6\",\"c7\",\"c8\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}"
+  }
+ ],
+ "answers": [
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c1",
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\": [9, 1], \"choice\": \"c2\", \"reason\": \"가까운 쪽\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c2",
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": " \n\t{\"choice\":\"c1\",\"scores\":[0,10]}\r\n",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c1",
+   "scores": [
+    0,
+    10
+   ]
+  },
+  {
+   "raw": "{\"scores\":[-0,10],\"choice\":\"c2\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c2",
+   "scores": [
+    0,
+    10
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"\\u0063\\u0031\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c1",
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[1,1],\"scores\":[9,1],\"choice\":\"c9\",\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c1",
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c1\",\"extra\":{\"a\":[1,2,{\"b\":null}]}}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "",
+   "choice": "c1",
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "c99",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": null,
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "[1,2]",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "7",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "\"c1\"",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "null",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c1\"} x",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c1\",}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{'scores':[9,1],'choice':'c1'}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "﻿{\"scores\":[9,1],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c\t1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c1\"",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,01],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"\\x\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "parse",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1,1],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,11],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,-1],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1.0],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1e0],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,true],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,\"1\"],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,null],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,NaN],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,Infinity],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,-Infinity],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,123456789012345678901234567890],\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":{\"0\":9},\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"choice\":\"c1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "scores",
+   "choice": null,
+   "scores": null
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"c3\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1]}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":1}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":[\"c1\"]}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":null}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  },
+  {
+   "raw": "{\"scores\":[9,1],\"choice\":\"C1\"}",
+   "aliases": [
+    "c1",
+    "c2"
+   ],
+   "kind": "choice",
+   "choice": null,
+   "scores": [
+    9,
+    1
+   ]
+  }
+ ],
+ "fakes": [
+  {
+   "name": "plain",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "plain-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\"}"
+  },
+  {
+   "name": "plain-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "plain-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "plain-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "plain",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\"}"
+  },
+  {
+   "name": "plain-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain-rev",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\"}"
+  },
+  {
+   "name": "plain-rev-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,9],\"choice\":\"c3\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain-rev",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "plain-rev-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain-rev",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "plain-rev-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "plain-rev",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "plain-rev-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "plain-rev",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "plain-rev-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move_attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":3,\"after\":0},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":9,\"canDie\":true},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":1},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":3,\"after\":3},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "ties-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "ties-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "ties",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties-rev",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-rev-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties-rev",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-rev-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties-rev",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "ties-rev-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "ties-rev",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "ties-rev-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "ties-rev",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "ties-rev-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":4},\"nextPlayerTurn\":{\"attackers\":2,\"expectedHpLoss\":7,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":4,\"after\":2},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":5,\"canDie\":false},\"alliesInSameBlast\":1,\"canStrikeNextTurn\":true}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":3,\"maxItems\":3},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,9,1],\"choice\":\"c3\"}"
+  },
+  {
+   "name": "unknown-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,9,1],\"choice\":\"c3\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,1,9],\"choice\":\"c4\"}"
+  },
+  {
+   "name": "unknown-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,1,9],\"choice\":\"c4\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "unknown-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "unknown-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "unknown",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,1,9,1],\"choice\":\"c3\"}"
+  },
+  {
+   "name": "unknown-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c4\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,1,9,1],\"choice\":\"c3\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown-rev",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "unknown-rev-reason",
+   "rule": "safest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown-rev",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "unknown-rev-reason",
+   "rule": "boldest",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown-rev",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\"}"
+  },
+  {
+   "name": "unknown-rev-reason",
+   "rule": "first",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[9,1,1,1],\"choice\":\"c1\",\"reason\":\"가짜 답\"}"
+  },
+  {
+   "name": "unknown-rev",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "unknown-rev-reason",
+   "rule": "garbage",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "c99"
+  },
+  {
+   "name": "unknown-rev",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]}},\"required\":[\"scores\",\"choice\"]}",
+   "content": "{\"scores\":[1,9,1,1],\"choice\":\"c2\"}"
+  },
+  {
+   "name": "unknown-rev-reason",
+   "rule": "mixed",
+   "user": "{\"self\":{\"unit\":\"Unit_Akimbo\",\"kind\":\"heavy\",\"hp\":20,\"maxHp\":25},\"players\":[{\"n\":\"P1\",\"unit\":\"Unit_Cowboy\",\"kind\":\"cannon\",\"main\":true,\"hp\":30,\"maxHp\":30}],\"allies\":[],\"candidates\":[{\"id\":\"c1\",\"action\":\"attack\",\"hits\":[{\"target\":\"P1\",\"hpBefore\":30,\"hpAfter\":24,\"falls\":false}],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":1,\"expectedHpLoss\":3,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false},{\"id\":\"c2\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":5},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":false},\"alliesInSameBlast\":2,\"canStrikeNextTurn\":false},{\"id\":\"c3\",\"action\":\"move\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":0},\"nextPlayerTurn\":{\"attackers\":3,\"expectedHpLoss\":12,\"canDie\":false},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":true},{\"id\":\"c4\",\"action\":\"wait\",\"hits\":[],\"stepsToAttackCell\":{\"before\":null,\"after\":null},\"nextPlayerTurn\":{\"attackers\":0,\"expectedHpLoss\":0,\"canDie\":true},\"alliesInSameBlast\":0,\"canStrikeNextTurn\":false}]}",
+   "schema": "{\"type\":\"object\",\"properties\":{\"scores\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10},\"minItems\":4,\"maxItems\":4},\"choice\":{\"type\":\"string\",\"enum\":[\"c1\",\"c2\",\"c3\",\"c4\"]},\"reason\":{\"type\":\"string\",\"maxLength\":80}},\"required\":[\"scores\",\"choice\",\"reason\"]}",
+   "content": "{\"scores\":[1,9,1,1],\"choice\":\"c2\",\"reason\":\"가짜 답\"}"
+  }
+ ],
+ "names": [
+  {
+   "key": "Unit_Akimbo",
+   "name": "Unit_Akimbo"
+  },
+  {
+   "key": "Unit_ShotGun",
+   "name": "Unit_ShotGun"
+  },
+  {
+   "key": "Unit_Sniper",
+   "name": "Unit_Sniper"
+  },
+  {
+   "key": "Unit_Demon",
+   "name": "Unit_Demon"
+  },
+  {
+   "key": "Unit_MainCharacter",
+   "name": "Unit_MainCharacter"
+  },
+  {
+   "key": "Unit_Ballista",
+   "name": "Unit_Ballista"
+  },
+  {
+   "key": "Unit_CactusCannon",
+   "name": "Unit_CactusCannon"
+  },
+  {
+   "key": "Unit_Gravekeeper",
+   "name": "Unit_Gravekeeper"
+  },
+  {
+   "key": "Unit_Stage1Boss",
+   "name": "Unit_Stage1Boss"
+  },
+  {
+   "key": "Unit_Cowboy",
+   "name": "Unit_Cowboy"
+  },
+  {
+   "key": "Unit_Shielder",
+   "name": "Unit_Shielder"
+  },
+  {
+   "key": "Unit_DynamiteHammer",
+   "name": "Unit_DynamiteHammer"
+  },
+  {
+   "key": "Unit_UndeadCannonCart",
+   "name": "Unit_UndeadCannon"
+  },
+  {
+   "key": "Unit_UndeadHeavy",
+   "name": "Unit_UndeadHeavy"
+  },
+  {
+   "key": "Unit_DemonAxe",
+   "name": "Unit_DemonAxe"
+  },
+  {
+   "key": "Unit_DemonGauntlet",
+   "name": "Unit_DemonGauntlet"
+  },
+  {
+   "key": "Unit_DemonScythe",
+   "name": "Unit_DemonScythe"
+  },
+  {
+   "key": "Unit_DemonCannon",
+   "name": "Unit_DemonCannon"
+  },
+  {
+   "key": "Unit_Demon_SoloAction",
+   "name": "Unit_Demon_SoloAction"
+  },
+  {
+   "key": "Unit_Demon_AnkleBreaker",
+   "name": "Unit_Demon_AnkleBreaker"
+  },
+  {
+   "key": "Unit_lqwe",
+   "name": "Unit_lqwe"
+  },
+  {
+   "key": "Unit_UndeadCannon_ArmorBreaker",
+   "name": "Unit_UndeadCannon_ArmorBreaker"
+  },
+  {
+   "key": "Unit_UndeadCannon_StationaryFire",
+   "name": "Unit_UndeadCannon_StationaryFire"
+  },
+  {
+   "key": "Unit_UndeadCannon_SoloAction",
+   "name": "Unit_UndeadCannon_SoloAction"
+  },
+  {
+   "key": "Unit_UndeadRider_Disarm",
+   "name": "Unit_UndeadRider_Disarm"
+  },
+  {
+   "key": "Unit_UndeadHeavy_SoloAction",
+   "name": "Unit_UndeadHeavy_SoloAction"
+  },
+  {
+   "key": "Unit_DemonAxe_Trait",
+   "name": "Unit_DemonAxe_Trait"
+  }
+ ]
+}

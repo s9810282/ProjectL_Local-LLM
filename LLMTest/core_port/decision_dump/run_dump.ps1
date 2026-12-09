@@ -8,9 +8,15 @@ param(
     [int]$Rounds = 6,
     [switch]$NoGimmicks,           # 전투 정의에서 스테이지 기믹을 뺀다(시뮬레이터 측정 조건)
     # 적 AI 종류: Utility(게임 기본), TurnPlanner(연구용 턴 계획 AI),
-    # Tactical · TacticalReckless · TacticalCautious(연구용 새 룰 tac과 그 성격 둘. 결정 줄에 tac 칸이 붙는다)
-    [ValidateSet("Utility", "TurnPlanner", "Tactical", "TacticalReckless", "TacticalCautious")]
+    # Tactical · TacticalReckless · TacticalCautious(연구용 새 룰 tac과 그 성격 둘. 결정 줄에 tac 칸이 붙는다),
+    # TacticalLlmReckless · TacticalLlmCautious(새 룰 위의 LLM 고르는 층, 2026-12-09. 결정 줄의 tac 칸에 picks가 붙는다)
+    [ValidateSet("Utility", "TurnPlanner", "Tactical", "TacticalReckless", "TacticalCautious", "TacticalLlmReckless", "TacticalLlmCautious")]
     [string]$Model = "Utility",
+    # LLM 고르는 층의 가짜 묻는 길(LLM 없이 흐름을 확인한다. Core의 TacFakeOracle). none이면 묻는 길을 비운다(룰의 선택, Tactical과 같은 결정)
+    [ValidateSet("none", "safest", "boldest", "first", "garbage", "mixed")]
+    [string]$TacOracle = "none",
+    [ValidateSet(0, 1)]
+    [int]$TacScreen = 0,           # 1이면 결정 기록에 LLM에게 줄 화면 글자를 싣는다(시뮬레이터의 화면과 견준다). 결정은 바뀌지 않는다
     [string]$Style = "",           # 계획 AI 성향 값 덧씌우기(예: "g0,l0"). 비우면 조정 에셋의 프리셋 값
     [int]$TacTop = 0,              # 진단: 새 룰의 결정 기록에 남기는 위쪽 후보 수(0이면 평소대로 6개). 결정은 바뀌지 않는다
     [ValidateSet(0, 1)]
@@ -41,6 +47,8 @@ $env:RESEARCH_DUMP_STYLE = $Style
 $env:RESEARCH_DUMP_JOBS = $(if ($Jobs) { "on" } else { "" })
 $env:RESEARCH_DUMP_TAC_TOP = $(if ($TacTop -gt 0) { "$TacTop" } else { "" })
 $env:RESEARCH_DUMP_TAC_HAZARD = "$TacHazard"
+$env:RESEARCH_DUMP_TAC_ORACLE = $TacOracle
+$env:RESEARCH_DUMP_TAC_SCREEN = "$TacScreen"
 $arguments = @(
     "-batchmode", "-nographics", "-projectPath", "`"$root`"",
     "-runTests", "-testPlatform", "EditMode",

@@ -17,6 +17,13 @@
 2026-12-08 Q-F6(결과를 본 뒤의 사용자 결정): 하붑(모래폭풍) 영역이 있는 줄도 outside로 센다. 게임은 영역 안팎을 가로지르는
 칸 조준을 거절하고 시뮬레이터는 하붑을 돌리지 않는다. 처음 정한 묶음(그 줄을 main에 둔 것)으로 센 값도 요약에 함께 적는다.
 그 값으로는 선을 넘지 못했다(설계 문서 §11.3 · §11.4).
+
+2026-12-09 LLM 고르는 층(설계 docs/2026-12-09-tac-llm-unity-design.md §5의 U1~U3): 적 AI 종류 TacticalLlmReckless · TacticalLlmCautious로
+내보낸 폴더도 받는다. 줄마다 시뮬레이터의 고르는 층(sim/tac_llm.py)을 같은 판에 세워 견준다.
+  U2  화면 글자: Core가 줄에 실은 정해진 순서의 화면(`tac.picks[].screen`)과 시뮬레이터가 그 판에서 만든 화면이 글자까지 같은가.
+  U3  흐름: 같은 가짜 묻는 길(화면의 사실만으로 답하는 규칙. Core 쪽은 TacFakeOracle.cs)로 두 쪽이 같은 수를 두는가.
+      고르는 층의 줄(범위 안 후보 수 · 묶음 수 · 잘린 수 · 룰의 묶음 · 고른 묶음 · 어떻게)도 견준다.
+묻는 길을 비우고 내보낸 폴더(U1)는 Core가 묻지 않았으므로 시뮬레이터도 묻지 않게 하고(룰의 선택) 화면만 견준다.
 """
 
 from __future__ import annotations
@@ -31,8 +38,21 @@ from sim.assets import ChoiceMode
 from sim.rules import Attack, EndTurn, RuleError
 from sim.tac_ai import TacPolicy, tac_from_name
 
+try:
+    from sim.tac_llm import TacPickerPolicy, build_view
+except ImportError:      # 시뮬레이터의 고르는 층(sim/tac_llm.py)이 없는 체크아웃: 룰만 쓰는 종류의 견줌은 그대로 돈다
+    TacPickerPolicy = build_view = None
+
 PERSONA_NAME = {"none": "tac", "reckless": "tac:reckless", "cautious": "tac:cautious"}
-MODEL_PERSONA = {"Tactical": "none", "TacticalReckless": "reckless", "TacticalCautious": "cautious"}
+MODEL_PERSONA = {"Tactical": "none", "TacticalReckless": "reckless", "TacticalCautious": "cautious",
+                 "TacticalLlmReckless": "none", "TacticalLlmCautious": "none"}      # LLM 종류의 바닥 룰은 기준 줄이다
+LLM_MODELS = {"TacticalLlmReckless": "reckless", "TacticalLlmCautious": "cautious"}   # 고르는 층의 성격(지시문)
+# 화면의 유닛 이름: 시뮬레이터는 유닛 에셋의 파일 이름을, 게임 Core는 유닛 키의 열거 이름을 안다. 둘이 다른 유닛은 Core의 화면이
+# 시뮬레이터의 이름을 적는다(TacScreen.NameOf, 설계 문서 §9.3 · §9.4). 이 표는 그 표와 같아야 한다(시험이 유닛 에셋과 견준다).
+# 에셋이 없는 판(하네스의 시험 판)에서 시뮬레이터의 유닛 이름을 만들 때 쓴다.
+SCREEN_NAMES = {"Unit_UndeadCannonCart": "Unit_UndeadCannon"}
+LLM_DELTA = 100                     # 허용 범위의 폭 ‰(Core의 TacPicker.Delta)
+SCREEN_LINE = 0.98                  # U2의 선(설계 §5. 기대는 100%)
 OPTION_KEYS = ("cell", "move", "aim", "attack", "total")
 TERM_KEYS = ("gain", "will", "next", "loss", "together", "advance", "place")
 FACT_KEYS = ("hits", "reach", "lost", "lethal", "shared", "strikeNext")
@@ -154,6 +174,134 @@ def compare_decision(policy: TacPolicy, state, core_action: tuple, record: dict)
     return result
 
 
+# ---------------------------------------------------------------- LLM 고르는 층: 가짜 묻는 길 (설계 2026-12-09 FU9)
+FAKE_RULES = ("safest", "boldest", "first", "garbage", "refuse", "silent", "mixed")
+GARBAGE = "c99"                     # 못 읽을 답(JSON이 아니다)
+
+
+def fragment(candidate: dict) -> str:
+    """후보의 사실 글자: 화면에 적힌 그 후보에서 id를 뺀 빈칸 없는 JSON 조각. 가짜 묻는 길의 동점은 이 글자의 순서로 깬다."""
+    return json.dumps({k: v for k, v in candidate.items() if k != "id"}, ensure_ascii=False, separators=(",", ":"))
+
+
+def mixed_rule(user: str) -> str:
+    """mixed가 그 화면에서 쓰는 규칙: 화면의 모든 글자 값의 합을 7로 나눈 나머지. 두 순서의 화면은 글자의 구성이 같아 같은 규칙이 걸린다."""
+    slot = sum(ord(ch) for ch in user) % 7
+    return "garbage" if slot == 0 else "first" if slot == 1 else "safest" if slot <= 4 else "boldest"
+
+
+def fake_answer(rule: str, user: str, reason: bool = False) -> str:
+    """가짜 묻는 길의 답 글자. Core의 TacFakeOracle.Answer와 같은 규칙 · 같은 글자다.
+    safest = 덜 맞는 쪽(canDie가 거짓인 후보 먼저, 다음으로 expectedHpLoss가 가장 낮은 후보),
+    boldest = 앞서는 쪽(치는 후보 먼저, 다음으로 stepsToAttackCell.after가 가장 작은 후보. null은 맨 뒤),
+    first = 늘 첫 별칭(두 순서에서 갈린다), garbage = 못 읽을 답, mixed = 화면마다 위의 넷 가운데 하나."""
+    if rule.startswith("slow:"):
+        rule = rule[5:]
+    if rule == "mixed":
+        rule = mixed_rule(user)
+    if rule == "garbage":
+        return GARBAGE
+    candidates = json.loads(user)["candidates"]
+    places = range(len(candidates))
+    if rule == "first":
+        chosen = 0
+    elif rule == "safest":
+        chosen = min(places, key=lambda i: (bool(candidates[i]["nextPlayerTurn"]["canDie"]),
+                                            candidates[i]["nextPlayerTurn"]["expectedHpLoss"], fragment(candidates[i])))
+    elif rule == "boldest":
+        chosen = min(places, key=lambda i: (not candidates[i]["hits"], candidates[i]["stepsToAttackCell"]["after"] is None,
+                                            candidates[i]["stepsToAttackCell"]["after"] or 0, fragment(candidates[i])))
+    else:
+        raise ValueError(f"모르는 가짜 묻는 길: {rule}")
+    scores = ",".join("9" if place == chosen else "1" for place in places)
+    tail = ',"reason":"가짜 답"' if reason else ""
+    return '{"scores":[' + scores + '],"choice":' + json.dumps(candidates[chosen]["id"]) + tail + "}"
+
+
+class FakeOracle:
+    """시뮬레이터의 고르는 층에 끼우는 가짜 실행기(LlamaLibRunner.ask와 같은 꼴). rule이 None이면 부르면 안 된다."""
+    identity = {"runner": "fake", "version": "0", "backend": "none", "model": "none", "options": {}, "cachePrompt": False}
+
+    def __init__(self, rule: str | None):
+        self.rule = rule
+        self.calls = 0
+
+    def ask(self, system: str, user: str, schema: dict) -> dict:
+        self.calls += 1
+        if self.rule is None:
+            raise RuntimeError("묻는 길이 빈 견줌에서 시뮬레이터가 물었습니다")
+        if self.rule == "refuse":
+            return {"ok": False, "kind": "request", "error": "가짜 요청 오류", "ms": 1}
+        if self.rule == "silent":
+            return {"ok": False, "kind": "timeout", "error": "응답 없음", "ms": 1}
+        return {"ok": True, "content": fake_answer(self.rule, user, "reason" in schema["properties"]), "ms": 1, "wallMs": 1}
+
+
+class ReplayPicker(TacPickerPolicy or object):
+    """견줌용 고르는 층. 시뮬레이터의 고르는 층 그대로이되, Core만 가진 규칙으로 Core가 묻지 않은 결정은 따라서 묻지 않는다:
+    묻는 길이 빔(skip no_oracle), 오류가 이어져 그 전투에서 그만 묻기(skip errors), 고르는 층의 예외. 그 결정에는 룰의 선택을 둔다.
+    결정마다 정해진 순서의 화면 글자를 남긴다(screens). 시뮬레이터 파일은 바꾸지 않는다."""
+
+    def __init__(self, persona: str, fake: str | None):
+        if TacPickerPolicy is None:
+            raise RuntimeError("시뮬레이터의 고르는 층(LLMTest/sim/tac_llm.py)이 없어 LLM 종류를 견줄 수 없습니다")
+        super().__init__("llm", LLM_DELTA, persona=persona, runner=FakeOracle(fake), cache=None)
+        self.begin_battle(0)
+        self.follow: list[dict] = []        # 이 줄에서 Core가 묶음을 둘 이상 본 결정의 기록, 순서대로
+        self.screens: list[str] = []        # 이 줄에서 시뮬레이터가 만든 화면(이기는 수가 아닌 결정마다), 순서대로
+
+    def choose(self, state, unit, options, rule):
+        before = len(self.picks)
+        chosen = super().choose(state, unit, options, rule)
+        if len(self.picks) > before:        # 이기는 수가 아니면 한 줄이 남는다. 같은 재료로 화면을 한 번 더 만든다
+            context = self._context
+            steps = context.nearest(unit.cell) if context is not None and context.unit.uid == unit.uid else None
+            listed = [o for o in options if o.total >= rule.total - self.delta]
+            self.screens.append(build_view(state, unit, listed, steps).render("fwd")[0])
+        return chosen
+
+    def _pick(self, state, unit, view, listed, rule_index):
+        entry = self.follow.pop(0) if self.follow else None
+        if entry is not None and (entry.get("how") == "skip" or entry.get("error") == "exception"):
+            return rule_index, entry["how"]
+        return super()._pick(state, unit, view, listed, rule_index)
+
+
+PICK_KEYS = ("unit", "listed", "groups", "cut", "rule", "picked", "how")
+
+
+def compare_llm_decision(policy: ReplayPicker, state, core_action: tuple, record: dict) -> dict:
+    """LLM 종류의 한 줄: compare_decision에 고르는 층의 줄과 화면 글자의 견줌을 더한다.
+    picks = 다른 칸의 이름들(줄 수가 다르면 "count"), screens = (견준 화면 수, 같은 수), screenDiff = 처음 다른 화면."""
+    core = record.get("picks") or []
+    asked = [p for p in core if not (p.get("how") == "skip" and p.get("skip") == "win")]     # 시뮬레이터는 이기는 수의 줄을 남기지 않는다
+    policy.picks, policy.requests, policy.screens = [], [], []
+    policy.follow = [p for p in asked if int(p.get("groups") or 0) > 1 or p.get("error") == "exception"]
+    wins = policy.pick_stats["win"]
+    found = compare_decision(policy, state, core_action, record)
+    diffs = []
+    if len(asked) != len(policy.picks) or sum(1 for p in core if p.get("skip") == "win") != policy.pick_stats["win"] - wins:
+        diffs.append("count")
+    for mine, theirs in zip(asked, policy.picks):
+        sim = {"unit": theirs["uid"], "listed": theirs["listed"], "groups": len(theirs["groups"]), "cut": theirs["cut"],
+               "rule": theirs["rule"], "picked": theirs["picked"], "how": theirs["how"]}
+        diffs += [key for key in PICK_KEYS if mine.get(key) != sim[key] and key not in diffs]
+    compared = same = 0
+    first = None
+    for mine, text in zip(asked, policy.screens):
+        if "screen" not in mine:
+            continue
+        compared += 1
+        if mine["screen"] == text:
+            same += 1
+        elif first is None:
+            first = {"unit": mine.get("unit"), "core": mine["screen"], "sim": text}
+    found.update(picks=diffs, screens=(compared, same), screenDiff=first,
+                 hows=[p.get("how") + (":" + str(p.get("skip") or p.get("error")) if p.get("how") in ("skip", "error") else "")
+                       for p in core])
+    return found
+
+
 # ---------------------------------------------------------------- 하붑(모래폭풍) 기믹
 def haboob_area(line: dict) -> frozenset | None:
     """결정 줄에 적힌 하붑 영역. 줄에 haboob 칸이 없으면(12-08 첫 내보내기) None, 기믹이 없는 판이면 빈 집합."""
@@ -258,6 +406,15 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
     model = meta.get("decisionModel")
     if model not in MODEL_PERSONA:
         raise SystemExit(f"새 룰로 내보낸 폴더가 아닙니다(meta.json decisionModel = {model}).")
+    llm = LLM_MODELS.get(model)                 # 고르는 층의 성격. 룰만 쓰는 종류면 None
+    fake = meta.get("tacOracle") or None        # 내보낼 때 쓴 가짜 묻는 길. 묻는 길을 비웠으면 None
+    if fake == "none":
+        fake = None
+    if llm and fake is not None and fake not in FAKE_RULES:
+        raise SystemExit(f"모르는 가짜 묻는 길입니다(meta.json tacOracle = {fake}).")
+    layer = Counter()                           # 고르는 층의 견줌(U3): 줄 수, 다른 줄 수, 칸마다 다른 줄 수, Core가 정한 길
+    screens = {name: [0, 0] for name in ("main", "outside", "fallback")}       # 화면 글자(U2): 묶음마다 [견준 수, 같은 수]
+    screen_notes: list[dict] = []
     out.mkdir(parents=True, exist_ok=True)
     assets = tools.GameAssets()
     defs = tools.Definitions(assets)
@@ -331,9 +488,11 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
                     state_notes.append({"tag": tag, "what": what, "diffs": diffs, "core": normal_state(record["state"]),
                                         "expected": last["post"] if what == "turn" else fresh_turn(next_stall(last["post"]))})
         persona = record.get("persona") or MODEL_PERSONA[model]
-        policy = policies.setdefault(persona, tac_from_name(PERSONA_NAME[persona]))
+        if persona not in policies:
+            policies[persona] = ReplayPicker(llm, fake) if llm else tac_from_name(PERSONA_NAME[persona])
+        policy = policies[persona]
         try:
-            found = compare_decision(policy, state, core, record)
+            found = compare_llm_decision(policy, state, core, record) if llm else compare_decision(policy, state, core, record)
         except Exception as error:      # noqa: BLE001
             errors.append(f"{tag}: {type(error).__name__}: {error}")
             counts[bucket]["error"] += 1
@@ -343,6 +502,18 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
             continue
         result = found["result"]
         counts[bucket][result] += 1
+        if llm:
+            for how in found["hows"]:
+                layer["how " + how] += 1
+            screens[bucket][0] += found["screens"][0]
+            screens[bucket][1] += found["screens"][1]
+            if found["screenDiff"] is not None and len(screen_notes) < 40:
+                screen_notes.append({"tag": tag, "bucket": bucket, **found["screenDiff"]})
+            if bucket == "main":
+                layer["lines"] += 1
+                layer["diff"] += bool(found["picks"])
+                for key in found["picks"]:
+                    layer["diff " + key] += 1
         if gimmick_cells(record) > 0 and bucket != "fallback":
             by_gimmick[result] += 1
         if first == "main":
@@ -356,6 +527,8 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
         if not found["held"]:
             record_stats["held_diff"] += 1
         detail = {}
+        if llm and found["picks"]:
+            detail["picks"] = found["picks"]
         if found["chosen"] is not None:
             record_stats["records"] += 1
             for name in ("chosen", "rule"):
@@ -375,6 +548,11 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
                                "sim": [found["sim"][0], names.get(found["sim"][1]), found["sim"][1], found["sim"][2]],
                                "coreHeld": record.get("held"), "simHeld": found["simHeld"], "notes": notes, "detail": detail,
                                "coreRecord": {key: record.get(key) for key in ("how", "unit", "options", "win", "chosen", "rule")},
+                               **({"corePicks": [{key: pick.get(key) for key in (*PICK_KEYS, "skip", "error")}
+                                                 for pick in record.get("picks") or []],
+                                   "simPicks": [{"unit": pick["uid"], "listed": pick["listed"], "groups": len(pick["groups"]),
+                                                 "cut": pick["cut"], "rule": pick["rule"], "picked": pick["picked"],
+                                                 "how": pick["how"]} for pick in policy.picks]} if llm else {}),
                                "simRecord": {key: policy.last_decision.get(key) for key in ("how", "uid", "options", "win", "chosen", "rule")}})
 
     def total(counter):
@@ -444,6 +622,8 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
               "| 그 줄의 판에 하붑 영역이 | " + " | ".join(order) + " | 같음 비율 |", "|---|" + "---:|" * (len(order) + 1)]
     lines += [row(where[name], counter) for name, counter in by_storm.items() if total(counter)]
     lines += [row("합(처음 정한 main)", first_main)]
+    if llm:
+        lines += layer_lines(llm, fake, layer, screens)
     lines += timing_lines(timings)
     lines += ["", "## 판을 옮기며 남긴 메모(줄 수)", ""]
     lines += [f"- {note}: {count}" for note, count in note_counts.most_common(30)] or ["- 없음"]
@@ -456,5 +636,33 @@ def _run_tac(folder: Path, out: Path, stages: str | None, tools, rule: HaboobRul
     with (out / "state_diffs.jsonl").open("w", encoding="utf-8", newline="\n") as sink:
         for item in state_notes:
             sink.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+    if llm:
+        with (out / "screen_diffs.jsonl").open("w", encoding="utf-8", newline="\n") as sink:
+            for item in screen_notes:
+                sink.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
     print("\n".join(lines))
     return 0
+
+
+def layer_lines(llm: str, fake: str | None, layer: Counter, screens: dict) -> list[str]:
+    """LLM 종류의 요약(설계 2026-12-09 §5): U2 화면 글자와 U3 고르는 층의 줄."""
+    compared, same = screens["main"]
+    everywhere = [sum(pair[0] for pair in screens.values()), sum(pair[1] for pair in screens.values())]
+    if compared:
+        verdict = "넘음" if same / compared >= SCREEN_LINE else "못 넘음"
+        screen_text = f"{same}/{compared} = {same / compared:.2%} (선 {SCREEN_LINE:.0%}, 기대 100%) → {verdict}"
+    else:
+        screen_text = "견준 화면이 없습니다(내보낼 때 -TacScreen 1을 주지 않았거나 고르는 층을 지난 결정이 없습니다)"
+    oracle = f"가짜 묻는 길 `{fake}`" if fake else "묻는 길 없음(Core는 묻지 않고 룰의 선택을 둔다. 시뮬레이터도 묻지 않게 했다)"
+    lines = ["", f"## LLM 고르는 층 (성격 {llm}, {oracle})", "",
+             f"- **U2 화면 글자(main): {screen_text}**",
+             f"- 화면 글자, 줄 전체: {everywhere[1]}/{everywhere[0]}"
+             + (f" = {everywhere[1] / everywhere[0]:.2%}" if everywhere[0] else ""),
+             f"- U3 고르는 층의 줄(main): {layer['lines']}줄 가운데 다른 줄 {layer['diff']}"
+             + ("" if not layer["diff"] else " — " + ", ".join(f"{key[5:]} {count}" for key, count in sorted(layer.items())
+                                                              if key.startswith("diff ") and count)),
+             "- U3의 같은 결정 비율은 맨 위의 main 같음 비율이다(같은 가짜 묻는 길로 둔 수)." if fake else
+             "- 이 폴더는 U1 · U2용이다. U3은 가짜 묻는 길로 내보낸 폴더에서 본다.",
+             "", "| Core가 정한 길 | 결정 수 |", "|---|---:|"]
+    lines += [f"| {key[4:]} | {count} |" for key, count in sorted(layer.items()) if key.startswith("how ")] or ["| (없음) | 0 |"]
+    return lines

@@ -122,6 +122,12 @@ public static class HarnessProgram
             return Tac(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids.Concat(new[] { "MIX", "TER", "STL" }).ToArray(),
                 args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1 },
                 args.Length > 3 && args[3] != "-" ? args[3] : null, args.Length > 4 ? int.Parse(args[4]) : 1);
+        // 새 룰 위의 LLM 고르는 층 확인(LLMTest/docs/2026-12-09-tac-llm-unity-design.md §5의 하네스 몫). LLM은 쓰지 않고 가짜 묻는 길로 돈다.
+        // 인자는 tac 모드와 같다: 판 ID들, 씨앗들, 결정 기록을 적을 파일("-"면 적지 않음), 적 턴 수(기본 2).
+        if (args.Length > 0 && args[0] == "tacllm")
+            return TacLlm(args.Length > 1 ? args[1].Split(',') : EnemyAiBenchmarkFixtures.Ids.Concat(new[] { "MIX", "TER", "STL" }).ToArray(),
+                args.Length > 2 ? args[2].Split(',').Select(int.Parse).ToArray() : new[] { 1 },
+                args.Length > 3 && args[3] != "-" ? args[3] : null, args.Length > 4 ? int.Parse(args[4]) : 2);
         var ids = args.Length > 0 ? args[0].Split(',') : EnemyAiBenchmarkFixtures.Ids;
         var seeds = args.Length > 1 ? args[1].Split(',').Select(int.Parse).ToArray() : new[] { 1 };
         var rules = EnemyAiBenchmarkFixtures.Rules;
@@ -2355,6 +2361,378 @@ public static class HarnessProgram
             board = CombatCommandComposition.Project(transition);
         }
         return actions;
+    }
+
+    // ---------------------------------------------------------------- 새 룰 위의 LLM 고르는 층 (tacllm)
+    /// <summary>tacllm 모드의 판 하나를 돈 결과.</summary>
+    sealed class TacLlmResult
+    {
+        public List<string> Actions = new List<string>();
+        public List<string> Lines = new List<string>();
+        public SortedDictionary<string, int> Picks = new SortedDictionary<string, int>();
+        public int Decisions, Rejects, Fallbacks, Requests, Cached, Calls, Waits;
+        public bool WaitingLeft, Abandoned;
+        public string Failure;
+    }
+
+    /// <summary>
+    /// 새 룰 위의 LLM 고르는 층 확인(LLMTest/docs/2026-12-09-tac-llm-unity-design.md §5 U0~U3의 하네스 몫). LLM은 쓰지 않는다.
+    /// 먼저 글자를 본다: 지시문 상수가 파일 · 고정한 SHA256과 같은가, 답의 형식과 답 읽기가 시뮬레이터와 같은가(tac_llm_cases.json).
+    /// 그다음 판 · 씨앗마다
+    ///   ① 묻는 길을 비우고 LLM 두 종류로 돌려 행동이 Tactical과 모두 같은지 본다(U1의 하네스 판),
+    ///   ② 가짜 묻는 길(TacFakeOracle)로 판을 끝까지 돌려 채택 · 불일치 · 오류 · 시간 초과 · 그만 묻기를 센다,
+    ///   ③ 준비 취소 흉내(같은 판에서 세션을 두 번 연다)로 같은 화면을 한 번만 묻는지 본다,
+    ///   ④ 늦게 답하는 가짜로 기다림 표시가 켜졌다 꺼지는지, 기다리던 세션을 버리고 다시 열어도 새로 묻지 않는지 본다.
+    /// records에 파일 경로를 주면 결정마다의 판과 결정 기록(고르는 층의 칸과 화면 글자 포함)을 한 줄씩 적는다. 시뮬레이터와 견주는 데 쓴다
+    /// (python LLMTest/tools/core_tac_harness.py 기록 파일). 문제 수가 종료 값이다.
+    /// </summary>
+    static int TacLlm(string[] ids, int[] seeds, string records, int turns)
+    {
+        TacValues.ReadHazards = Environment.GetEnvironmentVariable("RESEARCH_TAC_HAZARD") != "0";
+        int problems = TacLlmTextCheck();
+        var lines = records == null ? null : new List<string>();
+        var totals = new SortedDictionary<string, int>();
+        var kinds = new[] { EnemyDecisionModel.TacticalLlmReckless, EnemyDecisionModel.TacticalLlmCautious };
+        // (종류, 가짜 묻는 길). slow:… 는 그 규칙으로 3ms 뒤에 답한다. silent는 답이 없어 시간 초과(20ms로 줄여 둔다)로 간다.
+        var plan = new[]
+        {
+            (EnemyDecisionModel.TacticalLlmReckless, "boldest"), (EnemyDecisionModel.TacticalLlmCautious, "safest"),
+            (EnemyDecisionModel.TacticalLlmReckless, "first"), (EnemyDecisionModel.TacticalLlmCautious, "garbage"),
+            (EnemyDecisionModel.TacticalLlmReckless, "refuse"), (EnemyDecisionModel.TacticalLlmCautious, "silent"),
+            (EnemyDecisionModel.TacticalLlmReckless, "mixed"), (EnemyDecisionModel.TacticalLlmCautious, "mixed"),
+            (EnemyDecisionModel.TacticalLlmReckless, "slow:boldest")
+        };
+        bool screens = TacPicker.RecordScreen;
+        int timeout = TacOracle.TimeoutMilliseconds, firstTimeout = TacOracle.FirstTimeoutMilliseconds;
+        int notices = 0;
+        var notice = TacOracle.Notice;
+        TacOracle.Notice = _ => notices++;
+        TacPicker.RecordScreen = true;
+        Console.WriteLine("fixture seed kind fake | decisions rejects fallbacks | calls requests cached waits | picks");
+        try
+        {
+            foreach (var id in ids)
+                foreach (var seed in seeds)
+                {
+                    CombatCommandInput input;
+                    try
+                    {
+                        input = id == "MIX" ? TacMixBoard(seed, false) : id == "TER" ? TacMixBoard(seed, true)
+                            : id == "STL" ? TacStallBoard(seed) : Consistent(id, seed);
+                    }
+                    catch (Exception e)
+                    {
+                        problems++;
+                        Console.WriteLine($"{id,-4} {seed,3} | BOARD ERROR {e.GetType().Name}: {e.Message}");
+                        continue;
+                    }
+                    void Report(string kind, string fake, TacLlmResult run, string note)
+                    {
+                        if (run.Failure != null || run.Rejects > 0 || run.Fallbacks > 0 || run.WaitingLeft) problems++;
+                        foreach (var pair in run.Picks) totals[pair.Key] = totals.TryGetValue(pair.Key, out int n) ? n + pair.Value : pair.Value;
+                        totals["waits"] = (totals.TryGetValue("waits", out int w) ? w : 0) + run.Waits;
+                        totals["cached"] = (totals.TryGetValue("cached", out int c) ? c : 0) + run.Cached;
+                        Console.WriteLine($"{id,-4} {seed,3} {kind,-19} {fake,-12} | {run.Decisions,3} {run.Rejects,2} {run.Fallbacks,2} | " +
+                            $"{run.Calls,3} {run.Requests,3} {run.Cached,3} {run.Waits,4} | " +
+                            string.Join(" ", run.Picks.Select(p => p.Key + "=" + p.Value)) + (note == null ? "" : " | " + note));
+                        if (run.Failure != null) Console.WriteLine("     failure: " + run.Failure);
+                        if (run.WaitingLeft) Console.WriteLine("     기다림 표시가 켜진 채 결정이 끝났습니다.");
+                        lines?.AddRange(run.Lines);
+                    }
+
+                    // ① 묻는 길이 비면 Tactical과 같다.
+                    var rule = TacLlmRun(id, seed, input, EnemyDecisionModel.Tactical, null, turns);
+                    foreach (var kind in kinds)
+                    {
+                        var empty = TacLlmRun(id, seed, input, kind, null, turns);
+                        bool same = rule.Actions.SequenceEqual(empty.Actions) && empty.Calls == 0;
+                        if (!same) problems++;
+                        Report(kind.ToString(), "(none)", empty, same ? "same as Tactical" : "DIFFERS FROM Tactical");
+                    }
+                    // ② 가짜 묻는 길.
+                    foreach (var (kind, fake) in plan)
+                    {
+                        bool silent = fake == "silent";
+                        TacOracle.TimeoutMilliseconds = silent ? 20 : timeout;
+                        TacOracle.FirstTimeoutMilliseconds = silent ? 20 : firstTimeout;
+                        var run = TacLlmRun(id, seed, input, kind, fake, turns);
+                        string note = null;
+                        // ③ 준비 취소 흉내: 같은 판에서 세션을 두 번 열어도 행동이 같고, 같은 화면을 다시 묻지 않는다(읽을 수 있었던 답만 기억한다).
+                        if (fake == "boldest" || fake == "safest")
+                        {
+                            var ghost = TacLlmRun(id, seed, input, kind, fake, turns, ghost: true);
+                            // 버린 세션이 물은 것을 다시 연 세션이 기억해 둔 답으로 받는다: 묻는 수는 그대로이고, 다시 연 세션은 새로 묻지 않는다
+                            // (한 번만 연 실행에서 새로 물은 것과 기억해 둔 답을 쓴 것 모두가 기억해 둔 답으로 온다).
+                            bool same = run.Actions.SequenceEqual(ghost.Actions) && ghost.Calls == run.Calls &&
+                                ghost.Requests == 0 && ghost.Cached == run.Requests + run.Cached;
+                            if (!same) problems++;
+                            totals["cached"] = (totals.TryGetValue("cached", out int known) ? known : 0) + ghost.Cached;
+                            note = same ? $"replay same, calls {ghost.Calls}, cached {ghost.Cached}"
+                                : $"REPLAY DIFF (calls {run.Calls} → {ghost.Calls}, requests {ghost.Requests}, cached {ghost.Cached})";
+                        }
+                        // ④ 기다리던 세션을 버리고 같은 판에서 다시 열어도 걸려 있던 요청을 이어 본다(새로 묻지 않는다).
+                        if (fake.StartsWith("slow:"))
+                        {
+                            var again = TacLlmRun(id, seed, input, kind, fake, turns, abandon: true);
+                            bool same = run.Actions.SequenceEqual(again.Actions) && again.Calls == run.Calls;
+                            if (!same) problems++;
+                            if (again.Abandoned) totals["abandoned"] = (totals.TryGetValue("abandoned", out int a) ? a : 0) + 1;
+                            note = (same ? "abandon same" : $"ABANDON DIFF (calls {run.Calls} → {again.Calls})") + (again.Abandoned ? "" : ", no wait to abandon");
+                        }
+                        Report(kind.ToString(), fake, run, note);
+                    }
+                    TacOracle.TimeoutMilliseconds = timeout;
+                    TacOracle.FirstTimeoutMilliseconds = firstTimeout;
+                }
+        }
+        finally
+        {
+            TacOracle.Ask = null;
+            TacOracle.Notice = notice;
+            TacOracle.TimeoutMilliseconds = timeout;
+            TacOracle.FirstTimeoutMilliseconds = firstTimeout;
+            TacPicker.RecordScreen = screens;
+            TacBattles.Forget();
+        }
+        if (lines != null) System.IO.File.WriteAllText(records, string.Join("\n", lines) + "\n", new System.Text.UTF8Encoding(false));
+        Console.WriteLine("totals: " + string.Join(" ", totals.Select(p => p.Key + "=" + p.Value)) + $" notices={notices}");
+        // 모든 길을 한 번 이상 지났는가: 채택, 불일치, 못 읽은 답, 요청 오류, 시간 초과, 오류가 이어져 그만 묻기, 기다림, 기억해 둔 답, 버린 세션.
+        foreach (string need in new[] { "adopted", "disagree", "single", "error:parse", "error:request", "error:timeout", "skip:errors",
+                     "skip:no_oracle", "waits", "cached", "abandoned" })
+            if (!totals.TryGetValue(need, out int count) || count == 0)
+            {
+                problems++;
+                Console.WriteLine("never passed: " + need);
+            }
+        if (notices == 0)
+        {
+            problems++;
+            Console.WriteLine("never passed: notice");
+        }
+        Console.WriteLine(problems == 0 ? "tac llm: no problems" : $"tac llm: {problems} problem(s)");
+        return problems;
+    }
+
+    /// <summary>
+    /// 가짜 묻는 길로 판 하나를 게임처럼(결정마다 새 세션, 같은 옆 캐시) 끝까지 돈다. fake가 null이면 묻는 길을 비운다.
+    /// ghost면 결정마다 세션을 한 번 준비만 하고 버린 뒤 다시 연다. abandon이면 처음으로 기다리게 된 세션을 그 자리에서 버리고 다시 연다.
+    /// 세션이 기다리는 동안에는 1ms 쉬고 다시 본다(게임이 프레임을 넘기는 것과 같다).
+    /// </summary>
+    static TacLlmResult TacLlmRun(string id, int seed, CombatCommandInput input, EnemyDecisionModel kind, string fake, int turns,
+        bool ghost = false, bool abandon = false)
+    {
+        var rules = EnemyAiBenchmarkFixtures.Rules;
+        var result = new TacLlmResult();
+        TacBattles.Forget();
+        Func<string, string, string, TacOracleTicket> inner = fake == null ? null
+            : fake.StartsWith("slow:") ? TacSlowOracle(fake.Substring(5), 3) : TacFakeOracle.Of(fake);
+        TacOracle.Ask = inner == null ? null : (system, user, schema) =>
+        {
+            result.Calls++;
+            return inner(system, user, schema);
+        };
+        var settings = new EnemyDecisionSettings(decisionModel: kind);
+        var cache = new EnemyDecisionSideCache();
+        var board = input;
+        var simulator = new PlannerSimulator(rules);
+        int turn = 1;
+        void Ready(EnemyDecisionSession session)
+        {
+            while (!session.IsReady)
+            {
+                session.Step();
+                if (!session.IsWaiting) continue;
+                result.Waits++;
+                System.Threading.Thread.Sleep(1);
+            }
+        }
+        try
+        {
+            for (int guard = 0; guard < 128 * turns; guard++)
+            {
+                if (ghost)
+                {
+                    using var dropped = new EnemyDecisionSession(board, rules, settings, new EnemyDecisionDiagnostics(), cache);
+                    Ready(dropped);
+                }
+                if (abandon && !result.Abandoned)
+                {
+                    // 기다리게 될 때까지만 돌리고 버린다. 버리면 기다림 표시가 꺼져야 한다.
+                    var dropped = new EnemyDecisionSession(board, rules, settings, new EnemyDecisionDiagnostics(), cache);
+                    while (!dropped.IsReady && !dropped.IsWaiting) dropped.Step();
+                    bool waited = dropped.IsWaiting;
+                    dropped.Dispose();
+                    if (waited)
+                    {
+                        result.Abandoned = true;
+                        if (dropped.IsWaiting) result.WaitingLeft = true;
+                    }
+                }
+                var diagnostics = new EnemyDecisionDiagnostics();
+                using var session = new EnemyDecisionSession(board, rules, settings, diagnostics, cache);
+                CombatCommandTransition transition;
+                while (true)
+                {
+                    Ready(session);
+                    transition = CombatCommandCalculator.AdvancePrepared(board, session.Decision, rules);
+                    if (transition.Accepted || session.Decision.Kind == EnemyDecisionKind.EndEnemyPhase) break;
+                    result.Rejects++;
+                    session.RejectSelected();
+                }
+                if (session.IsWaiting) result.WaitingLeft = true;
+                result.Decisions++;
+                result.Fallbacks += diagnostics.CapHits;
+                var tac = cache.TacTurn;
+                result.Actions.Add(Text(session.Decision) + " [" + (tac?.How ?? "?") + "]");
+                if (tac?.Failure != null) result.Failure = tac.Failure;
+                if (tac?.Record != null) TacLlmCount(result, tac.Record);
+                result.Lines.Add($"{{\"fixture\":\"{id}\",\"seed\":{seed},\"kind\":\"{kind}\",\"fake\":{(fake == null ? "null" : "\"" + fake + "\"")}," +
+                    $"\"ghost\":{(ghost ? "true" : "false")},\"turn\":{turn},\"ordinal\":{result.Decisions}," +
+                    $"\"decision\":\"{Text(session.Decision)}\",\"board\":{TacBoardJson(board)},\"tac\":{tac?.Record ?? "null"}}}");
+                if (!transition.Accepted)
+                {
+                    result.Failure = "진영 종료가 거절됐습니다: " + transition.Reason;
+                    break;
+                }
+                if (transition.Outcome.IsStageEnded) break;
+                if (session.Decision.Kind != EnemyDecisionKind.EndEnemyPhase)
+                {
+                    board = CombatCommandComposition.Project(transition);
+                    continue;
+                }
+                if (turn >= turns) break;
+                var player = PlannerReply.TurnToPlayer(new PlannerState(board, StageOutcome.InProgress), simulator, (uint)seed);
+                var enemy = player == null || player.IsEnded ? player : PlannerReply.TurnToEnemy(
+                    PlannerBoard.Rebuild(player.Input, CombatProcessingKind.Command, CombatCommandKind.EndPlayerTurn), simulator, (uint)seed);
+                if (enemy == null || enemy.IsEnded)
+                {
+                    if (enemy == null) result.Failure = "턴 넘기기가 거절됐습니다.";
+                    break;
+                }
+                board = enemy.Input;
+                turn++;
+            }
+        }
+        catch (Exception e)
+        {
+            result.Failure = e.GetType().Name + ": " + e.Message;
+            Console.WriteLine(e.StackTrace?.Split('\n').Take(12).Aggregate((a, b) => a + "\n" + b));
+        }
+        // ghost · abandon 실행의 줄은 견줌 기록에 넣지 않는다(같은 판의 되풀이다).
+        if (ghost || abandon) result.Lines.Clear();
+        TacOracle.Ask = null;
+        return result;
+    }
+
+    /// <summary>결정 기록의 고르는 층 줄들을 센다: 어떻게(how), 건너뛴 까닭(skip:…), 오류 종류(error:…), 새로 물은 수, 기억해 둔 답을 쓴 수.</summary>
+    static void TacLlmCount(TacLlmResult result, string record)
+    {
+        using var parsed = System.Text.Json.JsonDocument.Parse(record);
+        if (!parsed.RootElement.TryGetProperty("picks", out var picks)) return;
+        void Add(string key) => result.Picks[key] = result.Picks.TryGetValue(key, out int n) ? n + 1 : 1;
+        foreach (var pick in picks.EnumerateArray())
+        {
+            string how = pick.GetProperty("how").GetString();
+            if (how == "skip") Add("skip:" + pick.GetProperty("skip").GetString());
+            else if (how == "error") Add("error:" + pick.GetProperty("error").GetString());
+            else Add(how);
+            result.Requests += pick.GetProperty("requests").GetInt32();
+            result.Cached += pick.GetProperty("cached").GetInt32();
+        }
+    }
+
+    /// <summary>늦게 답하는 가짜 묻는 길: 그 규칙의 답을 delay ms 뒤에 다른 스레드에서 채운다. 기다림 표시를 지나게 하는 데 쓴다.</summary>
+    static Func<string, string, string, TacOracleTicket> TacSlowOracle(string rule, int delay) => (system, user, schema) =>
+    {
+        var ticket = new TacOracleTicket();
+        string content = TacFakeOracle.Answer(rule, user, schema);
+        System.Threading.Tasks.Task.Delay(delay).ContinueWith(_ => ticket.Complete(content, delay));
+        return ticket;
+    };
+
+    /// <summary>
+    /// 글자 확인. 지시문 상수의 SHA256이 고정한 값 · 지시문 파일과 같은가, 답의 형식(JSON 스키마) 글자와 답 읽기의 판정이 시뮬레이터와 같은가.
+    /// 기대값은 시뮬레이터의 함수로 만든 LLMTest/core_port/harness/tac_llm_cases.json이다(저장소 시험 test_core_tac_llm.py가 같은 파일을 시뮬레이터와 견준다).
+    /// 저장소 루트에서 돌려야 파일을 찾는다. 어긋난 수를 돌려준다.
+    /// </summary>
+    static int TacLlmTextCheck()
+    {
+        int wrong = 0;
+        void Expect(bool ok, string what)
+        {
+            if (ok) return;
+            wrong++;
+            Console.WriteLine("text check FAILED: " + what);
+        }
+        string Sha(byte[] bytes) => string.Concat(System.Security.Cryptography.SHA256.HashData(bytes).Select(b => b.ToString("x2")));
+        foreach (var (name, text, pinned, file) in new[]
+                 {
+                     ("reckless", TacPrompts.Reckless, TacPrompts.RecklessSha256, TacPrompts.RecklessFile),
+                     ("cautious", TacPrompts.Cautious, TacPrompts.CautiousSha256, TacPrompts.CautiousFile)
+                 })
+        {
+            Expect(Sha(System.Text.Encoding.UTF8.GetBytes(text)) == pinned, $"prompt {name}: constant differs from the pinned SHA256");
+            Expect(TacPicker.PromptOf(name) == text, $"prompt {name}: PromptOf");
+            string path = System.IO.Path.Combine("LLMTest", "prompts", file);
+            if (!System.IO.File.Exists(path)) Expect(false, $"prompt {name}: file not found ({path}). Run from the repository root.");
+            else Expect(Sha(System.IO.File.ReadAllBytes(path)) == pinned, $"prompt {name}: file differs from the pinned SHA256");
+        }
+        Expect(TacPicker.PersonaOf(EnemyDecisionModel.TacticalLlmReckless) == "reckless" &&
+            TacPicker.PersonaOf(EnemyDecisionModel.TacticalLlmCautious) == "cautious" &&
+            TacPicker.PersonaOf(EnemyDecisionModel.Tactical) == null, "PersonaOf");
+        Expect(TacPersona.Of(EnemyDecisionModel.TacticalLlmReckless) == TacPersona.None &&
+            TacPersona.Of(EnemyDecisionModel.TacticalLlmCautious) == TacPersona.None, "the rule under the layer must be the base row");
+
+        string casesPath = System.IO.Path.Combine("LLMTest", "core_port", "harness", "tac_llm_cases.json");
+        if (!System.IO.File.Exists(casesPath))
+        {
+            Expect(false, $"cases file not found ({casesPath}). Run from the repository root.");
+            return wrong;
+        }
+        using var cases = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(casesPath));
+        int schemas = 0, answers = 0, fakes = 0;
+        foreach (var item in cases.RootElement.GetProperty("schemas").EnumerateArray())
+        {
+            schemas++;
+            var aliases = TacScreen.Aliases(item.GetProperty("count").GetInt32());
+            string mine = TacScreen.Schema(aliases, item.GetProperty("reason").GetBoolean());
+            Expect(mine == item.GetProperty("text").GetString(), $"schema {aliases.Length}/{item.GetProperty("reason")}: {mine}");
+        }
+        foreach (var item in cases.RootElement.GetProperty("answers").EnumerateArray())
+        {
+            answers++;
+            string raw = item.GetProperty("raw").ValueKind == System.Text.Json.JsonValueKind.Null ? null : item.GetProperty("raw").GetString();
+            var aliases = item.GetProperty("aliases").EnumerateArray().Select(a => a.GetString()).ToArray();
+            string kind = TacPicker.ReadAnswer(raw, aliases, out long[] scores, out string choice, out _);
+            string wantChoice = item.GetProperty("choice").ValueKind == System.Text.Json.JsonValueKind.Null ? null : item.GetProperty("choice").GetString();
+            long[] wantScores = item.GetProperty("scores").ValueKind == System.Text.Json.JsonValueKind.Null ? null
+                : item.GetProperty("scores").EnumerateArray().Select(s => s.GetInt64()).ToArray();
+            bool sameScores = scores == null ? wantScores == null : wantScores != null && scores.SequenceEqual(wantScores);
+            Expect(kind == item.GetProperty("kind").GetString() && choice == wantChoice && sameScores,
+                $"answer {raw ?? "(null)"}: kind '{kind}' choice '{choice}' (expected '{item.GetProperty("kind").GetString()}' '{wantChoice}')");
+        }
+        foreach (var item in cases.RootElement.GetProperty("fakes").EnumerateArray())
+        {
+            fakes++;
+            string mine = TacFakeOracle.Answer(item.GetProperty("rule").GetString(), item.GetProperty("user").GetString(),
+                item.GetProperty("schema").GetString());
+            Expect(mine == item.GetProperty("content").GetString(),
+                $"fake {item.GetProperty("rule").GetString()} on {item.GetProperty("name").GetString()}: {mine} (expected {item.GetProperty("content").GetString()})");
+        }
+        // 화면의 유닛 이름: 유닛 키마다 시뮬레이터가 적는 이름(유닛 에셋의 파일 이름)과 같은가(설계 문서 §9.3 · §9.4).
+        int names = 0;
+        foreach (var item in cases.RootElement.GetProperty("names").EnumerateArray())
+        {
+            names++;
+            string keyName = item.GetProperty("key").GetString();
+            if (!Enum.TryParse(keyName, out EntityKey key)) Expect(false, $"unit name {keyName}: no such EntityKey");
+            else Expect(TacScreen.NameOf(key) == item.GetProperty("name").GetString(),
+                $"unit name {keyName}: {TacScreen.NameOf(key)} (expected {item.GetProperty("name").GetString()})");
+        }
+        Console.WriteLine(wrong == 0
+            ? $"tac llm text check: ok (prompts 2, schemas {schemas}, answers {answers}, fake answers {fakes}, unit names {names})"
+            : $"tac llm text check: {wrong} wrong");
+        return wrong;
     }
 
     /// <summary>

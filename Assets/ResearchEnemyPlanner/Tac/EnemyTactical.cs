@@ -33,18 +33,21 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
     /// 유닛 하나씩, 설 수 있는 모든 칸 × 그 칸에서의 모든 조준을 정수 ‰로 매겨 고른다. 판을 미리 돌려 보지 않는다.
     /// 결정 세션(<see cref="EnemyDecisionSession"/>)이 조정 에셋의 <c>DecisionModel</c>이 Tactical · TacticalReckless · TacticalCautious일 때
     /// 지금 AI 대신 이 단계를 돈다. 세션 하나가 결정 하나(이동 · 공격 · 진영 종료)를 낸다(FP6).
+    /// 2026-12-09(설계 LLMTest/docs/2026-12-09-tac-llm-unity-design.md FU1 · FU3): TacticalLlmReckless · TacticalLlmCautious도 이 단계를 돈다.
+    /// 바닥 룰은 기준 줄(Tactical과 같다)이고, 허용 범위 안에서 고르는 층(<see cref="TacPicker"/>)이 LLM에게 묻는다. 묻고 기다리는 동안
+    /// 세션의 기다림 표시를 켠다.
     /// </summary>
     internal static class EnemyTactical
     {
-        /// <summary>이 종류를 새 룰이 맡나(설계 FP3).</summary>
+        /// <summary>이 종류를 새 룰이 맡나(설계 FP3, 2026-12-09 FU1).</summary>
         internal static bool Handles(EnemyDecisionModel model) =>
             model == EnemyDecisionModel.Tactical || model == EnemyDecisionModel.TacticalReckless ||
-            model == EnemyDecisionModel.TacticalCautious;
+            model == EnemyDecisionModel.TacticalCautious || TacPicker.Handles(model);
 
         /// <summary>
         /// 고르는 자리(시뮬레이터 <c>TacPolicy.choose</c>, 설계 FP8). null이면 룰의 선택을 그대로 낸다.
         /// 넣은 함수가 후보 가운데 하나를 돌려주면 그것을 낸다(기록의 <c>how</c>는 picked). 후보에 없는 것이나 null을 돌려주면 룰의 선택을 쓴다.
-        /// 기다림(다른 스레드나 LLM의 답)은 여기서 다루지 않는다(RB-f2에서 설계한다).
+        /// 답을 바로 돌려주는 함수만 받는다. LLM 종류(TacticalLlm…)는 이 자리를 쓰지 않고 기다릴 수 있는 고르는 층(<see cref="TacPicker"/>)을 지난다.
         /// </summary>
         internal static Func<TacChoice, TacOption> Choose;
 
@@ -61,10 +64,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// 새 룰이 예외를 내면 그 결정은 지금 AI(<paramref name="utility"/>)로 고르고 진단 <see cref="EnemyDecisionDiagnostics.CapHits"/>를 센다
         /// (계획 AI와 같은 방식, 설계 FP9). 세션이 결정을 거절하고 다시 부르면 그 유닛을 이미 둔 유닛으로 치고 지금 AI로 고른다.
         /// 다른 스레드를 쓰지 않는다.
+        /// LLM 종류는 고르는 층이 LLM의 답을 기다리는 동안 <paramref name="waiting"/>(true)를 알리고, 단계는 답이 왔는지만 보고 바로 돌아간다
+        /// (계획 AI가 일 스레드를 기다릴 때와 같은 표시, 설계 2026-12-09 FU3). LLM이 아닌 종류는 이 표시를 건드리지 않는다.
         /// </summary>
         internal static IEnumerable<int> Steps(CombatCommandInput input, IReadOnlyList<IMovementTileRule> rules, EnemyDecisionModel model,
             EnemyDecisionSideCache sideCache, EnemyDecisionDiagnostics diagnostics, Action<EnemyDecision> select,
-            Func<IEnumerable<int>> utility)
+            Func<IEnumerable<int>> utility, Action<bool> waiting = null)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
             if (rules == null) throw new ArgumentNullException(nameof(rules));
@@ -88,7 +93,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 }
                 // 지난 세션의 결정이 정산되지 않은 채 같은 판에서 다시 불렸으면 턴 상태를 그 세션 전으로 되돌린다(판 서명은 계획 AI의 것을 쓴다).
                 if (turn.BeginSession(PlannerBoard.Signature(input))) TacBattles.Remember(turn);
-                session = new TacSession(input, turn, TacPersona.Of(model));
+                // LLM 종류의 바닥 룰은 기준 줄이다(성격은 지시문이 준다. 룰의 계수 성격과 섞지 않는다).
+                session = new TacSession(input, turn, TacPersona.Of(model), TacPicker.PersonaOf(model), waiting);
                 work = session.Act().GetEnumerator();
             }
             catch (Exception exception)
@@ -138,6 +144,35 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private static string Describe(Exception exception) => exception.GetType().Name + ": " + exception.Message;
     }
 
+    /// <summary>유닛 하나의 결정이 지나는 것: 후보와 룰의 선택 → 고르는 층 → 기록(설계 2026-12-09 FU3).</summary>
+    internal sealed class TacDeciding
+    {
+        internal CharacterCombatFacts Unit { get; }
+        /// <summary>이 유닛의 계산. 고르는 층이 "지금 칸의 걸음"을 여기서 읽는다.</summary>
+        internal TacContext Context { get; }
+        /// <summary>조건을 지난 후보(이기는 수가 있으면 그것들만).</summary>
+        internal List<TacOption> Pool { get; }
+        /// <summary>룰의 선택(최고점).</summary>
+        internal TacOption Rule { get; }
+        /// <summary>이기는 수가 있었나.</summary>
+        internal bool Win { get; }
+        /// <summary>남겨 둔 공격을 잇는 결정인가. 고르는 층을 지나지 않는다.</summary>
+        internal bool Continued { get; }
+        /// <summary>둘 후보. 고르는 층을 지나기 전에는 null(남겨 둔 공격을 이으면 처음부터 있다).</summary>
+        internal TacOption Chosen { get; set; }
+
+        internal TacDeciding(CharacterCombatFacts unit, TacContext context, List<TacOption> pool, TacOption rule, bool win, TacOption kept)
+        {
+            Unit = unit;
+            Context = context;
+            Pool = pool;
+            Rule = rule;
+            Win = win;
+            Continued = kept != null;
+            Chosen = kept;
+        }
+    }
+
     /// <summary>
     /// 세션 하나의 일(시뮬레이터 <c>TacPolicy.act</c> · <c>_act</c> · <c>_decide</c>). 턴 상태를 읽고 고쳐 가며 결정 하나를 정하고,
     /// 결정 기록(설계 FP13)을 턴 상태에 남긴다.
@@ -147,6 +182,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         private readonly CombatCommandInput _input;
         private readonly TacTurn _turn;
         private readonly TacPersona _persona;
+        // 고르는 층(설계 2026-12-09): LLM 종류의 성격 이름(reckless · cautious)과 그 지시문. LLM이 아닌 종류면 null.
+        private readonly string _llm;
+        private readonly string _prompt;
+        // 세션의 기다림 표시를 켜고 끄는 자리. LLM의 답을 기다리는 동안만 켠다.
+        private readonly Action<bool> _waiting;
+        // 이 세션에서 고르는 층을 지난 결정들의 기록, 순서대로(기록의 picks). LLM 종류에서만 쌓인다.
+        private readonly List<string> _picks = new List<string>();
         // 이 결정을 내기 전의 턴 상태(기록의 state).
         private readonly string _stateBefore;
         // 이 세션에서 가만히 있기로 한 유닛, 순서대로(기록의 held).
@@ -167,11 +209,16 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// <summary>이 세션이 낸 결정. 아직 없으면 null.</summary>
         internal EnemyDecision Decision { get; private set; }
 
-        internal TacSession(CombatCommandInput input, TacTurn turn, TacPersona persona)
+        /// <param name="llm">고르는 층의 성격 이름(reckless · cautious). null이면 고르는 층 없이 지금까지처럼 돈다.</param>
+        /// <param name="waiting">LLM의 답을 기다리는 동안 true, 끝나면 false를 받는 자리. null이어도 된다.</param>
+        internal TacSession(CombatCommandInput input, TacTurn turn, TacPersona persona, string llm = null, Action<bool> waiting = null)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _turn = turn ?? throw new ArgumentNullException(nameof(turn));
             _persona = persona ?? throw new ArgumentNullException(nameof(persona));
+            _llm = llm;
+            _prompt = llm == null ? null : TacPicker.PromptOf(llm) ?? throw new ArgumentException("모르는 고르는 층의 성격: " + llm);
+            _waiting = waiting;
             _stateBefore = turn.StateJson();
         }
 
@@ -201,7 +248,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     _turn.Done.Add(id);
                     continue;
                 }
-                var chosen = Decide(unit, keep);
+                var deciding = Weigh(unit, keep);
+                foreach (int step in Layer(deciding)) yield return step;
+                var chosen = Settle(deciding);
                 _turn.Done.Add(id);
                 if (chosen.HasAttack)
                 {
@@ -216,7 +265,9 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 foreach (var unit in Ordered())
                 {
                     int id = unit.EntityId.Value;
-                    var chosen = Decide(unit, null);
+                    var deciding = Weigh(unit, null);
+                    foreach (int step in Layer(deciding)) yield return step;
+                    var chosen = Settle(deciding);
                     if (chosen.Path != null)
                     {
                         if (chosen.HasAttack) _turn.Pending[id] = new TacPending(chosen.Aim, chosen.TauntSource);
@@ -300,10 +351,12 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         }
 
         /// <summary>
-        /// 유닛 하나의 결정(시뮬레이터 <c>_decide</c>): 후보를 매기고, 이기는 수(제 편을 맞히지 않는 것 먼저) → 조건을 지난 후보 가운데
-        /// 순서가 가장 앞인 것을 룰의 선택으로 한다. 남겨 둔 공격(keep)이 그 후보에 있으면 그것을 잇고, 없으면 고르는 자리를 지난다.
+        /// 유닛 하나의 결정의 첫 부분(시뮬레이터 <c>_decide</c>의 앞): 후보를 매기고, 이기는 수(제 편을 맞히지 않는 것 먼저) → 조건을 지난 후보 가운데
+        /// 순서가 가장 앞인 것을 룰의 선택으로 한다. 남겨 둔 공격(keep)이 그 후보에 있으면 그것을 잇는다(고르는 층을 지나지 않는다).
+        /// 2026-12-09에 결정 하나를 셋으로 나눴다(설계 FU3): 이 함수(후보와 룰의 선택) → <see cref="Layer"/>(고르는 층, 기다릴 수 있다) →
+        /// <see cref="Settle"/>(기록). 셋을 이어 부르면 나누기 전의 <c>Decide</c>와 같다.
         /// </summary>
-        private TacOption Decide(CharacterCombatFacts unit, TacPending? keep)
+        private TacDeciding Weigh(CharacterCombatFacts unit, TacPending? keep)
         {
             var context = new TacContext(_board, _turn, _persona, unit, _reaches, _hazards);
             var options = context.Options();
@@ -322,27 +375,77 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             var rule = pool[0];
             foreach (var option in pool)
                 if (TacOption.Compare(option, rule) < 0) rule = option;
-            string how = "rule";
-            TacOption chosen = null;
+            TacOption kept = null;
             if (keep.HasValue)
                 foreach (var option in pool)
                     if (option.HasAttack && TacOption.SameAim(option.Aim, keep.Value.Aim))
                     {
-                        chosen = option;
+                        kept = option;
                         break;
                     }
-            if (chosen != null) how = "continued";
-            else
+            return new TacDeciding(unit, context, pool, rule, wins.Count > 0, kept);
+        }
+
+        /// <summary>
+        /// 유닛 하나의 결정의 둘째 부분: 고르는 자리(시뮬레이터 <c>choose</c>). 끝나면 <see cref="TacDeciding.Chosen"/>이 있다.
+        /// LLM이 아닌 종류는 지금까지처럼 답을 바로 주는 자리(<see cref="EnemyTactical.Pick"/>)를 지나고 한 번도 멈추지 않는다.
+        /// LLM 종류는 고르는 층(<see cref="TacPicker.Pick"/>)을 지난다. 답을 기다리는 동안 기다림 표시를 켜고 프레임마다 한 번씩 표를 본다.
+        /// 고르는 층이 예외를 내면 룰의 선택을 둔다(새 룰의 결정은 그대로 살린다, 설계 FU4). 세션이 기다리는 도중 버려지면 표시를 끈다.
+        /// </summary>
+        private IEnumerable<int> Layer(TacDeciding deciding)
+        {
+            if (deciding.Continued) yield break;
+            if (_prompt == null)
             {
-                chosen = EnemyTactical.Pick(new TacChoice(_input, unit, pool, rule));
-                if (!ReferenceEquals(chosen, rule)) how = "picked";
+                deciding.Chosen = EnemyTactical.Pick(new TacChoice(_input, deciding.Unit, deciding.Pool, deciding.Rule));
+                yield break;
             }
-            _decidedUnit = unit.EntityId.Value;
-            _decidedPool = pool;
-            _decidedRule = rule;
+            var pick = new TacPicker.Pick(_prompt, _board, deciding.Unit, deciding.Pool, deciding.Rule,
+                deciding.Context.Nearest(deciding.Unit.Anchor.Value), _turn);
+            bool waited = false;
+            try
+            {
+                while (true)
+                {
+                    bool finished;
+                    try
+                    {
+                        finished = pick.Step();
+                    }
+                    catch (Exception exception)
+                    {
+                        pick.Fail(exception);
+                        finished = true;
+                    }
+                    if (finished) break;
+                    if (!waited)
+                    {
+                        waited = true;
+                        _waiting?.Invoke(true);
+                    }
+                    yield return 0;
+                }
+            }
+            finally
+            {
+                if (waited) _waiting?.Invoke(false);
+            }
+            var text = new StringBuilder(256);
+            pick.WriteJson(text);
+            _picks.Add(text.ToString());
+            deciding.Chosen = pick.Chosen;
+        }
+
+        /// <summary>유닛 하나의 결정의 셋째 부분: 무엇을 어떻게 정했는지 남긴다(시뮬레이터 <c>_record</c>가 남기는 것). 둘 후보를 돌려준다.</summary>
+        private TacOption Settle(TacDeciding deciding)
+        {
+            var chosen = deciding.Chosen ?? deciding.Rule;
+            _decidedUnit = deciding.Unit.EntityId.Value;
+            _decidedPool = deciding.Pool;
+            _decidedRule = deciding.Rule;
             _decidedChosen = chosen;
-            _decidedHow = how;
-            _decidedWin = wins.Count > 0;
+            _decidedHow = deciding.Continued ? "continued" : ReferenceEquals(chosen, deciding.Rule) ? "rule" : "picked";
+            _decidedWin = deciding.Win;
             return chosen;
         }
 
@@ -415,6 +518,18 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                 {
                     if (i > 0) text.Append(',');
                     ranked[i].WriteJson(text);
+                }
+                text.Append(']');
+            }
+            // 고르는 층(설계 2026-12-09 FU9): LLM 종류에서만 적는다. 이 세션에서 고르는 층을 지난 결정마다 한 줄, 순서대로
+            // (가만히 있기로 한 유닛의 것도 들어 있다. 마지막 줄이 낸 결정의 것이다). 그 밖의 종류의 기록은 전과 같다.
+            if (_llm != null)
+            {
+                text.Append(",\"llm\":\"").Append(_llm).Append("\",\"picks\":[");
+                for (int i = 0; i < _picks.Count; i++)
+                {
+                    if (i > 0) text.Append(',');
+                    text.Append(_picks[i]);
                 }
                 text.Append(']');
             }

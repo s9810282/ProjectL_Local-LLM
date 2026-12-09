@@ -50,12 +50,16 @@ namespace ProjectL.Systems.DataBaseSystem.Data.InGame.Table.EnemyAi.Item
         // 연구 저장소 전용 연결(LLMTest/docs/2026-11-18-core-turn-planner-port-design.md CP2). 팀 저장소에는 없는 칸이다.
         [Header("적 AI 종류 (연구용)")]
         // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md) — 설명 글에 Tactical 셋을 더했다.
+        // 2026-12-09: LLM 고르는 층의 값 둘(LLMTest/docs/2026-12-09-tac-llm-unity-design.md FU1)을 설명 글에 더했다.
         [Tooltip("Utility: 지금 게임 적 AI(기본).\n" +
             "TurnPlanner: 연구용 턴 계획 AI(Assets/ResearchEnemyPlanner). 적 턴 전체를 한 번에 계획하고, 위 세 조정값은 쓰지 않습니다.\n" +
             "Tactical: 연구용 새 룰(Assets/ResearchEnemyPlanner/Tac). 유닛 하나씩 설 수 있는 칸과 그 칸의 공격을 점수로 매겨 고릅니다. " +
             "위 세 조정값과 아래 프리셋은 쓰지 않습니다.\n" +
             "TacticalReckless: 같은 룰의 무모한 성격(잃는 것을 절반으로 보고 전진을 1.5배로 봅니다).\n" +
-            "TacticalCautious: 같은 룰의 신중한 성격(잃는 것을 1.5배로 보고 전진을 0.7배로 봅니다).")]
+            "TacticalCautious: 같은 룰의 신중한 성격(잃는 것을 1.5배로 보고 전진을 0.7배로 봅니다).\n" +
+            "TacticalLlmReckless: Tactical 룰이 고른 최고점에서 100‰ 안의 후보 가운데 무모한 성격의 지시문을 받은 로컬 LLM이 고릅니다. " +
+            "LLM 연결(Assets/ResearchEnemyLlm)이 없거나 답이 없으면 Tactical과 같습니다.\n" +
+            "TacticalLlmCautious: 같은 방식이고 신중한 성격의 지시문을 씁니다.")]
         [SerializeField]
         private EnemyDecisionModel decisionModel = EnemyDecisionModel.Utility;
 

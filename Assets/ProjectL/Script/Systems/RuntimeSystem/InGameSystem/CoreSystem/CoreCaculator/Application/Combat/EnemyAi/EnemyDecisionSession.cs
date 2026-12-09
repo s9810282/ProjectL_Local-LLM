@@ -69,16 +69,17 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                         decision => _selected = decision,
                         () => SelectUtility(input, movementRules, settings, sideCache), waiting => _waiting = waiting)
                     // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md)
+                    // 2026-12-09: 새 룰의 LLM 종류가 LLM의 답을 기다리는 동안 기다림 표시를 켠다(LLMTest/docs/2026-12-09-tac-llm-unity-design.md FU3).
                     : EnemyTactical.EnemyTactical.Handles(settings.DecisionModel)
                         ? EnemyTactical.EnemyTactical.Steps(input, movementRules, settings.DecisionModel, sideCache, Diagnostics,
                             decision => _selected = decision,
-                            () => SelectUtility(input, movementRules, settings, sideCache))
+                            () => SelectUtility(input, movementRules, settings, sideCache), waiting => _waiting = waiting)
                     : SelectUtility(input, movementRules, settings, sideCache)).GetEnumerator();
         }
 
         public bool IsReady => _selected != null;
         /// <summary>
-        /// 결정이 다른 스레드의 계산을 기다리는 중이다(연구 저장소 전용, 턴 계획 AI만). 이때 <see cref="Step"/>을 더 불러도 진행하지 않으므로
+        /// 결정이 다른 스레드의 계산을 기다리는 중이다(연구 저장소 전용, 턴 계획 AI와 새 룰의 LLM 종류만). 이때 <see cref="Step"/>을 더 불러도 진행하지 않으므로
         /// 준비하는 쪽은 그 프레임을 멈춰도 된다.
         /// </summary>
         public bool IsWaiting => _waiting;

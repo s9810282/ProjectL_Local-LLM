@@ -181,6 +181,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             internal bool Could;
             internal bool Struck;
             internal WeakReference<EnemyDecisionSideCache> Cache;
+            // 고르는 층(LLM)의 오류가 이어진 수. 전투 동안 이어진다(설계 2026-12-09 FU3).
+            internal int Errors;
         }
 
         private static readonly object Gate = new object();
@@ -210,6 +212,8 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
                     Battles.Clear();
                     memory = new Memory();
                     Battles.Add(battle, memory);
+                    // 고르는 층이 기억해 둔 LLM의 답도 전투 동안만 둔다(설계 2026-12-09 FU3). 룰만 쓰는 종류에서는 비어 있다.
+                    TacPicker.Forget();
                 }
                 else if (!sameTurn)
                 {
@@ -234,10 +238,31 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             }
         }
 
-        /// <summary>전투별 기억을 모두 버린다(시험 · 측정 도구가 판을 새로 시작할 때).</summary>
+        /// <summary>
+        /// 고르는 층(LLM)의 오류가 이어진 수(설계 2026-12-09 FU3). 전투 동안 이어지고, 읽을 수 있는 답이 오면 0으로 돌아간다.
+        /// 턴 상태와 달리 준비가 취소된 세션에서도 되돌리지 않는다(답이 없는 LLM을 같은 판에서 다시 기다리지 않게).
+        /// </summary>
+        internal static int Errors(TacTurn turn)
+        {
+            lock (Gate) return Battles.TryGetValue(turn.BattleInstanceId, out var memory) ? memory.Errors : 0;
+        }
+
+        /// <summary>요청 하나의 결과를 센다: 읽을 수 있는 답이면 0으로, 오류면 하나 더한다. 고친 뒤의 수를 돌려준다.</summary>
+        internal static int Answered(TacTurn turn, bool ok)
+        {
+            lock (Gate)
+            {
+                if (!Battles.TryGetValue(turn.BattleInstanceId, out var memory)) return 0;
+                memory.Errors = ok ? 0 : memory.Errors + 1;
+                return memory.Errors;
+            }
+        }
+
+        /// <summary>전투별 기억을 모두 버린다(시험 · 측정 도구가 판을 새로 시작할 때). 고르는 층이 기억해 둔 답도 함께 버린다.</summary>
         internal static void Forget()
         {
             lock (Gate) Battles.Clear();
+            TacPicker.Forget();
         }
     }
 }

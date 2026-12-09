@@ -96,6 +96,16 @@ namespace ProjectL.Tests.CoreIntegration
             // 새 룰의 기믹 읽기(설계 §12 GH6): RESEARCH_DUMP_TAC_HAZARD=0이면 끈다(기믹 읽기를 넣기 전과 같은 결정). 그 밖에는 켠다.
             bool tacHazard = Environment.GetEnvironmentVariable("RESEARCH_DUMP_TAC_HAZARD") != "0";
             ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacValues.ReadHazards = tacHazard;
+            // LLM 고르는 층(LLMTest/docs/2026-12-09-tac-llm-unity-design.md FU9, 종류 TacticalLlmReckless · TacticalLlmCautious).
+            // RESEARCH_DUMP_TAC_ORACLE=<이름>이면 그 가짜 묻는 길(TacFakeOracle: safest · boldest · first · garbage · mixed)로 묻는다.
+            // 비었거나 none이면 묻는 길을 비운다(고르는 층은 묻지 않고 룰의 선택을 둔다. Tactical과 같은 결정이어야 한다).
+            // RESEARCH_DUMP_TAC_SCREEN=1이면 결정 기록에 정해진 순서의 화면 글자를 싣는다(시뮬레이터의 화면과 견준다). 결정은 바뀌지 않는다.
+            string tacOracle = Environment.GetEnvironmentVariable("RESEARCH_DUMP_TAC_ORACLE");
+            if (string.IsNullOrEmpty(tacOracle)) tacOracle = "none";
+            bool tacScreen = Environment.GetEnvironmentVariable("RESEARCH_DUMP_TAC_SCREEN") == "1";
+            var tacAskBefore = ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacOracle.Ask;
+            bool tacScreenBefore =
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacPicker.RecordScreen;
             var settings = new EnemyDecisionSettings(tuned.AttackCandidateLimit, tuned.MoveCandidateLimit, tuned.RefinedMoveLimit,
                 tuned.FollowupAimLimit, tuned.ActorPreviewLimit, tuned.DecisionPreviewLimit, tuned.AlternateRouteNodeLimit,
                 tuned.DeathTradeThresholdPercent, tuned.ThreatAversionPercent, tuned.NextTurnApproachPercent, model, style);
@@ -103,6 +113,7 @@ namespace ProjectL.Tests.CoreIntegration
             File.WriteAllText(Path.Combine(folder, "meta.json"), DumpObj(
                 "tunedDecisionModel", DumpStr(tuned.DecisionModel.ToString()), "decisionModel", DumpStr(settings.DecisionModel.ToString()),
                 "tacHazard", tacHazard ? "true" : "false",
+                "tacOracle", DumpStr(tacOracle), "tacScreen", tacScreen ? "true" : "false",
                 "style", DumpStyleJson(style),
                 "attackCandidateLimit", DumpNum(settings.AttackCandidateLimit), "moveCandidateLimit", DumpNum(settings.MoveCandidateLimit),
                 "refinedMoveLimit", DumpNum(settings.RefinedMoveLimit), "followupAimLimit", DumpNum(settings.FollowupAimLimit),
@@ -128,6 +139,11 @@ namespace ProjectL.Tests.CoreIntegration
                 };
             try
             {
+            // 가짜 묻는 길과 화면 싣기는 이 내보내기 동안만 건다(끝나면 아래 finally가 되돌린다). 모르는 이름이면 여기서 예외로 멈춘다.
+            ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacOracle.Ask =
+                tacOracle == "none" ? null
+                : ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacFakeOracle.Of(tacOracle);
+            ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacPicker.RecordScreen = tacScreen;
             using (var decisions = new StreamWriter(Path.Combine(folder, "decisions.jsonl"), false, new UTF8Encoding(false)))
             using (var definitions = new StreamWriter(Path.Combine(folder, "definitions.jsonl"), false, new UTF8Encoding(false)))
             using (var players = new StreamWriter(Path.Combine(folder, "player_actions.jsonl"), false, new UTF8Encoding(false)))
@@ -158,6 +174,9 @@ namespace ProjectL.Tests.CoreIntegration
             finally
             {
                 EnemyTurnPlanner.ObserveRerank = null;
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacOracle.Ask = tacAskBefore;
+                ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.Application.Combat.EnemyTactical.TacPicker.RecordScreen =
+                    tacScreenBefore;
             }
             File.WriteAllLines(Path.Combine(folder, "runs.tsv"), runLines, new UTF8Encoding(false));
             TestContext.Out.WriteLine($"research dump: {total} decisions, {errors.Count} errors -> {folder}");
@@ -518,9 +537,11 @@ namespace ProjectL.Tests.CoreIntegration
         }
 
         // 새 룰 tac의 종류 이름(대소문자 무시)이면 그 종류, 아니면 null. 환경 변수 RESEARCH_DUMP_MODEL과 결정 줄의 tac 칸이 함께 쓴다.
+        // 2026-12-09: LLM 고르는 층의 종류 둘(TacticalLlmReckless · TacticalLlmCautious)도 새 룰의 종류다.
         private static EnemyDecisionModel? DumpTacModel(string name)
         {
-            foreach (var model in new[] { EnemyDecisionModel.Tactical, EnemyDecisionModel.TacticalReckless, EnemyDecisionModel.TacticalCautious })
+            foreach (var model in new[] { EnemyDecisionModel.Tactical, EnemyDecisionModel.TacticalReckless, EnemyDecisionModel.TacticalCautious,
+                         EnemyDecisionModel.TacticalLlmReckless, EnemyDecisionModel.TacticalLlmCautious })
                 if (string.Equals(name, model.ToString(), StringComparison.OrdinalIgnoreCase)) return model;
             return null;
         }

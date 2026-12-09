@@ -13,7 +13,11 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.C
         // 연구 저장소 전용 연결: 새 룰 tac (LLMTest/docs/2026-12-08-tac-core-port-design.md). 유닛 하나씩 칸 × 조준을 매기는 룰과 그 성격 둘.
         Tactical = 2,
         TacticalReckless = 3,
-        TacticalCautious = 4
+        TacticalCautious = 4,
+        // 연구 저장소 전용 연결: 새 룰 위의 LLM 고르는 층 (LLMTest/docs/2026-12-09-tac-llm-unity-design.md FU1).
+        // 바닥 룰은 Tactical이고, 허용 범위 안에서 그 성격의 지시문을 받은 LLM이 고른다. 묻는 길이 비어 있으면 Tactical과 같다.
+        TacticalLlmReckless = 5,
+        TacticalLlmCautious = 6
     }
 
     /// <summary>
