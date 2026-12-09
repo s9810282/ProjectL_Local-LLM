@@ -67,8 +67,24 @@
 | `TacFakeOracle.cs` | 가짜 묻는 길(하네스 · 결정 내보내기용. 게임은 부르지 않는다): 덜 맞는 쪽 `safest`, 앞서는 쪽 `boldest`, 늘 첫 별칭 `first`, 못 읽을 답 `garbage`, 요청 오류 `refuse`, 답 없음 `silent`, 화면마다 넷을 섞는 `mixed`. 같은 규칙이 `tools/core_tac_compare.py`에 있다 | 시험의 가짜 실행기 |
 | `TacJsonReader.cs` | 작은 JSON 읽기와 글자 적기(JSON 라이브러리를 쓰지 않는다). 받아들이는 글자를 파이썬 `json.loads`에 맞췄다. LLM의 답과 가짜 묻는 길이 쓴다 | `json` |
 
+- `TacOracle`에는 Unity 쪽이 채우는 자리가 셋 있다: `Ask`(묻는 길), `Notice`(알림 한 줄), `Decided`(고르는 층을 지난 결정 하나의 JSON 글자. 12-09 RB-f2.2에서 더했다. 겹쳐 그리기와 기록이 채택 · 갈림 · 룰 복귀를 보이는 데 쓴다. 결정에는 쓰이지 않고 받는 쪽의 예외는 삼킨다).
 - `EnemyTactical.cs`의 유닛 하나의 결정은 셋으로 나뉘었다: `Weigh`(후보와 룰의 선택) → `Layer`(고르는 층. LLM의 답을 기다릴 수 있다) → `Settle`(기록). LLM이 아닌 종류는 `Layer`에서 지금까지처럼 `EnemyTactical.Pick`을 지나고 멈추지 않는다.
 - `TacTurn.cs`의 전투별 기억(`TacBattles`)에 고르는 층의 오류가 이어진 수가 더 있다. 새 전투가 시작하면 기억해 둔 LLM의 답도 비운다.
+
+LLM을 게임에 잇는 Unity 쪽 코드(`Assets/ResearchEnemyLlm/`, 2026-12-09 RB-f2.2, [설계와 실행 기록](../docs/2026-12-09-tac-llm-unity-design.md) FU5 · §9.5). 어셈블리가 둘이다:
+
+| 파일 | 어셈블리 | 하는 일 |
+|---|---|---|
+| `ResearchLlmHost.cs` | `ProjectL.Research.Llm`(패키지 없이도 컴파일된다) | 본체. 게임이 시작할 때 `TacOracle.Ask`를 채우고, 요청을 줄에 세워 실행기에 하나씩 보내고, 답이 오면 Core의 표를 채운다. 모델은 첫 요청 때 올린다. 실행 때 게임 오브젝트 하나를 만든다(씬 · 프리팹은 그대로) |
+| `ResearchLlmBackend.cs` | 같음 | 실행기의 자리(`IResearchLlmBackend`)와 이름으로 찾는 목록, 가짜 실행기(`same` · `first` · `garbage`. LLM 없이 기다림 · 겹쳐 그리기 · 기록의 흐름을 본다) |
+| `ResearchLlmConfig.cs` | 같음 | 설정: 어떻게 돌릴지, 모델 파일, 기록 폴더. 요청 조건(온도 0 · 씨앗 42 · 200 토큰 · 프롬프트 캐시 끔)과 GPU 층 99 · 문맥 8192는 측정에 쓴 값으로 고정 |
+| `ResearchLlmLog.cs` | 같음 | 기록 파일: `meta.json`, `requests.jsonl`(요청마다 지시문의 SHA256 · 화면 · 형식 · 답 · 시간), `decisions.jsonl`(고르는 층을 지난 결정마다) |
+| `ResearchLlmOverlay.cs` | 같음 | 겹쳐 그리기(IMGUI, 왼쪽 위. F9로 끄고 켠다)와 에디터 메뉴 `ProjectL/Research/LLM 묻는 길` |
+| `LlmUnity/ResearchLlmUnityBackend.cs` | `ProjectL.Research.Llm.LlmUnity`(**LLM for Unity 패키지 `ai.undream.llm` 3.x가 있을 때만 컴파일된다**) | 패키지로 LLM을 부르는 실행기. 패키지의 `LLM` 컴포넌트가 모델을 올리고, 그 서비스에 LlamaLib 에이전트를 만들어 확인 프로그램(`llm_probe`)과 같은 호출을 한다 |
+| `link.xml` | — | IL2CPP 빌드가 두 어셈블리를 걷어내지 않게 한다(빌드에서의 확인은 하지 않았다) |
+
+- 묻는 길을 비워 두는 때(Core는 룰의 선택을 둔다): 꺼 둠, 패키지가 없음, 모델 파일이 없음, 실행기가 모델을 올리지 못함. 그때 콘솔에 `[새 룰 LLM]` 한 줄이 남는다.
+- **12-09 현재 패키지를 설치하지 않았다.** 패키지 쪽 파일은 패키지의 소스에서 읽은 시그니처로 썼고 진짜 형에 대고 컴파일한 적이 없다(설치 뒤 RB-f2.3에서 확인한다).
 
 기존 파일에 넣은 연결 줄(`hooks.patch`):
 
@@ -112,7 +128,14 @@ LLM 고르는 층의 연결 줄(2026-12-09, 같은 `hooks.patch`. 위 표의 파
 
 새 룰 tac(2026-12-08): 같은 **Decision Model** 칸에서 `Tactical`(기준)·`TacticalReckless`(무모)·`TacticalCautious`(신중)를 고른다. Planner Preset 칸과 위의 세 조정값은 쓰지 않는다. 콘솔 줄은 남기지 않는다. 끝나면 원래 값으로 되돌린다. 값은 게임 시작 때 한 번 읽으므로 재생을 누르기 전에 바꾼다. 12-08 현재 에셋의 값은 `TurnPlanner`다.
 
-LLM 고르는 층(2026-12-09): 같은 칸에 `TacticalLlmReckless`·`TacticalLlmCautious`가 있다. **지금은 고를 수 있지만 LLM에 묻지 않는다**: 묻는 길(`TacOracle.Ask`)을 채우는 Unity 쪽 폴더(`Assets/ResearchEnemyLlm/`, 설계 문서의 RB-f2.2)가 아직 없어서 `Tactical`과 같은 수를 둔다.
+LLM 고르는 층(2026-12-09): 같은 칸에 `TacticalLlmReckless`·`TacticalLlmCautious`가 있다. 묻는 길(`TacOracle.Ask`)은 Unity 쪽 폴더 `Assets/ResearchEnemyLlm/`이 게임이 시작할 때 채운다.
+
+- **LLM for Unity 패키지가 없으면 묻지 않는다**(지금 상태): `Tactical`과 같은 수를 둔다.
+- 어떻게 돌릴지는 에디터 메뉴 `ProjectL/Research/LLM 묻는 길`에서 고른다(이 PC의 에디터 설정에 남고, 재생을 누를 때 읽는다): `패키지로 묻기 (기본)` · `가짜: 늘 같은 후보 → 채택` · `가짜: 늘 첫 후보 → 두 순서가 갈림` · `가짜: 못 읽을 답 → 오류` · `끔 (룰의 선택)`. 가짜는 패키지 없이 돈다.
+- 실행 인자(빌드, 또는 인자를 주고 띄운 에디터. 메뉴보다 먼저다): `-researchLlm auto|off|fake:규칙[:ms]`, `-researchLlmModel 모델파일`, `-researchLlmLog 폴더|off`, `-researchLlmOverlay off`, `-researchLlmReason on`(이유 문장), `-researchLlmGpuLayers N`.
+- 모델 파일은 실행 인자 → 환경 변수 `RESEARCH_LLM_MODEL` → (에디터에서만) `LLMTest/config/llm_runner.json`의 `model` 순서로 찾는다. 측정에 쓴 파일을 그대로 가리킨다.
+- 기록은 에디터에서 `LLMTest/results/unity_llm/날짜_시각/`에 남는다(첫 요청이 올 때 만든다. LLM 종류로 돌지 않은 재생은 폴더를 남기지 않는다).
+- 화면 왼쪽 위의 겹쳐 그리기가 상태(모델 올리는 중 · 묻는 중 n초)와 최근 결정(채택 · 갈림 · 오류)을 보인다. F9로 끄고 켠다.
 
 성향 바꾸기(2026-11-18, [Core 이식 설계](../docs/2026-11-18-core-turn-planner-port-design.md) §11):
 

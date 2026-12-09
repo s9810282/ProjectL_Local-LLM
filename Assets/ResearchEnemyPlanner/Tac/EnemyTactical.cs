@@ -434,6 +434,32 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
             pick.WriteJson(text);
             _picks.Add(text.ToString());
             deciding.Chosen = pick.Chosen;
+            Announce(deciding, pick, text.ToString());
+        }
+
+        /// <summary>
+        /// 고르는 층을 지난 결정 하나를 받는 자리(<see cref="TacOracle.Decided"/>)에 알린다. 받는 쪽(Unity의 겹쳐 그리기 · 기록)이 없으면 아무 일도 없다.
+        /// 결정은 이미 정해진 뒤이고, 받는 쪽의 예외는 삼킨다(알림이 결정을 바꾸거나 세션을 멈추지 않는다).
+        /// </summary>
+        private void Announce(TacDeciding deciding, TacPicker.Pick pick, string pickJson)
+        {
+            var listener = TacOracle.Decided;
+            if (listener == null) return;
+            try
+            {
+                var chosen = pick.Chosen ?? deciding.Rule;
+                var text = new StringBuilder(pickJson.Length + 128);
+                text.Append("{\"name\":");
+                TacJsonReader.Quote(text, TacScreen.NameOf(deciding.Unit.CharacterKey));
+                text.Append(",\"llm\":\"").Append(_llm).Append("\",\"action\":\"").Append(TacScreen.ActionOf(chosen));
+                text.Append("\",\"picked\":").Append(TacJson.Bool(!ReferenceEquals(chosen, deciding.Rule)));
+                text.Append(",\"pick\":").Append(pickJson).Append('}');
+                listener(text.ToString());
+            }
+            catch (Exception)
+            {
+                // 알림을 받는 쪽의 문제다. 결정은 그대로 둔다.
+            }
         }
 
         /// <summary>유닛 하나의 결정의 셋째 부분: 무엇을 어떻게 정했는지 남긴다(시뮬레이터 <c>_record</c>가 남기는 것). 둘 후보를 돌려준다.</summary>

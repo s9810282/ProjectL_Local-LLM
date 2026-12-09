@@ -2371,6 +2371,8 @@ public static class HarnessProgram
         public List<string> Lines = new List<string>();
         public SortedDictionary<string, int> Picks = new SortedDictionary<string, int>();
         public int Decisions, Rejects, Fallbacks, Requests, Cached, Calls, Waits;
+        // 고르는 층을 지난 결정을 받는 자리(TacOracle.Decided)가 불린 수, 그 글자의 꼴이 틀린 수, 결정 기록에 남은 고르는 층의 줄 수.
+        public int Decided, DecidedBad, PickCount;
         public bool WaitingLeft, Abandoned;
         public string Failure;
     }
@@ -2429,6 +2431,13 @@ public static class HarnessProgram
                     void Report(string kind, string fake, TacLlmResult run, string note)
                     {
                         if (run.Failure != null || run.Rejects > 0 || run.Fallbacks > 0 || run.WaitingLeft) problems++;
+                        // 고르는 층을 지난 결정마다 받는 자리가 한 번씩 불렸고(기록의 줄 수와 같다) 글자의 꼴이 맞아야 한다.
+                        if (run.Decided != run.PickCount || run.DecidedBad > 0)
+                        {
+                            problems++;
+                            Console.WriteLine($"     Decided {run.Decided} (bad {run.DecidedBad}) but the records hold {run.PickCount} picks.");
+                        }
+                        totals["decided"] = (totals.TryGetValue("decided", out int d) ? d : 0) + run.Decided;
                         foreach (var pair in run.Picks) totals[pair.Key] = totals.TryGetValue(pair.Key, out int n) ? n + pair.Value : pair.Value;
                         totals["waits"] = (totals.TryGetValue("waits", out int w) ? w : 0) + run.Waits;
                         totals["cached"] = (totals.TryGetValue("cached", out int c) ? c : 0) + run.Cached;
@@ -2469,6 +2478,13 @@ public static class HarnessProgram
                             totals["cached"] = (totals.TryGetValue("cached", out int known) ? known : 0) + ghost.Cached;
                             note = same ? $"replay same, calls {ghost.Calls}, cached {ghost.Cached}"
                                 : $"REPLAY DIFF (calls {run.Calls} → {ghost.Calls}, requests {ghost.Requests}, cached {ghost.Cached})";
+                            // 결정을 받는 쪽(Unity의 겹쳐 그리기 · 기록)이 예외를 내도 결정은 그대로여야 한다.
+                            var thrown = TacLlmRun(id, seed, input, kind, fake, turns, throwing: true);
+                            bool swallowed = run.Actions.SequenceEqual(thrown.Actions) && thrown.Failure == null && thrown.Fallbacks == 0 &&
+                                thrown.Decided == thrown.PickCount;
+                            if (!swallowed) problems++;
+                            else totals["listener threw"] = (totals.TryGetValue("listener threw", out int t) ? t : 0) + thrown.Decided;
+                            note += swallowed ? ", listener exception swallowed" : ", LISTENER EXCEPTION CHANGED THE RUN";
                         }
                         // ④ 기다리던 세션을 버리고 같은 판에서 다시 열어도 걸려 있던 요청을 이어 본다(새로 묻지 않는다).
                         if (fake.StartsWith("slow:"))
@@ -2498,7 +2514,7 @@ public static class HarnessProgram
         Console.WriteLine("totals: " + string.Join(" ", totals.Select(p => p.Key + "=" + p.Value)) + $" notices={notices}");
         // 모든 길을 한 번 이상 지났는가: 채택, 불일치, 못 읽은 답, 요청 오류, 시간 초과, 오류가 이어져 그만 묻기, 기다림, 기억해 둔 답, 버린 세션.
         foreach (string need in new[] { "adopted", "disagree", "single", "error:parse", "error:request", "error:timeout", "skip:errors",
-                     "skip:no_oracle", "waits", "cached", "abandoned" })
+                     "skip:no_oracle", "waits", "cached", "abandoned", "decided", "listener threw" })
             if (!totals.TryGetValue(need, out int count) || count == 0)
             {
                 problems++;
@@ -2519,7 +2535,7 @@ public static class HarnessProgram
     /// 세션이 기다리는 동안에는 1ms 쉬고 다시 본다(게임이 프레임을 넘기는 것과 같다).
     /// </summary>
     static TacLlmResult TacLlmRun(string id, int seed, CombatCommandInput input, EnemyDecisionModel kind, string fake, int turns,
-        bool ghost = false, bool abandon = false)
+        bool ghost = false, bool abandon = false, bool throwing = false)
     {
         var rules = EnemyAiBenchmarkFixtures.Rules;
         var result = new TacLlmResult();
@@ -2530,6 +2546,32 @@ public static class HarnessProgram
         {
             result.Calls++;
             return inner(system, user, schema);
+        };
+        // 고르는 층을 지난 결정을 받는 자리: 불린 수를 세고 글자의 꼴을 본다. throwing이면 받는 쪽이 예외를 낸다(Core가 삼켜야 한다).
+        TacOracle.Decided = json =>
+        {
+            result.Decided++;
+            try
+            {
+                using var parsed = System.Text.Json.JsonDocument.Parse(json);
+                var root = parsed.RootElement;
+                string action = root.GetProperty("action").GetString();
+                string how = root.GetProperty("pick").GetProperty("how").GetString();
+                bool known = root.GetProperty("name").GetString().StartsWith("Unit_") &&
+                    (root.GetProperty("llm").GetString() == "reckless" || root.GetProperty("llm").GetString() == "cautious") &&
+                    (action == "wait" || action == "attack" || action == "move" || action == "move_attack") &&
+                    (root.GetProperty("picked").ValueKind == System.Text.Json.JsonValueKind.True ||
+                     root.GetProperty("picked").ValueKind == System.Text.Json.JsonValueKind.False) &&
+                    (how == "single" || how == "adopted" || how == "disagree" || how == "error" || how == "skip");
+                // 룰과 다른 수를 뒀다고 알리는 것은 채택됐거나 묶음이 하나일 때뿐이어야 한다(나머지는 룰의 선택이다).
+                if (root.GetProperty("picked").GetBoolean() && how != "adopted") known = false;
+                if (!known) result.DecidedBad++;
+            }
+            catch (Exception)
+            {
+                result.DecidedBad++;
+            }
+            if (throwing) throw new InvalidOperationException("받는 쪽의 예외(확인용)");
         };
         var settings = new EnemyDecisionSettings(decisionModel: kind);
         var cache = new EnemyDecisionSideCache();
@@ -2621,6 +2663,7 @@ public static class HarnessProgram
         // ghost · abandon 실행의 줄은 견줌 기록에 넣지 않는다(같은 판의 되풀이다).
         if (ghost || abandon) result.Lines.Clear();
         TacOracle.Ask = null;
+        TacOracle.Decided = null;
         return result;
     }
 
@@ -2636,6 +2679,7 @@ public static class HarnessProgram
             if (how == "skip") Add("skip:" + pick.GetProperty("skip").GetString());
             else if (how == "error") Add("error:" + pick.GetProperty("error").GetString());
             else Add(how);
+            result.PickCount++;
             result.Requests += pick.GetProperty("requests").GetInt32();
             result.Cached += pick.GetProperty("cached").GetInt32();
         }

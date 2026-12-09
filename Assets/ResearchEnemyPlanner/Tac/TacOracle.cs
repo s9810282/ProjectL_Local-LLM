@@ -104,5 +104,13 @@ namespace ProjectL.Systems.RuntimeSystem.InGameSystem.CoreSystem.CoreCaculator.A
         /// Core는 Unity를 참조하지 않으므로 콘솔에 적는 일은 받는 쪽이 한다.
         /// </summary>
         public static Action<string> Notice;
+
+        /// <summary>
+        /// 고르는 층을 지난 결정 하나를 받는 자리(없어도 된다. 2026-12-09 설계 문서 §9.5). LLM 종류에서 유닛 하나의 고르기가 끝날 때마다
+        /// JSON 글자 하나로 부른다: <c>{"name":화면의 유닛 이름,"llm":성격,"action":둔 후보의 행동,"picked":고른 후보가 룰의 선택과 다른가,"pick":{…}}</c>.
+        /// <c>pick</c>은 결정 기록의 <c>picks</c> 한 줄과 같다(<c>how</c>가 single · adopted · disagree · error · skip). 겹쳐 그리기와 기록 파일이
+        /// "LLM의 답이 채택됐나 · 갈렸나 · 룰로 돌아갔나"를 보이는 데 쓴다. 결정에는 쓰이지 않는다. 받는 쪽의 예외는 삼킨다.
+        /// </summary>
+        public static Action<string> Decided;
     }
 }

@@ -1,0 +1,17 @@
+{
+    "name": "ProjectL.Research.Llm",
+    "rootNamespace": "ProjectL.Research.Llm",
+    "references": [
+        "ProjectL.Core.Application",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

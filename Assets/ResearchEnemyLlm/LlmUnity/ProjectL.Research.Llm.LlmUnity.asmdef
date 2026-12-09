@@ -1,0 +1,25 @@
+{
+    "name": "ProjectL.Research.Llm.LlmUnity",
+    "rootNamespace": "ProjectL.Research.Llm",
+    "references": [
+        "ProjectL.Research.Llm",
+        "undream.llmunity.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "RESEARCH_LLM_UNITY"
+    ],
+    "versionDefines": [
+        {
+            "name": "ai.undream.llm",
+            "expression": "[3.0.0,4.0.0)",
+            "define": "RESEARCH_LLM_UNITY"
+        }
+    ],
+    "noEngineReferences": false
+}
