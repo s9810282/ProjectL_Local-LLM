@@ -1,0 +1,22 @@
+# 옛 출력 확인 — 저장된 `tac` 기록(씨앗 9, 상대 `rush`)과 지금 코드의 수
+
+| 판 | 저장 기록 | 지금 코드 | 수가 모두 같음 |
+|---|---|---|---|
+| P20 | player_win 3라운드, 수 23개 | player_win 3라운드, 수 23개 | 예 |
+| P21 | enemy_win 9라운드, 수 80개 | enemy_win 9라운드, 수 80개 | 예 |
+| P22 | enemy_win 8라운드, 수 79개 | enemy_win 8라운드, 수 79개 | 예 |
+| P23 | enemy_win 6라운드, 수 65개 | enemy_win 6라운드, 수 65개 | 예 |
+| P24 | enemy_win 8라운드, 수 80개 | enemy_win 8라운드, 수 80개 | 예 |
+| P25 | player_win 4라운드, 수 43개 | player_win 4라운드, 수 43개 | 예 |
+| P26 | enemy_win 7라운드, 수 70개 | enemy_win 7라운드, 수 70개 | 예 |
+| P27 | player_win 4라운드, 수 38개 | player_win 4라운드, 수 38개 | 예 |
+| P28 | player_win 4라운드, 수 41개 | player_win 4라운드, 수 41개 | 예 |
+| P29 | enemy_win 4라운드, 수 56개 | enemy_win 4라운드, 수 56개 | 예 |
+| P30 | enemy_win 6라운드, 수 66개 | enemy_win 6라운드, 수 66개 | 예 |
+| P31 | enemy_win 7라운드, 수 72개 | enemy_win 7라운드, 수 72개 | 예 |
+| P32 | enemy_win 6라운드, 수 67개 | enemy_win 6라운드, 수 67개 | 예 |
+| P33 | enemy_win 9라운드, 수 87개 | enemy_win 9라운드, 수 87개 | 예 |
+| P34 | player_win 5라운드, 수 58개 | player_win 5라운드, 수 58개 | 예 |
+
+- 같은 판: 15/15
+{"seconds": 19, "cpu_samples": 1, "cpu_max": 30.2, "cpu_mean": 30.2, "cpu_over_90": 0}

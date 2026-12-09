@@ -1,0 +1,9 @@
+{
+ "enemy-tac:band400:rand": {
+  "picker": "rand",
+  "delta": 400,
+  "persona": null,
+  "maxGroups": 8,
+  "orders": null
+ }
+}

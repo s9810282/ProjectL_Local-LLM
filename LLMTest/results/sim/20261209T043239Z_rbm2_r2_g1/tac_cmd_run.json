@@ -1,0 +1,13 @@
+{
+ "enemy-tac:cmd:rule2": {
+  "chooser": "rule",
+  "rule": 2,
+  "doctrines": {
+   "aggressive": "reckless",
+   "balanced": "none",
+   "defensive": "cautious"
+  },
+  "orders": null,
+  "ruleText": "우리 HP 비율이 상대보다 10%p 넘게 높으면 무모, 10%p 넘게 낮으면 신중, 그 밖은 기준."
+ }
+}

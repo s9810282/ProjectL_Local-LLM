@@ -1,0 +1,22 @@
+{
+ "seed": 133,
+ "lists": 207,
+ "runner": {
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "options": {
+   "temperature": 0,
+   "seed": 42,
+   "n_predict": 200
+  },
+  "cachePrompt": false
+ },
+ "prompt": "battle.cmd.v2.txt",
+ "promptSha256": "46aab2a326efdfa3ad9482bb5ccabd8b64cab79760a37a1e7de5f0d5aee5bf62",
+ "requests": 414,
+ "cached": 0,
+ "llm_seconds": 429.4,
+ "seconds": 434.2
+}

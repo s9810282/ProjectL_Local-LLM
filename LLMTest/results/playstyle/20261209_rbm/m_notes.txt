@@ -1,0 +1,24 @@
+RB-m(느린 층: 적 턴마다 LLM이 작전을 고른다)의 출력 폴더. 설계와 실행 기록: docs/2026-12-09-tac-llm-commander-design.md
+
+RB-m1(구현과 시험, 2026-12-09). 측정은 없다.
+- m1_old_output.txt   옛 출력 확인: 저장된 tac 기록(씨앗 9 x 상대 rush) 15판을 지금 코드로 다시 두어 수가 같은지. 15/15.
+                      도구는 results/playstyle/20261208_rbj/rbj_same_moves.py old 20261207T172515Z_rbi. CPU 기록 cpu_m1_old_output.tsv.
+- m1_smoke.py         실행기 연기 확인 스크립트(P22 x rush x 씨앗 135 한 판을 LLM 지휘관으로, 답을 저장하지 않음).
+- m1_smoke.txt        그 출력. m1_smoke/ 는 그 판의 기록(tac_decisions.jsonl, tac_cmd.jsonl, tac_cmd_requests.jsonl, tac_cmd_run.json).
+                      CPU 기록 cpu_m1_smoke.tsv. 승패는 읽지 않는다.
+- *.err               표준 오류(비어 있다).
+
+RB-m2(값 정하기, 조정용 씨앗, 2026-12-09). 설계 문서 §9.3 ~ §9.4.
+- 룰 쪽 설정 일곱(씨앗 124~131, 설정마다 360판): results/sim/20261209T043239Z_rbm2_{tac,reck,caut,rand,r1,r2,r3}_g1~g5.
+  m2_tune_launch.txt(CPU cpu_m2_tune.tsv: 90%를 넘은 표본 둘 — 다른 세션의 하네스 확인과 겹친 때), m2_recheck.txt, values_m2/,
+  m2_report.txt(값, 스테이지 표, 조건문 고르기. 도구 rbm_report.py). 표는 config/tac_cmd_table.json, 고른 조건문은 3번.
+- 무작위 전환을 고친 뒤 다시 잼: results/sim/20261209T053051Z_rbm2b_rand_g1~g5. m2_tune_rand2_launch.txt, m2_recheck_rand2.txt,
+  m2_report_rand2.txt, values_m2b/(고정 셋의 재집계는 values_m2에서 복사).
+- 가름 실험(LLM): 도구 rbm_gate.py.
+  gate_seed132/      지시문 v1, 상황판 193개. m2_gate_run.txt, m2_gate_report.txt, cpu_m2_gate.tsv, gpu_m2_gate.csv.
+  gate_seed133_v2/   지시문 v2, 상황판 207개. m2_gate_v2_run.txt, m2_gate_v2_report.txt, cpu_m2_gate_v2.tsv, gpu_m2_gate_v2.csv.
+  두 번 모두 T1(두 순서 일치)은 넘고 T2(상황에 따라 고르는가)는 못 넘었다(채택된 답이 전부 무모).
+
+닫음(2026-12-09, 사용자 "닫기"). 설계 문서 §9.5.
+- 관문 T2를 두 번 못 넘어 여기서 닫았다. 지시문과 표의 고정, 시범(씨앗 134), 본 측정(씨앗 26~33)은 하지 않았다.
+- 이 폴더에 본 측정의 기록은 없다. 판정 N0~N4도 없다.

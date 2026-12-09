@@ -1,0 +1,27 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P32    tac:band100:llm:cautious rush      seed 24: enemy_win  r6  첫 적 공격 r1  대기 0.00 거리 4.8 (36.59s)
+Combat_LD_P32    tac:band100:llm:cautious rush      seed 25: enemy_win  r6  첫 적 공격 r1  대기 0.00 거리 4.8 (0.89s)
+Combat_LD_P32    tac:band100:llm:cautious plan8:c1  seed 24: player_win r5  첫 적 공격 r1  대기 0.05 거리 4.9 (34.59s)
+Combat_LD_P32    tac:band100:llm:cautious plan8:c1  seed 25: player_win r5  첫 적 공격 r1  대기 0.04 거리 5.4 (30.6s)
+Combat_LD_P32    tac:band100:llm:cautious plan8:r0:c1 seed 24: player_win r5  첫 적 공격 r1  대기 0.05 거리 4.8 (31.21s)
+Combat_LD_P32    tac:band100:llm:cautious plan8:r0:c1 seed 25: player_win r8  첫 적 공격 r1  대기 0.02 거리 5.2 (43.44s)
+Combat_LD_P33    tac:band100:llm:cautious rush      seed 24: player_win r6  첫 적 공격 r1  대기 0.00 거리 4.6 (51.57s)
+Combat_LD_P33    tac:band100:llm:cautious rush      seed 25: player_win r8  첫 적 공격 r1  대기 0.00 거리 4.1 (48.91s)
+Combat_LD_P33    tac:band100:llm:cautious plan8:c1  seed 24: player_win r4  첫 적 공격 r1  대기 0.00 거리 4.1 (14.22s)
+Combat_LD_P33    tac:band100:llm:cautious plan8:c1  seed 25: player_win r4  첫 적 공격 r1  대기 0.00 거리 3.5 (22.22s)
+Combat_LD_P33    tac:band100:llm:cautious plan8:r0:c1 seed 24: enemy_win  r14 첫 적 공격 r1  대기 0.02 거리 6.5 (120.33s)
+Combat_LD_P33    tac:band100:llm:cautious plan8:r0:c1 seed 25: player_win r6  첫 적 공격 r1  대기 0.00 거리 3.7 (37.04s)
+Combat_LD_P34    tac:band100:llm:cautious rush      seed 24: enemy_win  r10 첫 적 공격 r1  대기 0.00 거리 5.1 (58.64s)
+Combat_LD_P34    tac:band100:llm:cautious rush      seed 25: enemy_win  r10 첫 적 공격 r1  대기 0.04 거리 5.4 (68.75s)
+Combat_LD_P34    tac:band100:llm:cautious plan8:c1  seed 24: player_win r7  첫 적 공격 r1  대기 0.00 거리 3.7 (40.21s)
+Combat_LD_P34    tac:band100:llm:cautious plan8:c1  seed 25: enemy_win  r12 첫 적 공격 r1  대기 0.05 거리 5.0 (77.25s)
+Combat_LD_P34    tac:band100:llm:cautious plan8:r0:c1 seed 24: player_win r6  첫 적 공격 r1  대기 0.00 거리 4.7 (29.23s)
+Combat_LD_P34    tac:band100:llm:cautious plan8:r0:c1 seed 25: player_win r10 첫 적 공격 r1  대기 0.00 거리 5.0 (72.53s)
+
+요약
+  enemy=enemy-tac:band100:llm:cautious  player=player-plan8:c1  battles=6  enemy_win=0.167  player_win=0.833  timeout=0.0  rounds=6.17  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.024  mean_gap=4.44  player_units_lost=1.17  enemy_units_lost=6.17  seconds=36.52  enemy_flip=None  player_flip=0.848  enemy_beam_results=None  player_beam_results=3.53
+  enemy=enemy-tac:band100:llm:cautious  player=player-plan8:r0:c1  battles=6  enemy_win=0.167  player_win=0.833  timeout=0.0  rounds=8.17  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.015  mean_gap=4.98  player_units_lost=1.67  enemy_units_lost=6.33  seconds=55.63  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=3.24
+  enemy=enemy-tac:band100:llm:cautious  player=player-rush  battles=6  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=7.67  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.006  mean_gap=4.8  player_units_lost=3.17  enemy_units_lost=4.83  seconds=44.23  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+
+결과: results\sim\20261208T161635Z_rbe3_lcaut_g5
+{"seconds": 819, "cpu_samples": 81, "cpu_max": 17.6, "cpu_mean": 10.3, "cpu_over_90": 0}

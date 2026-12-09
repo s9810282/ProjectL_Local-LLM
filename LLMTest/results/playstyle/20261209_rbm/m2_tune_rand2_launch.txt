@@ -1,0 +1,7 @@
+stamp 20261209T053051Z, 묶음 5개, 한 번에 4개
+끝 20261209T053051Z_rbm2b_rand_g1: 0 (283초)
+끝 20261209T053051Z_rbm2b_rand_g3: 0 (308초)
+끝 20261209T053051Z_rbm2b_rand_g2: 0 (331초)
+끝 20261209T053051Z_rbm2b_rand_g4: 0 (457초)
+끝 20261209T053051Z_rbm2b_rand_g5: 0 (664초)
+{"stamp": "20261209T053051Z", "jobs": {"20261209T053051Z_rbm2b_rand_g1": 0, "20261209T053051Z_rbm2b_rand_g3": 0, "20261209T053051Z_rbm2b_rand_g2": 0, "20261209T053051Z_rbm2b_rand_g4": 0, "20261209T053051Z_rbm2b_rand_g5": 0}, "seconds": 664, "cpu_samples": 66, "cpu_max": 62.9, "cpu_mean": 41.8, "cpu_over_90": 0, "mask": "0x3ff", "priority": "BelowNormal", "max_parallel": 4, "start_below": 65.0, "held_seconds": 1}

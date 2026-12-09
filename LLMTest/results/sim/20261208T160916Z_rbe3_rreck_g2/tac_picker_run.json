@@ -1,0 +1,9 @@
+{
+ "enemy-tac:band100:rule:reckless": {
+  "picker": "rule",
+  "delta": 100,
+  "persona": "reckless",
+  "maxGroups": 8,
+  "orders": null
+ }
+}

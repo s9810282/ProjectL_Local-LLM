@@ -1,0 +1,12 @@
+{
+ "folders": [
+  "results\\sim\\20261209T053051Z_rbm2b_rand_g1",
+  "results\\sim\\20261209T053051Z_rbm2b_rand_g2",
+  "results\\sim\\20261209T053051Z_rbm2b_rand_g3",
+  "results\\sim\\20261209T053051Z_rbm2b_rand_g4",
+  "results\\sim\\20261209T053051Z_rbm2b_rand_g5"
+ ],
+ "battles": 360,
+ "same": 360,
+ "seconds": 61.9
+}

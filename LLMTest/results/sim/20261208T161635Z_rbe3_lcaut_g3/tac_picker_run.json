@@ -1,0 +1,27 @@
+{
+ "enemy-tac:band100:llm:cautious": {
+  "picker": "llm",
+  "delta": 100,
+  "persona": "cautious",
+  "maxGroups": 8,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.tac.v2.cautious.txt",
+  "promptSha256": "b35472dc37f2b3823019d7ac740b9fd14402b645dab1ccf694714dc405d018bc",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "cublas",
+   "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "scores+choice"
+ }
+}

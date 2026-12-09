@@ -1,0 +1,11 @@
+enemy-tac:cmd:llm: 판이 끝남(7라운드, 이상 표시 0), 적 턴 7
+  요청 14개, 못 읽은 답 0({}), 채택 6 · 두 순서 불일치 1 · 오류 0
+  고른 작전 {'aggressive': 6, 'balanced': 1}, 턴 사이에 바꾼 횟수 2
+  요청 지연 중앙 998ms · 최대 2177ms, 입력 토큰 중앙 711 · 최대 711
+  화면 글자 길이 576, 첫 화면: {"situation":{"round":1,"own":{"units":5,"byKind":{"main":1,"heavy":1,"rider":1,"cannon":2},"hp":78,"maxHp":92,"lostLastRound":0},"player":{"units":4,"byKind":{"main":1,"heavy":1,"rider":1,"cannon":1},"hp":87,"maxHp":87,"lostLastRound":0,"main":{"hp":30,"maxHp":30}},"thisTurn":{"canAttack":4,"canAttackMain":0,"canKill":0},"nextPlayerTurn":{"reachable":5,"canDie":3},"distance":3,"objective":{"kind":"headquarters","hp":30,"maxHp":30,"threatened":false}},"candidates":[{"id":"c1","doctrine":"aggressive"},{"id":"c2","doctrine":"balanced"},{"id":"c3","doctrine":"defensive"}]}
+  첫 답: {
+  "scores": [8, 5, 2],
+  "choice": "c1"
+}
+  실행기 llamalib 2.0.5 cublas, 모델을 올린 시간 6368ms
+{"seconds": 26, "cpu_samples": 2, "cpu_max": 22.7, "cpu_mean": 18.6, "cpu_over_90": 0}

@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P29', 'Combat_LD_P30', 'Combat_LD_P31']",
+    "seeds": "2",
+    "seed_start": "24",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "tac:band100:rule:reckless",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261208T160916Z_rbe3_rreck_g4"
+  },
+  "battles": 18
+}

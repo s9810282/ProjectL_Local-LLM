@@ -1,0 +1,5 @@
+P22 [('계수로 준 ', [('룰 무모', 'enemy_win', 13), ('새 룰', 'enemy_win', 6), ('룰 신중', 'enemy_win', 10)]), ('말로 준 성', [('LLM 무모', 'enemy_win', 7), ('새 룰', 'enemy_win', 6), ('LLM 신중', 'enemy_win', 9)])]
+P25 [('계수로 준 ', [('룰 무모', 'player_win', 3), ('새 룰', 'player_win', 3), ('룰 신중', 'player_win', 3)]), ('말로 준 성', [('LLM 무모', 'player_win', 3), ('새 룰', 'player_win', 3), ('LLM 신중', 'player_win', 3)])]
+P30 [('계수로 준 ', [('룰 무모', 'enemy_win', 15), ('새 룰', 'enemy_win', 11), ('룰 신중', 'enemy_win', 13)]), ('말로 준 성', [('LLM 무모', 'enemy_win', 12), ('새 룰', 'enemy_win', 11), ('LLM 신중', 'enemy_win', 12)])]
+P34 [('계수로 준 ', [('룰 무모', 'player_win', 6), ('새 룰', 'enemy_win', 12), ('룰 신중', 'enemy_win', 20)]), ('말로 준 성', [('LLM 무모', 'player_win', 6), ('새 룰', 'enemy_win', 12), ('LLM 신중', 'enemy_win', 12)])]
+바이트 110672

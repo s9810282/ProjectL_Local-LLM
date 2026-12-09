@@ -1,0 +1,30 @@
+RB-e(새 룰 tac 위의 LLM 고르는 층)의 출력 폴더. 설계와 실행 기록: docs/2026-12-08-tac-llm-layer-design.md
+
+RB-e1(구현과 시험, 2026-12-08). 측정은 없다.
+- e1_old_output.txt   옛 출력 확인: 저장된 tac 기록(씨앗 9 x 상대 rush) 15판을 지금 코드로 다시 두어 수가 같은지. 15/15.
+                      도구는 results/playstyle/20261208_rbj/rbj_same_moves.py old 20261207T172515Z_rbi. CPU 기록 cpu_e1_old_output.tsv.
+- e1_smoke.py         실행기 연기 확인 스크립트(P22 x rush x 씨앗 123 한 판을 무모 · 신중으로 한 번씩, 폭 100, 답을 저장하지 않음).
+- e1_smoke.txt        그 출력. e1_smoke/ 는 그 두 판의 기록(tac_decisions.jsonl, tac_pick.jsonl, tac_llm_requests.jsonl, tac_picker_run.json).
+                      CPU 기록 cpu_e1_smoke.tsv(표본 14개, 최대 35.9%, 90% 넘음 없음). 승패는 읽지 않는다.
+- *.err               표준 오류(비어 있다).
+
+RB-e2(값 정하기, 조정용 씨앗, 2026-12-08 밤 ~ 12-09 새벽). 설계 문서 §10.3 ~ §10.5.
+- 폭 정하기(LLM 없음, 씨앗 118 · 119, 설정 여섯 x 90판): 기록 results/sim/20261208T133345Z_rbe2a_{game,tac,b50,b100,b200,b400}_g1~g5.
+  e2_band_launch.txt(띄운 기록, CPU cpu_e2_band.tsv · .json), e2_band_recheck.txt(다시 돌린 기록이 같은지), values_e2/(재집계 자료),
+  e2_band_report.txt(값과 폭 정하기. 도구 rbe_report.py). 정해진 폭 100.
+- 작은 가름 실험(LLM): 도구 rbe_gate.py.
+  gate_seed120/        지시문 v1, 씨앗 120, 목록 469개. e2_gate_run.txt, e2_gate_report.txt, cpu_e2_gate.tsv, gpu_e2_gate.csv.
+  gate_seed121_v2/     지시문 v2, 씨앗 121, 목록 420개. e2_gate_v2_run.txt, e2_gate_v2_report.txt, cpu_e2_gate_v2.tsv, gpu_e2_gate_v2.csv.
+  두 번 모두 S2(방향)는 넘고 S1(두 순서 일치 70%)은 못 넘었다. 저장한 답은 results/tac_llm_cache/에 있다.
+
+RB-e3(본 측정, 2026-12-09 새벽). 설계 문서 §10.6. 값 도구와 성격 지표 도구는 사용자의 눈 점검 뒤에만 본 측정 기록에 돌린다.
+- 시범(조정용 씨앗 122, 12판): results/sim/20261208T155406Z_rbe3p_llm. e3_pilot.txt, cpu_e3_pilot.tsv, gpu_e3_pilot.csv.
+- 본 측정(검증용 씨앗 24 · 25, 설정마다 90판):
+  CPU 설정 다섯 results/sim/20261208T160916Z_rbe3_{game,tac,brand,rreck,rcaut}_g1~g5. e3_main_cpu_launch.txt, cpu_e3_main_cpu.tsv · .json.
+  LLM 무모 · 신중 results/sim/20261208T161635Z_rbe3_{lreck,lcaut}_g1~g5. 스크립트 rbe_llm_run.sh, 출력 e3_main_{lreck,lcaut}_run.txt,
+  묶음마다 e3_main_<꼬리표>_g<k>.txt · cpu_e3_<꼬리표>_g<k>.tsv, GPU gpu_e3_{lreck,lcaut}.csv.
+- 기록 확인: e3_recheck_{cpu,lreck,lcaut}.txt(다시 돌려 같은지, 도구 20261207_rbd/rbd_recheck.py), 자료 values_e3/.
+  e3_replay_{lreck,lcaut}.txt(저장한 답만으로 다시 두어 같은지, 도구 rbe_replay.py).
+- 그림: rbe_page_data.py -> rbe_look.json, rbe_page_build.py + rbe_page_template.html -> index.html. 출력 e3_page_data.txt.
+- 눈 점검(2026-12-09): 사용자 "다르게 보임"(LLM 무모 대 LLM 신중). 그 뒤에 값을 냈다.
+- e3_report.txt(값 도구 rbe_report.py --judge lreck,lcaut), e3_decisions.txt(성격 지표 도구 rbe_decisions.py). 판정은 설계 문서 §10.6 ~ §10.7.

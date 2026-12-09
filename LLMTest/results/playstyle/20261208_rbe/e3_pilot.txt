@@ -1,0 +1,22 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P22    tac:band100:llm:reckless plan8:c1  seed 122: enemy_win  r10 첫 적 공격 r1  대기 0.00 거리 6.3 (116.35s)
+Combat_LD_P22    tac:band100:llm:reckless rush      seed 122: enemy_win  r7  첫 적 공격 r1  대기 0.00 거리 5.6 (63.45s)
+Combat_LD_P22    tac:band100:llm:cautious plan8:c1  seed 122: enemy_win  r8  첫 적 공격 r1  대기 0.00 거리 7.5 (110.24s)
+Combat_LD_P22    tac:band100:llm:cautious rush      seed 122: enemy_win  r7  첫 적 공격 r1  대기 0.00 거리 6.3 (67.79s)
+Combat_LD_P25    tac:band100:llm:reckless plan8:c1  seed 122: player_win r4  첫 적 공격 r1  대기 0.00 거리 4.0 (40.97s)
+Combat_LD_P25    tac:band100:llm:reckless rush      seed 122: player_win r3  첫 적 공격 r1  대기 0.00 거리 3.7 (13.43s)
+Combat_LD_P25    tac:band100:llm:cautious plan8:c1  seed 122: player_win r3  첫 적 공격 r2  대기 0.00 거리 3.8 (34.13s)
+Combat_LD_P25    tac:band100:llm:cautious rush      seed 122: player_win r5  첫 적 공격 r1  대기 0.00 거리 2.9 (24.33s)
+Combat_LD_P30    tac:band100:llm:reckless plan8:c1  seed 122: enemy_win  r5  첫 적 공격 r1  대기 0.00 거리 5.8 (60.93s)
+Combat_LD_P30    tac:band100:llm:reckless rush      seed 122: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 6.0 (79.79s)
+Combat_LD_P30    tac:band100:llm:cautious plan8:c1  seed 122: enemy_win  r18 첫 적 공격 r1  대기 0.02 거리 6.4 (196.99s)
+Combat_LD_P30    tac:band100:llm:cautious rush      seed 122: enemy_win  r6  첫 적 공격 r1  대기 0.00 거리 6.2 (42.38s)
+
+요약
+  enemy=enemy-tac:band100:llm:cautious  player=player-plan8:c1  battles=3  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=9.67  first_enemy_attack_round=1.33  never_attacked=0  enemy_hold_ratio=0.007  mean_gap=5.92  player_units_lost=2.67  enemy_units_lost=5.33  seconds=113.79  enemy_flip=None  player_flip=0.594  enemy_beam_results=None  player_beam_results=2.77
+  enemy=enemy-tac:band100:llm:cautious  player=player-rush  battles=3  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=6  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=5.14  player_units_lost=3  enemy_units_lost=5  seconds=44.83  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+  enemy=enemy-tac:band100:llm:reckless  player=player-plan8:c1  battles=3  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=6.33  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=5.37  player_units_lost=2.33  enemy_units_lost=6.33  seconds=72.75  enemy_flip=None  player_flip=0.625  enemy_beam_results=None  player_beam_results=2.82
+  enemy=enemy-tac:band100:llm:reckless  player=player-rush  battles=3  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=6.33  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=5.08  player_units_lost=2.67  enemy_units_lost=4.67  seconds=52.22  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+
+결과: results\sim\20261208T155406Z_rbe3p_llm
+{"seconds": 852, "cpu_samples": 85, "cpu_max": 44.4, "cpu_mean": 25.5, "cpu_over_90": 0}

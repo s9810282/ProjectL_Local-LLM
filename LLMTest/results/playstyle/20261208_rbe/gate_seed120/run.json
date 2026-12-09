@@ -1,0 +1,38 @@
+{
+ "seed": 120,
+ "delta": 100,
+ "lists": 469,
+ "runner": {
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "options": {
+   "temperature": 0,
+   "seed": 42,
+   "n_predict": 200
+  },
+  "cachePrompt": false
+ },
+ "prompts": {
+  "reckless": "battle.tac.v1.reckless.txt",
+  "cautious": "battle.tac.v1.cautious.txt"
+ },
+ "promptSha256": {
+  "reckless": "027755bdb95392cbbf836a23c88b0745d7b12fd8aac7130817ee93f5b565e6b9",
+  "cautious": "abd7baf6689e823b6d9b82535d108c62fc55078788bfcb1074982c78f14e5050"
+ },
+ "requests": {
+  "reckless": 934,
+  "cautious": 934
+ },
+ "cached": {
+  "reckless": 4,
+  "cautious": 4
+ },
+ "llm_seconds": {
+  "reckless": 1666.8,
+  "cautious": 1661.1
+ },
+ "seconds": 3335.2
+}

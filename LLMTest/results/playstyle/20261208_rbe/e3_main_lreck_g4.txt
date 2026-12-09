@@ -1,0 +1,27 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P29    tac:band100:llm:reckless rush      seed 24: enemy_win  r4  첫 적 공격 r1  대기 0.00 거리 4.5 (15.83s)
+Combat_LD_P29    tac:band100:llm:reckless rush      seed 25: enemy_win  r4  첫 적 공격 r1  대기 0.00 거리 4.5 (0.95s)
+Combat_LD_P29    tac:band100:llm:reckless plan8:c1  seed 24: player_win r7  첫 적 공격 r1  대기 0.00 거리 3.5 (36.04s)
+Combat_LD_P29    tac:band100:llm:reckless plan8:c1  seed 25: enemy_win  r5  첫 적 공격 r1  대기 0.00 거리 3.3 (34.95s)
+Combat_LD_P29    tac:band100:llm:reckless plan8:r0:c1 seed 24: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 4.5 (62.37s)
+Combat_LD_P29    tac:band100:llm:reckless plan8:r0:c1 seed 25: player_win r6  첫 적 공격 r1  대기 0.00 거리 3.0 (25.37s)
+Combat_LD_P30    tac:band100:llm:reckless rush      seed 24: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.9 (44.1s)
+Combat_LD_P30    tac:band100:llm:reckless rush      seed 25: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 6.6 (54.92s)
+Combat_LD_P30    tac:band100:llm:reckless plan8:c1  seed 24: enemy_win  r11 첫 적 공격 r1  대기 0.00 거리 7.2 (87.35s)
+Combat_LD_P30    tac:band100:llm:reckless plan8:c1  seed 25: enemy_win  r12 첫 적 공격 r1  대기 0.00 거리 7.1 (120.11s)
+Combat_LD_P30    tac:band100:llm:reckless plan8:r0:c1 seed 24: enemy_win  r11 첫 적 공격 r1  대기 0.00 거리 6.4 (100.93s)
+Combat_LD_P30    tac:band100:llm:reckless plan8:r0:c1 seed 25: enemy_win  r12 첫 적 공격 r1  대기 0.00 거리 6.5 (91.34s)
+Combat_LD_P31    tac:band100:llm:reckless rush      seed 24: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.8 (63.85s)
+Combat_LD_P31    tac:band100:llm:reckless rush      seed 25: enemy_win  r8  첫 적 공격 r1  대기 0.00 거리 5.4 (41.17s)
+Combat_LD_P31    tac:band100:llm:reckless plan8:c1  seed 24: enemy_win  r12 첫 적 공격 r1  대기 0.00 거리 6.7 (71.03s)
+Combat_LD_P31    tac:band100:llm:reckless plan8:c1  seed 25: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.3 (54.56s)
+Combat_LD_P31    tac:band100:llm:reckless plan8:r0:c1 seed 24: enemy_win  r10 첫 적 공격 r1  대기 0.04 거리 4.3 (63.2s)
+Combat_LD_P31    tac:band100:llm:reckless plan8:r0:c1 seed 25: player_win r5  첫 적 공격 r1  대기 0.00 거리 4.1 (32.13s)
+
+요약
+  enemy=enemy-tac:band100:llm:reckless  player=player-plan8:c1  battles=6  enemy_win=0.833  player_win=0.167  timeout=0.0  rounds=9.33  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=5.52  player_units_lost=3.5  enemy_units_lost=7.17  seconds=67.34  enemy_flip=None  player_flip=0.643  enemy_beam_results=None  player_beam_results=2.88
+  enemy=enemy-tac:band100:llm:reckless  player=player-plan8:r0:c1  battles=6  enemy_win=0.667  player_win=0.333  timeout=0.0  rounds=8.83  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.006  mean_gap=4.79  player_units_lost=3.17  enemy_units_lost=7.17  seconds=62.56  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=3.08
+  enemy=enemy-tac:band100:llm:reckless  player=player-rush  battles=6  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=7.17  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=5.46  player_units_lost=4  enemy_units_lost=4.83  seconds=36.8  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+
+결과: results\sim\20261208T161635Z_rbe3_lreck_g4
+{"seconds": 1001, "cpu_samples": 100, "cpu_max": 20.7, "cpu_mean": 9.3, "cpu_over_90": 0}
