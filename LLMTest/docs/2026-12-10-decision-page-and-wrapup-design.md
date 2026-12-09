@@ -1,6 +1,6 @@
 # 결정 기록 페이지와 문서 마감: 설계와 Task 계획 (RB-g, 2026-12-10)
 
-상태: **RB-g 끝(2026-12-10).** RB-g1 페이지: https://claude.ai/artifact/4mGUv3iko6GtpdHVciSH1x , 파일은 `results/playstyle/20261210_rbg/`(§8.2). RB-g2 문서 마감: [LLM 층 작업 정리](2026-12-10-llm-layer-results-summary.md)와 상태 줄들(§8.3). Q-V1~Q-V4는 권장대로 정해졌다. 게시된 페이지는 이 세션이 열어 보지 못했다(로컬 판만 확인). 12-10에 커밋하고 푸시했다(§8.4).
+상태: **RB-g 끝(2026-12-10).** RB-g1 페이지: https://claude.ai/artifact/4mGUv3iko6GtpdHVciSH1x , 파일은 `results/playstyle/20261210_rbg/`(§8.2). RB-g2 문서 마감: [LLM 층 작업 정리](2026-12-10-llm-layer-results-summary.md)와 상태 줄들(§8.3). Q-V1~Q-V4는 권장대로 정해졌다. 게시된 페이지는 이 세션이 열어 보지 못했다(로컬 판만 확인). 12-10에 커밋하고 푸시했다. LLM 단계 세션의 커밋 전 파일도 사용자 지시로 함께 올렸다(§8.4).
 
 - [남은 단계의 계획](2026-12-08-rule-ai-next-phases-plan.md) §6의 뼈대("판 하나의 적 턴을 따라가며 유닛마다 범위 안 후보, 룰이 고를 것, LLM이 고른 것과 이유")를 채운다.
 - 과목 주제 "룰 기반 대 로컬 LLM 판단 비교 및 **의사결정 시각화**"의 뒤쪽이다. 지금까지 "안 함"으로 남아 있었다(인계 문서 §9의 M2).
@@ -243,5 +243,17 @@
 | 그 뒤의 둘 | 이 세션의 문서, 그리고 사례 조사 문서(조사 세션이 쓴 것) |
 
 - 커밋 앞에 시험 두 파일(`test_sim_tac_llm.py`, `test_sim_tac_cmd.py`)을 고쳤다: LLM 단계의 파일(`sim/llm_policy.py`)이 없는 체크아웃에서는 오류 대신 건너뛴다. 그 파일이 있는 여기서는 그대로 돈다(전체 649건 통과, 건너뜀 1).
-- 넣지 않은 것: LLM 단계 세션의 커밋 전 파일(`sim/llm_policy.py`, `sim/run.py` · `sim/game_ai.py` · `sim/enemy/__init__.py`의 그 세션 변경, 지시문 `battle.persona.*` · `battle.neutral.*`, `config/llm_runner*.json`, `core_port/llm_probe/`, 그 세션의 문서와 결과), 인계 문서에서 그 세션이 쓴 줄, FMOD · 글꼴 · 조정 에셋의 변경, `TestResult.xml`.
-- **그래서 새로 받은 저장소에서는 LLM을 쓰는 길(`tac:band…:llm:…`, `tac:cmd:llm`)이 돌지 않는다.** 룰만 쓰는 설정과 결정 기록 페이지의 자료 도구는 돈다. 측정 기록을 실행 폴더에 남기는 `sim/run.py`의 줄도 그 세션의 커밋 전 변경이다.
+- 이때 넣지 않은 것: LLM 단계 세션의 커밋 전 파일, 인계 문서에서 그 세션이 쓴 줄, FMOD · 글꼴 · 조정 에셋의 변경, `TestResult.xml`. 그 상태로는 새로 받은 저장소에서 LLM을 쓰는 길이 돌지 않았다. 사용자에게 알리고 여쭸다.
+
+**LLM 단계 세션의 파일도 올림 (같은 날, 사용자 "그 파일도 올리기")**
+
+| 커밋 | 내용 |
+|---|---|
+| `5d002f273` | 코드: `sim/llm_policy.py`, `sim/run.py` · `sim/game_ai.py` · `sim/enemy/__init__.py`의 그 세션 변경, `tests/test_sim_llm_policy.py`, 지시문 `battle.persona.*` · `battle.neutral.*`, `config/llm_runner*.json`, `core_port/llm_probe/` |
+| 그 뒤의 둘 | 그 세션의 측정 기록(`results/llm_baseline` · `llm_cache` · `llm_compare`의 12-04 폴더, `results/playstyle/20261204_lb*` · `20261205_lbd*` · `20261206_class`, `results/sim`의 12-04 · 12-05 폴더), 그리고 그 세션의 문서 넷과 인계 문서의 그 세션 줄 |
+
+- 내용은 고치지 않고 그대로 올렸다. 파일은 12-04~07 뒤로 바뀌지 않았고, 이 세션의 측정이 그 파일들을 그대로 썼다.
+- 고친 것 하나: 인계 문서 §0의 시험 건수 줄(496건 → 649건, 약 60초). 그 세션이 쓴 줄이지만 지금 값과 달라 맞췄다.
+- `core_port/llm_probe/`의 빌드 산출물과 LlamaLib 패키지 파일(1.7GB)은 그 폴더의 `.gitignore`로 빠진다. 프로젝트 파일 `LlmProbe.csproj`는 저장소의 무시 규칙(`*.csproj`)에 걸려 따로 지정해 넣었다(다른 하네스의 프로젝트 파일과 같은 방식).
+- **이제 저장소에 LLM을 쓰는 길의 코드가 모두 있다.** 다른 PC에서 돌리려면 확인 프로그램을 빌드하고(`core_port/llm_probe/README.md`) 모델 파일을 받아 `config/llm_runner.json`의 경로를 맞춰야 한다. 저장한 답(`results/tac_llm_cache`, `results/llm_cache`)이 있어, 저장한 답만으로 측정의 판을 다시 두는 것은 모델 없이 된다.
+- 여전히 넣지 않은 것: FMOD · 글꼴 · 조정 에셋 · 시퀀스 설정의 변경, `TestResult.xml`, Unity 내보내기의 `results.xml`.
