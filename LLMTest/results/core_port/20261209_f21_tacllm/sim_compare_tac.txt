@@ -1,0 +1,252 @@
+N5      1 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N5      1 TacticalReckless    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N5      1 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N5      7 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N5      7 TacticalReckless    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N5      7 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      1 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      1 TacticalReckless    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      1 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      7 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      7 TacticalReckless    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N6      7 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N8      1 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N8      1 TacticalReckless    -             decisions  25 same action  25 same record  25 state 24/24 OK
+N8      1 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+N8      7 Tactical            -             decisions  21 same action  21 same record  21 state 20/20 OK
+N8      7 TacticalReckless    -             decisions  25 same action  25 same record  25 state 24/24 OK
+N8      7 TacticalCautious    -             decisions  21 same action  21 same record  21 state 20/20 OK
+A8      1 Tactical            -             decisions  32 same action  29 same record  26 state 28/28 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #19 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #23 행동: core ('move', 11, (6, 2)) / sim ('move', 11, (6, 0))
+A8      1 TacticalReckless    -             decisions  32 same action  29 same record  26 state 28/28 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #19 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #23 행동: core ('move', 11, (6, 2)) / sim ('move', 11, (6, 0))
+A8      1 TacticalCautious    -             decisions  31 same action  28 same record  25 state 27/27 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #18 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #22 행동: core ('move', 11, (5, 1)) / sim ('move', 11, (8, 0))
+A8      7 Tactical            -             decisions  32 same action  29 same record  26 state 28/28 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #19 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #23 행동: core ('move', 11, (6, 2)) / sim ('move', 11, (6, 0))
+A8      7 TacticalReckless    -             decisions  32 same action  29 same record  26 state 28/28 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #19 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #23 행동: core ('move', 11, (6, 2)) / sim ('move', 11, (6, 0))
+A8      7 TacticalCautious    -             decisions  31 same action  28 same record  25 state 27/27 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #6 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #18 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #22 행동: core ('move', 11, (5, 1)) / sim ('move', 11, (8, 0))
+R8      1 Tactical            -             decisions  21 same action  21 same record  13 state 20/20 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalReckless    -             decisions  23 same action  22 same record  15 state 21/21 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 행동: core ('move', 14, (6, 1)) / sim ('move', 14, (5, 1))
+R8      1 TacticalCautious    -             decisions  21 same action  21 same record  13 state 20/20 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+R8      7 Tactical            -             decisions  21 same action  21 same record  13 state 20/20 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalReckless    -             decisions  23 same action  22 same record  15 state 21/21 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 행동: core ('move', 14, (6, 1)) / sim ('move', 14, (5, 1))
+R8      7 TacticalCautious    -             decisions  21 same action  21 same record  13 state 20/20 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+X8      1 Tactical            -             decisions  28 same action  28 same record  26 state 27/27 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #26 기록: chosen [] rule [] options False win True how True held True
+X8      1 TacticalReckless    -             decisions  28 same action  28 same record  26 state 27/27 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #26 기록: chosen [] rule [] options False win True how True held True
+X8      1 TacticalCautious    -             decisions  28 same action  28 same record  26 state 27/27 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #26 기록: chosen [] rule [] options False win True how True held True
+X8      7 Tactical            -             decisions  32 same action  32 same record  26 state 31/31 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #11 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #24 기록: chosen [] rule [] options False win True how True held True
+X8      7 TacticalReckless    -             decisions  33 same action  30 same record  29 state 29/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #7 행동: core ('move', 14, (6, 0)) / sim ('move', 14, (7, 1))
+      #9 행동: core ('move', 18, (6, 1)) / sim ('move', 18, (7, 1))
+      #23 행동: core ('move', 11, (1, 0)) / sim ('attack', 11, (0, 0))
+X8      7 TacticalCautious    -             decisions  32 same action  31 same record  27 state 30/30 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #7 행동: core ('attack', 14, (4, 0)) / sim ('move', 14, (7, 1))
+      #9 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #23 기록: chosen [] rule [] options False win True how True held True
+T8      1 Tactical            -             decisions  34 same action  22 same record   2 state 17/22 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #5 턴 상태 ['pending']
+T8      1 TacticalReckless    -             decisions  40 same action  29 same record   3 state 20/28 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #5 턴 상태 ['pending']
+T8      1 TacticalCautious    -             decisions  36 same action  23 same record   3 state 17/22 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 행동: core ('move', 15, (7, 3)) / sim ('move', 15, (3, 1))
+      #5 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+T8      7 Tactical            -             decisions  34 same action  22 same record   2 state 17/22 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #5 턴 상태 ['pending']
+T8      7 TacticalReckless    -             decisions  40 same action  29 same record   3 state 20/28 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #5 턴 상태 ['pending']
+T8      7 TacticalCautious    -             decisions  36 same action  23 same record   3 state 17/22 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #4 행동: core ('move', 15, (7, 3)) / sim ('move', 15, (3, 1))
+      #5 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+H8      1 Tactical            -             decisions  28 same action  26 same record  20 state 25/25 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+H8      1 TacticalReckless    -             decisions  29 same action  25 same record  21 state 24/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 행동: core ('move', 13, (8, 0)) / sim ('move', 13, (5, 0))
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 행동: core ('attack', 14, (4, 0)) / sim ('move', 14, (5, 1))
+H8      1 TacticalCautious    -             decisions  28 same action  26 same record  20 state 25/25 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+H8      7 Tactical            -             decisions  28 same action  26 same record  19 state 25/25 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+H8      7 TacticalReckless    -             decisions  29 same action  25 same record  20 state 24/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 행동: core ('move', 13, (8, 0)) / sim ('move', 13, (5, 0))
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 행동: core ('attack', 14, (4, 0)) / sim ('move', 14, (5, 1))
+H8      7 TacticalCautious    -             decisions  28 same action  26 same record  19 state 25/25 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #5 기록: chosen [] rule [] options False win True how True held True
+      #7 기록: chosen [] rule [] options False win True how True held True
+      #9 기록: chosen [] rule [] options False win True how True held True
+      #11 기록: chosen [] rule [] options False win True how True held True
+G16     1 Tactical            -             decisions  31 same action  31 same record  31 state 30/30 OK
+G16     1 TacticalReckless    -             decisions  31 same action  31 same record  31 state 30/30 OK
+G16     1 TacticalCautious    -             decisions  31 same action  31 same record  31 state 30/30 OK
+G16     7 Tactical            -             decisions  31 same action  31 same record  31 state 30/30 OK
+G16     7 TacticalReckless    -             decisions  31 same action  31 same record  31 state 30/30 OK
+G16     7 TacticalCautious    -             decisions  31 same action  31 same record  31 state 30/30 OK
+W8      1 Tactical            -             decisions  27 same action  27 same record  27 state 26/26 OK
+W8      1 TacticalReckless    -             decisions  27 same action  27 same record  27 state 26/26 OK
+W8      1 TacticalCautious    -             decisions  27 same action  27 same record  27 state 26/26 OK
+W8      7 Tactical            -             decisions  27 same action  27 same record  27 state 26/26 OK
+W8      7 TacticalReckless    -             decisions  27 same action  27 same record  27 state 26/26 OK
+W8      7 TacticalCautious    -             decisions  27 same action  27 same record  27 state 26/26 OK
+U8      1 Tactical            -             decisions   3 same action   3 same record   3 state 2/2 OK
+U8      1 TacticalReckless    -             decisions   3 same action   3 same record   3 state 2/2 OK
+U8      1 TacticalCautious    -             decisions   3 same action   3 same record   3 state 2/2 OK
+U8      7 Tactical            -             decisions   3 same action   3 same record   3 state 2/2 OK
+U8      7 TacticalReckless    -             decisions   3 same action   3 same record   3 state 2/2 OK
+U8      7 TacticalCautious    -             decisions   3 same action   3 same record   3 state 2/2 OK
+MIX     1 Tactical            -             decisions  40 same action  40 same record  40 state 39/39 OK
+MIX     1 TacticalReckless    -             decisions  46 same action  46 same record  46 state 45/45 OK
+MIX     1 TacticalCautious    -             decisions  40 same action  40 same record  40 state 39/39 OK
+MIX     7 Tactical            -             decisions  40 same action  40 same record  40 state 39/39 OK
+MIX     7 TacticalReckless    -             decisions  46 same action  46 same record  46 state 45/45 OK
+MIX     7 TacticalCautious    -             decisions  40 same action  40 same record  40 state 39/39 OK
+TER     1 Tactical            -             decisions  36 same action  36 same record  36 state 35/35 OK
+TER     1 TacticalReckless    -             decisions  36 same action  36 same record  36 state 35/35 OK
+TER     1 TacticalCautious    -             decisions  36 same action  36 same record  36 state 35/35 OK
+TER     7 Tactical            -             decisions  36 same action  36 same record  36 state 35/35 OK
+TER     7 TacticalReckless    -             decisions  36 same action  36 same record  36 state 35/35 OK
+TER     7 TacticalCautious    -             decisions  36 same action  36 same record  36 state 35/35 OK
+STL     1 Tactical            -             decisions   7 same action   7 same record   7 state 6/6 OK
+STL     1 TacticalReckless    -             decisions   6 same action   6 same record   6 state 5/5 OK
+STL     1 TacticalCautious    -             decisions   7 same action   7 same record   7 state 6/6 OK
+STL     7 Tactical            -             decisions   7 same action   7 same record   7 state 6/6 OK
+STL     7 TacticalReckless    -             decisions   6 same action   6 same record   6 state 5/5 OK
+STL     7 TacticalCautious    -             decisions   7 same action   7 same record   7 state 6/6 OK
+합: 결정 2039/2151 같음, LLM 종류의 고르는 층 0/0 같음, 화면 글자 0/0 같음
+다른 것이 있는 묶음: 30 / 84
+{"seconds": 49, "cpu_samples": 4, "cpu_max": 69.5, "cpu_mean": 62.2, "cpu_over_90": 0}

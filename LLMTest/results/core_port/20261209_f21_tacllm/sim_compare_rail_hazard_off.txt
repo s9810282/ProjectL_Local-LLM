@@ -1,0 +1,47 @@
+R8      1 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmReckless boldest       decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 20/20 OK
+R8      1 TacticalLlmCautious safest        decisions  37 same action  37 same record  37 state 36/36 picks  37 screens 24/24 OK
+R8      1 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      1 TacticalLlmReckless mixed         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 24/24 OK
+R8      1 TacticalLlmCautious mixed         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 24/24 OK
+R8      1 TacticalLlmReckless slow:boldest  decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 20/20 OK
+R8      7 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmReckless boldest       decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 20/20 OK
+R8      7 TacticalLlmCautious safest        decisions  37 same action  37 same record  37 state 36/36 picks  37 screens 24/24 OK
+R8      7 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+R8      7 TacticalLlmReckless mixed         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 24/24 OK
+R8      7 TacticalLlmCautious mixed         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 24/24 OK
+R8      7 TacticalLlmReckless slow:boldest  decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 20/20 OK
+X8      1 TacticalLlmReckless -             decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmCautious -             decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmReckless boldest       decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 22/22 OK
+X8      1 TacticalLlmCautious safest        decisions  34 same action  34 same record  34 state 33/33 picks  34 screens 24/24 OK
+X8      1 TacticalLlmReckless first         decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmCautious garbage       decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmReckless refuse        decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmCautious silent        decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 23/23 OK
+X8      1 TacticalLlmReckless mixed         decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 20/20 OK
+X8      1 TacticalLlmCautious mixed         decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 20/20 OK
+X8      1 TacticalLlmReckless slow:boldest  decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 22/22 OK
+X8      7 TacticalLlmReckless -             decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmCautious -             decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmReckless boldest       decisions  30 same action  30 same record  30 state 29/29 picks  30 screens 23/23 OK
+X8      7 TacticalLlmCautious safest        decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+X8      7 TacticalLlmReckless first         decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmCautious garbage       decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmReckless refuse        decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmCautious silent        decisions  32 same action  32 same record  32 state 31/31 picks  32 screens 29/29 OK
+X8      7 TacticalLlmReckless mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+X8      7 TacticalLlmCautious mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+X8      7 TacticalLlmReckless slow:boldest  decisions  30 same action  30 same record  30 state 29/29 picks  30 screens 23/23 OK
+합: 결정 1296/1296 같음, LLM 종류의 고르는 층 1296/1296 같음, 화면 글자 907/907 같음
+다른 것이 있는 묶음: 0 / 44
+{"seconds": 19, "cpu_samples": 1, "cpu_max": 39.5, "cpu_mean": 39.5, "cpu_over_90": 0}

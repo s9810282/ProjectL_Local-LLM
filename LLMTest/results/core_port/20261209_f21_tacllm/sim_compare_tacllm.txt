@@ -1,0 +1,971 @@
+N5      1 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmReckless boldest       decisions  19 same action  19 same record  19 state 18/18 picks  19 screens 15/15 OK
+N5      1 TacticalLlmCautious safest        decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 15/15 OK
+N5      1 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      1 TacticalLlmReckless mixed         decisions  23 same action  23 same record  23 state 22/22 picks  23 screens 15/15 OK
+N5      1 TacticalLlmCautious mixed         decisions  23 same action  23 same record  23 state 22/22 picks  23 screens 15/15 OK
+N5      1 TacticalLlmReckless slow:boldest  decisions  19 same action  19 same record  19 state 18/18 picks  19 screens 15/15 OK
+N5      7 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmReckless boldest       decisions  19 same action  19 same record  19 state 18/18 picks  19 screens 15/15 OK
+N5      7 TacticalLlmCautious safest        decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 15/15 OK
+N5      7 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N5      7 TacticalLlmReckless mixed         decisions  23 same action  23 same record  23 state 22/22 picks  23 screens 15/15 OK
+N5      7 TacticalLlmCautious mixed         decisions  23 same action  23 same record  23 state 22/22 picks  23 screens 15/15 OK
+N5      7 TacticalLlmReckless slow:boldest  decisions  19 same action  19 same record  19 state 18/18 picks  19 screens 15/15 OK
+N6      1 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmReckless boldest       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 18/18 OK
+N6      1 TacticalLlmCautious safest        decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 18/18 OK
+N6      1 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      1 TacticalLlmReckless mixed         decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 18/18 OK
+N6      1 TacticalLlmCautious mixed         decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 18/18 OK
+N6      1 TacticalLlmReckless slow:boldest  decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 18/18 OK
+N6      7 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmReckless boldest       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 18/18 OK
+N6      7 TacticalLlmCautious safest        decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 18/18 OK
+N6      7 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 11/11 OK
+N6      7 TacticalLlmReckless mixed         decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 18/18 OK
+N6      7 TacticalLlmCautious mixed         decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 18/18 OK
+N6      7 TacticalLlmReckless slow:boldest  decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 18/18 OK
+N8      1 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmReckless boldest       decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 24/24 OK
+N8      1 TacticalLlmCautious safest        decisions  39 same action  39 same record  39 state 38/38 picks  39 screens 24/24 OK
+N8      1 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      1 TacticalLlmReckless mixed         decisions  41 same action  41 same record  41 state 40/40 picks  41 screens 24/24 OK
+N8      1 TacticalLlmCautious mixed         decisions  41 same action  41 same record  41 state 40/40 picks  41 screens 24/24 OK
+N8      1 TacticalLlmReckless slow:boldest  decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 24/24 OK
+N8      7 TacticalLlmReckless -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmCautious -             decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmReckless boldest       decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 24/24 OK
+N8      7 TacticalLlmCautious safest        decisions  39 same action  39 same record  39 state 38/38 picks  39 screens 24/24 OK
+N8      7 TacticalLlmReckless first         decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmCautious garbage       decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmReckless refuse        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmCautious silent        decisions  21 same action  21 same record  21 state 20/20 picks  21 screens 12/12 OK
+N8      7 TacticalLlmReckless mixed         decisions  41 same action  41 same record  41 state 40/40 picks  41 screens 24/24 OK
+N8      7 TacticalLlmCautious mixed         decisions  41 same action  41 same record  41 state 40/40 picks  41 screens 24/24 OK
+N8      7 TacticalLlmReckless slow:boldest  decisions  28 same action  28 same record  28 state 27/27 picks  28 screens 24/24 OK
+A8      1 TacticalLlmReckless -             decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'skip', 4, 4)] / sim [(11, 'skip', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'skip', 0, 0)] / sim [(15, 'skip', 3, 3)]
+A8      1 TacticalLlmCautious -             decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'skip', 4, 4)] / sim [(11, 'skip', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'skip', 0, 0)] / sim [(15, 'skip', 3, 3)]
+A8      1 TacticalLlmReckless boldest       decisions  30 same action  30 same record  23 state 28/29 picks  24 screens 14/20 DIFF
+      #1 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how True held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 0)] / sim [(11, 'adopted', 1, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups']: core [(15, 'adopted', 3, 3)] / sim [(15, 'adopted', 3, 3)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+A8      1 TacticalLlmCautious safest        decisions  33 same action  32 same record  26 state 31/31 picks  28 screens 15/20 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #4 행동: core ('move', 15, (2, 2)) / sim ('move', 15, (7, 3))
+      #4 고르는 층 ['listed', 'rule']: core [(15, 'adopted', 0, 4)] / sim [(15, 'adopted', 3, 4)]
+A8      1 TacticalLlmReckless first         decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'disagree', 4, 4)] / sim [(11, 'disagree', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'disagree', 0, 0)] / sim [(15, 'disagree', 3, 3)]
+A8      1 TacticalLlmCautious garbage       decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      1 TacticalLlmReckless refuse        decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      1 TacticalLlmCautious silent        decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      1 TacticalLlmReckless mixed         decisions  29 same action  29 same record  22 state 28/28 picks  24 screens 12/17 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule', 'how']: core [(11, 'disagree', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'facts.hits'] options False win True how False held True
+      #5 고르는 층 ['listed', 'rule', 'picked', 'how']: core [(15, 'adopted', 0, 4)] / sim [(15, 'disagree', 3, 3)]
+A8      1 TacticalLlmCautious mixed         decisions  29 same action  29 same record  22 state 28/28 picks  24 screens 12/17 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule', 'how']: core [(11, 'disagree', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'facts.hits'] options False win True how False held True
+      #5 고르는 층 ['listed', 'rule', 'picked', 'how']: core [(15, 'adopted', 0, 4)] / sim [(15, 'disagree', 3, 3)]
+A8      1 TacticalLlmReckless slow:boldest  decisions  30 same action  30 same record  23 state 28/29 picks  24 screens 14/20 DIFF
+      #1 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how True held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 0)] / sim [(11, 'adopted', 1, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups']: core [(15, 'adopted', 3, 3)] / sim [(15, 'adopted', 3, 3)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+A8      7 TacticalLlmReckless -             decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'skip', 4, 4)] / sim [(11, 'skip', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'skip', 0, 0)] / sim [(15, 'skip', 3, 3)]
+A8      7 TacticalLlmCautious -             decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'skip', 4, 4)] / sim [(11, 'skip', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'skip', 0, 0)] / sim [(15, 'skip', 3, 3)]
+A8      7 TacticalLlmReckless boldest       decisions  30 same action  30 same record  23 state 28/29 picks  24 screens 14/20 DIFF
+      #1 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how True held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 0)] / sim [(11, 'adopted', 1, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups']: core [(15, 'adopted', 3, 3)] / sim [(15, 'adopted', 3, 3)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+A8      7 TacticalLlmCautious safest        decisions  33 same action  32 same record  26 state 31/31 picks  28 screens 15/20 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #4 행동: core ('move', 15, (2, 2)) / sim ('move', 15, (7, 3))
+      #4 고르는 층 ['listed', 'rule']: core [(15, 'adopted', 0, 4)] / sim [(15, 'adopted', 3, 4)]
+A8      7 TacticalLlmReckless first         decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'disagree', 4, 4)] / sim [(11, 'disagree', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'disagree', 0, 0)] / sim [(15, 'disagree', 3, 3)]
+A8      7 TacticalLlmCautious garbage       decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      7 TacticalLlmReckless refuse        decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      7 TacticalLlmCautious silent        decisions  32 same action  29 same record  26 state 28/28 picks  29 screens 13/17 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('move', 11, (3, 0))
+      #1 고르는 층 ['groups', 'rule', 'picked']: core [(11, 'error', 4, 4)] / sim [(11, 'error', 1, 1)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 행동: core ('move', 15, (5, 0)) / sim ('move', 15, (2, 2))
+      #5 고르는 층 ['listed', 'rule', 'picked']: core [(15, 'error', 0, 0)] / sim [(15, 'error', 3, 3)]
+A8      7 TacticalLlmReckless mixed         decisions  29 same action  29 same record  22 state 28/28 picks  24 screens 12/17 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule', 'how']: core [(11, 'disagree', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'facts.hits'] options False win True how False held True
+      #5 고르는 층 ['listed', 'rule', 'picked', 'how']: core [(15, 'adopted', 0, 4)] / sim [(15, 'disagree', 3, 3)]
+A8      7 TacticalLlmCautious mixed         decisions  29 same action  29 same record  22 state 28/28 picks  24 screens 12/17 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how False held True
+      #1 고르는 층 ['groups', 'rule', 'how']: core [(11, 'disagree', 4, 4)] / sim [(11, 'adopted', 1, 4)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #5 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'facts.hits'] options False win True how False held True
+      #5 고르는 층 ['listed', 'rule', 'picked', 'how']: core [(15, 'adopted', 0, 4)] / sim [(15, 'disagree', 3, 3)]
+A8      7 TacticalLlmReckless slow:boldest  decisions  30 same action  30 same record  23 state 28/29 picks  24 screens 14/20 DIFF
+      #1 기록: chosen [] rule ['cell', 'aim', 'total', 'terms.gain', 'terms.next', 'terms.loss', 'facts.hits', 'facts.reach', 'facts.lost'] options True win True how True held True
+      #1 고르는 층 ['groups', 'rule']: core [(11, 'adopted', 4, 0)] / sim [(11, 'adopted', 1, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups']: core [(15, 'adopted', 3, 3)] / sim [(15, 'adopted', 3, 3)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+R8      1 TacticalLlmReckless -             decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'skip', 6, 6)] / sim [(12, 'skip', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmCautious -             decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'skip', 6, 6)] / sim [(12, 'skip', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmReckless boldest       decisions  36 same action  32 same record  25 state 31/31 picks  27 screens 21/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 6, 0)] / sim [(12, 'adopted', 6, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmCautious safest        decisions  38 same action  37 same record  27 state 36/36 picks  27 screens 20/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmReckless first         decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'disagree', 6, 6)] / sim [(12, 'disagree', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmCautious garbage       decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmReckless refuse        decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmCautious silent        decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmReckless mixed         decisions  40 same action  36 same record  26 state 35/35 picks  29 screens 19/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmCautious mixed         decisions  40 same action  36 same record  26 state 35/35 picks  29 screens 19/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      1 TacticalLlmReckless slow:boldest  decisions  36 same action  32 same record  25 state 31/31 picks  27 screens 21/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 6, 0)] / sim [(12, 'adopted', 6, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless -             decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'skip', 6, 6)] / sim [(12, 'skip', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmCautious -             decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'skip', 6, 6)] / sim [(12, 'skip', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless boldest       decisions  36 same action  32 same record  25 state 31/31 picks  27 screens 21/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 6, 0)] / sim [(12, 'adopted', 6, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmCautious safest        decisions  38 same action  37 same record  27 state 36/36 picks  27 screens 20/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless first         decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'disagree', 6, 6)] / sim [(12, 'disagree', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmCautious garbage       decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless refuse        decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmCautious silent        decisions  21 same action  21 same record  13 state 20/20 picks  13 screens 10/12 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'error', 6, 6)] / sim [(12, 'error', 6, 6)]
+      #5 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless mixed         decisions  40 same action  36 same record  26 state 35/35 picks  29 screens 19/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmCautious mixed         decisions  40 same action  36 same record  26 state 35/35 picks  29 screens 19/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 4, 0)] / sim [(12, 'adopted', 4, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+R8      7 TacticalLlmReckless slow:boldest  decisions  36 same action  32 same record  25 state 31/31 picks  27 screens 21/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed']: core [(12, 'adopted', 6, 0)] / sim [(12, 'adopted', 6, 0)]
+      #4 기록: chosen [] rule [] options False win True how True held True
+X8      1 TacticalLlmReckless -             decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 0, 0)]
+X8      1 TacticalLlmCautious -             decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 0, 0)]
+X8      1 TacticalLlmReckless boldest       decisions  33 same action  30 same record  20 state 29/29 picks  27 screens 19/24 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule [] options True win True how True held True
+X8      1 TacticalLlmCautious safest        decisions  33 same action  31 same record  17 state 30/30 picks  26 screens 18/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      1 TacticalLlmReckless first         decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 0, 0)]
+X8      1 TacticalLlmCautious garbage       decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 0, 0)]
+X8      1 TacticalLlmReckless refuse        decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 0, 0)]
+X8      1 TacticalLlmCautious silent        decisions  28 same action  28 same record  26 state 27/27 picks  26 screens 20/23 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":80,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+      #26 기록: chosen [] rule [] options False win True how True held True
+      #26 고르는 층 ['listed']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 0, 0)]
+X8      1 TacticalLlmReckless mixed         decisions  32 same action  31 same record  19 state 30/30 picks  27 screens 19/22 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      1 TacticalLlmCautious mixed         decisions  32 same action  31 same record  19 state 30/30 picks  27 screens 19/22 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      1 TacticalLlmReckless slow:boldest  decisions  33 same action  30 same record  20 state 29/29 picks  27 screens 19/24 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule [] options True win True how True held True
+X8      7 TacticalLlmReckless -             decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmCautious -             decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmReckless boldest       decisions  33 same action  32 same record  24 state 31/31 picks  30 screens 22/25 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule [] options True win True how True held True
+X8      7 TacticalLlmCautious safest        decisions  37 same action  36 same record  26 state 35/35 picks  34 screens 22/25 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmReckless first         decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmCautious garbage       decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmReckless refuse        decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmCautious silent        decisions  32 same action  32 same record  26 state 31/31 picks  30 screens 27/29 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #7 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #8 기록: chosen ['total'] rule ['total'] options True win True how True held True
+      #10 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmReckless mixed         decisions  38 same action  35 same record  27 state 34/34 picks  35 screens 22/25 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmCautious mixed         decisions  38 same action  35 same record  27 state 34/34 picks  35 screens 22/25 DIFF
+      #1 행동: core ('move', 11, (7, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule ['total'] options True win True how True held True
+X8      7 TacticalLlmReckless slow:boldest  decisions  33 same action  32 same record  24 state 31/31 picks  30 screens 22/25 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main" / sim {"self":{"unit":"Unit_Gravekeeper","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main"
+      #3 기록: chosen ['total'] rule [] options True win True how True held True
+      #4 기록: chosen ['total'] rule [] options True win True how True held True
+      #5 기록: chosen ['total'] rule [] options True win True how True held True
+T8      1 TacticalLlmReckless -             decisions  34 same action  19 same record   2 state 17/19 picks  13 screens 1/18 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 1, 1)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 RuntimeError: 묻는 길이 빈 견줌에서 시뮬레이터가 물었습니다
+T8      1 TacticalLlmCautious -             decisions  34 same action  19 same record   2 state 17/19 picks  13 screens 1/18 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 1, 1)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 RuntimeError: 묻는 길이 빈 견줌에서 시뮬레이터가 물었습니다
+T8      1 TacticalLlmReckless boldest       decisions  34 same action  20 same record   3 state 15/19 picks  11 screens 1/24 DIFF
+      #1 행동: core ('attack', 11, (4, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 1, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #2 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+      #2 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+T8      1 TacticalLlmCautious safest        decisions  36 same action  28 same record   4 state 23/27 picks  18 screens 2/24 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 1, 3)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      1 TacticalLlmReckless first         decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 1, 1)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      1 TacticalLlmCautious garbage       decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      1 TacticalLlmReckless refuse        decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      1 TacticalLlmCautious silent        decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      1 TacticalLlmReckless mixed         decisions  35 same action  19 same record   2 state 18/19 picks  14 screens 1/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'error', 1, 1)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      1 TacticalLlmCautious mixed         decisions  35 same action  19 same record   2 state 18/19 picks  14 screens 1/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'error', 1, 1)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      1 TacticalLlmReckless slow:boldest  decisions  34 same action  20 same record   3 state 15/19 picks  11 screens 1/24 DIFF
+      #1 행동: core ('attack', 11, (4, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 1, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #2 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+      #2 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+T8      7 TacticalLlmReckless -             decisions  34 same action  19 same record   2 state 17/19 picks  13 screens 1/18 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 1, 1)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 RuntimeError: 묻는 길이 빈 견줌에서 시뮬레이터가 물었습니다
+T8      7 TacticalLlmCautious -             decisions  34 same action  19 same record   2 state 17/19 picks  13 screens 1/18 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 1, 1)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 RuntimeError: 묻는 길이 빈 견줌에서 시뮬레이터가 물었습니다
+T8      7 TacticalLlmReckless boldest       decisions  34 same action  20 same record   3 state 15/19 picks  11 screens 1/24 DIFF
+      #1 행동: core ('attack', 11, (4, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 1, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #2 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+      #2 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+T8      7 TacticalLlmCautious safest        decisions  36 same action  28 same record   4 state 23/27 picks  18 screens 2/24 DIFF
+      #1 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 1, 3)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['total', 'terms.gain', 'facts.hits'] options True win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      7 TacticalLlmReckless first         decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 1, 1)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      7 TacticalLlmCautious garbage       decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      7 TacticalLlmReckless refuse        decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      7 TacticalLlmCautious silent        decisions  34 same action  22 same record   2 state 17/22 picks  13 screens 1/23 DIFF
+      #1 기록: chosen ['aim', 'total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 1, 1)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 턴 상태 ['pending']
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+T8      7 TacticalLlmReckless mixed         decisions  35 same action  19 same record   2 state 18/19 picks  14 screens 1/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'error', 1, 1)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      7 TacticalLlmCautious mixed         decisions  35 same action  19 same record   2 state 18/19 picks  14 screens 1/23 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'error', 1, 1)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 기록: chosen ['total', 'terms.gain', 'facts.hits'] rule ['aim', 'total', 'terms.gain', 'facts.hits'] options False win True how True held True
+      #3 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+T8      7 TacticalLlmReckless slow:boldest  decisions  34 same action  20 same record   3 state 15/19 picks  11 screens 1/24 DIFF
+      #1 행동: core ('attack', 11, (4, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 1, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #2 행동: core ('attack', 12, (4, 0)) / sim ('attack', 12, (2, 0))
+      #2 고르는 층 ['listed', 'groups', 'how']: core [(12, 'single', 0, 0)] / sim [(12, 'adopted', 0, 0)]
+      #2 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+H8      1 TacticalLlmReckless -             decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'skip', 4, 4)] / sim [(12, 'skip', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmCautious -             decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'skip', 4, 4)] / sim [(12, 'skip', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmReckless boldest       decisions  25 same action  20 same record  17 state 19/19 picks  18 screens 11/17 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmCautious safest        decisions  38 same action  36 same record  27 state 35/35 picks  27 screens 18/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 2, 2)] / sim [(12, 'adopted', 4, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+H8      1 TacticalLlmReckless first         decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'disagree', 4, 4)] / sim [(12, 'disagree', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmCautious garbage       decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmReckless refuse        decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmCautious silent        decisions  28 same action  26 same record  20 state 25/25 picks  20 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmReckless mixed         decisions  27 same action  21 same record  17 state 20/20 picks  18 screens 12/18 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'disagree', 0, 0)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('move', 12, (8, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 5)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmCautious mixed         decisions  27 same action  21 same record  17 state 20/20 picks  18 screens 12/18 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'disagree', 0, 0)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('move', 12, (8, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 5)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      1 TacticalLlmReckless slow:boldest  decisions  25 same action  20 same record  17 state 19/19 picks  18 screens 11/17 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmReckless -             decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'skip', 4, 4)] / sim [(12, 'skip', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmCautious -             decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'skip', 0, 0)] / sim [(11, 'skip', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'skip', 4, 4)] / sim [(12, 'skip', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmReckless boldest       decisions  25 same action  20 same record  17 state 19/19 picks  17 screens 11/17 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmCautious safest        decisions  38 same action  36 same record  31 state 35/35 picks  31 screens 18/24 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'adopted', 0, 4)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 2, 2)] / sim [(12, 'adopted', 4, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+H8      7 TacticalLlmReckless first         decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'disagree', 0, 0)] / sim [(11, 'disagree', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'disagree', 4, 4)] / sim [(12, 'disagree', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmCautious garbage       decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmReckless refuse        decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmCautious silent        decisions  28 same action  26 same record  19 state 25/25 picks  19 screens 10/16 DIFF
+      #1 기록: chosen [] rule [] options False win True how True held True
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(11, 'error', 0, 0)] / sim [(11, 'error', 2, 2)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 기록: chosen [] rule [] options False win True how True held True
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'error', 4, 4)] / sim [(12, 'error', 6, 6)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmReckless mixed         decisions  27 same action  21 same record  18 state 20/20 picks  18 screens 12/18 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'disagree', 0, 0)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('move', 12, (8, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 5)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmCautious mixed         decisions  27 same action  21 same record  18 state 20/20 picks  18 screens 12/18 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('move', 11, (7, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule', 'picked', 'how']: core [(11, 'disagree', 0, 0)] / sim [(11, 'adopted', 2, 6)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('move', 12, (8, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 5)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+H8      7 TacticalLlmReckless slow:boldest  decisions  25 same action  20 same record  17 state 19/19 picks  17 screens 11/17 DIFF
+      #1 행동: core ('move', 11, (3, 0)) / sim ('attack', 11, (2, 0))
+      #1 고르는 층 ['listed', 'groups', 'rule']: core [(11, 'adopted', 0, 0)] / sim [(11, 'adopted', 2, 0)]
+      #1 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":100,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main
+      #3 행동: core ('move', 12, (3, 1)) / sim ('attack', 12, (2, 0))
+      #3 고르는 층 ['listed', 'groups', 'rule', 'picked']: core [(12, 'adopted', 4, 4)] / sim [(12, 'adopted', 6, 0)]
+      #3 화면: core {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main" / sim {"self":{"unit":"Unit_Demon","kind":"main","hp":100,"maxHp":100},"players":[{"n":"P1","unit":"Unit_MainCharacter","kind":"main","main":true,"hp":90,"maxHp":100},{"n":"P2","unit":"Unit_Cowboy","kind":"main","main":false,"hp":100,"maxHp":100},{"n":"P3","unit":"Unit_DynamiteHammer","kind":"main","main"
+G16     1 TacticalLlmReckless -             decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmCautious -             decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmReckless boldest       decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+G16     1 TacticalLlmCautious safest        decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+G16     1 TacticalLlmReckless first         decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmCautious garbage       decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmReckless refuse        decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmCautious silent        decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     1 TacticalLlmReckless mixed         decisions  47 same action  47 same record  47 state 46/46 picks  47 screens 32/32 OK
+G16     1 TacticalLlmCautious mixed         decisions  47 same action  47 same record  47 state 46/46 picks  47 screens 32/32 OK
+G16     1 TacticalLlmReckless slow:boldest  decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+G16     7 TacticalLlmReckless -             decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmCautious -             decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmReckless boldest       decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+G16     7 TacticalLlmCautious safest        decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+G16     7 TacticalLlmReckless first         decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmCautious garbage       decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmReckless refuse        decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmCautious silent        decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 16/16 OK
+G16     7 TacticalLlmReckless mixed         decisions  47 same action  47 same record  47 state 46/46 picks  47 screens 32/32 OK
+G16     7 TacticalLlmCautious mixed         decisions  47 same action  47 same record  47 state 46/46 picks  47 screens 32/32 OK
+G16     7 TacticalLlmReckless slow:boldest  decisions  45 same action  45 same record  45 state 44/44 picks  45 screens 37/37 OK
+W8      1 TacticalLlmReckless -             decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmCautious -             decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmReckless boldest       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmCautious safest        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+W8      1 TacticalLlmReckless first         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmCautious garbage       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmReckless refuse        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmCautious silent        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      1 TacticalLlmReckless mixed         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 26/26 OK
+W8      1 TacticalLlmCautious mixed         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 26/26 OK
+W8      1 TacticalLlmReckless slow:boldest  decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmReckless -             decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmCautious -             decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmReckless boldest       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmCautious safest        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+W8      7 TacticalLlmReckless first         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmCautious garbage       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmReckless refuse        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmCautious silent        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+W8      7 TacticalLlmReckless mixed         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 26/26 OK
+W8      7 TacticalLlmCautious mixed         decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 26/26 OK
+W8      7 TacticalLlmReckless slow:boldest  decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 27/27 OK
+U8      1 TacticalLlmReckless -             decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmCautious -             decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmReckless boldest       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+U8      1 TacticalLlmCautious safest        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+U8      1 TacticalLlmReckless first         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmCautious garbage       decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmReckless refuse        decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmCautious silent        decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmReckless mixed         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmCautious mixed         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      1 TacticalLlmReckless slow:boldest  decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+U8      7 TacticalLlmReckless -             decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmCautious -             decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmReckless boldest       decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+U8      7 TacticalLlmCautious safest        decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+U8      7 TacticalLlmReckless first         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmCautious garbage       decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmReckless refuse        decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmCautious silent        decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmReckless mixed         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmCautious mixed         decisions   3 same action   3 same record   3 state 2/2 picks   3 screens 24/24 OK
+U8      7 TacticalLlmReckless slow:boldest  decisions  27 same action  27 same record  27 state 26/26 picks  27 screens 24/24 OK
+MIX     1 TacticalLlmReckless -             decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmCautious -             decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmReckless boldest       decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 24/24 OK
+MIX     1 TacticalLlmCautious safest        decisions  37 same action  37 same record  37 state 36/36 picks  37 screens 24/24 OK
+MIX     1 TacticalLlmReckless first         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmCautious garbage       decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmReckless refuse        decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmCautious silent        decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     1 TacticalLlmReckless mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+MIX     1 TacticalLlmCautious mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+MIX     1 TacticalLlmReckless slow:boldest  decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 24/24 OK
+MIX     7 TacticalLlmReckless -             decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmCautious -             decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmReckless boldest       decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 24/24 OK
+MIX     7 TacticalLlmCautious safest        decisions  37 same action  37 same record  37 state 36/36 picks  37 screens 24/24 OK
+MIX     7 TacticalLlmReckless first         decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmCautious garbage       decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmReckless refuse        decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmCautious silent        decisions  40 same action  40 same record  40 state 39/39 picks  40 screens 27/27 OK
+MIX     7 TacticalLlmReckless mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+MIX     7 TacticalLlmCautious mixed         decisions  35 same action  35 same record  35 state 34/34 picks  35 screens 24/24 OK
+MIX     7 TacticalLlmReckless slow:boldest  decisions  31 same action  31 same record  31 state 30/30 picks  31 screens 24/24 OK
+TER     1 TacticalLlmReckless -             decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmCautious -             decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmReckless boldest       decisions  29 same action  29 same record  29 state 28/28 picks  29 screens 24/24 OK
+TER     1 TacticalLlmCautious safest        decisions  34 same action  34 same record  34 state 33/33 picks  34 screens 24/24 OK
+TER     1 TacticalLlmReckless first         decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmCautious garbage       decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmReckless refuse        decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmCautious silent        decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     1 TacticalLlmReckless mixed         decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 22/22 OK
+TER     1 TacticalLlmCautious mixed         decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 22/22 OK
+TER     1 TacticalLlmReckless slow:boldest  decisions  29 same action  29 same record  29 state 28/28 picks  29 screens 24/24 OK
+TER     7 TacticalLlmReckless -             decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmCautious -             decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmReckless boldest       decisions  29 same action  29 same record  29 state 28/28 picks  29 screens 24/24 OK
+TER     7 TacticalLlmCautious safest        decisions  34 same action  34 same record  34 state 33/33 picks  34 screens 24/24 OK
+TER     7 TacticalLlmReckless first         decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmCautious garbage       decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmReckless refuse        decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmCautious silent        decisions  36 same action  36 same record  36 state 35/35 picks  36 screens 25/25 OK
+TER     7 TacticalLlmReckless mixed         decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 22/22 OK
+TER     7 TacticalLlmCautious mixed         decisions  33 same action  33 same record  33 state 32/32 picks  33 screens 22/22 OK
+TER     7 TacticalLlmReckless slow:boldest  decisions  29 same action  29 same record  29 state 28/28 picks  29 screens 24/24 OK
+STL     1 TacticalLlmReckless -             decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmCautious -             decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmReckless boldest       decisions   6 same action   6 same record   6 state 5/5 picks   6 screens 3/3 OK
+STL     1 TacticalLlmCautious safest        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmReckless first         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmCautious garbage       decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmReckless refuse        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmCautious silent        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmReckless mixed         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmCautious mixed         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     1 TacticalLlmReckless slow:boldest  decisions   6 same action   6 same record   6 state 5/5 picks   6 screens 3/3 OK
+STL     7 TacticalLlmReckless -             decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmCautious -             decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmReckless boldest       decisions   6 same action   6 same record   6 state 5/5 picks   6 screens 3/3 OK
+STL     7 TacticalLlmCautious safest        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmReckless first         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmCautious garbage       decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmReckless refuse        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmCautious silent        decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmReckless mixed         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmCautious mixed         decisions   7 same action   7 same record   7 state 6/6 picks   7 screens 3/3 OK
+STL     7 TacticalLlmReckless slow:boldest  decisions   6 same action   6 same record   6 state 5/5 picks   6 screens 3/3 OK
+합: 결정 7887/8342 같음, LLM 종류의 고르는 층 7336/8342 같음, 화면 글자 5162/5991 같음
+다른 것이 있는 묶음: 110 / 308
+{"seconds": 212, "cpu_samples": 21, "cpu_max": 76.1, "cpu_mean": 67.6, "cpu_over_90": 0}

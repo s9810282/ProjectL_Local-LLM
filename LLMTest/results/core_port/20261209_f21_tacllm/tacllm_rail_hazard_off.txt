@@ -1,0 +1,49 @@
+tac llm text check: ok (prompts 2, schemas 8, answers 43, fake answers 60)
+fixture seed kind fake | decisions rejects fallbacks | calls requests cached waits | picks
+R8     1 TacticalLlmReckless (none)       |  21  0  0 |   0   0   0    0 | skip:no_oracle=12 skip:win=1 | same as Tactical
+R8     1 TacticalLlmCautious (none)       |  21  0  0 |   0   0   0    0 | skip:no_oracle=12 skip:win=1 | same as Tactical
+R8     1 TacticalLlmReckless boldest      |  33  0  0 |  32  32   0    0 | adopted=16 single=4 | replay same, calls 32, cached 32
+R8     1 TacticalLlmCautious safest       |  37  0  0 |  38  38   0    0 | adopted=19 single=5 | replay same, calls 38, cached 38
+R8     1 TacticalLlmReckless first        |  21  0  0 |  24  24   0    0 | disagree=12 skip:win=1
+R8     1 TacticalLlmCautious garbage      |  21  0  0 |   3   3   0    0 | error:parse=3 skip:errors=9 skip:win=1
+R8     1 TacticalLlmReckless refuse       |  21  0  0 |   3   3   0    0 | error:request=3 skip:errors=9 skip:win=1
+R8     1 TacticalLlmCautious silent       |  21  0  0 |   3   3   0    7 | error:timeout=3 skip:errors=9 skip:win=1
+R8     1 TacticalLlmReckless mixed        |  40  0  0 |  36  36   0    0 | adopted=15 disagree=2 error:parse=2 single=5
+R8     1 TacticalLlmCautious mixed        |  40  0  0 |  36  36   0    0 | adopted=15 disagree=2 error:parse=2 single=5
+R8     1 TacticalLlmReckless slow:boldest |  33  0  0 |  32  32   0   67 | adopted=16 single=4 | abandon same
+R8     7 TacticalLlmReckless (none)       |  21  0  0 |   0   0   0    0 | skip:no_oracle=12 skip:win=1 | same as Tactical
+R8     7 TacticalLlmCautious (none)       |  21  0  0 |   0   0   0    0 | skip:no_oracle=12 skip:win=1 | same as Tactical
+R8     7 TacticalLlmReckless boldest      |  33  0  0 |  32  32   0    0 | adopted=16 single=4 | replay same, calls 32, cached 32
+R8     7 TacticalLlmCautious safest       |  37  0  0 |  38  38   0    0 | adopted=19 single=5 | replay same, calls 38, cached 38
+R8     7 TacticalLlmReckless first        |  21  0  0 |  24  24   0    0 | disagree=12 skip:win=1
+R8     7 TacticalLlmCautious garbage      |  21  0  0 |   3   3   0    0 | error:parse=3 skip:errors=9 skip:win=1
+R8     7 TacticalLlmReckless refuse       |  21  0  0 |   3   3   0    0 | error:request=3 skip:errors=9 skip:win=1
+R8     7 TacticalLlmCautious silent       |  21  0  0 |   3   3   0    6 | error:timeout=3 skip:errors=9 skip:win=1
+R8     7 TacticalLlmReckless mixed        |  40  0  0 |  36  36   0    0 | adopted=15 disagree=2 error:parse=2 single=5
+R8     7 TacticalLlmCautious mixed        |  40  0  0 |  36  36   0    0 | adopted=15 disagree=2 error:parse=2 single=5
+R8     7 TacticalLlmReckless slow:boldest |  33  0  0 |  32  32   0   65 | adopted=16 single=4 | abandon same
+X8     1 TacticalLlmReckless (none)       |  28  0  0 |   0   0   0    0 | single=7 skip:no_oracle=16 skip:win=1 | same as Tactical
+X8     1 TacticalLlmCautious (none)       |  28  0  0 |   0   0   0    0 | single=7 skip:no_oracle=16 skip:win=1 | same as Tactical
+X8     1 TacticalLlmReckless boldest      |  28  0  0 |  40  40   0    0 | adopted=20 single=2 | replay same, calls 40, cached 40
+X8     1 TacticalLlmCautious safest       |  34  0  0 |  44  44   0    0 | adopted=22 single=2 | replay same, calls 44, cached 44
+X8     1 TacticalLlmReckless first        |  28  0  0 |  32  32   0    0 | disagree=16 single=7 skip:win=1
+X8     1 TacticalLlmCautious garbage      |  28  0  0 |   3   3   0    0 | error:parse=3 single=7 skip:errors=13 skip:win=1
+X8     1 TacticalLlmReckless refuse       |  28  0  0 |   3   3   0    0 | error:request=3 single=7 skip:errors=13 skip:win=1
+X8     1 TacticalLlmCautious silent       |  28  0  0 |   3   3   0    6 | error:timeout=3 single=7 skip:errors=13 skip:win=1
+X8     1 TacticalLlmReckless mixed        |  31  0  0 |  31  31   0    0 | adopted=14 disagree=1 error:parse=1 single=4
+X8     1 TacticalLlmCautious mixed        |  31  0  0 |  31  31   0    0 | adopted=14 disagree=1 error:parse=1 single=4
+X8     1 TacticalLlmReckless slow:boldest |  28  0  0 |  40  40   0   80 | adopted=20 single=2 | abandon same
+X8     7 TacticalLlmReckless (none)       |  32  0  0 |   0   0   0    0 | single=5 skip:no_oracle=24 | same as Tactical
+X8     7 TacticalLlmCautious (none)       |  32  0  0 |   0   0   0    0 | single=5 skip:no_oracle=24 | same as Tactical
+X8     7 TacticalLlmReckless boldest      |  30  0  0 |  36  36   0    0 | adopted=18 single=5 | replay same, calls 36, cached 36
+X8     7 TacticalLlmCautious safest       |  36  0  0 |  40  40   0    0 | adopted=20 single=5 | replay same, calls 40, cached 40
+X8     7 TacticalLlmReckless first        |  32  0  0 |  48  48   0    0 | disagree=24 single=5
+X8     7 TacticalLlmCautious garbage      |  32  0  0 |   3   3   0    0 | error:parse=3 single=5 skip:errors=21
+X8     7 TacticalLlmReckless refuse       |  32  0  0 |   3   3   0    0 | error:request=3 single=5 skip:errors=21
+X8     7 TacticalLlmCautious silent       |  32  0  0 |   3   3   0    7 | error:timeout=3 single=5 skip:errors=21
+X8     7 TacticalLlmReckless mixed        |  35  0  0 |  37  37   2    0 | adopted=13 disagree=6 error:parse=1 single=4
+X8     7 TacticalLlmCautious mixed        |  35  0  0 |  37  37   2    0 | adopted=13 disagree=6 error:parse=1 single=4
+X8     7 TacticalLlmReckless slow:boldest |  30  0  0 |  36  36   0   70 | adopted=18 single=5 | abandon same
+totals: abandoned=4 adopted=334 cached=304 disagree=86 error:parse=24 error:request=12 error:timeout=12 single=155 skip:errors=156 skip:no_oracle=128 skip:win=18 waits=308 notices=12
+tac llm: no problems
+{"seconds": 28, "cpu_samples": 2, "cpu_max": 33.4, "cpu_mean": 29.7, "cpu_over_90": 0}

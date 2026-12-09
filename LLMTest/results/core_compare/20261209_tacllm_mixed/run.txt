@@ -1,0 +1,3 @@
+60ì¤„ â†’ D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_compare\20261209_tacllm_mixed\placements.tsv (êµ¬ì„±: ['Unit_Akimbo', 'Unit_Cowboy', 'Unit_ShotGun', 'Unit_Ballista'])
+Unity Á¾·á °ª 0, 184ÃÊ, °á°ú D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_compare\20261209_tacllm_mixed
+{"seconds": 186, "cpu_samples": 18, "cpu_max": 60.0, "cpu_mean": 54.5, "cpu_over_90": 0}

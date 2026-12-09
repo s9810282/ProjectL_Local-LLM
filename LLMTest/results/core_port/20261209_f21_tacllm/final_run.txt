@@ -1,0 +1,64 @@
+== 1 하네스 빌드(평소 조건)
+    경고 7개
+    오류 0개
+== 2 tac 모드: 고치기 전 기록과 같은가
+exit 0
+{"seconds": 97, "cpu_samples": 9, "cpu_max": 83.8, "cpu_mean": 75.2, "cpu_over_90": 0}
+기록 파일이 고치기 전과 같다(2,151줄)
+tac 모드의 줄(결정 수, 거절, 넘김, 벽 견줌, 되풀이, 행동 목록): 85 85 같음
+== 3 tacllm 모드
+exit 0
+tac llm text check: ok (prompts 2, schemas 8, answers 43, fake answers 60)
+totals: abandoned=28 adopted=2276 cached=2698 disagree=598 error:parse=226 error:request=84 error:timeout=84 single=667 skip:errors=1200 skip:no_oracle=920 skip:win=122 waits=2045 notices=88
+tac llm: no problems
+8342
+56
+0
+== 4 하네스 기록 대 시뮬레이터
+exit 110
+합: 결정 7887/8342 같음, LLM 종류의 고르는 층 7336/8342 같음, 화면 글자 5162/5991 같음
+다른 것이 있는 묶음: 110 / 308
+{"seconds": 212, "cpu_samples": 21, "cpu_max": 76.1, "cpu_mean": 67.6, "cpu_over_90": 0}
+198
+110
+exit 30
+합: 결정 2039/2151 같음, LLM 종류의 고르는 층 0/0 같음, 화면 글자 0/0 같음
+다른 것이 있는 묶음: 30 / 84
+{"seconds": 49, "cpu_samples": 4, "cpu_max": 69.5, "cpu_mean": 62.2, "cpu_over_90": 0}
+== 5 내보내기 시험 어셈블리 형 검사(개발 조건으로 빌드한 Core)
+    경고 0개
+    오류 0개
+소스 176개, 참조 376개, 종료 값 0, 오류 0, 경고 0
+오류 종류: {}
+DecisionDump 파일의 오류: 0
+== 6 견줌 도구의 LLM 갈래(흉내 폴더, 배관 확인)
+줄 1562, 묶음이 둘 이상인 결정 694 -> C:\Users\User\AppData\Local\Temp\claude\s\556725183118\scratchpad\synth_dump
+{"seconds": 171, "cpu_samples": 17, "cpu_max": 90.6, "cpu_mean": 68.4, "cpu_over_90": 1}
+exit 0
+- **V3 같음 비율(main): 821/821 = 100.00%** (선 98%) → 넘음
+## LLM 고르는 층 (성격 reckless, 묻는 길 없음(Core는 묻지 않고 룰의 선택을 둔다. 시뮬레이터도 묻지 않게 했다))
+- **U2 화면 글자(main): 457/457 = 100.00% (선 98%, 기대 100%) → 넘음**
+- 화면 글자, 줄 전체: 1023/1023 = 100.00%
+- U3 고르는 층의 줄(main): 821줄 가운데 다른 줄 0
+- 이 폴더는 U1 · U2용이다. U3은 가짜 묻는 길로 내보낸 폴더에서 본다.
+| single | 329 |
+| skip:no_oracle | 694 |
+| skip:win | 40 |
+결정 줄 1562 / 1562, 같은 줄 1562/1562, 계획 0개 중 행동 순서가 같은 것 0
+== 7 전체 시험
+exit 0
+Ran 646 tests in 101.248s
+
+OK (skipped=1)
+{"seconds": 102, "cpu_samples": 10, "cpu_max": 66.6, "cpu_mean": 49.1, "cpu_over_90": 0}
+== CPU
+build.tsv 표본 0 최대 None 90% 넘음 0
+devbuild.tsv 표본 0 최대 None 90% 넘음 0
+parity.tsv 표본 21 최대 76.1 90% 넘음 0
+parity_tac.tsv 표본 4 최대 69.5 90% 넘음 0
+synth.tsv 표본 17 최대 90.6 90% 넘음 1
+synthcompare.tsv 표본 15 최대 77.6 90% 넘음 0
+tac.tsv 표본 9 최대 83.8 90% 넘음 0
+tacllm.tsv 표본 26 최대 79.8 90% 넘음 0
+tests.tsv 표본 10 최대 66.6 90% 넘음 0
+== 끝
