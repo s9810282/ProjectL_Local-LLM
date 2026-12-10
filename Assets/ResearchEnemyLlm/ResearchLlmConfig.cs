@@ -13,6 +13,10 @@ namespace ProjectL.Research.Llm
     ///   어떻게 돌릴지   실행 인자 <c>-researchLlm 값</c> → 에디터의 메뉴(ProjectL/Research/LLM 묻는 길) → auto
     ///   모델 파일      실행 인자 <c>-researchLlmModel 경로</c> → 환경 변수 <c>RESEARCH_LLM_MODEL</c> → 에디터에서만 <c>LLMTest/config/llm_runner.json</c>의 model
     ///   기록 폴더      실행 인자 <c>-researchLlmLog 폴더|off</c> → 에디터는 <c>LLMTest/results/unity_llm/날짜_시각</c>, 빌드는 저장 폴더 아래
+    ///   프레임 상한    실행 인자 <c>-researchLlmFrameCap 장수|off</c> → 에디터의 메뉴(ProjectL/Research/LLM 프레임 상한) → 60
+    ///   기다리는 동안  실행 인자 <c>-researchLlmWaitFrameCap 장수|off</c> → 같은 메뉴의 "답을 기다리는 동안" → 따로 두지 않음
+    ///   미리 올리기    실행 인자 <c>-researchLlmPreload on|off</c> → 에디터의 메뉴(ProjectL/Research/LLM 모델 미리 올리기) → 에디터는 자동, 빌드는 끔
+    /// 프레임 상한과 미리 올리기는 답을 바꾸지 않는다(2026-12-11, 설계 §9.8 Q-G6: 첫 재생에서 요청이 게임 밖의 2.2배로 느리고 화면이 끊겼다).
     /// </summary>
     public sealed class ResearchLlmConfig
     {
@@ -22,6 +26,18 @@ namespace ProjectL.Research.Llm
         public const string ModeOff = "off";
         /// <summary>에디터의 메뉴가 고른 값을 두는 곳(EditorPrefs의 열쇠).</summary>
         public const string EditorModeKey = "ProjectL.Research.Llm.Mode";
+        /// <summary>에디터의 메뉴가 고른 프레임 상한을 두는 곳(EditorPrefs의 열쇠. 초당 장수, 0 = 걸지 않음).</summary>
+        public const string EditorFrameCapKey = "ProjectL.Research.Llm.FrameCap";
+        /// <summary>에디터의 메뉴가 고른 미리 올리기를 두는 곳(EditorPrefs의 열쇠. auto · on · off).</summary>
+        public const string EditorPreloadKey = "ProjectL.Research.Llm.Preload";
+        /// <summary>에디터의 메뉴가 고른, 답을 기다리는 동안의 프레임 상한을 두는 곳(EditorPrefs의 열쇠. 초당 장수, 0 = 따로 두지 않음).</summary>
+        public const string EditorWaitFrameCapKey = "ProjectL.Research.Llm.WaitFrameCap";
+        /// <summary>프레임 상한의 기본값(초당 장수).</summary>
+        public const int DefaultFrameCap = 60;
+        /// <summary>미리 올리기의 에디터 기본값: 조정 에셋의 Decision Model이 LLM 종류일 때만 미리 올린다.</summary>
+        public const string PreloadAuto = "auto";
+        public const string PreloadOn = "on";
+        public const string PreloadOff = "off";
 
         /// <summary>auto · off · fake:규칙[:ms](규칙 = same · first · garbage, ms = 답이 오기까지의 시간. 기본 1500).</summary>
         public string Mode { get; private set; } = ModeAuto;
@@ -43,6 +59,24 @@ namespace ProjectL.Research.Llm
         public bool Overlay { get; private set; } = true;
         /// <summary>이유 문장을 받나(설계 FU8). 기본은 끈다: 측정한 형식과 같다.</summary>
         public bool WantReason { get; private set; }
+        /// <summary>
+        /// 패키지의 실행기로 LLM을 쓰는 동안의 프레임 상한(초당 장수, 0 = 걸지 않음. 설계 §9.8 Q-G6 가).
+        /// 이 프로젝트는 수직 동기가 꺼져 있고 프레임 상한이 없어 게임이 프레임을 제한 없이 그린다. 그리기와 LLM의 계산이 GPU 하나를 번갈아 쓰므로,
+        /// 상한이 없던 첫 재생에서는 요청이 게임 밖의 2.2배로 느렸고 화면이 끊겼다.
+        /// </summary>
+        public int FrameCap { get; private set; } = DefaultFrameCap;
+        public string FrameCapSource { get; private set; } = "기본값";
+        /// <summary>
+        /// 답을 기다리는 동안에만 더 낮게 거는 프레임 상한(초당 장수, 0 = 따로 두지 않음. 기본은 0이다. 설계 §9.11).
+        /// 12-11의 재생에서 에디터의 그리기가 상한 60에서도 GPU의 절반 가까이를 썼다(그만큼 LLM이 느리다). 적이 고르는 동안은 화면이 거의 그대로라
+        /// 그동안만 장수를 낮추면 LLM의 몫이 는다. <see cref="FrameCap"/>이 걸린 재생에서만 듣고, 그보다 낮을 때만 뜻이 있다.
+        /// 화면이 움직이는 동안(카메라가 움직이거나 마우스 · 키를 쓰는 동안과 그 뒤 0.5초)에는 낮추지 않는다(12-11 사용자: 30장이면 카메라 이동에서 티가 많이 난다).
+        /// </summary>
+        public int WaitFrameCap { get; private set; }
+        public string WaitFrameCapSource { get; private set; } = "기본값";
+        /// <summary>모델을 게임이 시작할 때 미리 올리나(설계 §9.8 Q-G6 나). 아니면 첫 요청이 올 때 올린다(첫 적 턴이 10초쯤 더 기다린다).</summary>
+        public bool Preload { get; private set; }
+        public string PreloadSource { get; private set; } = "기본값";
 
         /// <summary>가짜 실행기를 쓰는 값인가.</summary>
         public bool IsFake => Mode.StartsWith("fake:", StringComparison.Ordinal);
@@ -108,6 +142,67 @@ namespace ProjectL.Research.Llm
             config.Overlay = Argument(args, "-researchLlmOverlay") != "off";
             config.WantReason = Argument(args, "-researchLlmReason") == "on";
 
+            string cap = Argument(args, "-researchLlmFrameCap");
+            if (cap == "off")
+            {
+                config.FrameCap = 0;
+                config.FrameCapSource = "실행 인자";
+            }
+            else if (int.TryParse(cap, NumberStyles.Integer, CultureInfo.InvariantCulture, out int frames) && frames > 0)
+            {
+                config.FrameCap = frames;
+                config.FrameCapSource = "실행 인자";
+            }
+#if UNITY_EDITOR
+            else if (UnityEditor.EditorPrefs.HasKey(EditorFrameCapKey))
+            {
+                config.FrameCap = Math.Max(0, UnityEditor.EditorPrefs.GetInt(EditorFrameCapKey, DefaultFrameCap));
+                config.FrameCapSource = "에디터 메뉴";
+            }
+#endif
+
+            string waitCap = Argument(args, "-researchLlmWaitFrameCap");
+            if (waitCap == "off")
+            {
+                config.WaitFrameCap = 0;
+                config.WaitFrameCapSource = "실행 인자";
+            }
+            else if (int.TryParse(waitCap, NumberStyles.Integer, CultureInfo.InvariantCulture, out int waitFrames) && waitFrames > 0)
+            {
+                config.WaitFrameCap = waitFrames;
+                config.WaitFrameCapSource = "실행 인자";
+            }
+#if UNITY_EDITOR
+            else if (UnityEditor.EditorPrefs.HasKey(EditorWaitFrameCapKey))
+            {
+                config.WaitFrameCap = Math.Max(0, UnityEditor.EditorPrefs.GetInt(EditorWaitFrameCapKey, 0));
+                config.WaitFrameCapSource = "에디터 메뉴";
+            }
+#endif
+
+            string preload = Argument(args, "-researchLlmPreload");
+            if (preload == PreloadOn || preload == PreloadOff)
+            {
+                config.Preload = preload == PreloadOn;
+                config.PreloadSource = "실행 인자";
+            }
+#if UNITY_EDITOR
+            else
+            {
+                string choice = UnityEditor.EditorPrefs.GetString(EditorPreloadKey, PreloadAuto);
+                if (choice == PreloadOn || choice == PreloadOff)
+                {
+                    config.Preload = choice == PreloadOn;
+                    config.PreloadSource = "에디터 메뉴";
+                }
+                else
+                {
+                    config.Preload = EditorTuningAsksLlm();
+                    config.PreloadSource = "자동(조정 에셋의 Decision Model)";
+                }
+            }
+#endif
+
             string log = Argument(args, "-researchLlmLog");
             if (log == "off") config.LogFolder = null;
             else if (!string.IsNullOrEmpty(log)) config.LogFolder = log;
@@ -132,6 +227,29 @@ namespace ProjectL.Research.Llm
                 ? parsed : 1500;
             return (rule, delay);
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 조정 에셋의 Decision Model이 LLM 종류(TacticalLlmReckless = 5 · TacticalLlmCautious = 6)인가. 에셋은 읽기만 한다.
+        /// 이 어셈블리는 그 열거형이 있는 어셈블리를 참조하지 않아 값을 수로 본다(값은 연결 줄 <c>EnemyDecisionSettings.cs</c>에 있다).
+        /// 에셋을 찾지 못하거나 칸이 없으면 거짓이다(그러면 첫 요청 때 올린다).
+        /// </summary>
+        private static bool EditorTuningAsksLlm()
+        {
+            const string asset = "Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset";
+            try
+            {
+                var tuning = UnityEditor.AssetDatabase.LoadMainAssetAtPath(asset);
+                if (tuning == null) return false;
+                var model = new UnityEditor.SerializedObject(tuning).FindProperty("decisionModel");
+                return model != null && (model.intValue == 5 || model.intValue == 6);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+#endif
 
         /// <summary>프로젝트 폴더(Assets의 위). 에디터에서만 뜻이 있다.</summary>
         public static string ProjectRoot() => Path.GetDirectoryName(Application.dataPath);

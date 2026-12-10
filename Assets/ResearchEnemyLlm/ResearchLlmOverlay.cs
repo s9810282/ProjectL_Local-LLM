@@ -106,5 +106,129 @@ namespace ProjectL.Research.Llm
         [UnityEditor.MenuItem(OffItem, true)]
         private static bool OffCheck() => Check(OffItem, ResearchLlmConfig.ModeOff);
     }
+
+    /// <summary>
+    /// 에디터 재생에서 LLM을 쓰는 동안의 프레임 상한과, 모델을 미리 올릴지를 고르는 메뉴(2026-12-11, 설계 §9.8 Q-G6).
+    /// 값은 이 PC의 에디터 설정에 남고 재생을 누를 때 읽는다. 실행 인자 <c>-researchLlmFrameCap</c> · <c>-researchLlmPreload</c>가 있으면 그 값이 먼저다.
+    /// 둘 다 답을 바꾸지 않는다. 프레임 상한은 패키지의 실행기로 모델을 올린 재생에서만 걸리고 재생이 끝나면 되돌아간다.
+    /// </summary>
+    internal static class ResearchLlmPaceMenu
+    {
+        private const string CapRoot = "ProjectL/Research/LLM 프레임 상한/";
+        private const string Cap60Item = CapRoot + "60장 (기본)";
+        private const string Cap82Item = CapRoot + "82장";
+        private const string Cap120Item = CapRoot + "120장";
+        private const string CapOffItem = CapRoot + "걸지 않음";
+        private const string WaitNoneItem = CapRoot + "답을 기다리는 동안: 따로 두지 않음 (기본)";
+        private const string Wait30Item = CapRoot + "답을 기다리는 동안(화면이 멈춰 있을 때만): 30장";
+        private const string Wait20Item = CapRoot + "답을 기다리는 동안(화면이 멈춰 있을 때만): 20장";
+        private const string PreloadRoot = "ProjectL/Research/LLM 모델 미리 올리기/";
+        private const string PreloadAutoItem = PreloadRoot + "자동: Decision Model이 LLM 종류일 때 (기본)";
+        private const string PreloadOnItem = PreloadRoot + "늘";
+        private const string PreloadOffItem = PreloadRoot + "끔 (첫 요청 때 올린다)";
+
+        private static int Cap => UnityEditor.EditorPrefs.GetInt(ResearchLlmConfig.EditorFrameCapKey, ResearchLlmConfig.DefaultFrameCap);
+
+        private static string Preload => UnityEditor.EditorPrefs.GetString(ResearchLlmConfig.EditorPreloadKey, ResearchLlmConfig.PreloadAuto);
+
+        private static void SetCap(int frames)
+        {
+            UnityEditor.EditorPrefs.SetInt(ResearchLlmConfig.EditorFrameCapKey, frames);
+            Debug.Log("[새 룰 LLM] 다음 재생부터 LLM을 쓰는 동안의 프레임 상한: " + (frames > 0 ? frames + "장" : "걸지 않음") + ".");
+        }
+
+        private static void SetPreload(string choice)
+        {
+            UnityEditor.EditorPrefs.SetString(ResearchLlmConfig.EditorPreloadKey, choice);
+            Debug.Log("[새 룰 LLM] 다음 재생부터 모델 미리 올리기: " + choice + ".");
+        }
+
+        private static bool CheckCap(string item, int frames)
+        {
+            UnityEditor.Menu.SetChecked(item, Cap == frames);
+            return true;
+        }
+
+        private static bool CheckPreload(string item, string choice)
+        {
+            UnityEditor.Menu.SetChecked(item, Preload == choice);
+            return true;
+        }
+
+        [UnityEditor.MenuItem(Cap60Item, false, 100)]
+        private static void Cap60() => SetCap(60);
+
+        [UnityEditor.MenuItem(Cap60Item, true)]
+        private static bool Cap60Check() => CheckCap(Cap60Item, 60);
+
+        [UnityEditor.MenuItem(Cap82Item, false, 101)]
+        private static void Cap82() => SetCap(82);
+
+        [UnityEditor.MenuItem(Cap82Item, true)]
+        private static bool Cap82Check() => CheckCap(Cap82Item, 82);
+
+        [UnityEditor.MenuItem(Cap120Item, false, 102)]
+        private static void Cap120() => SetCap(120);
+
+        [UnityEditor.MenuItem(Cap120Item, true)]
+        private static bool Cap120Check() => CheckCap(Cap120Item, 120);
+
+        [UnityEditor.MenuItem(CapOffItem, false, 120)]
+        private static void CapOff() => SetCap(0);
+
+        [UnityEditor.MenuItem(CapOffItem, true)]
+        private static bool CapOffCheck() => CheckCap(CapOffItem, 0);
+
+        // 답을 기다리는 동안에만 더 낮추는 상한(2026-12-11, 설계 §9.11). 위의 상한이 걸린 재생에서만 듣는다.
+        private static int WaitCap => UnityEditor.EditorPrefs.GetInt(ResearchLlmConfig.EditorWaitFrameCapKey, 0);
+
+        private static void SetWaitCap(int frames)
+        {
+            UnityEditor.EditorPrefs.SetInt(ResearchLlmConfig.EditorWaitFrameCapKey, frames);
+            Debug.Log("[새 룰 LLM] 다음 재생부터 답을 기다리는 동안의 프레임 상한: " + (frames > 0 ? frames + "장" : "따로 두지 않음") + ".");
+        }
+
+        private static bool CheckWaitCap(string item, int frames)
+        {
+            UnityEditor.Menu.SetChecked(item, WaitCap == frames);
+            return true;
+        }
+
+        [UnityEditor.MenuItem(WaitNoneItem, false, 140)]
+        private static void WaitNone() => SetWaitCap(0);
+
+        [UnityEditor.MenuItem(WaitNoneItem, true)]
+        private static bool WaitNoneCheck() => CheckWaitCap(WaitNoneItem, 0);
+
+        [UnityEditor.MenuItem(Wait30Item, false, 141)]
+        private static void Wait30() => SetWaitCap(30);
+
+        [UnityEditor.MenuItem(Wait30Item, true)]
+        private static bool Wait30Check() => CheckWaitCap(Wait30Item, 30);
+
+        [UnityEditor.MenuItem(Wait20Item, false, 142)]
+        private static void Wait20() => SetWaitCap(20);
+
+        [UnityEditor.MenuItem(Wait20Item, true)]
+        private static bool Wait20Check() => CheckWaitCap(Wait20Item, 20);
+
+        [UnityEditor.MenuItem(PreloadAutoItem, false, 200)]
+        private static void PreloadAuto() => SetPreload(ResearchLlmConfig.PreloadAuto);
+
+        [UnityEditor.MenuItem(PreloadAutoItem, true)]
+        private static bool PreloadAutoCheck() => CheckPreload(PreloadAutoItem, ResearchLlmConfig.PreloadAuto);
+
+        [UnityEditor.MenuItem(PreloadOnItem, false, 201)]
+        private static void PreloadOn() => SetPreload(ResearchLlmConfig.PreloadOn);
+
+        [UnityEditor.MenuItem(PreloadOnItem, true)]
+        private static bool PreloadOnCheck() => CheckPreload(PreloadOnItem, ResearchLlmConfig.PreloadOn);
+
+        [UnityEditor.MenuItem(PreloadOffItem, false, 220)]
+        private static void PreloadOff() => SetPreload(ResearchLlmConfig.PreloadOff);
+
+        [UnityEditor.MenuItem(PreloadOffItem, true)]
+        private static bool PreloadOffCheck() => CheckPreload(PreloadOffItem, ResearchLlmConfig.PreloadOff);
+    }
 #endif
 }
