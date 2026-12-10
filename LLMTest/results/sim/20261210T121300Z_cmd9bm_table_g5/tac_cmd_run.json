@@ -1,0 +1,29 @@
+{
+ "enemy-tac:cmd:table": {
+  "chooser": "table",
+  "rule": null,
+  "doctrines": {
+   "aggressive": "reckless",
+   "balanced": "none",
+   "defensive": "cautious"
+  },
+  "orders": null,
+  "table": {
+   "Combat_LD_P20": "balanced",
+   "Combat_LD_P21": "balanced",
+   "Combat_LD_P22": "aggressive",
+   "Combat_LD_P23": "balanced",
+   "Combat_LD_P24": "balanced",
+   "Combat_LD_P25": "aggressive",
+   "Combat_LD_P26": "aggressive",
+   "Combat_LD_P27": "balanced",
+   "Combat_LD_P28": "balanced",
+   "Combat_LD_P29": "balanced",
+   "Combat_LD_P30": "aggressive",
+   "Combat_LD_P31": "aggressive",
+   "Combat_LD_P32": "balanced",
+   "Combat_LD_P33": "balanced",
+   "Combat_LD_P34": "defensive"
+  }
+ }
+}

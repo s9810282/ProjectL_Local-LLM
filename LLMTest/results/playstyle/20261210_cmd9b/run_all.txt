@@ -1,0 +1,15 @@
+[18:49:18] 시작 gate_seed132_v1_9b
+[19:00:35] 끝 gate_seed132_v1_9b 종료 코드 0
+물음 끝: 요청 386 · 저장한 답 0 · LLM 시간 650.2초
+실행기 모델 sha256-03b74727a860(4B 때 sha256-00fe7986ff5f) · 지시문 SHA256 6fc5b51fba7c(4B 때 6fc5b51fba7c) · 상황판의 갈래 {'adopted': 165, 'disagree': 28}
+확인: 4B 때와 다른 것은 모델뿐이다
+{"seconds": 677, "cpu_samples": 67, "cpu_max": 60.8, "cpu_mean": 37.3, "cpu_over_90": 0}
+[19:00:36] 판정 보고서 gate_seed132_v1_9b 종료 코드 0
+[19:00:36] 시작 gate_seed133_v2_9b
+[19:12:46] 끝 gate_seed133_v2_9b 종료 코드 0
+물음 끝: 요청 414 · 저장한 답 0 · LLM 시간 721.3초
+실행기 모델 sha256-03b74727a860(4B 때 sha256-00fe7986ff5f) · 지시문 SHA256 46aab2a326ef(4B 때 46aab2a326ef) · 상황판의 갈래 {'disagree': 41, 'adopted': 166}
+확인: 4B 때와 다른 것은 모델뿐이다
+{"seconds": 730, "cpu_samples": 72, "cpu_max": 61.6, "cpu_mean": 25.5, "cpu_over_90": 0}
+[19:12:46] 판정 보고서 gate_seed133_v2_9b 종료 코드 0
+[19:12:46] 묶음 끝 종료 코드 0

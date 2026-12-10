@@ -1,0 +1,4 @@
+4B 때의 폴더 results/playstyle/20261209_rbm/gate_seed132 · 상황판 193개 · 지시문 battle.cmd.v1.txt SHA256 6fc5b51fba7c(지금 파일과 같음)
+4B의 저장한 답 파일 llamalib2.0.5_cublas_b4f4b544dd60.jsonl · 모델 sha256-00fe7986ff5f
+열쇠 386개 가운데 저장한 답에 없는 것 0 · 저장한 답이 4B 때의 기록과 같은 것 386 · 다른 것 0
+확인: 지금 코드가 만드는 화면과 지시문이 4B가 받은 것과 글자까지 같다

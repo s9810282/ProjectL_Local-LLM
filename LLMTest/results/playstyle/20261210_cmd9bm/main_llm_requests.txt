@@ -1,0 +1,9 @@
+20261210T102530Z_cmd9bm_llm_g1: enemy-tac:cmd:llm · 지시문 battle.cmd.v2.txt SHA256 46aab2a326ef · 모델 sha256-03b74727a860
+20261210T102530Z_cmd9bm_llm_g2: enemy-tac:cmd:llm · 지시문 battle.cmd.v2.txt SHA256 46aab2a326ef · 모델 sha256-03b74727a860
+20261210T102530Z_cmd9bm_llm_g3: enemy-tac:cmd:llm · 지시문 battle.cmd.v2.txt SHA256 46aab2a326ef · 모델 sha256-03b74727a860
+20261210T102530Z_cmd9bm_llm_g4: enemy-tac:cmd:llm · 지시문 battle.cmd.v2.txt SHA256 46aab2a326ef · 모델 sha256-03b74727a860
+20261210T102530Z_cmd9bm_llm_g5: enemy-tac:cmd:llm · 지시문 battle.cmd.v2.txt SHA256 46aab2a326ef · 모델 sha256-03b74727a860
+판 360개 · 적 턴 2329개(판당 6.5) · 요청 4658개(판당 12.9, 보낸 것 3274 · 저장한 답 1384) · 못 읽은 답 · 응답 없음 0
+보낸 요청의 지연 중앙 1604.5ms · 두 순서가 같은 턴 1928 · 갈린 턴 401 · 오류 0
+판당 시간 평균 17.9초(판 기록의 seconds 합 6443초)
+360판의 어림 1.79시간(선 5.0시간) → 씨앗 26~33, 360판

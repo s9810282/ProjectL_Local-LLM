@@ -1,0 +1,12 @@
+{
+ "enemy-tac:cmd:rand": {
+  "chooser": "rand",
+  "rule": null,
+  "doctrines": {
+   "aggressive": "reckless",
+   "balanced": "none",
+   "defensive": "cautious"
+  },
+  "orders": null
+ }
+}

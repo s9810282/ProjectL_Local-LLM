@@ -1,0 +1,8 @@
+상황판 193개 · 4B 때의 폴더 results/playstyle/20261209_rbm/gate_seed132 · 씨앗 132 · 지시문 battle.cmd.v1.txt · 실행기 설정 config/llm_runner.9b.json
+  물음 50/193 (189초)
+  물음 100/193 (369초)
+  물음 150/193 (526초)
+물음 끝: 요청 386 · 저장한 답 0 · LLM 시간 650.2초
+실행기 모델 sha256-03b74727a860(4B 때 sha256-00fe7986ff5f) · 지시문 SHA256 6fc5b51fba7c(4B 때 6fc5b51fba7c) · 상황판의 갈래 {'adopted': 165, 'disagree': 28}
+확인: 4B 때와 다른 것은 모델뿐이다
+{"seconds": 677, "cpu_samples": 67, "cpu_max": 60.8, "cpu_mean": 37.3, "cpu_over_90": 0}
