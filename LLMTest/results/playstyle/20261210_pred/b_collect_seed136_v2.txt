@@ -1,0 +1,33 @@
+# 판 모으기: 씨앗 136, 상대 rush, plan8:c1, 전투 30판, 판 163개, 120초
+- 결과: {"enemy_win": 15, "player_win": 15} (적 승 15)
+  Combat_LD_P20 rush: player_win r3 적 턴 2 판 1
+  Combat_LD_P20 plan8:c1: player_win r3 적 턴 2 판 1
+  Combat_LD_P21 rush: player_win r6 적 턴 5 판 4
+  Combat_LD_P21 plan8:c1: player_win r3 적 턴 2 판 1
+  Combat_LD_P22 rush: enemy_win r8 적 턴 7 판 7
+  Combat_LD_P22 plan8:c1: enemy_win r11 적 턴 10 판 10
+  Combat_LD_P23 rush: enemy_win r6 적 턴 5 판 5
+  Combat_LD_P23 plan8:c1: player_win r5 적 턴 4 판 3
+  Combat_LD_P24 rush: enemy_win r8 적 턴 7 판 7
+  Combat_LD_P24 plan8:c1: enemy_win r10 적 턴 9 판 9
+  Combat_LD_P25 rush: player_win r5 적 턴 4 판 3
+  Combat_LD_P25 plan8:c1: player_win r3 적 턴 2 판 1
+  Combat_LD_P26 rush: enemy_win r7 적 턴 6 판 6
+  Combat_LD_P26 plan8:c1: player_win r13 적 턴 12 판 11
+  Combat_LD_P27 rush: player_win r4 적 턴 3 판 2
+  Combat_LD_P27 plan8:c1: player_win r2 적 턴 1 판 0
+  Combat_LD_P28 rush: player_win r5 적 턴 4 판 3
+  Combat_LD_P28 plan8:c1: player_win r3 적 턴 2 판 1
+  Combat_LD_P29 rush: enemy_win r4 적 턴 3 판 3
+  Combat_LD_P29 plan8:c1: player_win r5 적 턴 4 판 3
+  Combat_LD_P30 rush: enemy_win r6 적 턴 5 판 5
+  Combat_LD_P30 plan8:c1: enemy_win r14 적 턴 13 판 13
+  Combat_LD_P31 rush: enemy_win r8 적 턴 7 판 7
+  Combat_LD_P31 plan8:c1: enemy_win r9 적 턴 8 판 8
+  Combat_LD_P32 rush: enemy_win r6 적 턴 5 판 5
+  Combat_LD_P32 plan8:c1: player_win r8 적 턴 7 판 6
+  Combat_LD_P33 rush: enemy_win r12 적 턴 11 판 11
+  Combat_LD_P33 plan8:c1: enemy_win r12 적 턴 11 판 11
+  Combat_LD_P34 rush: player_win r5 적 턴 4 판 3
+  Combat_LD_P34 plan8:c1: enemy_win r14 적 턴 13 판 13
+{"seconds": 120, "cpu_samples": 12, "cpu_max": 46.5, "cpu_mean": 34.8, "cpu_over_90": 0}

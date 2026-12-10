@@ -1,0 +1,28 @@
+{
+ "boards": "results/playstyle/20261210_pred/boards_seed136_v2.jsonl",
+ "view": "b",
+ "asked": 163,
+ "runner": {
+  "runner": "llamalib",
+  "version": "2.0.5",
+  "backend": "cublas",
+  "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "options": {
+   "temperature": 0,
+   "seed": 42,
+   "n_predict": 200
+  },
+  "cachePrompt": false
+ },
+ "modelLabel": "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M",
+ "prompt": "battle.predict.v1.b.txt",
+ "promptSha256": "cde1445b3ed6582e3740f09e6e5dce47f9a467c481fb7524fd7505d3e6bedb2e",
+ "requestsSent": 318,
+ "answersFromCache": 8,
+ "cacheSkippedLines": 0,
+ "waitMedianMs": 1116.0,
+ "tokensEvaluatedMedian": 973.0,
+ "seconds": 365.1,
+ "loadMs": 5014,
+ "stopped": null
+}

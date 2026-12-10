@@ -1,0 +1,6 @@
+# 씨앗 136, 상대 rush, plan8:c1: 플레이어 턴에 체력이 준 우리 유닛 251개
+- 공격(attack)의 대상 목록에 있던 것: 212
+- 대상 목록에 없던 것: 39
+  - kill_chain: 36
+  - fall + pull: 3
+{"seconds": 125, "cpu_samples": 12, "cpu_max": 48.0, "cpu_mean": 39.9, "cpu_over_90": 0}
