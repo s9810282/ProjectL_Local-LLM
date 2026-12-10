@@ -1,0 +1,7 @@
+참조: undream.llmunity.Runtime.dll  186880 바이트
+참조: ProjectL.Research.Llm.dll  32256 바이트
+참조: Newtonsoft.Json.dll  696320 바이트
+LlmUnity.editor: 소스 1, 종료 값 0, 오류 0, 경고 0
+LlmUnity.player: 소스 1, 종료 값 0, 오류 0, 경고 0
+LlmUnity.other: 소스 1, 종료 값 0, 오류 0, 경고 0
+모두 통과
