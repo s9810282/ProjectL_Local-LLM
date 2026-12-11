@@ -11,11 +11,12 @@ namespace ProjectL.Research.Llm
     /// (시뮬레이터의 실행기 설정 <c>LLMTest/config/llm_runner.json</c>과 확인 프로그램 <c>core_port/llm_probe</c>). 바꾸면 잰 AI가 아니다.
     /// 읽는 곳(앞이 먼저다)
     ///   어떻게 돌릴지   실행 인자 <c>-researchLlm 값</c> → 에디터의 메뉴(ProjectL/Research/LLM 묻는 길) → auto
-    ///   모델 파일      실행 인자 <c>-researchLlmModel 경로</c> → 환경 변수 <c>RESEARCH_LLM_MODEL</c> → 에디터에서만 <c>LLMTest/config/llm_runner.json</c>의 model
+    ///   모델 파일      실행 인자 <c>-researchLlmModel 경로</c> → 환경 변수 <c>RESEARCH_LLM_MODEL</c> → 에디터는 <c>LLMTest/config/llm_runner.json</c>의 model,
+    ///                빌드는 빌드에 든 모델(<c>StreamingAssets/ResearchLlm/*.gguf</c>. 배포용 빌드 <c>build_player.ps1 -Llm -ShipModel</c>이 넣는다)
     ///   기록 폴더      실행 인자 <c>-researchLlmLog 폴더|off</c> → 에디터는 <c>LLMTest/results/unity_llm/날짜_시각</c>, 빌드는 저장 폴더 아래
     ///   프레임 상한    실행 인자 <c>-researchLlmFrameCap 장수|off</c> → 에디터의 메뉴(ProjectL/Research/LLM 프레임 상한) → 60
     ///   기다리는 동안  실행 인자 <c>-researchLlmWaitFrameCap 장수|off</c> → 같은 메뉴의 "답을 기다리는 동안" → 따로 두지 않음
-    ///   미리 올리기    실행 인자 <c>-researchLlmPreload on|off</c> → 에디터의 메뉴(ProjectL/Research/LLM 모델 미리 올리기) → 에디터는 자동, 빌드는 끔
+    ///   미리 올리기    실행 인자 <c>-researchLlmPreload on|off</c> → 에디터의 메뉴(ProjectL/Research/LLM 모델 미리 올리기) → 에디터는 자동, 빌드는 빌드에 든 모델을 쓸 때만 켬
     /// 프레임 상한과 미리 올리기는 답을 바꾸지 않는다(2026-12-11, 설계 §9.8 Q-G6: 첫 재생에서 요청이 게임 밖의 2.2배로 느리고 화면이 끊겼다).
     /// </summary>
     public sealed class ResearchLlmConfig
@@ -38,6 +39,8 @@ namespace ProjectL.Research.Llm
         public const string PreloadAuto = "auto";
         public const string PreloadOn = "on";
         public const string PreloadOff = "off";
+        /// <summary>배포용 빌드가 모델 파일을 두는 폴더(StreamingAssets 아래).</summary>
+        public const string BundledFolder = "ResearchLlm";
 
         /// <summary>auto · off · fake:규칙[:ms](규칙 = same · first · garbage, ms = 답이 오기까지의 시간. 기본 1500).</summary>
         public string Mode { get; private set; } = ModeAuto;
@@ -134,6 +137,15 @@ namespace ProjectL.Research.Llm
                     model = null;
                 }
             }
+#else
+            // 배포용 빌드: 실행 인자도 환경 변수도 없으면 빌드에 든 모델을 쓴다(exe를 그냥 띄워도 LLM이 돈다). 모델이 없는 빌드는 전과 같다.
+            bool bundled = false;
+            if (string.IsNullOrEmpty(model))
+            {
+                model = BundledModel();
+                bundled = !string.IsNullOrEmpty(model);
+                if (bundled) config.ModelSource = "빌드에 든 모델";
+            }
 #endif
             config.ModelPath = string.IsNullOrEmpty(model) ? null : model;
 
@@ -201,6 +213,13 @@ namespace ProjectL.Research.Llm
                     config.PreloadSource = "자동(조정 에셋의 Decision Model)";
                 }
             }
+#else
+            else if (bundled)
+            {
+                // 모델을 실은 빌드는 LLM으로 두려고 만든 것이다. 타이틀에서 미리 올려 첫 적 턴이 모델을 기다리지 않게 한다.
+                config.Preload = true;
+                config.PreloadSource = "자동(빌드에 든 모델)";
+            }
 #endif
 
             string log = Argument(args, "-researchLlmLog");
@@ -247,6 +266,27 @@ namespace ProjectL.Research.Llm
             catch (Exception)
             {
                 return false;
+            }
+        }
+#endif
+
+#if !UNITY_EDITOR
+        /// <summary>빌드에 든 모델 파일의 경로. 폴더가 없거나 비어 있으면 null이다. 여럿이면 이름이 앞선 것을 쓴다.</summary>
+        private static string BundledModel()
+        {
+            try
+            {
+                string folder = Path.Combine(Application.streamingAssetsPath, BundledFolder);
+                if (!Directory.Exists(folder)) return null;
+                string[] files = Directory.GetFiles(folder, "*.gguf");
+                if (files.Length == 0) return null;
+                Array.Sort(files, StringComparer.Ordinal);
+                return files[0].Replace('\\', '/');
+            }
+            catch (Exception)
+            {
+                // 폴더를 읽지 못하면 모델이 없는 것으로 본다(룰의 선택).
+                return null;
             }
         }
 #endif

@@ -103,6 +103,9 @@ namespace ProjectL.Research.Llm
             _wantsGpu = config.GpuLayers > 0;
             try
             {
+#if UNITY_EDITOR || UNITY_STANDALONE
+                UndreamAI.LlamaLib.LlamaLib.baseLibraryPath = NativeSafePath(UndreamAI.LlamaLib.LlamaLib.baseLibraryPath);
+#endif
                 PreferCublas();
 #if UNITY_EDITOR || UNITY_STANDALONE
                 bool gpu = _wantsGpu;
@@ -130,7 +133,7 @@ namespace ProjectL.Research.Llm
                 UnityEngine.Object.DontDestroyOnLoad(_holder);
                 _llm = _holder.AddComponent<LLM>();
                 _llm.dontDestroyOnLoad = false;
-                SetModelPath(_llm, _config.ModelPath);
+                SetModelPath(_llm, NativeSafePath(_config.ModelPath));
                 _llm.numGPULayers = _config.GpuLayers;
                 _llm.contextSize = _config.ContextSize;
                 _llm.batchSize = MeasuredBatchSize;
@@ -142,6 +145,46 @@ namespace ProjectL.Research.Llm
                 ReleaseWarm();
             }
         }
+
+        /// <summary>
+        /// 패키지의 네이티브 쪽에 넘겨도 되는 경로로 바꾼다(2026-12-11, LLMTest/docs/2026-12-11-tac-llm-build-measure.md §10.5).
+        /// 패키지는 라이브러리를 Windows의 LoadLibraryA로 여는데 Unity는 그 글자를 UTF-8로 넘긴다. 그래서 경로에 한글이 있으면
+        /// (폴더 이름, 한글 윈도우 사용자 이름) 라이브러리가 열리지 않는다. 빌드에서 경로에 영문(ASCII)이 아닌 글자가 있고 그 파일이 게임 폴더
+        /// 안에 있으면, 게임 폴더를 뗀 상대 경로(모두 영문)를 돌려준다. Windows는 그런 경로를 exe가 있는 폴더에서 찾고, C# 쪽은 작업 폴더에서
+        /// 찾으므로 작업 폴더를 게임 폴더로 맞춘다(exe를 더블클릭하면 이미 그렇다). 그 밖에는 받은 경로 그대로다. 메인 스레드에서 부른다.
+        /// </summary>
+        private static string NativeSafePath(string path)
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (string.IsNullOrEmpty(path) || IsAscii(path)) return path;
+            try
+            {
+                string game = Path.GetFullPath(Path.GetDirectoryName(Application.dataPath)).TrimEnd('\\') + "\\";
+                string full = Path.GetFullPath(path);
+                if (!full.StartsWith(game, StringComparison.OrdinalIgnoreCase)) return path;
+                string relative = full.Substring(game.Length);
+                if (relative.Length == 0 || !IsAscii(relative)) return path;
+                Directory.SetCurrentDirectory(game);
+                return relative;
+            }
+            catch (Exception)
+            {
+                // 바꾸지 못하면 받은 경로로 해 본다(열리지 않으면 룰의 선택으로 둔다).
+                return path;
+            }
+#else
+            return path;
+#endif
+        }
+
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        private static bool IsAscii(string text)
+        {
+            foreach (char letter in text)
+                if (letter > 127) return false;
+            return true;
+        }
+#endif
 
         /// <summary>
         /// 모델 파일의 경로를 컴포넌트에 넣는다. 패키지의 <c>model</c> 속성은 넣을 때 모델 파일의 머리(GGUF)를 통째로 읽는다

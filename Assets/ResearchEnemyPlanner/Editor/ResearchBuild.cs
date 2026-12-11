@@ -22,6 +22,11 @@ using UnityEngine.SceneManagement;
 /// 그대로(로비 시작) 빌드한다. 사람이 실제 플레이처럼 돌려 볼 빌드에 쓴다. 출시 조건 빌드에는 개발 진입이 없으므로, 이 인자 없이
 /// "전투로 바로" 설정을 구우면 게임이 시작 직후 오류로 멈춘다.
 /// </para>
+/// <para>
+/// <c>-researchLlmLibrary cublas</c>(2026-12-11, LLMTest/docs/2026-12-11-tac-llm-build-measure.md T1)는 LLM for Unity 패키지가
+/// 측정에 쓴 cuBLAS 라이브러리를 빌드에 싣게 한다(패키지의 기본은 cuBLAS를 빼고 tinyBLAS를 싣는다). 이 빌드 동안 메모리의 스위치만
+/// 켜고 되돌린다(PC에 남는 설정은 바꾸지 않는다). 패키지가 없으면 빌드를 멈춘다.
+/// </para>
 /// </summary>
 internal static class ResearchBuild
 {
@@ -65,9 +70,15 @@ internal static class ResearchBuild
         var usedBackend = PlayerSettings.GetScriptingBackend(standalone);
         var usedStripping = PlayerSettings.GetManagedStrippingLevel(standalone);
         ApplyBootOverrides = !string.Equals(ArgumentValue("-researchBoot"), "scene", StringComparison.OrdinalIgnoreCase);
+        string llmLibrary = ArgumentValue("-researchLlmLibrary");
         Active = true;
         BuildReport report;
-        try { report = BuildPipeline.BuildPlayer(options); }
+        string llmRestored = null;
+        try
+        {
+            if (llmLibrary != null) ResearchBuildLlmLibrary.Choose(llmLibrary);
+            report = BuildPipeline.BuildPlayer(options);
+        }
         finally
         {
             Active = false;
@@ -76,6 +87,8 @@ internal static class ResearchBuild
                 PlayerSettings.SetScriptingBackend(standalone, previousBackend);
                 PlayerSettings.SetManagedStrippingLevel(standalone, previousStripping);
             }
+            // 스크립팅 뒷단을 되돌린 뒤에 한다(안에서 에셋을 다시 훑는다).
+            llmRestored = ResearchBuildLlmLibrary.Restore();
         }
         var summary = report.summary;
         text.AppendLine($"status={(summary.result == BuildResult.Succeeded ? "ok" : "build-" + summary.result)} errors={summary.totalErrors} seconds={summary.totalTime.TotalSeconds:F0}");
@@ -83,6 +96,9 @@ internal static class ResearchBuild
         text.AppendLine("backend=" + usedBackend);
         text.AppendLine("development=" + ((options.options & BuildOptions.Development) != 0) + " stripping=" + usedStripping + " projectStripping=" + projectStripping +
                         " boot=" + (ApplyBootOverrides ? "playFromBoot" : "scene"));
+        text.AppendLine("llm library=" + (llmLibrary ?? "package default") + " restored=" + llmRestored +
+                        " decisionModel=" + ResearchBuildLlmLibrary.DecisionModel() +
+                        " inBuild=" + ResearchBuildLlmLibrary.Shipped(OutputFolder));
         int shown = 0;
         foreach (var step in report.steps)
             foreach (var message in step.messages)
@@ -135,6 +151,79 @@ internal static class ResearchBuild
             if (string.Equals(arguments[index], "-researchBackend", StringComparison.OrdinalIgnoreCase))
                 return string.Equals(arguments[index + 1], "il2cpp", StringComparison.OrdinalIgnoreCase);
         return false;
+    }
+}
+
+/// <summary>
+/// 연구용 빌드가 LLM for Unity 패키지(ai.undream.llm)의 네이티브 라이브러리를 다루는 자리(2026-12-11).
+/// 패키지를 참조하지 않고 이름으로 찾는다: 패키지가 없는 저장소도 그대로 컴파일되고, 없으면 아무 일도 하지 않는다.
+/// <para>
+/// 패키지는 빌드하는 동안 싣지 않을 파일을 <c>Assets/StreamingAssets/LlamaLib-…</c>에서 저장소 루트의 <c>LLMUnityBuild/</c>로 옮겼다가,
+/// 에디터의 다음 프레임에 되돌린다. 배치 빌드(<c>-quit</c>)는 그 프레임이 오기 전에 꺼질 수 있어, 빌드가 끝나면 여기서 바로 되돌린다.
+/// 되돌리지 않은 채 에디터를 켜면 패키지가 "이미 받았다"는 표시를 찾지 못해 1.8GB를 다시 풀거나 받을 수 있다.
+/// </para>
+/// </summary>
+internal static class ResearchBuildLlmLibrary
+{
+    private const string RuntimeAssembly = "undream.llmunity.Runtime";
+    private const string TuningAsset = "Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset";
+
+    private static FieldInfo _switch;
+    private static bool _previous;
+
+    /// <summary>이 빌드에 실을 GPU 라이브러리를 고른다(cublas · tinyblas). 패키지의 스위치를 메모리에서만 바꾼다.</summary>
+    internal static void Choose(string library)
+    {
+        bool cublas = string.Equals(library, "cublas", StringComparison.OrdinalIgnoreCase);
+        if (!cublas && !string.Equals(library, "tinyblas", StringComparison.OrdinalIgnoreCase))
+            throw new BuildFailedException("[ResearchBuild] -researchLlmLibrary는 cublas · tinyblas 가운데 하나다: " + library);
+        var field = Type.GetType("LLMUnity.LLMUnitySetup, " + RuntimeAssembly)?.GetField("CUBLAS", BindingFlags.Static | BindingFlags.Public);
+        if (field == null || field.FieldType != typeof(bool))
+            throw new BuildFailedException("[ResearchBuild] LLM for Unity 패키지의 스위치(LLMUnitySetup.CUBLAS)를 찾지 못했습니다.");
+        _previous = (bool)field.GetValue(null);
+        _switch = field;
+        field.SetValue(null, cublas);
+    }
+
+    /// <summary>스위치를 되돌리고, 패키지가 옮겨 둔 라이브러리 파일을 제자리로 돌려놓는다. 무엇을 했는지 한 낱말로 돌려준다.</summary>
+    internal static string Restore()
+    {
+        if (_switch != null)
+        {
+            _switch.SetValue(null, _previous);
+            _switch = null;
+        }
+        try
+        {
+            var reset = Type.GetType("LLMUnity.LLMBuilder, " + RuntimeAssembly)?.GetMethod("Reset", BindingFlags.Static | BindingFlags.Public);
+            if (reset == null) return "no-package";
+            reset.Invoke(null, null);
+            return "ok";
+        }
+        catch (Exception exception)
+        {
+            var cause = exception.InnerException ?? exception;
+            Debug.LogError("[ResearchBuild] LLM 라이브러리를 제자리로 돌려놓지 못했습니다: " + cause);
+            return "failed";
+        }
+    }
+
+    /// <summary>빌드에 구워지는 적 AI 종류의 값(조정 에셋. 읽기만 한다).</summary>
+    internal static string DecisionModel()
+    {
+        var tuning = AssetDatabase.LoadMainAssetAtPath(TuningAsset);
+        var model = tuning == null ? null : new SerializedObject(tuning).FindProperty("decisionModel");
+        return model == null ? "?" : model.intValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>빌드 폴더에 실린 LlamaLib DLL의 이름들.</summary>
+    internal static string Shipped(string folder)
+    {
+        if (!Directory.Exists(folder)) return "none";
+        var names = Directory.GetFiles(folder, "*.dll", SearchOption.AllDirectories).Select(Path.GetFileName)
+            .Where(n => n.StartsWith("llamalib_", StringComparison.OrdinalIgnoreCase) || n.StartsWith("cu", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        return names.Length == 0 ? "none" : string.Join(",", names);
     }
 }
 
