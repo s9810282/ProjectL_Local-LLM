@@ -23,6 +23,16 @@
 #                       autoplay\play_kit: run_*.bat, cpu_log.ps1, README.txt) is copied into the build folder.
 #                       A -Release build needs this to be playable: without it the baked "start in a battle" setting
 #                       makes a release build stop with an error right after it starts (it has no development entry).
+#   -Llm                (2026-12-11, docs\2026-12-11-tac-llm-build-measure.md T2) ship the cuBLAS library the LLM was measured
+#                       with: passes -researchLlmLibrary cublas (the LLM for Unity package leaves cuBLAS out by default).
+#                       "_LLM" is added to the folder name and the planner host is not built. The package moves the native
+#                       libraries it does not ship out of Assets\StreamingAssets during a build; ResearchBuild puts them
+#                       back, and this script checks that the folder holds the same files before and after.
+#                       The model file is not in the build: the game takes it with -researchLlmModel <path>.
+#   -ShipModel          (2026-12-11, same doc section 10; needs -Llm) a build to hand out: copy the measured model (the one
+#                       LLMTest\config\llm_runner.json names) into <build>\ProjectL_Research_Data\StreamingAssets\ResearchLlm,
+#                       with the license files. The game finds it there by itself, so a double click on the exe is enough.
+#                       "_MODEL" is added to the folder name. For real play: -Release -Lobby -Llm -ShipModel.
 param(
     [string[]]$Stages = @("P22"),
     [string]$Backend = "mono",    # mono | il2cpp
@@ -30,6 +40,8 @@ param(
     [string]$Stripping = "",
     [string]$NativeDll = "",
     [switch]$Lobby,
+    [switch]$Llm,
+    [switch]$ShipModel,
     [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.0.73f1\Editor\Unity.exe",
     [string]$LogDir = (Join-Path $env:TEMP "ProjectL_ResearchBuildLogs")
 )
@@ -58,13 +70,38 @@ if (-not $Lobby) {
 }
 if ($Stripping -ne "" -and @("project", "minimal", "low", "medium", "high") -notcontains $Stripping.ToLower()) { throw "unknown stripping level $Stripping" }
 if ($NativeDll -ne "" -and -not (Test-Path $NativeDll)) { throw "planner DLL not found: $NativeDll" }
+if ($ShipModel) {
+    if (-not $Llm) { throw "-ShipModel needs -Llm" }
+    $runner = [System.IO.File]::ReadAllText((Join-Path $root "LLMTest\config\llm_runner.json"), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+    $modelSource = $runner.model
+    if (-not (Test-Path $modelSource)) { throw "model file not found: $modelSource" }
+    # "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M" -> "Qwen3.5-4B-Q4_K_M.gguf"
+    $modelName = ($runner.modelLabel -replace "^.*/", "" -replace "-GGUF:", "-") + ".gguf"
+    if ($modelName -notmatch "^[A-Za-z0-9._-]+\.gguf$") { throw "cannot make a file name from the model label $($runner.modelLabel)" }
+    # Ollama names the file after its SHA-256: make sure that the measured model is what gets shipped.
+    $modelHash = (Get-FileHash $modelSource -Algorithm SHA256).Hash
+    if ((Split-Path $modelSource -Leaf) -match "^sha256-([0-9a-f]{64})$" -and $Matches[1] -ne $modelHash) { throw "the model file does not match its name (SHA-256 $modelHash)" }
+}
 $tag = $Backend.ToUpper()
 if ($Release) { $tag += "_REL" }
 if ($Stripping -ne "") { $tag += "_" + $Stripping.ToUpper() }
+if ($Llm) { $tag += "_LLM" }
+if ($ShipModel) { $tag += "_MODEL" }
 $more = ""
+if ($Llm) { $more += " -researchLlmLibrary cublas" }
 if ($Release) { $more += " -researchRelease" }
 if ($Stripping -ne "") { $more += " -researchStripping " + $Stripping.ToLower() }
 if ($Lobby) { $more += " -researchBoot scene" }
+# The package's native libraries: every file with its size, so that a build that does not put them back is noticed.
+function Get-LlmLibraryList {
+    $folder = Get-ChildItem (Join-Path $root "Assets\StreamingAssets") -Directory -Filter "LlamaLib-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $folder) { return @() }
+    return @(Get-ChildItem $folder.FullName -Recurse -File | ForEach-Object { "$($_.Length) $($_.FullName.Substring($folder.FullName.Length))" } | Sort-Object)
+}
+$moved = Join-Path $root "LLMUnityBuild\moved.json"
+if (Test-Path $moved) { throw "an earlier build did not put the LLM libraries back ($moved). Put them back before building or opening the editor." }
+$libraryBefore = @(Get-LlmLibraryList)
+if ($Llm -and $libraryBefore.Count -eq 0) { throw "no LlamaLib folder in Assets\StreamingAssets: the LLM for Unity package is not installed" }
 try {
     foreach ($stage in $Stages) {
         if (-not $Lobby) {
@@ -84,7 +121,14 @@ try {
         $ok = Test-Path $exe
         Write-Host "stage $stage backend $Backend exit $($process.ExitCode) seconds $seconds exe $ok"
         $line = Select-String -Path $log -Pattern "\[ResearchBuild\] status" | Select-Object -Last 1
-        if ($line) { Write-Host $line.Line.Substring(0, [Math]::Min(300, $line.Line.Length)) }
+        if ($line) { Write-Host $line.Line.Substring(0, [Math]::Min($(if ($Llm) { 900 } else { 300 }), $line.Line.Length)) }
+        $libraryAfter = @(Get-LlmLibraryList)
+        $libraryDiff = @()
+        if ($libraryBefore.Count -gt 0) {
+            if ($libraryAfter.Count -eq 0) { $libraryDiff = $libraryBefore } else { $libraryDiff = @(Compare-Object $libraryBefore $libraryAfter) }
+            Write-Host "LLM libraries in the project: $($libraryBefore.Count) files before, $($libraryAfter.Count) after, $($libraryDiff.Count) different"
+        }
+        if ($libraryDiff.Count -gt 0 -or (Test-Path $moved)) { throw "the LLM libraries were not put back (see $moved). Do not open the editor before they are back." }
         if (-not $ok) { throw "build failed for $stage (see $log)" }
         $target = Join-Path $env:TEMP "ProjectL_ResearchBuild_${tag}_$stage"
         if (Test-Path $target) { Remove-Item -Recurse -Force $target }
@@ -96,7 +140,21 @@ try {
             Copy-Item $NativeDll (Join-Path $plugins "ProjectLPlannerNative.dll") -Force
             Write-Host "planner DLL copied into $plugins (sha256 $((Get-FileHash $NativeDll -Algorithm SHA256).Hash))"
         }
-        if ($Lobby) {
+        if ($ShipModel) {
+            $modelFolder = Join-Path $target "ProjectL_Research_Data\StreamingAssets\ResearchLlm"
+            New-Item -ItemType Directory -Force $modelFolder | Out-Null
+            $modelTarget = Join-Path $modelFolder $modelName
+            Copy-Item $modelSource $modelTarget -Force
+            if ((Get-FileHash $modelTarget -Algorithm SHA256).Hash -ne $modelHash) { throw "the model copy differs from the source" }
+            # The package and the model are both under the Apache License 2.0: ship its text and the package's notices.
+            $package = Get-ChildItem (Join-Path $root "Library\PackageCache") -Directory -Filter "ai.undream.llm@*" | Select-Object -First 1
+            Copy-Item (Join-Path $package.FullName "LICENSE.md") (Join-Path $modelFolder "LICENSE-Apache-2.0.txt") -Force
+            Get-ChildItem $package.FullName -File -Filter "Third Party Notices*.md" | ForEach-Object { Copy-Item $_.FullName (Join-Path $modelFolder "LLM-for-Unity-Third-Party-Notices.txt") -Force }
+            Copy-Item (Join-Path $PSScriptRoot "play_kit_llm\*") $target -Force
+            Write-Host "model copied into $modelTarget ($([Math]::Round((Get-Item $modelTarget).Length / 1GB, 2)) GB, sha256 $modelHash)"
+        }
+        # The planner DLL's play kit does not belong to a LLM build.
+        if ($Lobby -and -not $Llm) {
             Copy-Item (Join-Path $PSScriptRoot "play_kit\*") $target -Force
             Write-Host "play kit copied into $target"
         }
@@ -110,6 +168,7 @@ finally {
     }
 }
 if ($Release) { Write-Host "release-condition build: the planner host is not built"; return }
+if ($Llm) { Write-Host "LLM build: the planner host is not built"; return }
 $hostOut = Join-Path $env:TEMP "ProjectL_ResearchPlannerHost"
 & dotnet build (Join-Path $root "LLMTest\core_port\planner_host") -c Release -p:ResearchDevelopment=true --artifacts-path $hostOut -nologo -v q | Select-Object -Last 3 | ForEach-Object { Write-Host $_ }
 $hostExe = Join-Path $hostOut "bin\PlannerHost\release\ProjectL.PlannerHost.exe"

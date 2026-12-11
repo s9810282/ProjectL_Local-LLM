@@ -1,0 +1,7 @@
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+D:\Unity 6000.0.73f1\Local LLM\LLMTest\core_port\autoplay\run_player_llm.ps1 : 0에서 시작하는 인덱스는 0보다 크거나 같
+아야 하며 인수 목록의 크기보다 작아야 합니다. 문자열의 형식을 지정하는 동안 오류가 발생했습니다.
+    + CategoryInfo          : InvalidOperation: (game end {0:yyy...({1:F0} s), {2}:String) [run_player_llm.ps1], Runti 
+   meException
+    + FullyQualifiedErrorId : FormatError,run_player_llm.ps1
+ 

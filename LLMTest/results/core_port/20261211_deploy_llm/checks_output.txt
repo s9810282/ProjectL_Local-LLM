@@ -1,0 +1,53 @@
+== dev_auto 17:32:24
+HID probe ok, 13 devices answered, K68 interfaces present: 8
+cpu samples	30	over90	0	max	30.3
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_LLM_MODEL_P30
+arguments -researchAutoPlay -researchOut "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_deploy_llm\dev_auto" -researchGc auto -researchNoTutorial -researchFrameInfo -researchLlm auto -researchLlmLog "D:\Unity 6000.0.73f1\Local LLM\LLMTest\r
+K68 interfaces present 8, cpu before start 7.3
+game start 2026-12-11 17:32:36.718
+game end 2026-12-11 17:37:46.511 (310 s), by itself
+from autoplay's quit request to process end 742 ms
+exit code 0, peakWorkingSetMB 6640
+after5s game 0 crashHandler 0
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (실행 인자)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+LLM service created successfully, using llamalib_win-x64_cublas.dll
+[새 룰 LLM] 실행기 준비 6.9초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 218장, 가장 긴 프레임 2705ms · 그동안 실행기가 메인 스레드를 잡
+{"loadMs":6943,"backendNote":"LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf","preload":true,"frames":218,"maxFrameMs":2705,"frameCap":60,"loadCallMs":20,"loadCallLongestMs":14}
+
+requests.jsonl: 24줄 대 12줄, 다른 칸과 그 줄 수: {'content': 11, 'frames': 12, 'maxFrameMs': 2, 'ms': 12, 'queuedMs': 5, 'raw': 12, 'schema': 6, 'time': 12, 'totalMs': 12, 'user': 12}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 9줄, 다른 칸과 그 줄 수: {'action': 3, 'name': 4, 'pick.groups': 5, 'pick.how': 4, 'pick.listed': 8, 'pick.ms': 8, 'pick.picked': 3, 'pick.requests': 2, 'pick.rule': 3, 'pick.skip': 1, 'pick.unit': 9}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason
+== ship_bare 17:37:53
+HID probe ok, 13 devices answered, K68 interfaces present: 8
+cpu samples	6	over90	0	max	19.6
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 8, cpu before start 10.8
+game start 2026-12-11 17:38:03.986
+game end 2026-12-11 17:39:04.930 (61 s), window closed by this script
+closing took 562 ms
+exit code 0, peakWorkingSetMB 3740
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+[새 룰 LLM] 실행기 준비 4.6초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 189장, 가장 긴 프레임 1980ms · 그동안 실행기가 메인 스레드를 잡
+LLM service created successfully, using llamalib_win-x64_cublas.dll
+
+== ship_no_model 17:39:10
+HID probe ok, 13 devices answered, K68 interfaces present: 8
+cpu samples	6	over90	0	max	19
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 8, cpu before start 11.5
+game start 2026-12-11 17:39:20.842
+game end 1601-01-01 09:00:00.000 (-13441451961 s), window closed by this script, did not end within 20 s: killed
+closing took -13441452001141 ms
+exit code -1, peakWorkingSetMB 601
+after5s game 1 crashHandler 1
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+the GPU log was stopped by this script
+[새 룰 LLM] 모델 파일이 없다(경로를 받지 못함, 없음): 묻는 길을 비워 둔다
+!! ship_no_model: 실행이 온전히 끝나지 않았다(종료 값 0)

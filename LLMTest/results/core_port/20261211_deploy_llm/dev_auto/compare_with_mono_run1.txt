@@ -1,0 +1,4 @@
+requests.jsonl: 24줄 대 12줄, 다른 칸과 그 줄 수: {'content': 11, 'frames': 12, 'maxFrameMs': 2, 'ms': 12, 'queuedMs': 5, 'raw': 12, 'schema': 6, 'time': 12, 'totalMs': 12, 'user': 12}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 9줄, 다른 칸과 그 줄 수: {'action': 3, 'name': 4, 'pick.groups': 5, 'pick.how': 4, 'pick.listed': 8, 'pick.ms': 8, 'pick.picked': 3, 'pick.requests': 2, 'pick.rule': 3, 'pick.skip': 1, 'pick.unit': 9}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason

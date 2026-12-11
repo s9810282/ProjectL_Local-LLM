@@ -1,0 +1,7 @@
+3:Input System module state changed to: Initialized.
+28:[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+29:[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+31:Failed to create LLM service: Unable to load symbol 'Has_GPU_Layers'.
+32:[새 룰 LLM] 실행기가 모델을 올리지 못했다: 패키지가 모델을 올리지 못했다(콘솔의 LLMUnity 줄을 본다). 묻는 길을 비운다(룰의 선택으로 둔다).
+35:Input System module state changed to: ShutdownInProgress.
+37:Input System module state changed to: Shutdown.

@@ -1,0 +1,30 @@
+== ship_no_model2 18:22:40
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	4	over90	0	max	28
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 0, cpu before start 7.4
+game start 2026-12-11 18:22:51.091
+game end 2026-12-11 18:23:31.719 (41 s), window closed by this script
+closing took 390 ms
+exit code 0, peakWorkingSetMB 604
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 모델 파일이 없다(경로를 받지 못함, 없음): 묻는 길을 비워 둔다
+== ship_korean_folder 18:23:37
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	6	over90	0	max	22
+build C:\Users\User\AppData\Local\Temp\한글 폴더 시험
+arguments (none)
+K68 interfaces present 0, cpu before start 9.5
+game start 2026-12-11 18:23:47.754
+game end 2026-12-11 18:24:48.544 (61 s), window closed by this script
+closing took 418 ms
+exit code 0, peakWorkingSetMB 613
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+[새 룰 LLM] 실행기가 모델을 올리지 못했다: 패키지가 모델을 올리지 못했다(콘솔의 LLMUnity 줄을 본다). 묻는 길을 비운다(룰의 선택으로 둔다).
+
+== 끝 18:24:54, 모델 파일: LICENSE-Apache-2.0.txt LLM-for-Unity-Third-Party-Notices.txt Qwen3.5-4B-Q4_K_M.gguf 

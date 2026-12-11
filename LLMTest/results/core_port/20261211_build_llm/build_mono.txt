@@ -1,0 +1,8 @@
+stage P30 backend mono exit 0 seconds 309 exe True
+[ResearchBuild] status=ok errors=0 seconds=234
+LLM libraries in the project: 115 files before, 115 after, 0 different
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_LLM_P30
+registry stage value restored
+LLM build: the planner host is not built
+{"seconds": 310, "cpu_samples": 30, "cpu_max": 60.1, "cpu_mean": 19.1, "cpu_over_90": 0}
+exit 0

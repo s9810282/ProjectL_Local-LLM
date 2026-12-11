@@ -1,0 +1,10 @@
+3:Input System module state changed to: Initialized.
+28:[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+29:[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+31:Trying C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY/ProjectL_Research_Data/StreamingAssets/LlamaLib-v2.0.5\win-x64\native\llamalib_win-x64_cublas.dll
+32:Successfully loaded: C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY/ProjectL_Research_Data/StreamingAssets/LlamaLib-v2.0.5\win-x64\native\llamalib_win-x64_cublas.dll
+35:Deploy server command: llamalib_win-x64_server.exe -m C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY/ProjectL_Research_Data/StreamingAssets/ResearchLlm/Qwen3.5-4B-Q4_K_M.gguf -t -1 -np 1 -c 8192 -b 2048 -ngl 99 --context-shift -fa off
+37:[새 룰 LLM] 실행기 준비 4.6초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 189장, 가장 긴 프레임 1980ms · 그동안 실행기가 메인 스레드를 잡은 시간 합 20ms, 가장 긴 한 번 14ms
+38:LLM service created successfully, using llamalib_win-x64_cublas.dll
+46:Input System module state changed to: ShutdownInProgress.
+48:Input System module state changed to: Shutdown.

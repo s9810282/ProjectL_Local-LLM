@@ -1,0 +1,8 @@
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_LLM_P30
+arguments -researchAutoPlay -researchOut "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\il2cpp_run2" -researchGc auto -researchNoTutorial -researchFrameInfo -researchLlm auto -researchLlmModel "C:/Users/User/.ollama/models/blobs/sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4" -researchLlmPreload on -researchLlmLog "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\il2cpp_run2\llm"  -screen-fullscreen 1 -screen-width 1920 -screen-height 1080 -logFile "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\il2cpp_run2\player.log"
+K68 interfaces present 0, cpu before start 1.6
+game start 2026-12-11 16:35:23.511
+game end 2026-12-11 16:37:54.184 (151 s), window closed by this script
+closing took 652 ms
+exit code 0, peakWorkingSetMB 6594
+after5s game 0 crashHandler 0

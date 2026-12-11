@@ -1,0 +1,13 @@
+HID probe ok, 13 devices answered, K68 interfaces present: 8
+cpu samples	6	over90	0	max	19
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 8, cpu before start 11.5
+game start 2026-12-11 17:39:20.842
+game end 1601-01-01 09:00:00.000 (-13441451961 s), window closed by this script, did not end within 20 s: killed
+closing took -13441452001141 ms
+exit code -1, peakWorkingSetMB 601
+after5s game 1 crashHandler 1
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+the GPU log was stopped by this script
+[새 룰 LLM] 모델 파일이 없다(경로를 받지 못함, 없음): 묻는 길을 비워 둔다

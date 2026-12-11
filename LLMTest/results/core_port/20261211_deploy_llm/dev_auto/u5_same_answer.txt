@@ -1,0 +1,22 @@
+실행기: {"runner": "llamalib", "version": "2.0.5", "backend": "cublas", "model": "sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4", "options": {"temperature": 0, "seed": 42, "n_predict": 200}, "cachePrompt": false}
+측정의 저장한 답 파일: llamalib2.0.5_cublas_b4f4b544dd60.jsonl
+재생 기록 1개, 답이 온 요청 12개
+llm # 1 reckless  토큰 1117/21  게임 안  3616 ms {"scores": [10, 8, 6], "choice": "c1"}  | 게임 밖 2686 ms (토큰 1117/21) {"scores": [10, 8, 6], "choice": "c1"}  | 같음
+llm # 2 reckless  토큰 1117/21  게임 안  3233 ms {"scores": [3, 6, 10], "choice": "c3"}  | 게임 밖 1586 ms (토큰 1117/21) {"scores": [3, 6, 10], "choice": "c3"}  | 같음
+llm # 3 reckless  토큰 1056/18  게임 안  2961 ms {"scores": [10, 0], "choice": "c1"}  | 게임 밖 1478 ms (토큰 1056/18) {"scores": [10, 0], "choice": "c1"}  | 같음
+llm # 4 reckless  토큰 1056/18  게임 안  2906 ms {"scores": [5, 10], "choice": "c2"}  | 게임 밖 1455 ms (토큰 1056/18) {"scores": [5, 10], "choice": "c2"}  | 같음
+llm # 5 reckless  토큰 1058/18  게임 안  3014 ms {"scores": [0, 10], "choice": "c2"}  | 게임 밖 1461 ms (토큰 1058/18) {"scores": [0, 10], "choice": "c2"}  | 같음
+llm # 6 reckless  토큰 1058/18  게임 안  3019 ms {"scores": [0, 10], "choice": "c2"}  | 게임 밖 1465 ms (토큰 1058/18) {"scores": [0, 10], "choice": "c2"}  | 같음
+llm # 7 reckless  토큰 1056/18  게임 안  2938 ms {"scores": [0, 10], "choice": "c2"}  | 게임 밖 1472 ms (토큰 1056/18) {"scores": [0, 10], "choice": "c2"}  | 같음
+llm # 8 reckless  토큰 1056/17  게임 안  2948 ms {"scores": [0, 1], "choice": "c2"}  | 게임 밖 1442 ms (토큰 1056/17) {"scores": [0, 1], "choice": "c2"}  | 같음
+llm # 9 reckless  토큰 1058/17  게임 안  2967 ms {"scores": [0, 1], "choice": "c2"}  | 게임 밖 1435 ms (토큰 1058/17) {"scores": [0, 1], "choice": "c2"}  | 같음
+llm #10 reckless  토큰 1058/18  게임 안  3038 ms {"scores": [0, 10], "choice": "c2"}  | 게임 밖 1462 ms (토큰 1058/18) {"scores": [0, 10], "choice": "c2"}  | 같음
+llm #11 reckless  토큰 1099/19  게임 안  3185 ms {"scores": [10, 10], "choice": "c1"}  | 게임 밖 1549 ms (토큰 1099/19) {"scores": [10, 10], "choice": "c1"}  | 같음
+llm #12 reckless  토큰 1099/18  게임 안  2905 ms {"scores": [5, 10], "choice": "c2"}  | 게임 밖 1476 ms (토큰 1099/18) {"scores": [5, 10], "choice": "c2"}  | 같음
+
+U5 답 글자가 같은 요청 12/12, 선택이 같은 요청 12/12, 서로 다른 요청 글자 12개
+측정의 저장한 답에 있던 요청 0/12
+U7 요청 시간의 가운데값: 게임 안 2990.5 ms, 게임 밖 1468.5 ms
+   입력을 읽는 속도(토큰/초) 가운데값: 게임 안 544.2, 게임 밖 1127.6
+   답을 쓰는 속도(토큰/초) 가운데값: 게임 안 17.4, 게임 밖 34.8
+{"seconds": 30, "cpu_samples": 2, "cpu_max": 16.6, "cpu_mean": 15.5, "cpu_over_90": 0}

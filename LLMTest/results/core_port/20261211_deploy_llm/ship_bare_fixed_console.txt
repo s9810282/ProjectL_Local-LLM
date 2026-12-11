@@ -1,0 +1,15 @@
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	6	over90	0	max	31
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 0, cpu before start 21.7
+game start 2026-12-11 18:44:15.907
+game end 2026-12-11 18:45:16.947 (61 s), window closed by this script
+closing took 611 ms
+exit code 0, peakWorkingSetMB 3739
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+[새 룰 LLM] 실행기 준비 3.8초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 177장, 가장 긴 프레임 1446ms · 그동안 실행기가 메인 스레드를 잡은 시간 합 22ms, 가장 긴 한 번 16ms
+LLM service created successfully, using llamalib_win-x64_cublas.dll

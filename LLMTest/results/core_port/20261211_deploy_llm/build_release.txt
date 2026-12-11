@@ -1,0 +1,7 @@
+stage LOBBY backend mono exit 0 seconds 329 exe True
+[ResearchBuild] status=ok errors=0 seconds=225
+LLM libraries in the project: 115 files before, 115 after, 0 different
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+model copied into C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY\ProjectL_Research_Data\StreamingAssets\ResearchLlm\Qwen3.5-4B-Q4_K_M.gguf (2.55 GB, sha256 00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4)
+release-condition build: the planner host is not built
+{"seconds": 340, "cpu_samples": 33, "cpu_max": 65.3, "cpu_mean": 27.1, "cpu_over_90": 0}

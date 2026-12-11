@@ -1,0 +1,9 @@
+build C:\Users\User\AppData\Local\Temp\한글 폴더 시험
+arguments (none)
+K68 interfaces present 0, cpu before start 9.5
+game start 2026-12-11 18:23:47.754
+game end 2026-12-11 18:24:48.544 (61 s), window closed by this script
+closing took 418 ms
+exit code 0, peakWorkingSetMB 613
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2

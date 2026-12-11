@@ -1,0 +1,14 @@
+10:Input System module state changed to: Initialized.
+35:[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (실행 인자)
+57:[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+85:Trying C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_MONO_LLM_P30/ProjectL_Research_Data/StreamingAssets/LlamaLib-v2.0.5\win-x64\native\llamalib_win-x64_cublas.dll
+86:Successfully loaded: C:/Users/User/AppData/Local/Temp/ProjectL_ResearchBuild_MONO_LLM_P30/ProjectL_Research_Data/StreamingAssets/LlamaLib-v2.0.5\win-x64\native\llamalib_win-x64_cublas.dll
+144:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+145:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+146:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+147:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+163:Deploy server command: llamalib_win-x64_server.exe -m C:/Users/User/.ollama/models/blobs/sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4 -t -1 -np 1 -c 8192 -b 2048 -ngl 99 --context-shift -fa off
+196:LLM service created successfully, using llamalib_win-x64_cublas.dll
+230:[새 룰 LLM] 실행기 준비 6.6초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4 · 올리는 동안 프레임 201장, 가장 긴 프레임 2720ms · 그동안 실행기가 메인 스레드를 잡은 시간 합 29ms, 가장 긴 한 번 16ms
+936:Input System module state changed to: ShutdownInProgress.
+938:Input System module state changed to: Shutdown.

@@ -1,0 +1,8 @@
+10:Input System module state changed to: Initialized.
+35:[새 룰 LLM] 꺼 둠(실행 인자): 묻는 길을 비워 둔다. LLM 종류는 룰의 선택을 둔다
+107:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+108:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+109:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+110:GI: material 'Hidden/InternalErrorShader' does not have Meta pass, and could not find default material. Object 'Cube (1)' will not be affecting GI.
+766:Input System module state changed to: ShutdownInProgress.
+768:Input System module state changed to: Shutdown.

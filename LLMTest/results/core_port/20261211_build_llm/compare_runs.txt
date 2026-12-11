@@ -1,0 +1,15 @@
+### mono_run1 대 mono_run2
+requests.jsonl: 24줄 대 24줄, 다른 칸과 그 줄 수: {'frames': 21, 'maxFrameMs': 2, 'ms': 24, 'queuedMs': 11, 'raw': 24, 'time': 24, 'totalMs': 23}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 15줄, 다른 칸과 그 줄 수: {'pick.ms': 12}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason
+### mono_run1 대 il2cpp_run1
+requests.jsonl: 24줄 대 24줄, 다른 칸과 그 줄 수: {'frames': 24, 'maxFrameMs': 1, 'ms': 24, 'queuedMs': 11, 'raw': 24, 'time': 24, 'totalMs': 24}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 15줄, 다른 칸과 그 줄 수: {'pick.ms': 12}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason
+### mono_run1 대 il2cpp_run2
+requests.jsonl: 24줄 대 24줄, 다른 칸과 그 줄 수: {'frames': 24, 'maxFrameMs': 1, 'ms': 24, 'queuedMs': 20, 'raw': 24, 'time': 24, 'totalMs': 24}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 15줄, 다른 칸과 그 줄 수: {'pick.ms': 12}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason

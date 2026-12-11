@@ -1,0 +1,7 @@
+stage P30 backend il2cpp exit 0 seconds 867 exe True
+[ResearchBuild] status=ok errors=0 seconds=764
+LLM libraries in the project: 115 files before, 115 after, 0 different
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_IL2CPP_LLM_P30
+registry stage value restored
+LLM build: the planner host is not built
+{"seconds": 868, "cpu_samples": 84, "cpu_max": 70.9, "cpu_mean": 35.9, "cpu_over_90": 0}

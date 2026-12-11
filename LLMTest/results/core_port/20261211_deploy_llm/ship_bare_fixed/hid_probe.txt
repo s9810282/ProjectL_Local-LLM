@@ -1,0 +1,10 @@
+HID device interfaces present: 8 at 18:44:06
+vid_046d&pid_c07e&mi_00                VID 046D PID C07E usage 1:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_0c76&pid_1818&mi_03                VID 0C76 PID 1818 usage C:1 maker [V:NO_NO_NONE] product [GM50U] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col02          VID 046D PID C07E usage C:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col03          VID 046D PID C07E usage 1:80 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col04          VID 046D PID C07E usage FF00:1 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col05          VID 046D PID C07E usage FF00:2 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_046d&pid_c07e&mi_01&col01          VID 046D PID C07E usage 1:6 maker [Logitech] product [Gaming Mouse G402] ms(attr 0, caps 0, maker 0, product 0)
+vid_26ce&pid_01a2                      VID 26CE PID 01A2 usage 1:0 maker [ASRock] product [LED Controller] ms(attr 62, caps 0, maker 0, product 0)
+probe finished

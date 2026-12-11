@@ -1,0 +1,17 @@
+{
+ "Assets/Audio/FMODplus/New Fmod Event Catalog.asset": "5fd2da863e9752fd3a7746ff62dde140b5ccc467a0350c528934f801446c596f",
+ "Assets/Plugins/FMOD/Cache/Editor/FMODStudioCache.asset": "e1a15b64f020b1d3248619fe950b13a9f3869ef2586efc13154db6a9e74a0c85",
+ "Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset": "daa20021f5bf71767bb1233dce5c7b68a7e971b88848c06ff5076790ae01b39e",
+ "Assets/ProjectL/Resources/Font/SCDream7 SDF.asset": "091e7d7583f0ac31c5bc0f7ee109436ef15ac45061163d7142412c11533d7ab3",
+ "Assets/ResearchEnemyLlm/LlmUnity/ResearchLlmUnityBackend.cs": "4c0be1cb558b492f7c2dfdb52ebcfbaba828efd02a621daaf2725398bcedcf1d",
+ "Assets/ResearchEnemyLlm/ResearchLlmConfig.cs": "241fd300199c24582ea7800a88e1c143bd7d05e8cc55e59a4f50f65c2b4947da",
+ "Assets/ResearchEnemyLlm/link.xml": "01c41cffa93aceafc6614ef26c99534c063d925c5f1a77a05f00d0c04fbd00c7",
+ "Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs": "e1b34e999e9029f63e8e478b29253b8e96458a835033af120dea0ad1c65e8ba4",
+ "LLMTest/core_port/README.md": "66fc02ea27e2a182247b399165cb6de92b263c0a21f03f90f70957bbdf9530d3",
+ "LLMTest/core_port/autoplay/README.md": "e9830c85e8d8570a64e8e11d9e4c5094e173d317a5bc99165991dd13ade406c3",
+ "LLMTest/core_port/autoplay/build_player.ps1": "47841b0583c67936f2b4e163a25f017b9c6d8b83ad7781cdea6f77a2f518b953",
+ "LLMTest/docs/2026-10-29-llm-enemy-ai-handoff.md": "56edba324650b5a86f1ca45f42c78729d3dcbe9592cdd2f11b888934a6bb26f5",
+ "LLMTest/docs/2026-12-09-tac-llm-unity-design.md": "914bf09f0824e5e79ecd47c87f1f0afa6b4a77d9ae8e2aa00e94d1c5d71fdc53",
+ "Packages/manifest.json": "9871a3f87a2d0f63e0e130e7a738ef22bb0966431d7209b1f22ed6e78bcf929d",
+ "Packages/packages-lock.json": "7e80d37eaf77534628ad8ccb9e2abffb90f4cb51f28144599bfe5a4c377529e7"
+}

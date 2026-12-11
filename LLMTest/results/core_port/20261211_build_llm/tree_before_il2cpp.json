@@ -1,0 +1,11 @@
+{
+ "Assets/Audio/FMODplus/New Fmod Event Catalog.asset": "5fd2da863e9752fd3a7746ff62dde140b5ccc467a0350c528934f801446c596f",
+ "Assets/Plugins/FMOD/Cache/Editor/FMODStudioCache.asset": "e1a15b64f020b1d3248619fe950b13a9f3869ef2586efc13154db6a9e74a0c85",
+ "Assets/ProjectL/DataBaseSO/InGameGroup/EnemyAi/Item/EnemyAiTuning_Default.asset": "daa20021f5bf71767bb1233dce5c7b68a7e971b88848c06ff5076790ae01b39e",
+ "Assets/ProjectL/Resources/Font/SCDream7 SDF.asset": "091e7d7583f0ac31c5bc0f7ee109436ef15ac45061163d7142412c11533d7ab3",
+ "Assets/ResearchEnemyPlanner/Editor/ResearchBuild.cs": "e1b34e999e9029f63e8e478b29253b8e96458a835033af120dea0ad1c65e8ba4",
+ "LLMTest/core_port/autoplay/build_player.ps1": "09ab48aa139ee68fc30feee669155d7464d0b1bf5475d764049ef15d42a4e3ec",
+ "LLMTest/docs/2026-10-29-llm-enemy-ai-handoff.md": "0600bcc5cabaa07cba2b44985a32b8cdd43cccf5695fa8d39428c6bbdc2fd48d",
+ "Packages/manifest.json": "9871a3f87a2d0f63e0e130e7a738ef22bb0966431d7209b1f22ed6e78bcf929d",
+ "Packages/packages-lock.json": "7e80d37eaf77534628ad8ccb9e2abffb90f4cb51f28144599bfe5a4c377529e7"
+}

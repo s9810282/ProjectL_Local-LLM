@@ -1,0 +1,69 @@
+== ship_korean_fixed 18:42:47
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	6	over90	0	max	35.7
+build C:\Users\User\AppData\Local\Temp\한글 폴더 시험
+arguments (none)
+K68 interfaces present 0, cpu before start 26.6
+game start 2026-12-11 18:42:58.392
+game end 2026-12-11 18:43:59.454 (61 s), window closed by this script
+closing took 626 ms
+exit code 0, peakWorkingSetMB 3741
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+[새 룰 LLM] 실행기 준비 5.5초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 196장, 가장 긴 프레임 3170ms · 그동안 실행기가 메인 스레드를 잡
+LLM service created successfully, using llamalib_win-x64_cublas.dll
+== ship_bare_fixed 18:44:05
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	6	over90	0	max	31
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 0, cpu before start 21.7
+game start 2026-12-11 18:44:15.907
+game end 2026-12-11 18:45:16.947 (61 s), window closed by this script
+closing took 611 ms
+exit code 0, peakWorkingSetMB 3739
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (기본값)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+[새 룰 LLM] 실행기 준비 3.8초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 177장, 가장 긴 프레임 1446ms · 그동안 실행기가 메인 스레드를 잡
+LLM service created successfully, using llamalib_win-x64_cublas.dll
+== dev_korean_auto 18:45:22
+HID probe ok, 8 devices answered, K68 interfaces present: 0
+cpu samples	30	over90	0	max	36.3
+build C:\Users\User\AppData\Local\Temp\한글 폴더 시험
+arguments -researchAutoPlay -researchOut "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_deploy_llm\dev_korean_auto" -researchGc auto -researchNoTutorial -researchFrameInfo -researchLlm auto -researchLlmLog "D:\Unity 6000.0.73f1\Local LLM\LL
+K68 interfaces present 0, cpu before start 21.1
+game start 2026-12-11 18:45:33.393
+game end 2026-12-11 18:50:44.183 (311 s), by itself
+from autoplay's quit request to process end 853 ms
+exit code 0, peakWorkingSetMB 6626
+after5s game 0 crashHandler 0
+[새 룰 LLM] 묻는 길을 채움: LLM for Unity(LlamaLib v2.0.5) (실행 인자)
+[새 룰 LLM] 프레임 상한 60장(기본값). 걸기 전: 수직 동기 0, 상한 -1. 재생이 끝나면 되돌린다.
+LLM service created successfully, using llamalib_win-x64_cublas.dll
+[새 룰 LLM] 실행기 준비 7.3초(미리 올림): LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf · 올리는 동안 프레임 242장, 가장 긴 프레임 2751ms · 그동안 실행기가 메인 스레드를 잡
+{"loadMs":7271,"backendNote":"LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll), 모델 Qwen3.5-4B-Q4_K_M.gguf","preload":true,"frames":242,"maxFrameMs":2751,"frameCap":60,"loadCallMs":29,"loadCallLongestMs":21}
+
+U5 답 글자가 같은 요청 24/24, 선택이 같은 요청 24/24, 서로 다른 요청 글자 24개
+측정의 저장한 답에 있던 요청 0/24
+U7 요청 시간의 가운데값: 게임 안 1957.0 ms, 게임 밖 1237.0 ms
+   입력을 읽는 속도(토큰/초) 가운데값: 게임 안 885.3, 게임 밖 1414.3
+   답을 쓰는 속도(토큰/초) 가운데값: 게임 안 26.8, 게임 밖 42.6
+{"seconds": 42, "cpu_samples": 4, "cpu_max": 27.9, "cpu_mean": 25.7, "cpu_over_90": 0}
+== LLMTest\results\core_port\20261211_deploy_llm\dev_korean_auto\llm
+올리기 7271ms, 가장 긴 프레임 2751ms, 실행기가 메인 스레드를 잡은 가장 긴 한 번 21ms, LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll)
+요청 24, 답 24, 답이 오지 않은 것 0
+결정 15: {'adopted': 6, 'disagree': 6, 'single': 2, 'skip/win': 1}, 룰과 다른 수 0
+요청 시간 가운데값 1957ms (1821~2311), 입력 토큰 가운데값 1098, 읽기 885 · 쓰기 26.8토큰/초
+물은 결정 12개: 유닛 하나 가운데값 4.0초 (3.7~4.2)
+첫 요청이 줄에서 기다린 시간 24ms
+기다리는 동안 초당 59.7장, 가장 긴 프레임 가운데값 17ms · 최대 46ms
+요청 시각 18:46:10.845 ~ 18:47:17.766
+requests.jsonl: 24줄 대 24줄, 다른 칸과 그 줄 수: {'frames': 24, 'maxFrameMs': 1, 'ms': 24, 'queuedMs': 9, 'raw': 24, 'time': 24, 'totalMs': 24}
+   칸 이름: n, time, promptSha256, user, schema, ok, content, error, detail, ms, queuedMs, totalMs, abandoned, frames, maxFrameMs, raw
+decisions.jsonl: 15줄 대 15줄, 다른 칸과 그 줄 수: {'pick.ms': 12}
+   칸 이름: name, llm, action, picked, pick.unit, pick.listed, pick.groups, pick.cut, pick.rule, pick.picked, pick.how, pick.skip, pick.error, pick.detail, pick.ms, pick.requests, pick.cached, pick.reason
+== 끝 18:51:36

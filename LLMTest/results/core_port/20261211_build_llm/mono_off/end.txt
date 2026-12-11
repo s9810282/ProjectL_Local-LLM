@@ -1,0 +1,8 @@
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_LLM_P30
+arguments -researchAutoPlay -researchOut "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\mono_off" -researchGc auto -researchNoTutorial -researchFrameInfo -researchLlm off -researchLlmModel "C:/Users/User/.ollama/models/blobs/sha256-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4" -researchLlmPreload on -researchLlmLog "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\mono_off\llm"  -screen-fullscreen 1 -screen-width 1920 -screen-height 1080 -logFile "D:\Unity 6000.0.73f1\Local LLM\LLMTest\results\core_port\20261211_build_llm\mono_off\player.log"
+K68 interfaces present 0, cpu before start 2.8
+game start 2026-12-11 13:18:49.472
+game end 2026-12-11 13:23:54.035 (305 s), by itself
+from autoplay's quit request to process end 412 ms
+exit code 0, peakWorkingSetMB 2630
+after5s game 0 crashHandler 0

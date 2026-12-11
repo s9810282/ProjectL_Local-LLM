@@ -111,6 +111,44 @@ powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/r
   - `play_kit/`의 파일이 빌드 폴더에 복사된다. `run_with_planner_dll.bat`(DLL 켬), `run_without_planner_dll.bat`(DLL 끔), `run_with_planner_dll_60fps.bat`(DLL 켬 + 프레임 상한 60). 셋 다 게임과 함께 `cpu_log.ps1`을 띄워 게임 프로세스의 CPU를 1초마다 `logs\cpu_<방식>_<시각>.txt`에 적는다. 설명은 `README.txt`.
   - `Runtime/ResearchFrameCap.cs`: 실행 인자 `-researchFrameInfo`(게임의 프레임 설정과 5초마다의 초당 프레임 수를 게임 로그에 적는다), `-researchFrameCap N`(프레임 상한). 인자가 없으면 아무 일도 하지 않는다. 이 프로젝트의 품질 설정은 수직 동기가 꺼져 있고 게임 코드에 프레임 상한이 없다.
 
+### LLM 고르는 층을 빌드에서 (2026-12-11)
+
+유닛별 LLM 고르는 층을 게임 빌드에서 돌리고 재는 길이다([빌드 측정 문서](../../docs/2026-12-11-tac-llm-build-measure.md)). LLM for Unity 패키지를 설치하고(`../README.md` §1의 끝), 조정 에셋의 Decision Model이 LLM 종류여야 한다.
+
+1. 빌드(에디터를 닫고, 저장소 루트에서):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/build_player.ps1 -Stages P30 -Backend mono -Llm
+```
+
+- **`-Llm`이 없으면 잰 AI가 아니게 된다.** 패키지가 측정에 쓴 cuBLAS 라이브러리를 빌드에서 빼고 tinyBLAS를 싣는다. `-Llm`은 이 빌드 동안만 cuBLAS를 싣게 하고, 폴더 이름에 `_LLM`을 붙이고, 계획 프로그램은 만들지 않는다.
+- 패키지는 빌드하는 동안 `Assets/StreamingAssets/LlamaLib-v2.0.5/`의 파일 일부를 저장소 루트의 `LLMUnityBuild/`로 옮겼다가 되돌린다. 스크립트가 앞뒤로 같은지 확인한다. **빌드하는 동안 에디터를 켜지 않는다.** 도중에 끊겨 `LLMUnityBuild/moved.json`이 남으면 에디터를 켜기 전에 파일부터 되돌린다.
+- 걸린 시간과 크기(P30): Mono 5분 · 3.9GB, IL2CPP 14.5분 · 6.1GB. 모델 파일은 빌드에 들어가지 않는다.
+- **빌드 앞에 바뀌어 있는 파일의 사본을 떠 둔다.** 위의 "모두 `git checkout`으로 되돌린다"는 빌드 앞에 그 파일들이 깨끗할 때만 맞다. 이미 고쳐 둔 파일을 배치 빌드가 더 고치면 그 방법으로는 원래 것까지 지워진다(12-11에 글꼴 파일 하나가 그랬다).
+
+2. 게임을 한 번 띄우기(키보드를 뽑고):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/run_player_llm.ps1 -Build "$env:TEMP\ProjectL_ResearchBuild_MONO_LLM_P30" -Out LLMTest\results\core_port\<새 폴더> -Mode auto
+```
+
+- 키보드 점검, CPU가 50% 아래가 될 때까지 기다리기, GPU 몫 기록, 게임 실행, 10초마다 CPU 기록, 5초 뒤 남은 프로세스 확인을 차례로 한다. 장치 하나라도 대답하지 않으면 게임을 띄우지 않는다. `-Out`은 없는 폴더여야 한다.
+- `-Mode auto`는 자동 재생이다. 새 룰에서는 적 턴을 세지 못해 300초가 되면 스스로 끝나고 `done.txt`에 `status=timeout`이 남는다(정상이다). `-Mode play`는 사람이 플레이하고 게임을 닫을 때까지 기다린다.
+- `-Llm off`는 LLM을 끈 실행, `-CloseAfterSeconds N`은 N초 뒤 창을 닫는 실행, `-Model <경로>`는 다른 모델 파일이다(없으면 `LLMTest/config/llm_runner.json`의 것).
+- 결과: `llm/`(요청 · 답 · 결정), `gpu.tsv`(`gpu_process_log.ps1`이 적는 프로세스별 GPU 몫과 클록), `cpu.txt`, `end.txt`, `player.log`.
+- 띄우기 전에 다른 게임이 켜져 있지 않은지 본다. 스크립트는 CPU만 보고 GPU는 보지 않는다(12-11에 다른 게임이 GPU의 49%를 쓰고 있었다).
+
+3. 나눠 줄 빌드(exe만 띄우면 LLM이 돈다):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File LLMTest/core_port/autoplay/build_player.ps1 -Backend mono -Release -Lobby -Llm -ShipModel
+```
+
+- `-ShipModel`은 측정에 쓴 모델(2.7GB)과 라이선스, 사용 설명(`play_kit_llm/README.txt`)을 빌드에 넣는다. 게임은 실행 인자가 없으면 빌드 안의 모델을 찾아 타이틀에서 미리 올린다. 경로에 한글이 있어도 된다(측정 문서 §10.5). 출력은 `%TEMP%\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY`(6.4GB, 로비에서 시작).
+- 더블클릭과 같게 띄워 보기: `run_player_llm.ps1 -Build <폴더> -Out <새 폴더> -Mode play -Bare -CloseAfterSeconds 60`. 모델을 넣은 개발 빌드는 `-Mode auto -Model bundled`로 자동 재생한다.
+
+4. 재는 실행 두 번, 실행마다 게임 밖에 다시 묻기, LLM을 끈 실행까지 묶은 것은 `results/core_port/20261211_build_llm/run_bm2.sh`다. 새로 잴 때는 새 결과 폴더에 도구를 복사하고 그 안의 폴더 이름을 바꿔 쓴다.
+
 ### HID 장치 감시 (2026-12-04)
 
 ```powershell

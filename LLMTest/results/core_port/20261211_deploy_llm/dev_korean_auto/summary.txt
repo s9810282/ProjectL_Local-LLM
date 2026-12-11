@@ -1,0 +1,9 @@
+== LLMTest\results\core_port\20261211_deploy_llm\dev_korean_auto\llm
+올리기 7271ms, 가장 긴 프레임 2751ms, 실행기가 메인 스레드를 잡은 가장 긴 한 번 21ms, LLM for Unity(LlamaLib v2.0.5, llamalib_win-x64_cublas.dll)
+요청 24, 답 24, 답이 오지 않은 것 0
+결정 15: {'adopted': 6, 'disagree': 6, 'single': 2, 'skip/win': 1}, 룰과 다른 수 0
+요청 시간 가운데값 1957ms (1821~2311), 입력 토큰 가운데값 1098, 읽기 885 · 쓰기 26.8토큰/초
+물은 결정 12개: 유닛 하나 가운데값 4.0초 (3.7~4.2)
+첫 요청이 줄에서 기다린 시간 24ms
+기다리는 동안 초당 59.7장, 가장 긴 프레임 가운데값 17ms · 최대 46ms
+요청 시각 18:46:10.845 ~ 18:47:17.766

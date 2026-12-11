@@ -1,0 +1,9 @@
+build C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_REL_LLM_MODEL_LOBBY
+arguments (none)
+K68 interfaces present 8, cpu before start 10.8
+game start 2026-12-11 17:38:03.986
+game end 2026-12-11 17:39:04.930 (61 s), window closed by this script
+closing took 562 ms
+exit code 0, peakWorkingSetMB 3740
+after5s game 0 crashHandler 0
+no LLM records in C:\Users\User\AppData\LocalLow\DefaultCompany\Project_L_v2

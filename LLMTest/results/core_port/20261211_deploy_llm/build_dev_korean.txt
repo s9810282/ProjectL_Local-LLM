@@ -1,0 +1,8 @@
+stage P30 backend mono exit 0 seconds 357 exe True
+[ResearchBuild] status=ok errors=0 seconds=222
+LLM libraries in the project: 115 files before, 115 after, 0 different
+moved to C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_LLM_MODEL_P30
+model copied into C:\Users\User\AppData\Local\Temp\ProjectL_ResearchBuild_MONO_LLM_MODEL_P30\ProjectL_Research_Data\StreamingAssets\ResearchLlm\Qwen3.5-4B-Q4_K_M.gguf (2.55 GB, sha256 00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4)
+registry stage value restored
+LLM build: the planner host is not built
+{"seconds": 370, "cpu_samples": 36, "cpu_max": 44.9, "cpu_mean": 25.8, "cpu_over_90": 0}

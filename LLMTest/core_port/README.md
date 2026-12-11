@@ -81,12 +81,13 @@ LLM을 게임에 잇는 Unity 쪽 코드(`Assets/ResearchEnemyLlm/`, 2026-12-09 
 | `ResearchLlmLog.cs` | 같음 | 기록 파일: `meta.json`, `requests.jsonl`(요청마다 지시문의 SHA256 · 화면 · 형식 · 답 · 시간), `decisions.jsonl`(고르는 층을 지난 결정마다) |
 | `ResearchLlmOverlay.cs` | 같음 | 겹쳐 그리기(IMGUI, 왼쪽 위. F9로 끄고 켠다)와 에디터 메뉴 `ProjectL/Research/LLM 묻는 길` |
 | `LlmUnity/ResearchLlmUnityBackend.cs` | `ProjectL.Research.Llm.LlmUnity`(**LLM for Unity 패키지 `ai.undream.llm` 3.x가 있을 때만 컴파일된다**) | 패키지로 LLM을 부르는 실행기. 패키지의 `LLM` 컴포넌트가 모델을 올리고, 그 서비스에 LlamaLib 에이전트를 만들어 확인 프로그램(`llm_probe`)과 같은 호출을 한다 |
-| `link.xml` | — | IL2CPP 빌드가 두 어셈블리를 걷어내지 않게 한다(빌드에서의 확인은 하지 않았다) |
+| `link.xml` | — | IL2CPP 빌드가 두 어셈블리를 걷어내지 않게 한다(12-11에 IL2CPP 개발 빌드, 걷어내기 Minimal에서 확인했다) |
 
 - 묻는 길을 비워 두는 때(Core는 룰의 선택을 둔다): 꺼 둠, 패키지가 없음, 모델 파일이 없음, 실행기가 모델을 올리지 못함. 그때 콘솔에 `[새 룰 LLM]` 한 줄이 남는다.
 - **12-09 현재 패키지를 설치하지 않았다.** 패키지 쪽 파일은 패키지의 소스에서 읽은 시그니처로 썼고 진짜 형에 대고 컴파일한 적이 없다(설치 뒤 RB-f2.3에서 확인한다).
 - **12-11에 패키지 v3.0.3을 설치했다**(사용자. `Packages/manifest.json`의 git 주소 줄). 12-09의 실행기가 진짜 패키지에 대고 그대로 컴파일됐고, 모델을 올리는 조건 둘을 측정에 맞췄다: 올리기 직전에 cuBLAS를 쓰게 하고(패키지 기본은 tinyBLAS), 배치 크기를 2048로 둔다. 패키지가 받은 cuBLAS 라이브러리는 측정에 쓴 것과 바이트까지 같다. 네이티브 라이브러리는 `Assets/StreamingAssets/LlamaLib-v2.0.5/`에 풀린다(3.9GB, 저장소에 넣지 않는다). 게임 안에서 물어 본 것은 아직 없다([설계와 실행 기록](../docs/2026-12-09-tac-llm-unity-design.md) §9.6 · §9.7).
 - **패키지를 설치한 줄(`Packages/manifest.json` · `packages-lock.json`)은 저장소에 올리지 않았다**(12-11 사용자 결정. 올리면 다른 PC에서 저장소를 열 때 패키지와 네이티브 라이브러리 1.8GB를 자동으로 받는다). 다른 PC에서 LLM으로 돌리려면 Package Manager → Install package from git URL → `https://github.com/undreamai/LLMUnity.git#v3.0.3`으로 설치한다. 설치하지 않으면 지금처럼 묻는 길이 비어 룰의 선택을 둔다. 네이티브 라이브러리 폴더 `Assets/StreamingAssets/LlamaLib-v2.0.5/`도 올리지 않는다.
+- **12-11에 게임 빌드에서 확인했다**(Mono와 IL2CPP 개발 빌드, [빌드 측정 문서](../docs/2026-12-11-tac-llm-build-measure.md) §9): 게임 밖과 글자까지 같은 답, 요청은 게임 밖의 1.5배, 유닛 하나에 3초쯤. **빌드는 `autoplay/build_player.ps1 -Llm`으로 만든다**: 패키지의 기본은 cuBLAS를 빌드에서 빼고 tinyBLAS를 싣는 것이라, 그대로 빌드하면 잰 AI가 아니게 된다. 빌드는 `llm_runner.json`을 읽지 않으므로 모델 경로를 실행 인자 `-researchLlmModel`로 준다. 만들고 띄우는 법은 [`autoplay/README.md`](autoplay/README.md)의 "LLM 고르는 층을 빌드에서". **나눠 줄 빌드는 `-ShipModel`을 함께 준다**: 모델이 빌드에 들어가고, 게임은 실행 인자가 없으면 그 모델을 찾아 타이틀에서 미리 올린다(exe만 띄우면 된다. 같은 문서 §10).
 
 기존 파일에 넣은 연결 줄(`hooks.patch`):
 
