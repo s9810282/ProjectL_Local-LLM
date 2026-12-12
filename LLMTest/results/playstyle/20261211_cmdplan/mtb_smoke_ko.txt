@@ -1,0 +1,8 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P22    tac:plan:llm rush      seed 140: enemy_win  r7  첫 적 공격 r1  대기 0.00 거리 6.9 (43.58s)
+
+요약
+  enemy=enemy-tac:plan:llm  player=player-rush  battles=1  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=7  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=6.86  player_units_lost=4  enemy_units_lost=3  seconds=43.58  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+
+결과: results\sim\20261211T122929Z_mtb_smoke
+{"seconds": 44, "cpu_samples": 4, "cpu_max": 16.5, "cpu_mean": 16.3, "cpu_over_90": 0}

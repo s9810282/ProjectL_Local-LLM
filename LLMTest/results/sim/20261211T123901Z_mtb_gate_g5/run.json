@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P33', 'Combat_LD_P34']",
+    "seeds": "2",
+    "seed_start": "141",
+    "player": "rush,plan8:c1",
+    "enemy": "tac:plan:llm",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261211T123901Z_mtb_gate_g5"
+  },
+  "battles": 8
+}

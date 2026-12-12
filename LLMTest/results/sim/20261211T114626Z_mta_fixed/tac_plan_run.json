@@ -1,0 +1,21 @@
+{
+ "enemy-tac:plan:fix:P4-P4-P1": {
+  "writer": "fix",
+  "fixed": [
+   "P4",
+   "P4",
+   "P1"
+  ],
+  "length": 3,
+  "logKept": 3
+ },
+ "enemy-tac:plan:fix:wait-P1": {
+  "writer": "fix",
+  "fixed": [
+   "wait",
+   "P1"
+  ],
+  "length": 3,
+  "logKept": 3
+ }
+}

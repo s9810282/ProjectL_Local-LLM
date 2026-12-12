@@ -1,0 +1,27 @@
+{
+ "enemy-tac:plan:llm": {
+  "writer": "llm",
+  "fixed": null,
+  "length": 3,
+  "logKept": 3,
+  "orders": [
+   "fwd",
+   "rev"
+  ],
+  "prompt": "battle.plan.v1.txt",
+  "promptSha256": "3df8f3bf1e90fe66eaf205e511d4c85748e7a2627997eb42e96729a646eee3e3",
+  "runner": {
+   "runner": "llamalib",
+   "version": "2.0.5",
+   "backend": "cublas",
+   "model": "sha256-03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 200
+   },
+   "cachePrompt": false
+  },
+  "answer": "aim+plan"
+ }
+}

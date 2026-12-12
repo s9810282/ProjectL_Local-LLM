@@ -1,0 +1,21 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P22    tac      plan8:c1  seed 139: enemy_win  r8  첫 적 공격 r1  대기 0.00 거리 4.5 (4.5s)
+Combat_LD_P22    tac:plan:fix:hold-P1 plan8:c1  seed 139: enemy_win  r10 첫 적 공격 r2  대기 0.06 거리 5.6 (7.31s)
+Combat_LD_P22    tac:plan:fix:wait-P1 plan8:c1  seed 139: enemy_win  r14 첫 적 공격 r2  대기 0.13 거리 5.8 (6.98s)
+Combat_LD_P24    tac      plan8:c1  seed 139: enemy_win  r11 첫 적 공격 r1  대기 0.00 거리 5.1 (4.43s)
+Combat_LD_P24    tac:plan:fix:hold-P1 plan8:c1  seed 139: player_win r4  첫 적 공격 r2  대기 0.11 거리 4.8 (3.21s)
+Combat_LD_P24    tac:plan:fix:wait-P1 plan8:c1  seed 139: player_win r5  첫 적 공격 r2  대기 0.25 거리 5.0 (3.7s)
+Combat_LD_P30    tac      plan8:c1  seed 139: enemy_win  r9  첫 적 공격 r1  대기 0.06 거리 4.5 (9.99s)
+Combat_LD_P30    tac:plan:fix:hold-P1 plan8:c1  seed 139: player_win r4  첫 적 공격 r2  대기 0.07 거리 5.1 (6.61s)
+Combat_LD_P30    tac:plan:fix:wait-P1 plan8:c1  seed 139: player_win r5  첫 적 공격 r2  대기 0.25 거리 6.2 (8.79s)
+Combat_LD_P34    tac      plan8:c1  seed 139: enemy_win  r12 첫 적 공격 r1  대기 0.04 거리 4.4 (8.3s)
+Combat_LD_P34    tac:plan:fix:hold-P1 plan8:c1  seed 139: player_win r5  첫 적 공격 r2  대기 0.08 거리 4.3 (5.76s)
+Combat_LD_P34    tac:plan:fix:wait-P1 plan8:c1  seed 139: player_win r4  첫 적 공격 r2  대기 0.33 거리 5.8 (5.13s)
+
+요약
+  enemy=enemy-tac  player=player-plan8:c1  battles=4  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=10  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.027  mean_gap=4.61  player_units_lost=4  enemy_units_lost=6.5  seconds=6.8  enemy_flip=None  player_flip=0.756  enemy_beam_results=None  player_beam_results=3.11
+  enemy=enemy-tac:plan:fix:hold-P1  player=player-plan8:c1  battles=4  enemy_win=0.25  player_win=0.75  timeout=0.0  rounds=5.75  first_enemy_attack_round=2  never_attacked=0  enemy_hold_ratio=0.08  mean_gap=4.94  player_units_lost=1.5  enemy_units_lost=6.5  seconds=5.72  enemy_flip=None  player_flip=0.538  enemy_beam_results=None  player_beam_results=3.18
+  enemy=enemy-tac:plan:fix:wait-P1  player=player-plan8:c1  battles=4  enemy_win=0.25  player_win=0.75  timeout=0.0  rounds=7  first_enemy_attack_round=2  never_attacked=0  enemy_hold_ratio=0.24  mean_gap=5.69  player_units_lost=1.5  enemy_units_lost=6.5  seconds=6.15  enemy_flip=None  player_flip=0.613  enemy_beam_results=None  player_beam_results=3.27
+
+결과: results\sim\20261211T121102Z_mta_hold
+{"seconds": 75, "cpu_samples": 7, "cpu_max": 27.7, "cpu_mean": 26.5, "cpu_over_90": 0}

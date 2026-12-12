@@ -1,0 +1,26 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P33    tac      rush      seed 141: enemy_win  r10 첫 적 공격 r1  대기 0.00 거리 5.4 (1.11s)
+Combat_LD_P33    tac      rush      seed 142: enemy_win  r15 첫 적 공격 r1  대기 0.12 거리 5.9 (1.24s)
+Combat_LD_P33    tac      plan8:c1  seed 141: enemy_win  r16 첫 적 공격 r1  대기 0.02 거리 7.2 (6.67s)
+Combat_LD_P33    tac      plan8:c1  seed 142: enemy_win  r13 첫 적 공격 r1  대기 0.00 거리 6.4 (6.0s)
+Combat_LD_P33    tac:plan:rule rush      seed 141: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.5 (1.39s)
+Combat_LD_P33    tac:plan:rule rush      seed 142: enemy_win  r7  첫 적 공격 r1  대기 0.00 거리 4.9 (1.2s)
+Combat_LD_P33    tac:plan:rule plan8:c1  seed 141: enemy_win  r11 첫 적 공격 r1  대기 0.03 거리 6.0 (5.79s)
+Combat_LD_P33    tac:plan:rule plan8:c1  seed 142: enemy_win  r10 첫 적 공격 r1  대기 0.00 거리 7.5 (5.17s)
+Combat_LD_P34    tac      rush      seed 141: player_win r7  첫 적 공격 r1  대기 0.00 거리 4.8 (1.4s)
+Combat_LD_P34    tac      rush      seed 142: player_win r5  첫 적 공격 r1  대기 0.00 거리 4.7 (1.18s)
+Combat_LD_P34    tac      plan8:c1  seed 141: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.4 (5.78s)
+Combat_LD_P34    tac      plan8:c1  seed 142: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 4.8 (5.02s)
+Combat_LD_P34    tac:plan:rule rush      seed 141: enemy_win  r4  첫 적 공격 r1  대기 0.00 거리 4.6 (0.91s)
+Combat_LD_P34    tac:plan:rule rush      seed 142: enemy_win  r4  첫 적 공격 r1  대기 0.00 거리 4.6 (0.94s)
+Combat_LD_P34    tac:plan:rule plan8:c1  seed 141: enemy_win  r8  첫 적 공격 r1  대기 0.00 거리 5.3 (5.61s)
+Combat_LD_P34    tac:plan:rule plan8:c1  seed 142: enemy_win  r11 첫 적 공격 r1  대기 0.00 거리 4.4 (6.03s)
+
+요약
+  enemy=enemy-tac  player=player-plan8:c1  battles=4  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=11.75  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.005  mean_gap=5.97  player_units_lost=3.5  enemy_units_lost=7  seconds=5.87  enemy_flip=None  player_flip=0.577  enemy_beam_results=None  player_beam_results=2.91
+  enemy=enemy-tac  player=player-rush  battles=4  enemy_win=0.5  player_win=0.5  timeout=0.0  rounds=9.25  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.031  mean_gap=5.22  player_units_lost=2.75  enemy_units_lost=6  seconds=1.23  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+  enemy=enemy-tac:plan:rule  player=player-plan8:c1  battles=4  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=10  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.008  mean_gap=5.8  player_units_lost=3.5  enemy_units_lost=5.75  seconds=5.65  enemy_flip=None  player_flip=0.63  enemy_beam_results=None  player_beam_results=2.89
+  enemy=enemy-tac:plan:rule  player=player-rush  battles=4  enemy_win=1.0  player_win=0.0  timeout=0.0  rounds=6  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.0  mean_gap=4.89  player_units_lost=4  enemy_units_lost=4.25  seconds=1.11  enemy_flip=None  player_flip=None  enemy_beam_results=None  player_beam_results=None
+
+결과: results\sim\20261211T123901Z_mtb_ref_g5
+{"seconds": 56, "cpu_samples": 5, "cpu_max": 9.0, "cpu_mean": 8.3, "cpu_over_90": 0}

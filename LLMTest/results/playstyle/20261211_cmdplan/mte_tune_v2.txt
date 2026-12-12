@@ -1,0 +1,3 @@
+50/76, 206초
+지시문 battle.order.v2.txt SHA256 a6dd62050c8f · 모델 sha256-03b74727a860 · 311초
+{"seconds": 312, "cpu_samples": 31, "cpu_max": 28.8, "cpu_mean": 23.0, "cpu_over_90": 0}

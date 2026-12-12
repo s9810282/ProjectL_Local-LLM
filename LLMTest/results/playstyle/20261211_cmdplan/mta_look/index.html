@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정해 둔 계획 눈 점검</title>
+<meta name="claude:search" content="턴제 전투 시뮬레이터에서 적 편에게 여러 턴짜리 계획을 정해 주고 둔 판을, 계획이 없는 판과 나란히 그린 눈 점검 페이지입니다. 스테이지 넷의 처음 네 적 턴을 격자 판 위의 이동 화살표와 공격 점선으로 보이고, 턴마다의 명령과 노리는 유닛을 표시합니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 배치: 맨 위에 눈으로 볼 질문 셋. 그 아래 스테이지마다 구역 하나, 구역 안에 세 열(기준 · 계획 가 · 계획 나)이 나란히 서고 열마다 적 턴 1~4 그림이 놓인다. */
+:root{
+  --bg:#f1f3f2; --surface:#fbfcfb; --ink:#1b2325; --muted:#5a686b; --line:#d3dad9;
+  --ground:#e3e8e4; --grid:#cdd5d1; --wall:#4a575c; --cliff:#1e2628; --cliff-hatch:#5c6b71;
+  --weak:#d9cfae; --weak-crack:#8a7a45; --tornado:#6b7a80;
+  --enemy:#c5412a; --enemy-ink:#fff8f5; --enemy-soft:#f0cdc4;
+  --ally:#2a6aa8; --ally-ink:#f4f9ff;
+  --hit:#1b2325; --hurt:#d08a00; --hp:#3f8f5f; --hp-bg:#b9c3c0;
+  --accent:#1e6a5a; --accent-ink:#f3fbf8; --warn:#a85a00; --warn-soft:#fbe9cf;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-data:"IBM Plex Mono",Consolas,"Malgun Gothic",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+    --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+    --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+    --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+    --ally:#62aee8; --ally-ink:#06131d;
+    --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+    --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111719; --surface:#182023; --ink:#e4eaea; --muted:#93a2a5; --line:#2a363a;
+  --ground:#222d30; --grid:#303d41; --wall:#6a7b81; --cliff:#06090a; --cliff-hatch:#3a4a50;
+  --weak:#4a4430; --weak-crack:#b3a162; --tornado:#8a9aa0;
+  --enemy:#e86a50; --enemy-ink:#1d0b06; --enemy-soft:#4a241c;
+  --ally:#62aee8; --ally-ink:#06131d;
+  --hit:#f1f5f5; --hurt:#f0b23a; --hp:#62c08a; --hp-bg:#3a484c;
+  --accent:#56c2a8; --accent-ink:#06201a; --warn:#f0b23a; --warn-soft:#3d2f12;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.65 var(--font-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+h1,h2{text-wrap:balance}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.defs{position:absolute}
+
+.gutter{max-width:1560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* 머리 */
+.top{padding-block:32px 24px;display:flex;flex-direction:column;gap:22px}
+.top h1{font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.lead{max-width:68ch;color:var(--ink)}
+.lead strong{font-weight:600}
+.how{display:flex;flex-direction:column;gap:6px;max-width:72ch;color:var(--muted);font-size:14px}
+.how li{padding-left:14px;position:relative}
+.how li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 24px}
+.guide div{min-width:0;border-top:2px solid var(--line);padding-top:10px}
+.guide dt{font-weight:600;font-size:15px}
+.guide dd{color:var(--muted);font-size:14px;line-height:1.6}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);align-items:center}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.legend .board{width:auto;height:auto}
+.legend .sep{width:1px;height:16px;background:var(--line)}
+
+/* 고정 줄 */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-block:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:8px}
+.jump,.dens{display:flex;gap:4px;align-items:center}
+.bar .cap{font-size:12px;color:var(--muted);margin-right:4px}
+.bar button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.5}
+.bar button:hover{border-color:var(--muted)}
+.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.progress{margin-left:auto;font:500 13px var(--font-data);color:var(--muted);font-variant-numeric:tabular-nums}
+.progress b{color:var(--ink);font-weight:500}
+
+/* 판 구역 */
+main{display:flex;flex-direction:column;gap:56px;padding-block:32px 72px}
+.stage{display:flex;flex-direction:column;gap:20px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 60px)}
+.stage-head{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 32px;align-items:end}
+@media (min-width:760px){.stage-head{grid-template-columns:minmax(0,1fr) minmax(0,300px)}}
+.stage-head h2{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.stage-head .meta{font:400 13px var(--font-data);color:var(--muted);margin-top:6px}
+.stage-head .note{color:var(--muted);font-size:14px;max-width:56ch;margin-top:10px}
+.stage-head .picked{color:var(--warn);font-size:14px;font-weight:500;max-width:56ch;margin-top:6px}
+.start{display:flex;flex-direction:column;gap:6px;max-width:300px}
+.start figcaption{font-size:12.5px;color:var(--muted);line-height:1.5}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:24px 14px}
+@media (min-width:640px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.cols{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
+main[data-cols="1"] .cols{grid-template-columns:minmax(0,1fr);max-width:760px}
+main[data-cols="2"] .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.group{display:flex;flex-direction:column;gap:12px;min-width:0}
+.group-head{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:14px}
+.group-head h3{font-size:18px;font-weight:600;line-height:1.35}
+.group-head p{color:var(--muted);font-size:13.5px;max-width:70ch}
+.col-sub{font-size:13px;color:var(--ink)}
+
+.col{display:grid;grid-template-rows:subgrid;grid-row:span 9;row-gap:10px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.col-head{display:flex;align-items:center;gap:12px;min-width:0}
+.col-head{flex-direction:column;align-items:flex-start;gap:2px}
+.col-name{font:700 20px/1.2 var(--font-body)}
+.col-conf{font:400 12px var(--font-data);color:var(--muted);overflow-wrap:anywhere}
+.col-end{font-size:13px;color:var(--muted)}
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--muted);min-width:0}
+.phase .pill{font-weight:700;font-size:12px;line-height:1.6;padding:0 8px;border-radius:4px;flex:none}
+.phase .pill.gather{background:var(--accent);color:var(--accent-ink)}
+.phase .pill.rush{background:var(--ink);color:var(--bg)}
+.phase .loose{color:var(--warn);font-weight:500}
+.turn{display:flex;flex-direction:column;gap:6px;min-width:0}
+.turn h3{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.turn h3 span{font:400 12px var(--font-data);color:var(--muted)}
+.turn .over{color:var(--muted);font-size:13px}
+
+.acts{display:flex;flex-direction:column;gap:2px;min-width:0;counter-reset:act}
+.acts li{counter-increment:act}
+.acts button{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;text-align:left;background:transparent;border:0;border-radius:6px;padding:3px 6px;font-size:13px;line-height:1.5;cursor:pointer}
+.acts button::before{content:counter(act);font:400 11px var(--font-data);color:var(--muted);width:1.2em;flex:none}
+.acts button:hover,.acts button[aria-pressed="true"]{background:var(--ground)}
+.acts .xy{font:400 12.5px var(--font-data);font-variant-numeric:tabular-nums}
+.acts .tag{font-size:12px;color:var(--muted)}
+.acts .tag.own{color:var(--warn);font-weight:600}
+.acts .none{color:var(--muted);font-size:13px;padding:3px 6px}
+.chip{display:inline-flex;align-items:baseline;gap:1px;padding:0 6px;font-weight:700;font-size:12.5px;line-height:1.55;flex:none}
+.chip small{font:500 10.5px var(--font-data);opacity:.85}
+.chip.e{background:var(--enemy);color:var(--enemy-ink);border-radius:999px}
+.chip.p{background:var(--ally);color:var(--ally-ink);border-radius:4px}
+
+/* 판 그림 */
+.board{display:block;width:100%;height:auto}
+.board .ground{fill:var(--ground)}
+.board .grid{fill:none;stroke:var(--grid);stroke-width:.35}
+.board .wall{fill:var(--wall)}
+.board .cliff{fill:var(--cliff)}
+.board .cliff-hatch{fill:none;stroke:var(--cliff-hatch);stroke-width:.6;stroke-linecap:round}
+.board .weak{fill:var(--weak)}
+.board .weak-crack{fill:none;stroke:var(--weak-crack);stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
+.board .tornado{fill:none;stroke:var(--tornado);stroke-width:1.1;stroke-linecap:round}
+.board .other{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:1 1}
+.board .hq{fill:var(--enemy-soft)}
+.board .hq-frame{fill:none;stroke:var(--enemy);stroke-width:.7}
+.board .hq-label{fill:var(--enemy);font:700 4.4px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .axis{fill:var(--muted);font:400 3.2px var(--font-data);text-anchor:middle;dominant-baseline:central}
+.board .ghost{fill:none;stroke:var(--enemy);stroke-width:.7;stroke-dasharray:1.4 1.1}
+.board .path{fill:none;stroke:var(--enemy);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round;opacity:.75}
+.mv-head{fill:var(--enemy)}
+.board .shot{fill:none;stroke:var(--hit);stroke-width:.9;stroke-dasharray:2 1.5;stroke-linecap:round}
+.board .hitring{fill:none;stroke:var(--hit);stroke-width:1}
+.board .kill{fill:none;stroke:var(--hit);stroke-width:1.5;stroke-linecap:round}
+.board .unit .body{stroke:var(--ground);stroke-width:.5}
+.board .unit.e .body{fill:var(--enemy)}
+.board .unit.p .body{fill:var(--ally)}
+.board .unit.e .glyph{fill:var(--enemy-ink)}
+.board .unit.p .glyph{fill:var(--ally-ink)}
+.board .glyph{font:700 5.2px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .hpbg{fill:var(--hp-bg)}
+.board .hp{fill:var(--hp)}
+.board .hp.hurt{fill:var(--hurt)}
+.board.focus .act{opacity:.1}
+.board.focus .act.on{opacity:1}
+.board.focus .act.on .path{opacity:1;stroke-width:1.9}
+.board.focus .act.on .shot{stroke-width:1.4}
+.board .rally{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:2.2 1.4}
+.board .rally-label{fill:var(--accent);font:700 3.4px var(--font-body);text-anchor:middle;dominant-baseline:central}
+.board .main-ring{fill:none;stroke:var(--warn);stroke-width:1.3}
+
+/* 눈으로 볼 질문 */
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 24px;counter-reset:ask}
+.ask li{min-width:0;border-top:2px solid var(--accent);padding-top:10px;display:flex;flex-direction:column;gap:2px;counter-increment:ask}
+.ask b{font-weight:600;font-size:15px}
+.ask b::before{content:counter(ask) ". "}
+.ask span{color:var(--muted);font-size:13.5px;line-height:1.6}
+.overall{font-size:17px;font-weight:600;max-width:68ch}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <marker id="mv-head" viewBox="0 0 6 6" refX="4.6" refY="3" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0.6 0.8L5.4 3L0.6 5.2Z" class="mv-head"/></marker>
+</defs></svg>
+
+<header class="gutter top">
+  <h1>정해 둔 계획이 판에서 보이는가</h1>
+  <p class="lead">적 편에게 여러 턴짜리 계획을 미리 정해 주고 그대로 두게 했습니다. LLM은 쓰지 않았습니다. <strong>이 명령들이 눈에 보이지 않으면, LLM이 계획을 잘 이어 가도 보일 수 없습니다.</strong> 그래서 LLM에게 묻기 전에 먼저 봅니다.</p>
+  <ol class="ask">
+    <li><b>계획 가: 포병을 먼저 노리다가 셋째 적 턴부터 메인으로 가는 것이 보입니까</b><span>노리는 유닛에 노란 테두리를 둘렀습니다. 칠 수 없는 턴에는 그쪽으로 다가가는지를 봐 주세요.</span></li>
+    <li><b>계획 나: 첫 적 턴에 자리를 지키고 둘째 적 턴부터 메인으로 가는 것이 보입니까</b><span>후퇴나 멍하니 선 것처럼 보이면 그렇게 말씀해 주세요.</span></li>
+    <li><b>기준과 다르게 보입니까</b><span>기준은 계획 없이 유닛마다 고릅니다. 기준도 여러 턴 전술처럼 보이는 판이 있으면 어느 판인지 알려 주세요.</span></li>
+  </ol>
+  <ul class="how">
+    <li>그림은 적 턴이 끝난 모습입니다. 빨간 화살표는 그 턴의 이동, 점선은 공격입니다. 아래 목록의 줄에 마우스를 올리거나 누르면 그 행동만 남습니다.</li>
+    <li>"노리기"는 그 상대를 칠 수 있는 유닛은 모두 치고, 못 치는 유닛은 그쪽으로 간다는 뜻입니다. 못 치는 유닛이 다른 상대를 칠 수 있으면 칩니다.</li>
+    <li>네 판과 두 계획은 그림을 보기 전에 정했습니다. 세 열은 같은 판에서 출발합니다. 승패는 이 점검의 물음이 아닙니다.</li>
+  </ul>
+  <ul class="legend" aria-label="그림 읽는 법">
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit e"><circle class="body" cx="5" cy="5" r="4.2"/><text class="glyph" x="5" y="5.2">포</text></g></svg>적 유닛</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="22" height="22"><g class="unit p"><rect class="body" x="1" y="1" width="8" height="8" rx="1.5"/><text class="glyph" x="5" y="5.2">메</text></g></svg>플레이어 유닛</li>
+    <li>메 메인 직군 · 기 기병 · 중 중장 · 포 포병</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><circle class="ghost" cx="4.5" cy="5" r="3.4"/><polyline class="path" points="8,5 19,5" marker-end="url(#mv-head)"/></svg>이동(점선 원이 출발 칸)</li>
+    <li><svg class="board" viewBox="0 0 24 10" width="44" height="18"><line class="shot" x1="1" y1="5" x2="14" y2="5"/><circle class="hitring" cx="18.5" cy="5" r="4"/></svg>공격과 맞은 유닛</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><path class="kill" d="M2 2L8 8M8 2L2 8"/></svg>그 공격으로 잡힘</li>
+    <li><svg class="board" viewBox="0 0 16 6" width="34" height="12"><rect class="hpbg" x="0" y="0.5" width="16" height="2"/><rect class="hp" x="0" y="0.5" width="16" height="2"/><rect class="hpbg" x="0" y="3.5" width="16" height="2"/><rect class="hp hurt" x="0" y="3.5" width="9" height="2"/></svg>체력(다치면 노란색)</li>
+    <li><svg class="board" viewBox="0 0 12 12" width="24" height="24"><g class="unit p"><rect class="body" x="2.4" y="2.4" width="7.2" height="7.2" rx="1.4"/></g><circle class="main-ring" cx="6" cy="6" r="5.2"/></svg>이번 턴에 노리는 유닛</li>
+    <li class="sep" aria-hidden="true"></li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="wall" width="10" height="10"/></svg>벽</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="cliff" width="10" height="10"/><path class="cliff-hatch" d="M1.5 8.5L8.5 1.5M1.5 4.5L4.5 1.5M5.5 8.5L8.5 5.5"/></svg>낭떠러지</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="weak" width="10" height="10"/><path class="weak-crack" d="M2 2.5l2.2 2-1 2.2 3 1.3"/></svg>약한 지반</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="ground" width="10" height="10"/><path class="tornado" d="M1.8 2.6h6.4M2.8 5h4.4M3.8 7.4h2.4"/></svg>토네이도</li>
+    <li><svg class="board" viewBox="0 0 10 10" width="18" height="18"><rect class="hq" width="10" height="10"/><rect class="hq-frame" x=".35" y=".35" width="9.3" height="9.3"/></svg>적 본진</li>
+  </ul>
+</header>
+
+<nav class="bar" aria-label="판 이동과 보기 설정">
+  <div class="gutter bar-in">
+    <div class="jump" id="jump"><span class="cap">이동</span></div>
+    <div class="dens" id="dens" role="group" aria-label="한 줄에 놓을 그림 수">
+      <span class="cap">한 줄에</span>
+      <button type="button" data-cols="auto" aria-pressed="true">자동</button>
+      <button type="button" data-cols="1" aria-pressed="false">1</button>
+    </div>
+  </div>
+</nav>
+
+<div class="gutter">
+  <main id="stages" data-cols="auto">
+  </main>
+</div>
+
+<script type="application/json" id="ev-data">{"stages":[{"stage":"P22","player":"plan8:c1","seed":139,"w":13,"h":13,"terrain":[[5,0,"WALL"],[6,0,"WALL"],[7,0,"WALL"],[8,0,"WALL"],[5,1,"WALL"],[6,1,"WALL"],[7,1,"WALL"],[4,2,"WALL"],[5,2,"WALL"],[6,2,"WALL"],[7,2,"WALL"],[4,3,"WALL"],[5,3,"WALL"],[6,3,"WALL"],[7,3,"WALL"],[5,4,"WALL"],[6,4,"WALL"],[7,4,"WALL"],[5,5,"WALL"],[6,5,"WALL"],[7,5,"WALL"],[0,8,"WALL"],[0,9,"WALL"],[1,9,"WALL"],[2,9,"WALL"],[3,9,"WALL"],[4,9,"WALL"],[5,9,"WALL"],[6,9,"WALL"],[11,9,"WALL"],[12,9,"WALL"],[10,10,"WALL"],[11,10,"WALL"],[12,10,"WALL"],[10,11,"WALL"],[11,11,"WALL"],[12,11,"WALL"],[10,12,"WALL"],[11,12,"WALL"],[12,12,"WALL"],[5,7,"WEAK_GROUND"],[6,7,"WEAK_GROUND"],[5,8,"WEAK_GROUND"],[6,8,"WEAK_GROUND"],[1,5,"CLIFF"],[8,5,"CLIFF"]],"first":{"units":[{"id":1,"side":"E","cat":"RIDER","x":8,"y":9,"hp":17,"max":17},{"id":3,"side":"E","cat":"MAIN","x":12,"y":7,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":7,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":5,"y":11,"hp":15,"max":15},{"id":6,"side":"E","cat":"CANNON","x":8,"y":11,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":2,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":8,"y":4,"hp":17,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"hp":25,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":3,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]]},"groups":[{"columns":[{"label":"기준","sub":"계획 없음. 유닛마다 지금 판만 보고 고른다","enemy":"tac","outcome":"enemy_win","rounds":8,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":9,"y":6,"hp":17,"max":17},{"id":3,"side":"E","cat":"MAIN","x":12,"y":4,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":6,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":6,"y":10,"hp":15,"max":15},{"id":6,"side":"E","cat":"CANNON","x":7,"y":11,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":2,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":8,"y":4,"hp":17,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"hp":20,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":3,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[2,7],[2,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":2,"y":6,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[12,7],[12,6],[12,5],[12,4]]},{"t":"move","id":1,"cat":"RIDER","path":[[8,9],[8,8],[8,7],[8,6],[9,6]]},{"t":"move","id":6,"cat":"CANNON","path":[[8,11],[7,11]]},{"t":"move","id":5,"cat":"CANNON","path":[[5,11],[5,10],[6,10]]}],"order":null},{"round":2,"units":[{"id":3,"side":"E","cat":"MAIN","x":10,"y":5,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":3,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":5,"y":10,"hp":15,"max":15},{"id":6,"side":"E","cat":"CANNON","x":7,"y":9,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":1,"y":1,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":9,"y":7,"hp":9,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":8,"hp":20,"max":25}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":5,"cat":"CANNON","path":[[6,10],[5,10]]},{"t":"attack","id":5,"cat":"CANNON","x":5,"y":10,"hits":[{"id":9,"side":"P","cat":"RIDER","x":9,"y":7,"killed":false},{"id":11,"side":"P","cat":"CANNON","x":9,"y":6,"killed":false}],"self":false},{"t":"move","id":6,"cat":"CANNON","path":[[7,11],[7,10],[7,9]]},{"t":"attack","id":6,"cat":"CANNON","x":7,"y":9,"hits":[{"id":9,"side":"P","cat":"RIDER","x":9,"y":7,"killed":false},{"id":11,"side":"P","cat":"CANNON","x":9,"y":6,"killed":true}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[2,6],[2,5],[2,4],[2,3]]},{"t":"move","id":3,"cat":"MAIN","path":[[12,4],[11,4],[10,4],[10,5]]}],"order":null},{"round":3,"units":[{"id":3,"side":"E","cat":"MAIN","x":8,"y":6,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":0,"y":3,"hp":10,"max":25},{"id":6,"side":"E","cat":"CANNON","x":7,"y":7,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":0,"y":2,"hp":24,"max":30},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"hp":20,"max":25},{"id":12,"side":"E","cat":"MAIN","x":4,"y":12,"hp":20,"max":20}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":6,"cat":"CANNON","path":[[7,9],[7,8],[7,7]]},{"t":"attack","id":6,"cat":"CANNON","x":7,"y":7,"hits":[{"id":9,"side":"P","cat":"RIDER","x":8,"y":10,"killed":true}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[2,3],[1,3],[0,3]]},{"t":"attack","id":4,"cat":"HEAVY","x":0,"y":3,"hits":[{"id":8,"side":"P","cat":"MAIN","x":0,"y":2,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[10,5],[9,5],[9,6],[8,6]]}],"order":null},{"round":4,"units":[{"id":3,"side":"E","cat":"MAIN","x":6,"y":6,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":0,"y":3,"hp":7,"max":25},{"id":6,"side":"E","cat":"CANNON","x":8,"y":7,"hp":10,"max":15},{"id":8,"side":"P","cat":"MAIN","x":1,"y":2,"hp":18,"max":30},{"id":10,"side":"P","cat":"HEAVY","x":5,"y":6,"hp":4,"max":25},{"id":12,"side":"E","cat":"MAIN","x":5,"y":10,"hp":20,"max":20}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":6,"cat":"CANNON","path":[[7,7],[8,7]]},{"t":"attack","id":6,"cat":"CANNON","x":8,"y":7,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":5,"y":6,"killed":false}],"self":false},{"t":"attack","id":4,"cat":"HEAVY","x":0,"y":3,"hits":[{"id":8,"side":"P","cat":"MAIN","x":1,"y":2,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[8,6],[7,6],[6,6]]},{"t":"attack","id":3,"cat":"MAIN","x":6,"y":6,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":5,"y":6,"killed":false}],"self":false},{"t":"move","id":12,"cat":"MAIN","path":[[4,12],[4,11],[4,10],[5,10]]}],"order":null}]},{"label":"계획 가","sub":"포병 → 포병 → 메인 → 메인","enemy":"tac:plan:fix:P4-P4-P1","outcome":"player_win","rounds":6,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":9,"y":6,"hp":17,"max":17},{"id":3,"side":"E","cat":"MAIN","x":12,"y":4,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":4,"y":6,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":7,"y":11,"hp":15,"max":15},{"id":6,"side":"E","cat":"CANNON","x":7,"y":10,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":2,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":8,"y":4,"hp":17,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"hp":20,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":3,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[2,7],[2,6],[3,6],[4,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":4,"y":6,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[12,7],[12,6],[12,5],[12,4]]},{"t":"move","id":1,"cat":"RIDER","path":[[8,9],[8,8],[8,7],[8,6],[9,6]]},{"t":"move","id":6,"cat":"CANNON","path":[[8,11],[7,11],[7,10]]},{"t":"move","id":5,"cat":"CANNON","path":[[5,11],[6,11],[7,11]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":11}},{"round":2,"units":[{"id":3,"side":"E","cat":"MAIN","x":10,"y":4,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":7,"y":6,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":7,"y":9,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":1,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":7,"y":7,"hp":13,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":8,"hp":20,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":5,"hp":4,"max":15},{"id":12,"side":"E","cat":"MAIN","x":3,"y":12,"hp":20,"max":20}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":5,"cat":"CANNON","path":[[7,11],[7,10],[7,9]]},{"t":"attack","id":5,"cat":"CANNON","x":7,"y":9,"hits":[{"id":9,"side":"P","cat":"RIDER","x":7,"y":7,"killed":false},{"id":11,"side":"P","cat":"CANNON","x":9,"y":5,"killed":false}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[4,6],[5,6],[6,6],[7,6]]},{"t":"move","id":3,"cat":"MAIN","path":[[12,4],[11,4],[10,4]]},{"t":"attack","id":3,"cat":"MAIN","x":10,"y":4,"hits":[{"id":11,"side":"P","cat":"CANNON","x":9,"y":5,"killed":false}],"self":false}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":11}},{"round":3,"units":[{"id":4,"side":"E","cat":"HEAVY","x":9,"y":5,"hp":20,"max":25},{"id":8,"side":"P","cat":"MAIN","x":2,"y":3,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":7,"y":10,"hp":13,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":6,"y":8,"hp":20,"max":25},{"id":12,"side":"E","cat":"MAIN","x":6,"y":12,"hp":20,"max":20},{"id":13,"side":"E","cat":"CANNON","x":3,"y":10,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[7,6],[8,6],[9,6],[9,5]]},{"t":"attack","id":4,"cat":"HEAVY","x":9,"y":5,"hits":[{"id":11,"side":"P","cat":"CANNON","x":8,"y":4,"killed":true}],"self":false},{"t":"move","id":12,"cat":"MAIN","path":[[3,12],[4,12],[5,12],[6,12]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":8}},{"round":4,"units":[{"id":4,"side":"E","cat":"HEAVY","x":7,"y":6,"hp":25,"max":25},{"id":8,"side":"P","cat":"MAIN","x":3,"y":5,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":4,"y":10,"hp":13,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":7,"y":10,"hp":15,"max":25},{"id":12,"side":"E","cat":"MAIN","x":8,"y":11,"hp":14,"max":20},{"id":14,"side":"E","cat":"HEAVY","x":3,"y":11,"hp":25,"max":25}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[9,5],[9,6],[8,6],[7,6]]},{"t":"move","id":12,"cat":"MAIN","path":[[6,12],[6,11],[7,11],[8,11]]},{"t":"attack","id":12,"cat":"MAIN","x":8,"y":11,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":7,"y":10,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":8}}]},{"label":"계획 나","sub":"자리 지키기 → 메인 → 메인 → 메인","enemy":"tac:plan:fix:wait-P1","outcome":"enemy_win","rounds":14,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":8,"y":9,"hp":17,"max":17},{"id":3,"side":"E","cat":"MAIN","x":12,"y":7,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":7,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":5,"y":11,"hp":15,"max":15},{"id":6,"side":"E","cat":"CANNON","x":8,"y":11,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":2,"hp":30,"max":30},{"id":9,"side":"P","cat":"RIDER","x":8,"y":4,"hp":17,"max":17},{"id":10,"side":"P","cat":"HEAVY","x":3,"y":5,"hp":25,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":3,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[],"order":{"wait":true,"text":"자리 지키기"}},{"round":2,"units":[{"id":1,"side":"E","cat":"RIDER","x":5,"y":10,"hp":9,"max":17},{"id":3,"side":"E","cat":"MAIN","x":9,"y":7,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":4,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":7,"y":11,"hp":15,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"HEAVY","x":4,"y":6,"hp":25,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":4,"hp":15,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":5,"cat":"CANNON","path":[[5,11],[6,11],[7,11]]},{"t":"attack","id":5,"cat":"CANNON","x":7,"y":11,"hits":[{"id":9,"side":"P","cat":"RIDER","x":8,"y":8,"killed":false}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[2,7],[2,6],[2,5],[2,4]]},{"t":"move","id":3,"cat":"MAIN","path":[[12,7],[11,7],[10,7],[9,7]]},{"t":"attack","id":3,"cat":"MAIN","x":9,"y":7,"hits":[{"id":9,"side":"P","cat":"RIDER","x":8,"y":8,"killed":true}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[9,10],[8,10],[7,10],[6,10],[5,10]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":8}},{"round":3,"units":[{"id":1,"side":"E","cat":"RIDER","x":4,"y":6,"hp":1,"max":17},{"id":3,"side":"E","cat":"MAIN","x":8,"y":6,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":1,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":8,"y":10,"hp":6,"max":15},{"id":8,"side":"P","cat":"MAIN","x":2,"y":0,"hp":24,"max":30},{"id":10,"side":"P","cat":"HEAVY","x":2,"y":5,"hp":25,"max":25},{"id":11,"side":"P","cat":"CANNON","x":9,"y":6,"hp":4,"max":15}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[2,4],[2,3],[2,2],[2,1]]},{"t":"attack","id":4,"cat":"HEAVY","x":2,"y":1,"hits":[{"id":8,"side":"P","cat":"MAIN","x":2,"y":0,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[9,7],[8,7],[8,6]]},{"t":"attack","id":3,"cat":"MAIN","x":8,"y":6,"hits":[{"id":11,"side":"P","cat":"CANNON","x":9,"y":6,"killed":false}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[4,10],[4,9],[4,8],[4,7],[4,6]]},{"t":"move","id":5,"cat":"CANNON","path":[[8,12],[8,11],[8,10]]},{"t":"attack","id":5,"cat":"CANNON","x":8,"y":10,"hits":[{"id":11,"side":"P","cat":"CANNON","x":9,"y":6,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":8}},{"round":4,"units":[{"id":1,"side":"E","cat":"RIDER","x":3,"y":4,"hp":1,"max":17},{"id":3,"side":"E","cat":"MAIN","x":7,"y":6,"hp":11,"max":20},{"id":4,"side":"E","cat":"HEAVY","x":2,"y":2,"hp":10,"max":25},{"id":8,"side":"P","cat":"MAIN","x":3,"y":1,"hp":18,"max":30},{"id":10,"side":"P","cat":"HEAVY","x":2,"y":3,"hp":19,"max":25},{"id":12,"side":"E","cat":"MAIN","x":4,"y":12,"hp":20,"max":20}],"hq":[[0,10],[1,10],[2,10],[0,11],[1,11],[2,11],[0,12],[1,12],[2,12]],"cliffs":[[1,5],[8,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[2,1],[2,2]]},{"t":"attack","id":4,"cat":"HEAVY","x":2,"y":2,"hits":[{"id":8,"side":"P","cat":"MAIN","x":3,"y":1,"killed":false}],"self":false},{"t":"move","id":3,"cat":"MAIN","path":[[8,6],[7,6]]},{"t":"attack","id":3,"cat":"MAIN","x":7,"y":6,"hits":[{"id":11,"side":"P","cat":"CANNON","x":8,"y":7,"killed":true}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[4,6],[3,6],[3,5],[3,4]]},{"t":"attack","id":1,"cat":"RIDER","x":3,"y":4,"hits":[{"id":10,"side":"P","cat":"HEAVY","x":2,"y":3,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":8}}]}]}]},{"stage":"P24","player":"plan8:c1","seed":139,"w":13,"h":13,"terrain":[[0,0,"WALL"],[3,0,"WALL"],[4,0,"WALL"],[5,0,"WALL"],[6,0,"WALL"],[9,0,"WALL"],[12,0,"WALL"],[0,1,"WALL"],[4,1,"WALL"],[12,1,"WALL"],[0,2,"WALL"],[12,2,"WALL"],[0,3,"WALL"],[5,3,"WALL"],[6,3,"WALL"],[7,3,"WALL"],[12,3,"WALL"],[6,4,"WALL"],[7,4,"WALL"],[7,5,"WALL"],[10,6,"WALL"],[11,6,"WALL"],[9,7,"WALL"],[10,7,"WALL"],[11,7,"WALL"],[9,8,"WALL"],[10,8,"WALL"],[6,9,"WALL"],[5,10,"WALL"],[6,10,"WALL"],[0,11,"WALL"],[3,11,"WALL"],[4,11,"WALL"],[5,11,"WALL"],[6,11,"WALL"],[7,11,"WALL"],[0,12,"WALL"],[1,12,"WALL"],[2,12,"WALL"],[3,12,"WALL"],[4,12,"WALL"],[5,12,"WALL"],[6,12,"WALL"],[7,12,"WALL"],[2,5,"CLIFF"],[10,5,"CLIFF"],[1,6,"CLIFF"],[2,6,"CLIFF"],[3,6,"CLIFF"],[3,7,"CLIFF"],[6,8,"CLIFF"],[4,10,"CLIFF"],[7,10,"CLIFF"],[8,12,"CLIFF"],[1,8,"TORNADO"]],"first":{"units":[{"id":1,"side":"E","cat":"RIDER","x":12,"y":9,"hp":8,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":9,"y":6,"hp":25,"max":25},{"id":5,"side":"E","cat":"CANNON","x":2,"y":10,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":5,"y":1,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":3,"y":2,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":2,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"hp":15,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":11,"hp":17,"max":17}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]]},"groups":[{"columns":[{"label":"기준","sub":"계획 없음. 유닛마다 지금 판만 보고 고른다","enemy":"tac","outcome":"enemy_win","rounds":11,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":12,"y":5,"hp":8,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":8,"y":4,"hp":25,"max":25},{"id":5,"side":"E","cat":"CANNON","x":2,"y":8,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":5,"y":1,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":3,"y":2,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":2,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"hp":10,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":11,"hp":17,"max":17}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[9,6],[8,6],[8,5],[8,4]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":4,"hits":[{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"killed":false}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[12,9],[12,8],[12,7],[12,6],[12,5]]},{"t":"move","id":5,"cat":"CANNON","path":[[2,10],[2,9],[2,8]]}],"order":null},{"round":2,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":5,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":2,"y":7,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":6,"y":2,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":2,"y":3,"hp":13,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":3,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":9,"y":4,"hp":5,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":8,"hp":17,"max":17},{"id":12,"side":"E","cat":"CANNON","x":9,"y":11,"hp":15,"max":15}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,4],[8,5]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":5,"hits":[{"id":10,"side":"P","cat":"CANNON","x":9,"y":4,"killed":false}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[8,11],[8,10],[8,9],[8,8]]},{"t":"move","id":5,"cat":"CANNON","path":[[2,8],[2,7]]},{"t":"attack","id":5,"cat":"CANNON","x":2,"y":7,"hits":[{"id":8,"side":"P","cat":"RIDER","x":2,"y":3,"killed":false}],"self":false}],"order":null},{"round":3,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":7,"hp":20,"max":25},{"id":7,"side":"P","cat":"MAIN","x":7,"y":2,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":2,"y":4,"hp":13,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":9,"y":5,"hp":25,"max":25},{"id":11,"side":"E","cat":"RIDER","x":4,"y":8,"hp":17,"max":17},{"id":13,"side":"E","cat":"MAIN","x":9,"y":10,"hp":20,"max":20}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,5],[8,6],[8,7]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":7,"hits":[{"id":10,"side":"P","cat":"CANNON","x":9,"y":6,"killed":true}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[8,8],[7,8],[6,8],[5,8],[4,8]]}],"order":null},{"round":4,"units":[{"id":4,"side":"E","cat":"HEAVY","x":5,"y":7,"hp":20,"max":25},{"id":7,"side":"P","cat":"MAIN","x":8,"y":2,"hp":30,"max":30},{"id":9,"side":"P","cat":"HEAVY","x":9,"y":5,"hp":25,"max":25},{"id":11,"side":"E","cat":"RIDER","x":4,"y":5,"hp":5,"max":17},{"id":13,"side":"E","cat":"MAIN","x":8,"y":9,"hp":20,"max":20},{"id":14,"side":"E","cat":"MAIN","x":10,"y":9,"hp":20,"max":20}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,7],[7,7],[6,7],[5,7]]},{"t":"attack","id":4,"cat":"HEAVY","x":5,"y":7,"hits":[{"id":8,"side":"P","cat":"RIDER","x":4,"y":6,"killed":false}],"self":false},{"t":"move","id":13,"cat":"MAIN","path":[[9,10],[8,10],[8,9]]},{"t":"move","id":11,"cat":"RIDER","path":[[4,7],[4,6],[4,5]]},{"t":"attack","id":11,"cat":"RIDER","x":4,"y":5,"hits":[{"id":8,"side":"P","cat":"RIDER","x":4,"y":6,"killed":true}],"self":false}],"order":null}]},{"label":"계획 가","sub":"포병 → 포병 → 메인 → 메인","enemy":"tac:plan:fix:P4-P4-P1","outcome":"player_win","rounds":7,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":12,"y":5,"hp":8,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":8,"y":4,"hp":25,"max":25},{"id":5,"side":"E","cat":"CANNON","x":2,"y":8,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":5,"y":1,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":3,"y":2,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":2,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"hp":10,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":11,"hp":17,"max":17}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[9,6],[8,6],[8,5],[8,4]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":4,"hits":[{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"killed":false}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[12,9],[12,8],[12,7],[12,6],[12,5]]},{"t":"move","id":5,"cat":"CANNON","path":[[2,10],[2,9],[2,8]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":10}},{"round":2,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":5,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":4,"y":8,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":6,"y":2,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":2,"y":3,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":3,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":9,"y":4,"hp":5,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":8,"hp":17,"max":17},{"id":12,"side":"E","cat":"CANNON","x":9,"y":11,"hp":15,"max":15}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,4],[8,5]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":5,"hits":[{"id":10,"side":"P","cat":"CANNON","x":9,"y":4,"killed":false}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[8,11],[8,10],[8,9],[8,8]]},{"t":"move","id":5,"cat":"CANNON","path":[[2,8],[3,8],[4,8]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":10}},{"round":3,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":7,"hp":20,"max":25},{"id":7,"side":"P","cat":"MAIN","x":6,"y":2,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":4,"y":5,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":9,"y":5,"hp":19,"max":25},{"id":11,"side":"E","cat":"RIDER","x":8,"y":4,"hp":17,"max":17},{"id":13,"side":"E","cat":"MAIN","x":9,"y":10,"hp":20,"max":20}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,5],[8,6],[8,7]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":7,"hits":[{"id":10,"side":"P","cat":"CANNON","x":9,"y":6,"killed":true}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[8,8],[8,7],[8,6],[8,5],[8,4]]},{"t":"attack","id":11,"cat":"RIDER","x":8,"y":4,"hits":[{"id":9,"side":"P","cat":"HEAVY","x":9,"y":5,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":7}},{"round":4,"units":[{"id":4,"side":"E","cat":"HEAVY","x":9,"y":6,"hp":25,"max":25},{"id":7,"side":"P","cat":"MAIN","x":8,"y":3,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":8,"y":5,"hp":7,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":9,"y":3,"hp":19,"max":25},{"id":13,"side":"E","cat":"MAIN","x":8,"y":8,"hp":20,"max":20},{"id":14,"side":"E","cat":"MAIN","x":10,"y":9,"hp":20,"max":20}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,7],[8,6],[9,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":9,"y":6,"hits":[{"id":8,"side":"P","cat":"RIDER","x":8,"y":5,"killed":false}],"self":false},{"t":"move","id":13,"cat":"MAIN","path":[[9,10],[8,10],[8,9],[8,8]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":7}}]},{"label":"계획 나","sub":"자리 지키기 → 메인 → 메인 → 메인","enemy":"tac:plan:fix:wait-P1","outcome":"player_win","rounds":5,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":12,"y":9,"hp":8,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":9,"y":6,"hp":25,"max":25},{"id":5,"side":"E","cat":"CANNON","x":2,"y":10,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":5,"y":1,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":3,"y":2,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":2,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":8,"y":3,"hp":15,"max":15},{"id":11,"side":"E","cat":"RIDER","x":8,"y":11,"hp":17,"max":17}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[],"order":{"wait":true,"text":"자리 지키기"}},{"round":2,"units":[{"id":4,"side":"E","cat":"HEAVY","x":7,"y":6,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":3,"y":9,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":8,"y":1,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":2,"y":3,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":9,"y":4,"hp":25,"max":25},{"id":10,"side":"P","cat":"CANNON","x":8,"y":5,"hp":10,"max":15},{"id":11,"side":"E","cat":"RIDER","x":7,"y":9,"hp":17,"max":17},{"id":12,"side":"E","cat":"CANNON","x":9,"y":11,"hp":15,"max":15}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[9,6],[8,6],[7,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":7,"y":6,"hits":[{"id":10,"side":"P","cat":"CANNON","x":8,"y":5,"killed":false}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[8,11],[7,11],[7,10],[7,9]]},{"t":"move","id":5,"cat":"CANNON","path":[[2,10],[2,9],[3,9]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":7}},{"round":3,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":8,"hp":20,"max":25},{"id":5,"side":"E","cat":"CANNON","x":5,"y":9,"hp":15,"max":15},{"id":7,"side":"P","cat":"MAIN","x":9,"y":3,"hp":30,"max":30},{"id":8,"side":"P","cat":"RIDER","x":3,"y":4,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":8,"y":6,"hp":25,"max":25},{"id":11,"side":"E","cat":"RIDER","x":7,"y":6,"hp":17,"max":17},{"id":13,"side":"E","cat":"MAIN","x":9,"y":10,"hp":20,"max":20}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[7,6],[7,7],[7,8],[8,8]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":8,"hits":[{"id":10,"side":"P","cat":"CANNON","x":8,"y":7,"killed":false}],"self":false},{"t":"move","id":11,"cat":"RIDER","path":[[7,9],[7,8],[7,7],[7,6]]},{"t":"attack","id":11,"cat":"RIDER","x":7,"y":6,"hits":[{"id":10,"side":"P","cat":"CANNON","x":8,"y":7,"killed":true}],"self":false},{"t":"move","id":5,"cat":"CANNON","path":[[3,9],[4,9],[5,9]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":7}},{"round":4,"units":[{"id":4,"side":"E","cat":"HEAVY","x":8,"y":6,"hp":17,"max":25},{"id":7,"side":"P","cat":"MAIN","x":9,"y":5,"hp":24,"max":30},{"id":8,"side":"P","cat":"RIDER","x":5,"y":6,"hp":17,"max":17},{"id":9,"side":"P","cat":"HEAVY","x":7,"y":7,"hp":20,"max":25},{"id":13,"side":"E","cat":"MAIN","x":8,"y":8,"hp":20,"max":20},{"id":14,"side":"E","cat":"CANNON","x":11,"y":9,"hp":15,"max":15}],"hq":[[10,10],[11,10],[12,10],[10,11],[11,11],[12,11],[10,12],[11,12],[12,12]],"cliffs":[[1,6],[2,5],[2,6],[3,6],[3,7],[4,10],[6,8],[7,10],[8,12],[10,5]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[8,8],[8,7],[8,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":6,"hits":[{"id":7,"side":"P","cat":"MAIN","x":9,"y":5,"killed":false}],"self":false},{"t":"move","id":13,"cat":"MAIN","path":[[9,10],[8,10],[8,9],[8,8]]},{"t":"attack","id":13,"cat":"MAIN","x":8,"y":8,"hits":[{"id":9,"side":"P","cat":"HEAVY","x":7,"y":7,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":7}}]}]}]},{"stage":"P30","player":"plan8:c1","seed":139,"w":15,"h":15,"terrain":[[0,0,"WALL"],[1,0,"WALL"],[2,0,"WALL"],[9,0,"WALL"],[10,0,"WALL"],[11,0,"WALL"],[12,0,"WALL"],[13,0,"WALL"],[14,0,"WALL"],[0,1,"WALL"],[10,1,"WALL"],[11,1,"WALL"],[12,1,"WALL"],[13,1,"WALL"],[14,1,"WALL"],[12,2,"WALL"],[13,2,"WALL"],[14,2,"WALL"],[13,3,"WALL"],[14,3,"WALL"],[13,4,"WALL"],[14,4,"WALL"],[0,5,"WALL"],[14,5,"WALL"],[0,6,"WALL"],[1,6,"WALL"],[2,6,"WALL"],[3,6,"WALL"],[13,6,"WALL"],[14,6,"WALL"],[0,7,"WALL"],[1,7,"WALL"],[2,7,"WALL"],[3,7,"WALL"],[12,7,"WALL"],[13,7,"WALL"],[14,7,"WALL"],[0,8,"WALL"],[1,8,"WALL"],[14,8,"WALL"],[0,9,"WALL"],[14,9,"WALL"],[5,11,"WALL"],[5,12,"WALL"],[6,12,"WALL"],[5,13,"WALL"],[6,13,"WALL"],[7,13,"WALL"],[4,14,"WALL"],[5,14,"WALL"],[6,14,"WALL"],[7,14,"WALL"],[8,14,"WALL"],[9,14,"WALL"],[10,14,"WALL"],[13,14,"WALL"],[14,14,"WALL"],[12,3,"WEAK_GROUND"],[10,4,"WEAK_GROUND"],[11,4,"WEAK_GROUND"],[12,4,"WEAK_GROUND"],[11,5,"WEAK_GROUND"],[12,5,"WEAK_GROUND"],[7,6,"WEAK_GROUND"],[12,6,"WEAK_GROUND"],[6,7,"WEAK_GROUND"],[7,7,"WEAK_GROUND"],[8,7,"WEAK_GROUND"],[9,7,"WEAK_GROUND"],[7,8,"WEAK_GROUND"],[9,11,"WEAK_GROUND"],[10,11,"WEAK_GROUND"],[11,11,"WEAK_GROUND"],[9,12,"WEAK_GROUND"],[10,12,"WEAK_GROUND"],[0,4,"CLIFF"],[1,5,"CLIFF"],[2,5,"CLIFF"],[3,5,"CLIFF"],[13,5,"CLIFF"],[4,6,"CLIFF"],[4,7,"CLIFF"],[12,8,"CLIFF"],[13,8,"CLIFF"],[13,9,"CLIFF"],[14,10,"CLIFF"],[13,12,"TORNADO"]],"first":{"units":[{"id":1,"side":"E","cat":"RIDER","x":11,"y":7,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":9,"y":9,"hp":17,"max":17},{"id":3,"side":"E","cat":"RIDER","x":7,"y":11,"hp":17,"max":17},{"id":6,"side":"E","cat":"CANNON","x":4,"y":9,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":2,"y":11,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":9,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":8,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":3,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]]},"groups":[{"columns":[{"label":"기준","sub":"계획 없음. 유닛마다 지금 판만 보고 고른다","enemy":"tac","outcome":"enemy_win","rounds":9,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":11,"y":3,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":6,"y":8,"hp":17,"max":17},{"id":3,"side":"E","cat":"RIDER","x":7,"y":8,"hp":17,"max":17},{"id":6,"side":"E","cat":"CANNON","x":4,"y":8,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":2,"y":9,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":9,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":8,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"hp":20,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":3,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":1,"cat":"RIDER","path":[[11,7],[11,6],[11,5],[11,4],[11,3]]},{"t":"move","id":2,"cat":"RIDER","path":[[9,9],[8,9],[7,9],[6,9],[6,8]]},{"t":"move","id":3,"cat":"RIDER","path":[[7,11],[7,10],[7,9],[7,8]]},{"t":"move","id":6,"cat":"CANNON","path":[[4,9],[4,8]]},{"t":"attack","id":6,"cat":"CANNON","x":4,"y":8,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"killed":false}],"self":false},{"t":"move","id":7,"cat":"CANNON","path":[[2,11],[2,10],[2,9]]}],"order":null},{"round":2,"units":[{"id":3,"side":"E","cat":"RIDER","x":7,"y":6,"hp":7,"max":17},{"id":9,"side":"P","cat":"MAIN","x":10,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":7,"y":2,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":6,"hp":20,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":4,"hp":2,"max":15},{"id":13,"side":"E","cat":"CANNON","x":3,"y":14,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":3,"cat":"RIDER","path":[[7,8],[7,7],[7,6]]},{"t":"attack","id":3,"cat":"RIDER","x":7,"y":6,"hits":[{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"killed":false}],"self":false}],"order":null},{"round":3,"units":[{"id":3,"side":"E","cat":"RIDER","x":6,"y":3,"hp":7,"max":17},{"id":9,"side":"P","cat":"MAIN","x":10,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":7,"y":1,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":6,"hp":20,"max":25},{"id":13,"side":"E","cat":"CANNON","x":3,"y":12,"hp":15,"max":15},{"id":14,"side":"E","cat":"MAIN","x":4,"y":10,"hp":20,"max":20}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":3,"cat":"RIDER","path":[[7,6],[6,6],[6,5],[6,4],[6,3]]},{"t":"attack","id":3,"cat":"RIDER","x":6,"y":3,"hits":[{"id":12,"side":"P","cat":"CANNON","x":7,"y":2,"killed":true}],"self":false},{"t":"move","id":13,"cat":"CANNON","path":[[3,14],[3,13],[3,12]]}],"order":null},{"round":4,"units":[{"id":9,"side":"P","cat":"MAIN","x":6,"y":3,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":5,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":9,"hp":4,"max":25},{"id":13,"side":"E","cat":"CANNON","x":4,"y":12,"hp":15,"max":15},{"id":14,"side":"E","cat":"MAIN","x":5,"y":9,"hp":12,"max":20},{"id":15,"side":"E","cat":"HEAVY","x":3,"y":14,"hp":25,"max":25}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":13,"cat":"CANNON","path":[[3,12],[4,12]]},{"t":"attack","id":13,"cat":"CANNON","x":4,"y":12,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":6,"y":9,"killed":false}],"self":false},{"t":"move","id":14,"cat":"MAIN","path":[[4,10],[4,9],[5,9]]},{"t":"attack","id":14,"cat":"MAIN","x":5,"y":9,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":6,"y":9,"killed":false}],"self":false}],"order":null}]},{"label":"계획 가","sub":"포병 → 포병 → 메인 → 메인","enemy":"tac:plan:fix:P4-P4-P1","outcome":"enemy_win","rounds":6,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":10,"y":4,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":6,"y":8,"hp":17,"max":17},{"id":3,"side":"E","cat":"RIDER","x":7,"y":8,"hp":17,"max":17},{"id":6,"side":"E","cat":"CANNON","x":4,"y":8,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":4,"y":11,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":9,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":8,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"hp":20,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":3,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":1,"cat":"RIDER","path":[[11,7],[10,7],[10,6],[10,5],[10,4]]},{"t":"move","id":2,"cat":"RIDER","path":[[9,9],[8,9],[7,9],[6,9],[6,8]]},{"t":"move","id":3,"cat":"RIDER","path":[[7,11],[7,10],[7,9],[7,8]]},{"t":"move","id":6,"cat":"CANNON","path":[[4,9],[4,8]]},{"t":"attack","id":6,"cat":"CANNON","x":4,"y":8,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"killed":false}],"self":false},{"t":"move","id":7,"cat":"CANNON","path":[[2,11],[3,11],[4,11]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":12}},{"round":2,"units":[{"id":3,"side":"E","cat":"RIDER","x":6,"y":6,"hp":7,"max":17},{"id":7,"side":"E","cat":"CANNON","x":4,"y":9,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":9,"y":3,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":6,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":20,"max":25},{"id":12,"side":"P","cat":"CANNON","x":8,"y":4,"hp":2,"max":15},{"id":13,"side":"E","cat":"HEAVY","x":3,"y":11,"hp":25,"max":25}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":3,"cat":"RIDER","path":[[7,8],[6,8],[6,7],[6,6]]},{"t":"attack","id":3,"cat":"RIDER","x":6,"y":6,"hits":[{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"killed":false}],"self":false},{"t":"move","id":7,"cat":"CANNON","path":[[4,11],[4,10],[4,9]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":12}},{"round":3,"units":[{"id":3,"side":"E","cat":"RIDER","x":8,"y":4,"hp":7,"max":17},{"id":7,"side":"E","cat":"CANNON","x":6,"y":9,"hp":1,"max":15},{"id":9,"side":"P","cat":"MAIN","x":10,"y":2,"hp":20,"max":30},{"id":10,"side":"P","cat":"RIDER","x":3,"y":2,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":7,"y":3,"hp":20,"max":25},{"id":13,"side":"E","cat":"HEAVY","x":3,"y":8,"hp":25,"max":25},{"id":14,"side":"E","cat":"MAIN","x":0,"y":11,"hp":20,"max":20}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":13,"cat":"HEAVY","path":[[3,11],[3,10],[3,9],[3,8]]},{"t":"move","id":3,"cat":"RIDER","path":[[6,6],[6,5],[6,4],[7,4],[8,4]]},{"t":"attack","id":3,"cat":"RIDER","x":8,"y":4,"hits":[{"id":9,"side":"P","cat":"MAIN","x":9,"y":3,"killed":false}],"self":false},{"t":"move","id":7,"cat":"CANNON","path":[[4,9],[5,9],[6,9]]},{"t":"attack","id":7,"cat":"CANNON","x":6,"y":9,"hits":[{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"killed":true}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}},{"round":4,"units":[{"id":7,"side":"E","cat":"CANNON","x":6,"y":8,"hp":1,"max":15},{"id":9,"side":"P","cat":"MAIN","x":6,"y":3,"hp":20,"max":30},{"id":10,"side":"P","cat":"RIDER","x":5,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"hp":15,"max":25},{"id":13,"side":"E","cat":"HEAVY","x":5,"y":7,"hp":17,"max":25},{"id":14,"side":"E","cat":"MAIN","x":1,"y":9,"hp":20,"max":20},{"id":15,"side":"E","cat":"CANNON","x":4,"y":13,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":13,"cat":"HEAVY","path":[[3,8],[4,8],[5,8],[5,7]]},{"t":"move","id":14,"cat":"MAIN","path":[[0,11],[0,10],[1,10],[1,9]]},{"t":"move","id":7,"cat":"CANNON","path":[[6,9],[6,8]]},{"t":"attack","id":7,"cat":"CANNON","x":6,"y":8,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"killed":false}],"self":false}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}}]},{"label":"계획 나","sub":"자리 지키기 → 메인 → 메인 → 메인","enemy":"tac:plan:fix:wait-P1","outcome":"player_win","rounds":5,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":11,"y":7,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":9,"y":9,"hp":17,"max":17},{"id":3,"side":"E","cat":"RIDER","x":7,"y":11,"hp":17,"max":17},{"id":6,"side":"E","cat":"CANNON","x":4,"y":9,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":2,"y":11,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":9,"y":2,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":8,"y":3,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":3,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[],"order":{"wait":true,"text":"자리 지키기"}},{"round":2,"units":[{"id":2,"side":"E","cat":"RIDER","x":8,"y":6,"hp":5,"max":17},{"id":3,"side":"E","cat":"RIDER","x":9,"y":9,"hp":17,"max":17},{"id":7,"side":"E","cat":"CANNON","x":3,"y":10,"hp":6,"max":15},{"id":9,"side":"P","cat":"MAIN","x":10,"y":4,"hp":20,"max":30},{"id":10,"side":"P","cat":"RIDER","x":9,"y":6,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":8,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"hp":15,"max":15},{"id":13,"side":"E","cat":"RIDER","x":0,"y":10,"hp":17,"max":17}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":2,"cat":"RIDER","path":[[9,7],[9,6],[8,6]]},{"t":"attack","id":2,"cat":"RIDER","x":8,"y":6,"hits":[{"id":9,"side":"P","cat":"MAIN","x":9,"y":5,"killed":false}],"self":false},{"t":"move","id":3,"cat":"RIDER","path":[[7,11],[7,10],[7,9],[8,9],[9,9]]},{"t":"move","id":7,"cat":"CANNON","path":[[2,11],[2,10],[3,10]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}},{"round":3,"units":[{"id":3,"side":"E","cat":"RIDER","x":8,"y":6,"hp":5,"max":17},{"id":9,"side":"P","cat":"MAIN","x":8,"y":4,"hp":10,"max":30},{"id":10,"side":"P","cat":"RIDER","x":9,"y":8,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":7,"y":5,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":7,"hp":15,"max":15},{"id":13,"side":"E","cat":"RIDER","x":2,"y":8,"hp":8,"max":17},{"id":14,"side":"E","cat":"HEAVY","x":1,"y":11,"hp":25,"max":25}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":3,"cat":"RIDER","path":[[9,9],[8,9],[8,8],[8,7],[8,6]]},{"t":"attack","id":3,"cat":"RIDER","x":8,"y":6,"hits":[{"id":9,"side":"P","cat":"MAIN","x":8,"y":5,"killed":false}],"self":false},{"t":"move","id":13,"cat":"RIDER","path":[[0,10],[0,9],[0,8],[1,8],[2,8]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}},{"round":4,"units":[{"id":9,"side":"P","cat":"MAIN","x":6,"y":5,"hp":10,"max":30},{"id":10,"side":"P","cat":"RIDER","x":5,"y":8,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":5,"y":6,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":5,"y":7,"hp":15,"max":15},{"id":14,"side":"E","cat":"HEAVY","x":2,"y":9,"hp":4,"max":25},{"id":15,"side":"E","cat":"CANNON","x":4,"y":13,"hp":15,"max":15}],"hq":[[0,12],[1,12],[2,12],[0,13],[1,13],[2,13],[0,14],[1,14],[2,14]],"cliffs":[[0,4],[1,5],[2,5],[3,5],[4,6],[4,7],[7,6],[12,8],[13,5],[13,8],[13,9],[14,10]],"actions":[{"t":"move","id":14,"cat":"HEAVY","path":[[1,11],[1,10],[1,9],[2,9]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}}]}]}]},{"stage":"P34","player":"plan8:c1","seed":139,"w":15,"h":15,"terrain":[[0,3,"WALL"],[14,4,"WALL"],[2,6,"WALL"],[13,6,"WALL"],[8,8,"WALL"],[1,9,"WALL"],[12,10,"WALL"],[4,11,"WALL"],[7,12,"WALL"],[11,12,"WALL"],[12,12,"WALL"],[13,12,"WALL"],[14,12,"WALL"],[0,13,"WALL"],[10,13,"WALL"],[11,13,"WALL"],[12,13,"WALL"],[13,13,"WALL"],[14,13,"WALL"],[0,14,"WALL"],[1,14,"WALL"],[2,14,"WALL"],[9,14,"WALL"],[10,14,"WALL"],[11,14,"WALL"],[12,14,"WALL"],[13,14,"WALL"],[14,14,"WALL"],[4,5,"CLIFF"],[5,5,"CLIFF"],[11,5,"CLIFF"],[1,6,"CLIFF"],[6,6,"CLIFF"],[8,6,"CLIFF"],[3,7,"CLIFF"],[10,7,"CLIFF"],[4,8,"CLIFF"],[12,8,"CLIFF"],[13,8,"CLIFF"],[2,9,"CLIFF"],[3,9,"CLIFF"],[7,9,"CLIFF"],[8,9,"CLIFF"],[12,9,"CLIFF"],[14,9,"CLIFF"],[1,10,"CLIFF"],[8,10,"CLIFF"],[9,10,"CLIFF"],[1,11,"CLIFF"],[2,11,"CLIFF"],[6,11,"CLIFF"],[2,12,"CLIFF"]],"first":{"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":10,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":0,"y":11,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":8,"hp":12,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":11,"y":8,"hp":25,"max":25},{"id":6,"side":"E","cat":"CANNON","x":2,"y":10,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":7,"y":10,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":8,"y":4,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]]},"groups":[{"columns":[{"label":"기준","sub":"계획 없음. 유닛마다 지금 판만 보고 고른다","enemy":"tac","outcome":"enemy_win","rounds":12,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":6,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":0,"y":7,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":6,"hp":12,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":9,"y":7,"hp":25,"max":25},{"id":6,"side":"E","cat":"CANNON","x":3,"y":10,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":6,"y":9,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"hp":3,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":8,"y":4,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[5,8],[5,7],[5,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":5,"y":6,"hits":[{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"killed":false}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[11,8],[10,8],[9,8],[9,7]]},{"t":"move","id":1,"cat":"RIDER","path":[[14,10],[14,9],[14,8],[14,7],[14,6]]},{"t":"move","id":2,"cat":"RIDER","path":[[0,11],[0,10],[0,9],[0,8],[0,7]]},{"t":"move","id":7,"cat":"CANNON","path":[[7,10],[6,10],[6,9]]},{"t":"attack","id":7,"cat":"CANNON","x":6,"y":9,"hits":[{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"killed":false}],"self":false},{"t":"move","id":6,"cat":"CANNON","path":[[2,10],[3,10]]}],"order":null},{"round":2,"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":6,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":1,"y":7,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":9,"hp":12,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":7,"y":6,"hp":17,"max":25},{"id":9,"side":"P","cat":"MAIN","x":8,"y":5,"hp":30,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":4,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"hp":10,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[5,6],[5,7],[5,8],[5,9]]},{"t":"attack","id":4,"cat":"HEAVY","x":5,"y":9,"hits":[{"id":10,"side":"P","cat":"RIDER","x":6,"y":8,"killed":true}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[9,7],[8,7],[7,7],[7,6]]},{"t":"attack","id":5,"cat":"HEAVY","x":7,"y":6,"hits":[{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"killed":false}],"self":false},{"t":"move","id":2,"cat":"RIDER","path":[[0,7],[1,7]]}],"order":null},{"round":3,"units":[{"id":2,"side":"E","cat":"RIDER","x":5,"y":7,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":7,"y":8,"hp":17,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":6,"y":5,"hp":9,"max":25},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":24,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":9,"y":5,"hp":10,"max":15},{"id":13,"side":"E","cat":"RIDER","x":7,"y":14,"hp":17,"max":17}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":5,"cat":"HEAVY","path":[[7,6],[7,5],[6,5]]},{"t":"attack","id":5,"cat":"HEAVY","x":6,"y":5,"hits":[{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"killed":false}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[5,9],[5,8],[6,8],[7,8]]},{"t":"move","id":2,"cat":"RIDER","path":[[1,7],[2,7],[3,7],[4,7],[5,7]]}],"order":null},{"round":4,"units":[{"id":2,"side":"E","cat":"RIDER","x":6,"y":7,"hp":7,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":8,"y":7,"hp":22,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":8,"y":4,"hp":14,"max":25},{"id":9,"side":"P","cat":"MAIN","x":9,"y":5,"hp":24,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":7,"y":6,"hp":14,"max":25},{"id":12,"side":"P","cat":"CANNON","x":9,"y":7,"hp":10,"max":15},{"id":13,"side":"E","cat":"RIDER","x":8,"y":11,"hp":17,"max":17}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[7,8],[7,7],[8,7]]},{"t":"attack","id":4,"cat":"HEAVY","x":8,"y":7,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":7,"y":6,"killed":false}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[6,5],[6,4],[7,4],[8,4]]},{"t":"move","id":2,"cat":"RIDER","path":[[5,7],[6,7]]},{"t":"attack","id":2,"cat":"RIDER","x":6,"y":7,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":7,"y":6,"killed":false}],"self":false},{"t":"move","id":13,"cat":"RIDER","path":[[7,14],[7,13],[7,12],[7,11],[8,11]]}],"order":null}]},{"label":"계획 가","sub":"포병 → 포병 → 메인 → 메인","enemy":"tac:plan:fix:P4-P4-P1","outcome":"player_win","rounds":5,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":6,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":0,"y":7,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":6,"hp":12,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":10,"y":6,"hp":25,"max":25},{"id":6,"side":"E","cat":"CANNON","x":4,"y":10,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":6,"y":9,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"hp":3,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":8,"y":4,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[5,8],[5,7],[5,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":5,"y":6,"hits":[{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"killed":false}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[11,8],[11,7],[11,6],[10,6]]},{"t":"move","id":1,"cat":"RIDER","path":[[14,10],[14,9],[14,8],[14,7],[14,6]]},{"t":"move","id":2,"cat":"RIDER","path":[[0,11],[0,10],[0,9],[0,8],[0,7]]},{"t":"move","id":7,"cat":"CANNON","path":[[7,10],[6,10],[6,9]]},{"t":"attack","id":7,"cat":"CANNON","x":6,"y":9,"hits":[{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"killed":false}],"self":false},{"t":"move","id":6,"cat":"CANNON","path":[[2,10],[3,10],[4,10]]}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":12}},{"round":2,"units":[{"id":1,"side":"E","cat":"RIDER","x":12,"y":6,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":2,"y":5,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":8,"hp":9,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":10,"y":6,"hp":25,"max":25},{"id":9,"side":"P","cat":"MAIN","x":7,"y":5,"hp":30,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":3,"y":4,"hp":19,"max":25},{"id":12,"side":"P","cat":"CANNON","x":9,"y":5,"hp":10,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[5,6],[5,7],[5,8]]},{"t":"attack","id":4,"cat":"HEAVY","x":5,"y":8,"hits":[{"id":10,"side":"P","cat":"RIDER","x":4,"y":7,"killed":true}],"self":false},{"t":"attack","id":5,"cat":"HEAVY","x":10,"y":6,"hits":[{"id":12,"side":"P","cat":"CANNON","x":9,"y":5,"killed":false}],"self":false},{"t":"move","id":1,"cat":"RIDER","path":[[14,6],[13,6],[12,6]]},{"t":"move","id":2,"cat":"RIDER","path":[[0,7],[0,6],[0,5],[1,5],[2,5]]},{"t":"attack","id":2,"cat":"RIDER","x":2,"y":5,"hits":[{"id":11,"side":"P","cat":"HEAVY","x":3,"y":4,"killed":false}],"self":false}],"order":{"wait":false,"text":"포병 노리기","cat":"CANNON","id":12}},{"round":3,"units":[{"id":2,"side":"E","cat":"RIDER","x":6,"y":5,"hp":7,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":7,"y":7,"hp":14,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":10,"y":6,"hp":17,"max":25},{"id":9,"side":"P","cat":"MAIN","x":10,"y":5,"hp":24,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":4,"y":4,"hp":19,"max":25},{"id":12,"side":"P","cat":"CANNON","x":9,"y":7,"hp":10,"max":15},{"id":13,"side":"E","cat":"CANNON","x":8,"y":11,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"attack","id":5,"cat":"HEAVY","x":10,"y":6,"hits":[{"id":9,"side":"P","cat":"MAIN","x":10,"y":5,"killed":false}],"self":false},{"t":"move","id":4,"cat":"HEAVY","path":[[5,8],[5,7],[6,7],[7,7]]},{"t":"move","id":2,"cat":"RIDER","path":[[2,5],[3,5],[4,5],[5,5],[6,5]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}},{"round":4,"units":[{"id":4,"side":"E","cat":"HEAVY","x":7,"y":6,"hp":6,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":11,"y":8,"hp":22,"max":25},{"id":9,"side":"P","cat":"MAIN","x":7,"y":5,"hp":18,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":5,"hp":19,"max":25},{"id":12,"side":"P","cat":"CANNON","x":10,"y":8,"hp":10,"max":15},{"id":14,"side":"E","cat":"CANNON","x":3,"y":12,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[7,7],[7,6]]},{"t":"attack","id":4,"cat":"HEAVY","x":7,"y":6,"hits":[{"id":9,"side":"P","cat":"MAIN","x":7,"y":5,"killed":false}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[10,6],[11,6],[11,7],[11,8]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}}]},{"label":"계획 나","sub":"자리 지키기 → 메인 → 메인 → 메인","enemy":"tac:plan:fix:wait-P1","outcome":"player_win","rounds":4,"turns":[{"round":1,"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":10,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":0,"y":11,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":5,"y":8,"hp":12,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":11,"y":8,"hp":25,"max":25},{"id":6,"side":"E","cat":"CANNON","x":2,"y":10,"hp":15,"max":15},{"id":7,"side":"E","cat":"CANNON","x":7,"y":10,"hp":15,"max":15},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":6,"y":5,"hp":17,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":6,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":8,"y":4,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[],"order":{"wait":true,"text":"자리 지키기"}},{"round":2,"units":[{"id":1,"side":"E","cat":"RIDER","x":14,"y":6,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":0,"y":8,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":6,"y":9,"hp":17,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":10,"y":6,"hp":25,"max":25},{"id":9,"side":"P","cat":"MAIN","x":7,"y":4,"hp":30,"max":30},{"id":10,"side":"P","cat":"RIDER","x":7,"y":8,"hp":7,"max":17},{"id":11,"side":"P","cat":"HEAVY","x":3,"y":4,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":7,"y":5,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"move","id":4,"cat":"HEAVY","path":[[5,8],[5,9],[6,9]]},{"t":"attack","id":4,"cat":"HEAVY","x":6,"y":9,"hits":[{"id":10,"side":"P","cat":"RIDER","x":7,"y":8,"killed":false}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[11,8],[11,7],[11,6],[10,6]]},{"t":"move","id":1,"cat":"RIDER","path":[[14,10],[14,9],[14,8],[14,7],[14,6]]},{"t":"move","id":2,"cat":"RIDER","path":[[0,11],[0,10],[0,9],[0,8]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}},{"round":3,"units":[{"id":1,"side":"E","cat":"RIDER","x":13,"y":7,"hp":8,"max":17},{"id":2,"side":"E","cat":"RIDER","x":3,"y":8,"hp":17,"max":17},{"id":4,"side":"E","cat":"HEAVY","x":6,"y":9,"hp":14,"max":25},{"id":5,"side":"E","cat":"HEAVY","x":9,"y":4,"hp":25,"max":25},{"id":9,"side":"P","cat":"MAIN","x":7,"y":7,"hp":30,"max":30},{"id":11,"side":"P","cat":"HEAVY","x":2,"y":5,"hp":25,"max":25},{"id":12,"side":"P","cat":"CANNON","x":6,"y":8,"hp":15,"max":15}],"hq":[[4,12],[5,12],[6,12],[4,13],[5,13],[6,13],[4,14],[5,14],[6,14]],"cliffs":[[1,6],[1,10],[1,11],[2,9],[2,11],[2,12],[3,7],[3,9],[4,5],[4,8],[5,5],[6,6],[6,11],[7,9],[8,6],[8,9],[8,10],[9,10],[10,7],[11,5],[12,8],[12,9],[13,8],[14,9]],"actions":[{"t":"attack","id":4,"cat":"HEAVY","x":6,"y":9,"hits":[{"id":10,"side":"P","cat":"RIDER","x":7,"y":8,"killed":true}],"self":false},{"t":"move","id":5,"cat":"HEAVY","path":[[10,6],[9,6],[9,5],[9,4]]},{"t":"move","id":2,"cat":"RIDER","path":[[0,8],[1,8],[2,8],[3,8]]},{"t":"move","id":1,"cat":"RIDER","path":[[14,6],[13,6],[13,7]]}],"order":{"wait":false,"text":"메인 노리기","cat":"MAIN","id":9}}]}]}]}]}</script>
+<script>
+(function () {
+  const ALL = JSON.parse(document.getElementById('ev-data').textContent);
+  const DATA = ALL.stages;
+  const NS = 'http://www.w3.org/2000/svg';
+  const GLYPH = { MAIN: '메', RIDER: '기', HEAVY: '중', CANNON: '포', BOSS: '보' };
+  const CAT_NAME = { MAIN: '메인 직군', RIDER: '기병', HEAVY: '중장', CANNON: '포병', BOSS: '보스' };
+  const C = 10, ML = 7, MR = 1.5, MT = 1.5, MB = 7;
+  const TURNS = 4;
+  const OUTCOME = { enemy_win: '적 승', player_win: '플레이어 승', timeout: '시간 초과' };
+
+  function svgEl(name, attrs, parent) {
+    const node = document.createElementNS(NS, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    for (const key in (attrs || {})) {
+      if (key === 'class') node.className = attrs[key];
+      else if (key === 'text') node.textContent = attrs[key];
+      else node.setAttribute(key, attrs[key]);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+
+  function terrain(svg, kind, x, y) {
+    if (kind === 'WALL') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'wall' }, svg);
+    } else if (kind === 'CLIFF') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'cliff' }, svg);
+      svgEl('path', { d: `M${x + 1.5} ${y + 8.5}L${x + 8.5} ${y + 1.5}M${x + 1.5} ${y + 4.5}L${x + 4.5} ${y + 1.5}M${x + 5.5} ${y + 8.5}L${x + 8.5} ${y + 5.5}`, class: 'cliff-hatch' }, svg);
+    } else if (kind === 'WEAK_GROUND') {
+      svgEl('rect', { x, y, width: C, height: C, class: 'weak' }, svg);
+      svgEl('path', { d: `M${x + 2} ${y + 2.5}l2.2 2-1 2.2 3 1.3`, class: 'weak-crack' }, svg);
+    } else if (kind === 'TORNADO') {
+      svgEl('path', { d: `M${x + 1.8} ${y + 2.6}h6.4M${x + 2.8} ${y + 5}h4.4M${x + 3.8} ${y + 7.4}h2.4`, class: 'tornado' }, svg);
+    } else {
+      svgEl('rect', { x: x + 1, y: y + 1, width: C - 2, height: C - 2, class: 'other' }, svg);
+    }
+  }
+
+  function drawBoard(stage, board, actions, label, phase) {
+    const W = ML + stage.w * C + MR, H = MT + stage.h * C + MB;
+    const X = x => ML + x * C, Y = y => MT + (stage.h - 1 - y) * C;
+    const CX = x => X(x) + C / 2, CY = y => Y(y) + C / 2;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'board', role: 'img', 'aria-label': label });
+    svgEl('rect', { x: ML, y: MT, width: stage.w * C, height: stage.h * C, class: 'ground' }, svg);
+    let lines = '';
+    for (let i = 0; i <= stage.w; i++) lines += `M${ML + i * C} ${MT}V${MT + stage.h * C}`;
+    for (let j = 0; j <= stage.h; j++) lines += `M${ML} ${MT + j * C}H${ML + stage.w * C}`;
+    svgEl('path', { d: lines, class: 'grid' }, svg);
+
+    const cliffs = new Set(board.cliffs.map(c => c[0] + ',' + c[1]));
+    for (const [x, y, kind] of stage.terrain) {
+      if (!cliffs.has(x + ',' + y)) terrain(svg, kind, X(x), Y(y));
+    }
+    for (const [x, y] of board.cliffs) terrain(svg, 'CLIFF', X(x), Y(y));
+
+    if (board.hq.length) {
+      const xs = board.hq.map(c => c[0]), ys = board.hq.map(c => c[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      for (const [x, y] of board.hq) svgEl('rect', { x: X(x), y: Y(y), width: C, height: C, class: 'hq' }, svg);
+      svgEl('rect', { x: X(x0) + .35, y: Y(y1) + .35, width: (x1 - x0 + 1) * C - .7, height: (y1 - y0 + 1) * C - .7, class: 'hq-frame' }, svg);
+      svgEl('text', { x: (X(x0) + X(x1) + C) / 2, y: (Y(y1) + Y(y0) + C) / 2 + .2, class: 'hq-label' }, svg).textContent = '본진';
+    }
+
+    for (let x = 0; x < stage.w; x++) svgEl('text', { x: CX(x), y: MT + stage.h * C + 3.6, class: 'axis' }, svg).textContent = x;
+    for (let y = 0; y < stage.h; y++) svgEl('text', { x: ML - 3.5, y: CY(y) + .2, class: 'axis' }, svg).textContent = y;
+
+    if (phase && phase.phase === 'gather' && phase.rally) {
+      const [rx, ry] = phase.rally;
+      svgEl('rect', { x: X(rx) + .9, y: Y(ry) + .9, width: C - 1.8, height: C - 1.8, class: 'rally' }, svg);
+    }
+    const gMoves = svgEl('g', {}, svg), gShots = svgEl('g', {}, svg), gUnits = svgEl('g', {}, svg), gMarks = svgEl('g', {}, svg);
+    (actions || []).forEach((action, index) => {
+      if (action.t === 'move') {
+        const pts = action.path.map(p => [CX(p[0]), CY(p[1])]);
+        const g = svgEl('g', { class: 'act', 'data-a': index }, gMoves);
+        svgEl('circle', { cx: pts[0][0], cy: pts[0][1], r: 3.4, class: 'ghost' }, g);
+        const n = pts.length;
+        if (n >= 2) {
+          const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
+          const dEnd = Math.hypot(bx - ax, by - ay);
+          if (dEnd > 0) {
+            const cut = Math.min(4.8, Math.max(0, dEnd - 1));
+            pts[n - 1] = [bx - (bx - ax) / dEnd * cut, by - (by - ay) / dEnd * cut];
+          }
+          const [sx, sy] = pts[0], [tx, ty] = pts[1];
+          const dStart = Math.hypot(tx - sx, ty - sy);
+          if (dStart > 0) {
+            const cut = Math.min(3.4, Math.max(0, dStart - .5));
+            pts[0] = [sx + (tx - sx) / dStart * cut, sy + (ty - sy) / dStart * cut];
+          }
+          svgEl('polyline', { points: pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' '), class: 'path', 'marker-end': 'url(#mv-head)' }, g);
+        }
+      } else {
+        const g = svgEl('g', { class: 'act', 'data-a': index }, gShots);
+        const gm = svgEl('g', { class: 'act', 'data-a': index }, gMarks);
+        for (const hit of action.hits) {
+          const hx = CX(hit.x), hy = CY(hit.y);
+          svgEl('line', { x1: CX(action.x), y1: CY(action.y), x2: hx, y2: hy, class: 'shot' }, g);
+          svgEl('circle', { cx: hx, cy: hy, r: 4.9, class: 'hitring' }, gm);
+          if (hit.killed) svgEl('path', { d: `M${hx - 3} ${hy - 3}L${hx + 3} ${hy + 3}M${hx + 3} ${hy - 3}L${hx - 3} ${hy + 3}`, class: 'kill' }, gm);
+        }
+        if (action.self) svgEl('circle', { cx: CX(action.x), cy: CY(action.y), r: 4.9, class: 'hitring' }, gm);
+      }
+    });
+
+    for (const unit of board.units) {
+      const enemy = unit.side === 'E';
+      const g = svgEl('g', { class: 'unit ' + (enemy ? 'e' : 'p') }, gUnits);
+      const ux = CX(unit.x), uy = CY(unit.y) - .8;
+      svgEl('title', {}, g).textContent = `${enemy ? '적' : '플레이어'} ${CAT_NAME[unit.cat] || unit.cat} ${unit.id}번 · 체력 ${unit.hp}/${unit.max} · (${unit.x}, ${unit.y})`;
+      if (enemy) svgEl('circle', { cx: ux, cy: uy, r: 3.8, class: 'body' }, g);
+      else svgEl('rect', { x: ux - 3.6, y: uy - 3.6, width: 7.2, height: 7.2, rx: 1.4, class: 'body' }, g);
+      svgEl('text', { x: ux, y: uy + .25, class: 'glyph' }, g).textContent = GLYPH[unit.cat] || '?';
+      const ratio = Math.max(0, Math.min(1, unit.hp / unit.max));
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: 7.4, height: 1.1, class: 'hpbg' }, g);
+      svgEl('rect', { x: X(unit.x) + 1.3, y: Y(unit.y) + 8.3, width: (7.4 * ratio).toFixed(2), height: 1.1, class: 'hp' + (unit.hp < unit.max ? ' hurt' : '') }, g);
+    }
+    if (phase && phase.phase === 'rush' && phase.main) {
+      const target = board.units.find(unit => unit.id === phase.main.id);
+      if (target) svgEl('circle', { cx: CX(target.x), cy: CY(target.y) - .8, r: 5.2, class: 'main-ring' }, gMarks);
+    }
+    return svg;
+  }
+
+  function orderLine(order) {
+    const line = el('p', { class: 'phase' });
+    if (!order) line.append(el('span', { text: '명령 없음' }));
+    else line.append(el('span', { text: '이번 턴의 명령' }), el('span', { class: 'pill ' + (order.wait ? 'gather' : 'rush'), text: order.text }));
+    return line;
+  }
+
+  function chip(cat, id, side) {
+    return el('span', { class: 'chip ' + (side === 'E' ? 'e' : 'p'), title: (side === 'E' ? '적 ' : '플레이어 ') + (CAT_NAME[cat] || cat) + ' ' + id + '번' },
+      GLYPH[cat] || '?', el('small', { text: String(id) }));
+  }
+
+  function actionList(actions, svg) {
+    const list = el('ol', { class: 'acts' });
+    if (!actions.length) {
+      list.append(el('li', { class: 'none', text: '적 유닛이 움직이지도 공격하지도 않았습니다.' }));
+      return list;
+    }
+    let pinned = null;
+    const show = index => {
+      svg.classList.toggle('focus', index != null);
+      svg.querySelectorAll('.act').forEach(node => node.classList.toggle('on', index != null && node.getAttribute('data-a') === String(index)));
+    };
+    actions.forEach((action, index) => {
+      const button = el('button', { type: 'button', 'aria-pressed': 'false' });
+      button.append(chip(action.cat, action.id, 'E'));
+      if (action.t === 'move') {
+        const from = action.path[0], to = action.path[action.path.length - 1];
+        button.append(el('span', { class: 'xy', text: `(${from[0]}, ${from[1]}) → (${to[0]}, ${to[1]})` }),
+          el('span', { class: 'tag', text: `${action.path.length - 1}칸` }));
+      } else {
+        button.append(el('span', { class: 'tag', text: action.self ? '자폭 →' : '공격 →' }));
+        if (!action.hits.length) button.append(el('span', { class: 'tag', text: '맞은 유닛 없음' }));
+        for (const hit of action.hits) {
+          button.append(chip(hit.cat, hit.id, hit.side));
+          if (hit.side === 'E') button.append(el('span', { class: 'tag own', text: '제 편' }));
+          if (hit.killed) button.append(el('span', { class: 'tag', text: '잡음' }));
+        }
+      }
+      button.addEventListener('mouseenter', () => show(index));
+      button.addEventListener('mouseleave', () => show(pinned));
+      button.addEventListener('focus', () => show(index));
+      button.addEventListener('blur', () => show(pinned));
+      button.addEventListener('click', () => {
+        pinned = pinned === index ? null : index;
+        list.querySelectorAll('button').forEach((other, i) => other.setAttribute('aria-pressed', String(i === pinned)));
+        show(pinned);
+      });
+      list.append(el('li', {}, button));
+    });
+    return list;
+  }
+
+  const main = document.getElementById('stages');
+  const jump = document.getElementById('jump');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const go = id => document.getElementById(id).scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  const jumpButton = (text, id) => { const b = el('button', { type: 'button', text }); b.addEventListener('click', () => go(id)); jump.append(b); };
+
+  DATA.forEach(stage => {
+    const id = 'stage-' + stage.stage.toLowerCase();
+    const enemies = stage.first.units.filter(u => u.side === 'E').length;
+    const players = stage.first.units.length - enemies;
+    const head = el('header', { class: 'stage-head' },
+      el('div', {},
+        el('h2', { text: stage.stage }),
+        el('p', { class: 'meta', text: `${stage.w}×${stage.h} · 상대 ${stage.player} · 씨앗 ${stage.seed} · 적 ${enemies} · 플레이어 ${players}` }),
+        el('p', { class: 'note', text: '오른쪽은 첫 적 턴이 시작할 때의 판입니다. 플레이어 첫 턴이 끝난 뒤이고, 모든 설정이 여기서 출발합니다. 위쪽이 적 본진 쪽입니다.' }),
+        null),
+      el('figure', { class: 'start' },
+        drawBoard(stage, stage.first, [], `${stage.stage} 첫 적 턴 시작 판`),
+        el('figcaption', { text: '첫 적 턴 시작(모두 같음)' })));
+    const section = el('section', { class: 'stage', id }, head);
+    stage.groups.forEach(group => {
+      const cols = el('div', { class: 'cols', style: `--n:${group.columns.length}` });
+      group.columns.forEach(column => {
+        const card = el('article', { class: 'col' },
+          el('header', { class: 'col-head' },
+            el('span', { class: 'col-name', text: column.label }),
+            el('span', { class: 'col-sub', text: column.sub }),
+            el('span', { class: 'col-conf', text: column.enemy }),
+            el('span', { class: 'col-end', text: `결과: ${OUTCOME[column.outcome] || column.outcome}, ${column.rounds}라운드` })));
+        for (let index = 0; index < TURNS; index++) {
+          const turn = column.turns[index];
+          if (!turn) {
+            card.append(el('div', { class: 'turn' }, el('h3', { text: `적 턴 ${index + 1}` }), el('p', { class: 'over', text: '전투가 이미 끝났습니다.' })), el('ol', { class: 'acts' }));
+            continue;
+          }
+          const order = turn.order, svg = drawBoard(stage, turn, turn.actions, `${stage.stage} ${column.label} 적 턴 ${index + 1} 끝`, order && !order.wait ? { phase: 'rush', main: { id: order.id } } : null);
+          card.append(
+            el('div', { class: 'turn' }, el('h3', {}, `적 턴 ${index + 1}`, el('span', { text: `${turn.round}라운드 끝` })), orderLine(order), svg),
+            actionList(turn.actions, svg));
+        }
+        cols.append(card);
+      });
+      section.append(el('div', { class: 'group' },
+        cols));
+    });
+    main.append(section);
+    jumpButton(stage.stage, id);
+  });
+  const dens = document.getElementById('dens');
+  dens.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+    main.setAttribute('data-cols', button.getAttribute('data-cols'));
+    dens.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+  }));
+
+})();
+</script>
+</body>
+</html>

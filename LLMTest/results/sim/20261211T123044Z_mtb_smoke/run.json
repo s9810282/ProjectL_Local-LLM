@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P22']",
+    "seeds": "1",
+    "seed_start": "140",
+    "player": "rush",
+    "enemy": "tac:plan:llm",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261211T123044Z_mtb_smoke"
+  },
+  "battles": 1
+}

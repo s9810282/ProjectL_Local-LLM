@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P22', 'Combat_LD_P24', 'Combat_LD_P30', 'Combat_LD_P34']",
+    "seeds": "1",
+    "seed_start": "139",
+    "player": "plan8:c1",
+    "enemy": "tac,tac:plan:fix:P4-P4-P1,tac:plan:fix:wait-P1",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261211T114626Z_mta_fixed"
+  },
+  "battles": 12
+}

@@ -1,0 +1,17 @@
+[알림] Unit_Demon_SelfDestruct: 유닛 표에 없어 게임처럼 같은 키의 Unit_Demon(으)로 읽습니다
+Combat_LD_P22    tac:plan:llm plan8:c1  seed 139: enemy_win  r10 첫 적 공격 r1  대기 0.00 거리 6.1 (55.98s)
+Combat_LD_P23    tac:plan:llm plan8:c1  seed 139: player_win r4  첫 적 공격 r1  대기 0.00 거리 2.6 (18.97s)
+Combat_LD_P24    tac:plan:llm plan8:c1  seed 139: player_win r7  첫 적 공격 r1  대기 0.00 거리 4.0 (30.75s)
+Combat_LD_P26    tac:plan:llm plan8:c1  seed 139: enemy_win  r8  첫 적 공격 r1  대기 0.00 거리 6.7 (41.49s)
+Combat_LD_P29    tac:plan:llm plan8:c1  seed 139: enemy_win  r9  첫 적 공격 r1  대기 0.00 거리 5.3 (42.08s)
+Combat_LD_P30    tac:plan:llm plan8:c1  seed 139: player_win r5  첫 적 공격 r1  대기 0.00 거리 5.5 (25.6s)
+Combat_LD_P31    tac:plan:llm plan8:c1  seed 139: player_win r6  첫 적 공격 r1  대기 0.00 거리 4.7 (27.34s)
+Combat_LD_P32    tac:plan:llm plan8:c1  seed 139: player_win r7  첫 적 공격 r1  대기 0.00 거리 5.6 (34.11s)
+Combat_LD_P33    tac:plan:llm plan8:c1  seed 139: timeout    r20 첫 적 공격 r1  대기 0.10 거리 6.0 (97.66s)
+Combat_LD_P34    tac:plan:llm plan8:c1  seed 139: player_win r6  첫 적 공격 r1  대기 0.05 거리 4.7 (34.14s)
+
+요약
+  enemy=enemy-tac:plan:llm  player=player-plan8:c1  battles=10  enemy_win=0.3  player_win=0.6  timeout=0.1  rounds=8.2  first_enemy_attack_round=1  never_attacked=0  enemy_hold_ratio=0.015  mean_gap=5.12  player_units_lost=2.2  enemy_units_lost=6.6  seconds=40.81  enemy_flip=None  player_flip=0.596  enemy_beam_results=None  player_beam_results=3.32
+
+결과: results\sim\20261211T123157Z_mtb_tune
+{"seconds": 409, "cpu_samples": 40, "cpu_max": 72.6, "cpu_mean": 22.2, "cpu_over_90": 0}

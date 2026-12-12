@@ -1,0 +1,3 @@
+250/315턴, 보낸 요청 96, 199초
+swap: 적 턴 70개 · 요청 140(보낸 것 128 · 저장한 답 12) · 못 읽은 답 0 · 264초 · 지시문 battle.plan.v1.txt SHA256 b4487721df32 · 모델 sha256-03b74727a860
+{"seconds": 264, "cpu_samples": 26, "cpu_max": 15.1, "cpu_mean": 9.9, "cpu_over_90": 0}

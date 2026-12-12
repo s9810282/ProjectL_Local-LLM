@@ -1,0 +1,22 @@
+[
+  {
+    "enemy": "enemy-tac:plan:llm",
+    "player": "player-rush",
+    "battles": 1,
+    "enemy_win": 1.0,
+    "player_win": 0.0,
+    "timeout": 0.0,
+    "rounds": 7,
+    "first_enemy_attack_round": 1,
+    "never_attacked": 0,
+    "enemy_hold_ratio": 0.0,
+    "mean_gap": 6.86,
+    "player_units_lost": 4,
+    "enemy_units_lost": 3,
+    "seconds": 43.58,
+    "enemy_flip": null,
+    "player_flip": null,
+    "enemy_beam_results": null,
+    "player_beam_results": null
+  }
+]

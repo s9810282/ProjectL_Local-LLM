@@ -726,11 +726,15 @@ _VALUE_TOKENS = {"l": "loss", "g": "next_turn", "m": "together", "s": "step", "t
 def tac_from_name(name: str, side: Side = Side.ENEMY) -> TacPolicy:
     """tac[:reckless|:cautious][:c0][:k0][:p0][:w0][:l<λ%>][:g<γ%>][:m<μ%>][:s<걸음당 ‰>][:t<상대 메인 배수 %>][:a<공격 의지 ‰>].
     tac:band<Δ>:… 는 이 룰 위의 고르는 층이다(sim/tac_llm.py, 설계 docs/2026-12-08-tac-llm-layer-design.md).
-    tac:cmd:… 는 턴마다 작전을 고르는 느린 층이다(sim/tac_cmd.py, 설계 docs/2026-12-09-tac-llm-commander-design.md)."""
+    tac:cmd:… 는 턴마다 작전을 고르는 느린 층이다(sim/tac_cmd.py, 설계 docs/2026-12-09-tac-llm-commander-design.md).
+    tac:plan:… 는 세 턴짜리 계획을 적는 층이다(sim/tac_plan.py, 설계 docs/2026-12-11-commander-multi-turn-plan-design.md)."""
     head, *tokens = name.split(":")
     if head == "tac" and tokens and tokens[0] == "cmd":
         from .tac_cmd import commander_from_name
         return commander_from_name(name, side)
+    if head == "tac" and tokens and tokens[0] == "plan":
+        from .tac_plan import planner_from_name
+        return planner_from_name(name, side)
     if head == "tac" and tokens and tokens[0].startswith("band"):
         # 룰만 쓰는 실행이 고르는 층의 코드를 읽지 않도록 여기서 가져온다
         from .tac_llm import picker_from_name
