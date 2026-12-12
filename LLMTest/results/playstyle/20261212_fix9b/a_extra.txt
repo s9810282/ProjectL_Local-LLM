@@ -1,0 +1,17 @@
+# A의 곁 값 — 일치의 속과 정의 순서의 끌림
+
+- 정순(정의: 돌입 → … → 본진 지키기): 1위 돌입 4, 후퇴 22, 본진 지키기 50 · 평균 기대 점수 돌입 3.60, 집결 3.38, 후퇴 4.00, 유인 3.08, 본진 지키기 4.46
+- 역순(정의: 본진 지키기 → … → 돌입): 1위 후퇴 3, 본진 지키기 73 · 평균 기대 점수 돌입 3.34, 집결 3.61, 후퇴 3.35, 유인 2.54, 본진 지키기 4.69
+
+- 두 판의 1위가 같은 판 53개 가운데 둘 다 본진 지키기 50개, 그 밖 3개
+- 갈린 짝(정순 → 역순): 후퇴 → 본진 지키기 19, 돌입 → 본진 지키기 4
+- 본진에 닿는 상대가 없는 판 43개에서 본진 지키기가 1위: 정순 31, 역순 41
+
+## 본진에 닿는 상대가 없는 판에서 본진 지키기에 붙은 이유(정순, 앞에서 여섯)
+
+- Combat_LD_P22 1라운드, 점수 2(기대 3.29), objective.threatened = False: Guarding is too passive when the enemy can reach 3 of your units and threaten your headquarters next turn.
+- Combat_LD_P22 2라운드, 점수 1(기대 3.86), objective.threatened = False: Guarding is a poor choice because the player main character is critically low on HP and can be killed immediately if we do not advance.
+- Combat_LD_P22 5라운드, 점수 8(기대 4.80), objective.threatened = False: The guard order is excellent as it protects the headquarters from immediate threat while allowing units to attack approaching enemies, and the player main unit,
+- Combat_LD_P22 6라운드, 점수 9(기대 6.03), objective.threatened = False: The guard order perfectly secures the headquarters against the immediate threat while preserving the main character's life.
+- Combat_LD_P22 7라운드, 점수 8(기대 5.75), objective.threatened = False: The guard order is ideal as it protects the HQ from immediate threat while maintaining a defensive stance.
+- Combat_LD_P22 8라운드, 점수 8(기대 5.07), objective.threatened = False: The guard order is excellent as it protects the HQ from immediate threat while maintaining a defensive stance.

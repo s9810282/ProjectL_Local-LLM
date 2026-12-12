@@ -1,0 +1,9 @@
+9B에서의 해결책(2026-12-12). 설계와 결과: docs/2026-12-12-commander-separate-scoring.md
+상황판은 results/playstyle/20261211_cmdplan/order_boards_tune.jsonl(76개). 새 판 없음. 모델은 ollama로 부름.
+
+- c_count.py -> c_count.txt                     C: 9B가 확신할 때만 쓰면(저장된 답으로 셈, 판정 아님)
+- score_gate.py                                 A: 명령을 하나씩 따로 물어 점수(0~9, logprobs로 기대 점수) 받기(ask), 선 A0~A3(report)
+- a_run.sh -> answers_a_fwd.jsonl, answers_a_rev.jsonl, a_report.txt   지시문 battle.order.score.v1(.rev).txt, 요청 754개
+- a_extra.py -> a_extra.txt                     A의 곁 값: 일치의 속(본진 지키기), 정의 순서의 끌림, 판에 없는 위협
+- a_fwd.txt / a_rev.txt (.err), cpu_a_*.tsv, gpu_a.csv   진행 출력과 10초 표본
+- 판정(A): 못 넘음(A1 69.7%, A3 22.4%)

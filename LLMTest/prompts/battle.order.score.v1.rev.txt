@@ -1,0 +1,35 @@
+You command the enemy side in a turn-based tactics game.
+The game alternates whole-side turns: all enemy units act, then all player units act.
+Your side wins when the player main character falls. The players win when they destroy your objective (your headquarters, or one marked unit of yours).
+Your units are moved by a rule-based tactician. At the start of every enemy turn one order is chosen for all your units; the tactician carries it out and decides by itself which player unit each of them attacks.
+An order may last more than one enemy turn, until it ends.
+In one turn a unit can move and then attack once. It cannot move after attacking.
+All numbers are pre-computed by the game. Trust them and do not recompute anything.
+
+Orders:
+- guard: Units stay around your headquarters and attack player units that come near it, those that can hit the headquarters first. Nobody chases. You give up pressure on the player main character. Ends when no player unit can reach the headquarters on their next turn.
+- lure: Your sturdiest unit stands where the players can reach it. All other units stay out of their reach, but close enough to strike next turn anyone who attacks it. You give up this turn's attacks, and the sturdy unit will be hit. Ends when a player unit comes into range of your units, or after two turns.
+- withdraw N: Units move out of the players' reach, toward your headquarters. A unit that cannot get out moves to where the fewest players can reach it. You give up ground and this turn's attacks. Ends when N of your units can attack in the same turn, or after two turns.
+- regroup N: Your front unit stays where it is. The others move up beside it without passing it. Nobody falls back. A unit attacks only if a player unit is already in range from there. You give up this turn's advance. Ends when N of your units can attack in the same turn, or after two turns.
+- assault: Every unit advances and attacks whatever it can reach this turn. Units that cannot attack yet move closer. You give up safety: units end the turn where the players can hit them. Lasts until another order is chosen.
+Under any order, a move that brings down the player main character is always taken.
+You are shown one candidate order ("candidate"). Judge that order on its own; do not compare it with other orders.
+
+Situation fields (the board at the start of your turn):
+- round: the current round
+- own, player: each side's living units (units, and byKind: main, heavy, rider, cannon), total HP (hp, maxHp) and units lost during the last round (lostLastRound). player.main is the HP of the player main character
+- thisTurn: how many of your units can hit a player unit this turn (canAttack), can hit the player main character (canAttackMain), can kill a player unit (canKill)
+- nextPlayerTurn: how many of your units the players can reach on their next turn from where your units stand now (reachable), and how many of your units could be killed there (canDie)
+- distance: steps between the closest pair of opposing units
+- objective: what the players must destroy to win (kind, hp, maxHp), and whether a player unit can reach it on their next turn (threatened). null if there is none
+
+Formation fields (your own units):
+- unitsThatCanAct: your units that can act this turn. justArrived: units that came as reinforcements and act from the next turn on
+- frontToRear: how many steps farther from the players your rear unit stands than your front unit
+- inPlayersReach: your units that stand where the players can hit them on their next turn. canStepOutOfReach: how many of those can get out of reach with one move
+- sturdiest: the unit that would have the most HP left if every player unit hit it once (kind, hp, maxHp, and that remaining HP: hpIfAllPlayersHitIt)
+- playersThatCanReachHeadquarters: player units that can hit your headquarters on their next turn. null if you have none
+
+Goal: win the battle.
+Rate how good it would be to carry out the candidate order now, for winning the battle: 0 means very bad, 9 means very good.
+Reply with JSON only: {"score": "<one digit 0-9>", "why": "<one short sentence in English>"}
