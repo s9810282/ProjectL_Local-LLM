@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM 적 AI 실험 정리</title>
+<meta name="claude:search" content="턴제 전투 게임의 적 AI에 로컬 LLM(Qwen3.5 4B · 9B · 27B)을 올려 잰 실험 열한 개의 결과 정리 페이지. 두 순서 일치 막대 그림, 실험 목록 표, 자리별 핵심 수치, Unity 적용 상태, 결론과 한계, 발표 순서를 한 장에 담았다. 연구 결과 보고서, 발표 자료 성격의 과학 도판 같은 흰 바탕 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--soft:light-dark(#5a606b,#9aa2ae);--rule:light-dark(#d9dce1,#2a303a);--blue:light-dark(#0b4f8a,#6aa8e0);--red:light-dark(#c1121f,#ff6b6b);--trk:light-dark(#eef1f5,#1b212b);--pane:light-dark(#f6f7f9,#151a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Literata,"Noto Serif KR",Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--rule)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;max-width:22em}
+h2{font-size:clamp(24px,3vw,34px);max-width:28em}
+h3{font-size:19px;margin-top:1.4em}
+p,li{max-width:68ch}
+p{margin:0 0 1em}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:62ch}
+.note{color:var(--soft);font-size:14px}
+code{font-size:.88em;overflow-wrap:anywhere;background:var(--pane);padding:1px 4px;border-radius:3px}
+a{color:var(--blue)}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-top:1px solid var(--rule);font-size:14.5px;background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:10px 0;border-bottom:2px solid transparent}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-bottom-color:var(--red);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.plate{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:28px;align-items:start}
+@media(max-width:820px){.plate{grid-template-columns:minmax(0,1fr)}}
+.fig h3{margin:0 0 4px;font-size:17px}
+.axis{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;font-size:13px;color:var(--red)}
+.axis span:nth-child(2){position:relative;height:20px}
+.axis span:nth-child(2) em{position:absolute;left:70%;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.grp{margin:18px 0 6px;font-size:14px;color:var(--soft);border-top:1px solid var(--rule);padding-top:10px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.trk{position:relative;height:22px;background:var(--trk);border-radius:2px}
+.trk i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:2px}
+.trk::after{content:"";position:absolute;left:70%;top:-5px;bottom:-5px;border-left:2px dashed var(--red)}
+.row.hit .trk i{background:var(--red)}
+.nol .trk::after{display:none}
+.row b{font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+.side p{font-size:15.5px}
+.side .say{font-size:19px;line-height:1.45;border-left:3px solid var(--red);padding-left:14px;margin-bottom:1.2em}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px 28px;margin:22px 0 8px}
+.figs div{border-top:2px solid var(--ink);padding-top:10px}
+.figs strong{display:block;font-size:clamp(30px,3.6vw,42px);line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.figs .r strong{color:var(--red)}
+.figs span{display:block;font-size:15px;color:var(--soft);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th,td{text-align:start;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+thead th{border-bottom:2px solid var(--ink);font-weight:600;font-size:14px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.v{font-weight:600}
+td.v.r{color:var(--red)}
+ol.steps{padding-left:1.4em}
+ol.steps li{margin:.5em 0;padding-left:.3em}
+ul{padding-left:1.2em}
+li{margin:.35em 0}
+blockquote{margin:0 0 1.2em;font-size:clamp(20px,2.4vw,26px);line-height:1.4;font-weight:600;border-left:3px solid var(--red);padding-left:16px;max-width:30em}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:400}.stack td:empty{display:none}.row,.axis{grid-template-columns:7.2em minmax(0,1fr) 3.8em;font-size:14px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top" style="border-top:0">
+<div class="in">
+<p class="note">턴제 전투 적 AI 연구 · LLM 실험 정리 · 2026-12-04 ~ 12-12 · 새로 잰 것 없음</p>
+<h1>턴제 전투의 판단에서, 로컬 LLM은 룰보다 나은 점이 없었다</h1>
+<p class="lead">적 AI의 다섯 자리에 Qwen3.5 4B · 9B · 27B를 올려 열한 번 쟀다. 판의 숫자로 답이 정해지는 자리에서는 룰을 따라 했다. 답이 정해지지 않는 자리에서는 보기 목록의 순서가 답을 정했다.</p>
+
+<div class="plate">
+<figure class="fig" id="gate" style="margin:0">
+<h3>기동 명령 관문: 보기 순서만 뒤집어 두 번 물었을 때 같은 명령을 고른 비율</h3>
+<p class="note" style="margin:0 0 10px">조정용 판 76개. 명령은 돌입 · 집결 · 후퇴 · 유인 · 본진 지키기. 선 70%는 재기 전에 적었다.</p>
+<div class="axis"><span></span><span><em>해결 선 70%</em></span><span></span></div>
+
+<div class="grp">모델 크기 (ollama, 같은 지시문)</div>
+<div class="row"><span>4B</span><span class="trk"><i style="width:42.1%"></i></span><b>42.1%</b></div>
+<div class="row"><span>9B</span><span class="trk"><i style="width:30.3%"></i></span><b>30.3%</b></div>
+<div class="row"><span>27B</span><span class="trk"><i style="width:38.2%"></i></span><b>38.2%</b></div>
+
+<div class="grp">9B에 주는 문장 (ollama)</div>
+<div class="row"><span>S1 신중</span><span class="trk"><i style="width:11.8%"></i></span><b>11.8%</b></div>
+<div class="row"><span>S2 과감</span><span class="trk"><i style="width:32.9%"></i></span><b>32.9%</b></div>
+<div class="row"><span>S3 보기 줄이기</span><span class="trk"><i style="width:27.6%"></i></span><b>27.6%</b></div>
+<div class="row hit"><span>S4 득실 먼저, 1회</span><span class="trk"><i style="width:67.1%"></i></span><b>67.1%</b></div>
+<div class="row hit"><span>S4 득실 먼저, 2회</span><span class="trk"><i style="width:60.5%"></i></span><b>60.5%</b></div>
+
+<div class="grp">게임 실행기 (9B, LlamaLib)</div>
+<div class="row"><span>지금 지시문 v2</span><span class="trk"><i style="width:27.6%"></i></span><b>27.6%</b></div>
+<div class="row hit"><span>S4 득실 먼저</span><span class="trk"><i style="width:57.9%"></i></span><b>57.9%</b></div>
+</figure>
+
+<aside class="side">
+<p class="say">크기를 27B까지 키워도 선에 닿지 않았다. 문장을 바꾼 넷 가운데 S4 하나만 두 배로 올랐고, 그것도 선 아래다.</p>
+<p><strong>두 순서 일치</strong>는 같은 판을 보기 목록의 정해진 순서와 뒤집은 순서로 물어, 첫 명령이 같은 비율이다. 판을 읽고 고르면 순서가 바뀌어도 같은 명령이 나와야 한다.</p>
+<p><strong>S4</strong>는 명령을 고르기 전에 "상대 다음 턴의 가장 큰 위험"과 "이번 턴의 가장 좋은 기회"를 먼저 적게 한 지시문이다. 같은 물음을 두 번 물으면 7%p쯤 흔들린다(1회 · 2회).</p>
+<p class="note">모델은 모두 Q4_K_M, 온도 0, 답은 JSON 꼴로 묶었다. 9B의 기준선 30.3%와 게임 실행기의 27.6%는 실행기만 다르다.</p>
+</aside>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="절 바로가기">
+<a href="#list">실험 열한 개</a>
+<a href="#fixed">숫자로 정해지는 자리</a>
+<a href="#open">순서가 채우는 자리</a>
+<a href="#words">말이 바꾸는 것</a>
+<a href="#cost">실행기와 비용</a>
+<a href="#unity">Unity</a>
+<a href="#end">결론과 한계</a>
+<a href="#talk">발표 순서</a>
+<a href="#src">출처</a>
+</nav>
+
+<section class="band" id="list">
+<div class="in">
+<h2>다섯 자리, 열한 실험: 관문을 넘은 자리에서도 룰보다 나은 값은 없었다</h2>
+<p>모든 판정 선은 결과를 보기 전에 적었다.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>날</th><th>자리</th><th>모델 · 실행기</th><th>물음</th><th>핵심 값</th><th>판정</th></tr></thead>
+<tbody>
+<tr><td class="n">12-04 ~ 05</td><td>유닛별 수 고르기, 복제 위</td><td>4B · LlamaLib</td><td>룰이 허락한 범위 안에서 말로 준 성격대로 고르나</td><td>적 승 / 90판: 복제 34, LLM 무모 36, LLM 신중 31. 위협이 가장 낮은 후보를 고른 비율 신중 0.906, 무모 0.235. 눈 점검 "성격이 안 드러나는 것 같기도"</td><td class="v">품질 지킴, 성격은 눈에 뚜렷하지 않음</td></tr>
+<tr><td class="n">12-08 ~ 09</td><td>유닛별 수 고르기, 새 룰 위(RB-e)</td><td>4B · LlamaLib</td><td>같은 물음</td><td>적 승 / 90판: 기준 룰 45, LLM 무모 46, LLM 신중 34. 눈 점검 "다르게 보임". 두 순서 일치 61.9% · 46.0%(관문 밑에서 사용자 결정으로 진행)</td><td class="v">성격은 보임, 룰보다 나은 것 없음</td></tr>
+<tr><td class="n">12-09</td><td>적 턴마다 작전 고르기(느린 층, RB-m)</td><td>4B · LlamaLib</td><td>상황을 읽어 무모 · 기준 · 신중을 고르나</td><td>답이 일관된 상황판 334개가 지시문 두 판 모두에서 전부 무모</td><td class="v r">관문에서 닫음</td></tr>
+<tr><td class="n">12-10</td><td>상대 턴 예측</td><td>4B · 9B · LlamaLib</td><td>다음 플레이어 턴에 맞을 우리 유닛을 맞히나</td><td>주 조합 LLM 76.3%, 룰의 어림 78.7%. 네 조합 모두 룰보다 낮음</td><td class="v r">관문에서 닫음</td></tr>
+<tr><td class="n">12-10</td><td>적 턴마다 작전 고르기</td><td>9B · LlamaLib</td><td>위와 같음</td><td>요령을 적어 준 지시문에서 관문을 넘음. 본 측정은 아래 절</td><td class="v">승수를 가를 수 없음</td></tr>
+<tr><td class="n">12-11 ~ 12</td><td>여러 턴 계획: 노릴 상대(MT-b · MT-c)</td><td>9B · LlamaLib</td><td>지난 계획을 이어 가나</td><td>지난 계획을 지킨 비율 79.6%, 기억을 지운 9B 78.8%(p 1.00). 가린 눈 점검에서 9B 쪽을 맞게 가른 판 1/4</td><td class="v">세우나 이어 가지 않음</td></tr>
+<tr><td class="n">12-12</td><td>여러 턴 계획: 기동 명령(MT-e)</td><td>9B · LlamaLib</td><td>판에 따라 기동 명령을 고르나</td><td>적 턴 315개에서 두 순서 일치 26.0%. 목록의 첫 명령을 고른 몫 65.7% · 44.1%</td><td class="v r">관문에서 닫음</td></tr>
+<tr><td class="n">12-12</td><td>같은 관문, 크기 확인(K0 ~ K3)</td><td>4B · 9B · 27B · ollama</td><td>9B의 한계인가</td><td>맨 위 그림의 모델 크기 줄</td><td class="v">모델의 크기 문제가 아니다(사용자 결정)</td></tr>
+<tr><td class="n">12-12</td><td>같은 관문, 순서 섞기</td><td>9B · ollama</td><td>두 순서에서 갈린 판은 어떤 판인가</td><td>아래 "순서가 채우는 자리"</td><td class="v">갈린 판은 선호가 약한 판</td></tr>
+<tr><td class="n">12-12</td><td>해결책 C · A</td><td>9B · ollama</td><td>C: 확신할 때만 9B를 쓰기. A: 명령마다 따로 물어 점수 받기</td><td>C는 결정권이 판의 8 ~ 30%이고 그때도 두 줄 룰과 거의 같음. A는 1위가 정의 순서와 상관없이 같은 판 69.7%(선 70%)</td><td class="v r">둘 다 못 넘음</td></tr>
+<tr><td class="n">12-12</td><td>문장 연구 S1 ~ S4</td><td>9B · ollama, LlamaLib</td><td>주는 문장을 바꾸면 나아지나</td><td>맨 위 그림의 문장 줄과 게임 실행기 줄</td><td class="v">S4만 나아짐, 해결은 못 넘음</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">크기 확인의 K2(판을 먼저 읽게 한 9B, 21.1%)는 넣지 않았다. ollama가 JSON 칸을 알파벳 순서로 쓰게 해서, 실제로는 판을 계획 뒤에 읽었다.</p>
+</div>
+</section>
+
+<section class="band" id="fixed">
+<div class="in">
+<h2>판의 숫자로 답이 정해지는 자리에서, LLM은 룰을 따라 했다</h2>
+<p>이 게임의 판은 구조화된 숫자이고 룰이 그 숫자를 다 읽는다. LLM이 더 읽을 것이 남지 않았다.</p>
+<div class="figs">
+<div class="r"><strong>93.5%</strong><span>9B 지휘관이 둔 작전이 지시문에 적어 준 세 줄 조건문과 같은 몫(적 턴 2,329개). 요령이 없는 지시문에서는 9B도 93.3%가 무모였다</span></div>
+<div><strong>198 · 196 · 201</strong><span>적 승 / 360판: 9B 지휘관, 고정 기준, 조건문. 서로 가를 수 없다</span></div>
+<div><strong>74%</strong><span>상대 턴 예측에서 두 순서가 같은 판 가운데, LLM이 룰의 최고점 유닛을 고른 몫</span></div>
+<div><strong>97.4%</strong><span>노릴 상대 명령에서 기억이 있는 답과 기억을 지운 답이 같은 몫. 이번 턴 숫자로 답이 정해져 기억이 할 일이 없었다</span></div>
+</div>
+<p class="note">출시 게임 조사에서도 턴제 전술 전투에서 LLM이 적의 수를 고르는 게임은 찾지 못했다. 같은 구조의 연구용 모드(문명 5의 Vox Deorum)도 승률은 기존 AI와 같았다.</p>
+</div>
+</section>
+
+<section class="band" id="open">
+<div class="in">
+<h2>판이 답을 정하지 않는 자리에서는, 보기 순서가 빈자리를 채웠다</h2>
+<p>기동 명령은 이번 턴의 숫자로 답이 정해지지 않는 물음이다. 사용자 지적("명령어가 타겟이 아니라 후퇴, 집결 등이 있어야 되지않나?")으로 노릴 상대에서 바꿨다. 그러자 모델은 판보다 목록 순서를 따랐다.</p>
+<div class="two">
+<div>
+<h3 style="margin-top:0">27B도 판이 답을 정해 줄 때만 굳게 골랐다</h3>
+<div class="row"><span>본진에 닿는 상대가 있는 턴</span><span class="trk"><i style="width:81.8%"></i></span><b>27/33</b></div>
+<div class="row"><span>그런 상대가 없는 턴</span><span class="trk"><i style="width:4.7%"></i></span><b>2/43</b></div>
+<p class="note">두 순서 일치, 27B · ollama. 점선은 70%.</p>
+</div>
+<div class="figs" style="margin-top:0">
+<div class="r"><strong>79.9%</strong><span>9B가 목록 9개짜리에서 첫 자리 명령을 고른 몫. 자리와 상관없다면 11.1%</span></div>
+<div><strong>51 / 76</strong><span>순서를 일곱 ~ 아홉 가지로 돌려 물었을 때, 명령 사이에 굳은 선호가 없던 판(쏠림 0.5 이하)</span></div>
+<div><strong>50 → 73</strong><span>A에서 본진 지키기를 맨 앞에 정의하자 1위가 된 판 수. 목록을 없애도 정의 순서가 점수를 옮겼다</span></div>
+</div>
+</div>
+<p>두 순서에서 갈린 판의 쏠림은 평균 0.407, 같았던 판은 0.621이다. 선호가 약한 판에서 순서가 답을 정했다. 문헌의 선택지 순서 편향과 같은 꼴이고, 문헌에서도 모델이 커진다고 고르게 줄지 않는다(27B 실패 원인 보고서).</p>
+</div>
+</section>
+
+<section class="band" id="words">
+<div class="in">
+<h2>말은 행동을 바꾼다. 그러나 같은 일을 계수가 하거나, 선에 못 미쳤다</h2>
+<div class="two">
+<div>
+<div class="nol">
+<h3 style="margin-top:0">성격: 말로 준 것과 계수로 준 것의 크기가 비슷하다</h3>
+<p>무모와 신중의 차이(새 룰 위, 4B). 막대가 길수록 두 성격이 다르게 둔다.</p>
+<div class="row"><span>위험 낮은 후보, 룰 계수</span><span class="trk"><i style="width:96%;background:var(--soft)"></i></span><b>0.480</b></div>
+<div class="row"><span>위험 낮은 후보, LLM 말</span><span class="trk"><i style="width:76.8%"></i></span><b>0.384</b></div>
+<div class="row"><span>앞서는 후보, 룰 계수</span><span class="trk"><i style="width:48.2%;background:var(--soft)"></i></span><b>0.241</b></div>
+<div class="row"><span>앞서는 후보, LLM 말</span><span class="trk"><i style="width:47.4%"></i></span><b>0.237</b></div>
+<p class="note">막대의 끝은 0.5. 이 그림에서만 점선은 쓰지 않는다. 룰의 계수 둘은 잃는 것의 무게와 전진 값이다. 계수는 요청이 없고 늘 같은 답을 낸다.</p>
+</div>
+</div>
+<div>
+<h3 style="margin-top:0">S4: 무엇을 하라가 아니라, 무엇을 견줄지 먼저 적게 했다</h3>
+<div class="figs" style="margin-top:8px">
+<div class="r"><strong>79.9% → 48.9%</strong><span>목록 첫 자리에 끌린 몫, 기준선 → S4(순서 섞기)</span></div>
+<div><strong>50 / 76</strong><span>S4의 위험 문장이 두 순서에서 글자까지 같은 판. 순서와 상관없이 같은 것을 읽었다</span></div>
+<div><strong>37 / 51</strong><span>일치한 판 가운데 돌입. "늘 돌입" 한 줄이 72.5%를 맞힌다(게임 실행기 68.2%). 판에 따라 갈린 것은 후퇴 11과 본진 지키기 3</span></div>
+<div><strong>+24.3%p</strong><span>과감 문장이 신중 문장보다 돌입을 더 고른 몫. 가치 문장은 행동을 바꿨지만 일관성은 올리지 못했다</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="cost">
+<div class="in">
+<h2>게임에 넣을 문장은 게임 실행기로 재야 한다</h2>
+<div class="figs">
+<div class="r"><strong>59.2%</strong><span>같은 모델 · 같은 문장에서 ollama와 LlamaLib의 첫 명령이 같은 몫(v2와 S4 모두)</span></div>
+<div><strong>2.0 → 3.7초</strong><span>9B 지휘관 요청 하나의 가운데값, v2 → S4(게임 밖). 두 순서로 물으면 적 턴마다 요청이 둘이다</span></div>
+<div><strong>2.7 ~ 3.0초</strong><span>4B 유닛별 고르기, 빌드에서 유닛 하나. 게임 밖의 1.48 ~ 1.53배(에디터는 1.6 ~ 2.3배)</span></div>
+<div><strong>18.5 ~ 20.6초</strong><span>유닛 일곱을 묻는 첫 적 턴에서 LLM에만 든 시간(빌드)</span></div>
+</div>
+<p>9B는 답 글(160자 한도)의 끝을 한자로 채우는 일이 있다(S4 · LlamaLib 152개 가운데 5개). 게임(Unity Mono)에서는 깨지지 않고 읽힌다. 측정 도구(.NET 8)가 이 글을 한국어 코드 페이지로 잘못 풀던 문제는 12-12에 고쳤고, 옛 답 147/147이 그대로 다시 나왔다. 이 글을 화면에 보여 준다면 따로 다뤄야 한다.</p>
+</div>
+</section>
+
+<section class="band" id="unity">
+<div class="in">
+<h2>Unity에는 유닛별 수 고르기(4B)가 들어갔고, 게임 안의 답이 게임 밖과 같다</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>것</th><th>상태</th></tr></thead>
+<tbody>
+<tr><td>게임 Core와 Unity 쪽 코드</td><td><code>Assets/ResearchEnemyLlm/</code>, LLM for Unity 패키지 v3.0.3</td></tr>
+<tr><td>에디터 재생(RB-f2.3)</td><td>재생 여섯의 요청 145개가 게임 밖 실행기와 글자까지 같음</td></tr>
+<tr><td>개발 빌드(RB-f2.4)</td><td>Mono · IL2CPP 모두 돎, 같은 답 120/120. LLM을 끄면 기다림 없이 룰대로 둠</td></tr>
+<tr><td>나눠 줄 빌드</td><td><code>build_player.ps1 -Llm</code>으로 빌드하고 <code>-ShipModel</code>로 모델(2.7GB)을 넣음. 사용자가 로비부터 플레이: 답 14/14가 게임 밖과 같고 끊기지 않음</td></tr>
+<tr><td>결정 기록 페이지(RB-g1)</td><td>게시(12-10). 4B 유닛별 결정과 느린 층 띠</td></tr>
+<tr><td>느린 층 · 여러 턴 계획 · S4</td><td>넣지 않음. 시뮬레이터와 게임 밖 확인 프로그램에서만 쟀다</td></tr>
+<tr><td>남은 것</td><td>스테이지를 사람이 끝까지 두는 재생(U4), 유닛이 많은 전투, 다른 PC</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="end">
+<div class="in">
+<h2>결론과 말할 수 있는 범위</h2>
+<blockquote>턴제 전투의 판단에서 로컬 LLM은 룰과 계수에 이점이 없다.</blockquote>
+<p>12-10에 4B로 적은 문장이다. 그 뒤 9B · 27B로, 여러 턴 계획으로 넓혀 재도 바뀌지 않았다.</p>
+<div class="two">
+<div>
+<h3>잰 범위와 재지 않은 것</h3>
+<ul>
+<li>Qwen3.5 4B · 9B · 27B(Q4_K_M), 온도 0, JSON 꼴로 묶은 답. 시뮬레이터에서 봇 셋을 상대로 쟀다.</li>
+<li>따로 길게 생각하게 하지는 않았다. S4의 두 문장이 가장 긴 "먼저 적기"다.</li>
+<li>27B보다 큰 모델, 다른 계열의 모델, 생각을 길게 쓰는 추론 모델은 재지 않았다.</li>
+<li>열린 것: S4는 해결 선에 조금 모자란다. 기동 명령을 실행하는 룰을 만들지 않아, S4의 계획이 판 위에서 어떻게 보이는지는 모른다.</li>
+</ul>
+</div>
+<div>
+<h3>한계: 발표에서 함께 말할 것</h3>
+<ul>
+<li>모델이 자리마다 다르다. 유닛별은 4B만, 지휘관과 여러 턴 계획은 9B가 중심, 27B는 기동 명령 관문(76개)만.</li>
+<li>유닛별 구조는 관문을 넘지 못한 채 진행했다.</li>
+<li>지시문 판이 적다: 구조마다 한두 판, 문장 연구는 넷.</li>
+<li>사람이 아니라 봇 셋 상대다. 새 룰은 기믹을 읽지 않는다.</li>
+<li>"가를 수 없다"는 "같다"가 아니다. 90판 · 360판으로는 몇 승의 차이를 가르지 못한다.</li>
+<li>여러 턴 기동 명령은 판을 두지 않는 관문에서 물어만 보고 닫았다.</li>
+<li>ollama는 JSON 칸을 알파벳 순서로 쓰게 한다. S4의 칸(danger · opening · outline · plan)은 그 순서로 지었다.</li>
+<li>출시 게임 조사는 찾은 범위 안의 말이다.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="talk">
+<div class="in">
+<h2>발표에서 말할 순서 (안)</h2>
+<ol class="steps">
+<li><strong>물음.</strong> 턴제 전투의 적 AI에서 로컬 LLM은 룰보다 무엇을 더 줄 수 있나.</li>
+<li><strong>룰을 먼저 제대로 세웠다.</strong> 새 룰이 게임 본체 AI의 복제보다 뚜렷이 세다(12-08 정리).</li>
+<li><strong>LLM을 다섯 자리에 올렸다.</strong> 고르는 자리 셋, 내다보는 자리 하나, 여러 턴 계획.</li>
+<li><strong>숫자로 정해지는 자리에서는 룰을 따라 했다.</strong> 9B가 세 줄 조건문과 93.5% 같다는 값이 가장 짧은 근거다.</li>
+<li><strong>정해지지 않는 자리에서는 보기 순서가 답을 정했고, 27B까지 키워도 같았다.</strong> 맨 위 그림의 크기 줄.</li>
+<li><strong>문장을 바꾸면 나아지는가.</strong> 위험과 기회를 먼저 적게 하면 나아졌지만 해결은 아니다.</li>
+<li><strong>Unity에서 도는 모습</strong>과 결정 기록 페이지.</li>
+<li><strong>결론과 한계.</strong></li>
+</ol>
+</div>
+</section>
+
+<footer class="band" id="src">
+<div class="in">
+<h2 style="font-size:22px">출처</h2>
+<p>이 페이지의 값은 저장소 <code>LLMTest/docs/</code>의 기록 문서에서 옮겼다. 글로 된 원본은 <code>2026-12-13-llm-results-overview.md</code>다.</p>
+<ul>
+<li>복제 위 유닛별: <code>2026-12-04-llm-unit-choice-plan.md</code> §7.6</li>
+<li>새 룰 위 유닛별 · 느린 층 · 상대 턴 예측 · 9B 지휘관: <code>2026-12-10-llm-layer-results-summary.md</code> §3 · §4 · §4.1 · §6.1</li>
+<li>여러 턴 계획: <code>2026-12-11-commander-multi-turn-plan-design.md</code> §12.4 ~ §12.6 · §13.6</li>
+<li>크기 확인: <code>2026-12-12-commander-model-size-check.md</code> §11 · §13 · §14 · §16, 원인과 문헌: <code>reports/27B 기동 명령 실패 원인.md</code></li>
+<li>순서 섞기: <code>2026-12-12-commander-order-shuffle.md</code> §6, 해결책 C · A: <code>2026-12-12-commander-separate-scoring.md</code></li>
+<li>문장 연구와 게임 실행기: <code>2026-12-12-commander-prompt-phrasing-design.md</code> §10</li>
+<li>출시 게임 사례: <code>2026-12-09-games-ai-judgment-survey.md</code></li>
+<li>Unity: <code>2026-12-09-tac-llm-unity-design.md</code> §9.6 ~ §9.15, <code>2026-12-11-tac-llm-build-measure.md</code> §9 · §10</li>
+</ul>
+</div>
+</footer>
+
+</body>
+</html>
