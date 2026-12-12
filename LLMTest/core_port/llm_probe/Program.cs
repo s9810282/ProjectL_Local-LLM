@@ -14,6 +14,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -30,6 +31,10 @@ namespace ProjectL.Research.LlmProbe
 
         // 프롬프트 캐시(앞 요청과 같은 앞부분을 다시 계산하지 않음). 환경 변수 LLM_PROBE_CACHE=0이면 끈다.
         private static readonly bool CachePrompt = Environment.GetEnvironmentVariable("LLM_PROBE_CACHE") != "0";
+
+        // 이 프로세스의 ANSI 코드 페이지. app.manifest가 들어가면 65001(UTF-8)이다(2026-12-12 더함, 문장 연구 설계 §10.10).
+        [DllImport("kernel32.dll")]
+        private static extern uint GetACP();
 
         private static int Main(string[] args)
         {
@@ -85,7 +90,7 @@ namespace ProjectL.Research.LlmProbe
             using StreamReader reader = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             using StreamWriter writer = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
             LLMAgent agent = new LLMAgent(llm, "");
-            writer.WriteLine(ReplyMark + new JObject { { "ready", true }, { "loadMs", loadMs }, { "cachePrompt", CachePrompt } }.ToString(Formatting.None));
+            writer.WriteLine(ReplyMark + new JObject { { "ready", true }, { "loadMs", loadMs }, { "cachePrompt", CachePrompt }, { "ansiCodePage", GetACP() } }.ToString(Formatting.None));
             string line;
             while ((line = reader.ReadLine()) != null)
             {

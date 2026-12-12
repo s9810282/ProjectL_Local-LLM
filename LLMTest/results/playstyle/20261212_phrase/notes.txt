@@ -1,0 +1,38 @@
+지휘관에게 주는 문장 연구(2026-12-12). 설계와 결과: docs/2026-12-12-commander-prompt-phrasing-design.md
+상황판은 results/playstyle/20261211_cmdplan/order_boards_tune.jsonl(76개). 새 판 없음. 모델은 ollama로 부름(9B). 기준선은 results/playstyle/20261212_sizecheck/answers_k0_9b.jsonl.
+
+- phrase_gate.py                 두 순서로 묻기(ask: --single-n, --fields, --aim-key), M1 ~ M4 보고(report)
+- phrase_run.sh -> answers_s1 ~ s4.jsonl, phrase_report.txt   S1 신중, S2 과감, S3 보기 줄이기, S4 득실 먼저
+- s4_extra.py -> s4_extra.txt    S4 곁 값: 두 순서의 위험 · 기회 글이 같은가, 일치한 판의 명령
+- s1 ~ s4.txt(.err), cpu_s*.tsv, gpu_phrase.csv   진행 출력과 10초 표본
+- 판정: S4 나아짐(M1 67.1%, M3 72.5%), S1 · S2 · S3 변화 없음, M4 넘음(+24.3%p)
+- 주의: ollama는 JSON 칸을 알파벳 순서로 쓰게 한다. S4는 칸 이름을 danger · opening · outline · plan으로 맞췄다(설계 10.1절)
+
+S4 순서 섞기(2026-12-12, 사용자 "S4 순서 섞기"). 설계 10.3 · 10.4절
+- s4_shuffle.py, s4_shuffle_run.sh -> answers_s4_shuffle.jsonl, s4_shuffle_report.txt   회전 573개, 보고는 shuffle_gate.py report
+- s4_shuffle.txt(.err), cpu_s4_shuffle.tsv, gpu_s4_shuffle.csv
+- 판정: s ≤ 0.5인 판 23/76(선 25개 이하) → 확인됨. 단 P0(같은 요청 다시 묻기) 첫 명령 72/76, 답 글 24/76 같음 — 긴 답에서 ollama가 실행마다 조금 다르게 쓴다
+
+흔들림 재기(2026-12-12, 사용자 "흔들림 재기"). 설계 10.5 · 10.6절
+- phrase_gate.py ask(S4 그대로) -> answers_s4_rep.jsonl, s4_rep.txt(.err), cpu_s4_rep.tsv, gpu_s4_rep.csv
+- rep_compare.py -> rep_compare.txt   두 실행 견줌: 첫 명령 같음 92.8%, M1 67.1% 대 60.5%
+
+게임 실행기(LlamaLib)로 S4(2026-12-12, 사용자 "게임 실행기로 테스트 해봐"). 설계 10.7 · 10.8절
+- s4_llamalib.py(check · ask · report), s4_llamalib_run.sh -> answers_s4_llamalib.jsonl, s4_llamalib_report.txt   실행기 설정 config/llm_runner.9b.json(MT-e와 같음), 답은 sim.tac_llm 캐시에도 쌓임
+- 연기 확인 2판: answers_s4_llamalib_smoke.jsonl, s4_llamalib_smoke.txt(.err), cpu_s4_llamalib_smoke.tsv
+- s4_llamalib.txt(.err), cpu_s4_llamalib.tsv, gpu_s4_llamalib.csv
+- 판정 안 함: 실행기가 돌려준 JSON이 깨진 답 2/152 = 1.3%(선 1%). 참고 M1 56.6%(기준선 LlamaLib v2 27.6%, ollama S4 60.5 ~ 67.1%), 지연 가운데값 4.0초
+- 첫 명령이 ollama와 같은 답 59.2%(v2에서도 K0 대 MT-e 59.2%) — 실행기에 따라 답이 꽤 바뀐다
+
+못 읽은 답 둘의 원인(2026-12-12, 사용자 "원인 확인"). 설계 10.9절
+- cp949_check.py -> cp949_check.txt   Windows MultiByteToWideChar(CP_ACP=949)를 ctypes로 불러 재현(反击 -> ?띶눤, 攻 -> 역슬래시 사라짐)
+- ansi_check/AnsiCheck.cs -> ansi_check/mono_out.txt(Unity 6000.0.73f1의 Mono: 그대로), ansi_check/net8_out.txt(.NET 8: 깨짐)
+  빌드: Mono는 Unity의 MonoBleedingEdge/bin/mono.exe로 lib/mono/4.5/mcs.exe를 돌려, .NET 8은 net8.0 콘솔 프로젝트에 이 파일을 넣어 dotnet run
+- 원인: 9B가 outline 160자 한도 끝을 한자로 채움 + 확인 프로그램(.NET 8)이 LlamaLib 래퍼의 PtrToStringAnsi를 CP949로 풂. 게임(Unity Mono)은 UTF-8로 읽어 깨지지 않음
+
+확인 프로그램을 고쳐 다시 재기(2026-12-12, 사용자 "고치고 다시 재기"). 설계 10.10 · 10.11절
+- 고친 것: core_port/llm_probe/app.manifest(activeCodePage UTF-8), LlmProbe.csproj, Program.cs(준비 줄 ansiCodePage). 두 방식 다시 빌드
+- probe_fix_check.py v2 -> probe_fix_r1.jsonl, probe_fix_r1.txt(.err), cpu_probe_fix_r1.tsv   R1 옛 v2 답 20/20 같음
+- s4_llamalib.py ask --no-cache(s4_llamalib_fix_run.sh) -> answers_s4_llamalib_fix.jsonl, s4_llamalib_fix_report.txt, s4_llamalib_fix.txt(.err), cpu_s4_llamalib_fix.tsv, gpu_s4_llamalib_fix.csv
+- probe_fix_check.py compare -> probe_fix_r2.txt   R2 ASCII 답 147/147 같음, 한자 답 3/3(CP949로 풀면 옛 답), 못 읽었던 답 2/2 읽힘
+- 판정: 게임 실행기에서도 나아짐(M1 57.9%, 못 읽은 답 0), 해결 못 넘음, 실행기 차이는 흔들림 크기 안

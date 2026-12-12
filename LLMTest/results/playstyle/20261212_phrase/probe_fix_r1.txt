@@ -1,0 +1,2 @@
+R1 옛 v2 답(battle.order.v2.txt, 앞 10판) 다시 묻기: 답 글이 같음 20/20 · 55초
+{"seconds": 56, "cpu_samples": 5, "cpu_max": 33.3, "cpu_mean": 31.0, "cpu_over_90": 0}

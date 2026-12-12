@@ -1,0 +1,13 @@
+# R2 옛 답 재현(S4, 옛 확인 프로그램 대 고친 확인 프로그램)
+
+- ASCII만 든 답이 글자까지 같음: 147/147 (선: 모두)
+- 한자가 깨져 들어온 답을 새 답에서 CP949로 풀면 옛 답과 같음: 3/3 (선: 모두)
+- 못 읽었던 답이 이제 읽힘: 2/2 (선: 모두)
+
+**R2: 넘음**
+
+- 못 읽었던 답 Combat_LD_P22 라운드 4 fwd: 이제 읽힘 | mage output and disrupt their formation before護", "plan": ["assault"]}
+- 한자 답 Combat_LD_P31 라운드 3 rev: 새 답을 CP949로 풀면 옛 답과 같음 | 새 답 끝 'o secure a kill before the player\'s反击", "plan": ["assault"]}'
+- 한자 답 Combat_LD_P32 라운드 6 rev: 새 답을 CP949로 풀면 옛 답과 같음 | 새 답 끝 'reserving your units for a反击", "plan": ["guard", "assault"]}'
+- 한자 답 Combat_LD_P33 라운드 1 fwd: 새 답을 CP949로 풀면 옛 답과 같음 | 새 답 끝 'he player main character and reduce敌方", "plan": ["assault"]}'
+- 못 읽었던 답 Combat_LD_P33 라운드 12 rev: 이제 읽힘 | their turn on my tank, allowing my other units to伺", "plan": ["lure"]}

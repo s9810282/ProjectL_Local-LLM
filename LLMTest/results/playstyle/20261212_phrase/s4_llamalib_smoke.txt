@@ -1,0 +1,3 @@
+2/2, 38초
+실행기 LlamaLib · 지시문 battle.order.v2.s4.txt SHA256 9756db2e5b42 · 모델 853daf52b7e8 · 38초
+{"seconds": 41, "cpu_samples": 4, "cpu_max": 84.0, "cpu_mean": 68.4, "cpu_over_90": 0}

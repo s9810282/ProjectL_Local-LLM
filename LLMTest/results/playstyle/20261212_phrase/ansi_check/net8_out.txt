@@ -1,0 +1,8 @@
+runtime: .NET 8.0.7
+Encoding.Default: utf-8 (65001)
+PtrToStringAnsi 같음: False | {"content":"{\"outline\": \"reduce the ??", \"plan\": [\"assault\"]}"}
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: False (71 바이트, UTF-8은 72)
+PtrToStringAnsi 같음: False | {"content":"{\"outline\": \"for a ?띶눤\", \"plan\": [\"lure\"]}"}
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: False (64 바이트, UTF-8은 67)
+PtrToStringAnsi 같음: False | ?쒓뎅??臾몄옣
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: False (11 바이트, UTF-8은 16)

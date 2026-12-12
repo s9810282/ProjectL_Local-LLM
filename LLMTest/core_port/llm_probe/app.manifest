@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이 프로그램의 ANSI 코드 페이지를 UTF-8로 둔다(2026-12-12, 문장 연구 설계 §10.9 · §10.10).
+     LlamaLib의 C# 래퍼는 본체와 글을 Marshal.PtrToStringAnsi · LPStr(ANSI)로 주고받는다. .NET 8은 Windows에서
+     이것을 시스템 ANSI 코드 페이지로 바꾸는데, 이 PC는 949(한국어)라 ASCII 밖 글자가 깨지고 답 JSON이 깨지기도 했다.
+     게임(Unity의 Mono)은 이 변환을 UTF-8로 한다. 이 설정으로 확인 프로그램도 게임과 같게 읽는다. Windows 10 1903 이상. -->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="ProjectL.LlmProbe"/>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

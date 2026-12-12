@@ -9,6 +9,8 @@
     <RootNamespace>ProjectL.Research.LlmProbe</RootNamespace>
     <Nullable>disable</Nullable>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- ANSI 코드 페이지를 UTF-8로(게임의 Mono와 같게 읽기). 까닭은 app.manifest에. 2026-12-12 더함. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="LlamaLib" Version="2.0.5" />

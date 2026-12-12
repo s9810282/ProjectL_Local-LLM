@@ -1,0 +1,26 @@
+이 PC의 ANSI 코드 페이지(CP_ACP): 949
+
+## 1) outline 끝의 한자 + JSON 따옴표를 CP949로 풀기
+
+- 重整: 풀린 글 'reduce the ?띷빐\\", \\"plan\\": ' → JSON 읽힘
+- 攻: 풀린 글 'reduce the ??", \\"plan\\": [\\' → JSON 깨짐: Expecting property name enclosed in double quotes (자리 49: 'ce the ??", \\"plan\\": [\\')
+- 敌对: 풀린 글 'reduce the ?뚦?\\", \\"plan\\": ' → JSON 읽힘
+- 反击: 풀린 글 'reduce the ?띶눤\\", \\"plan\\": ' → JSON 읽힘
+- 主力: 풀린 글 'reduce the 訝삣뒟\\", \\"plan\\": ' → JSON 읽힘
+
+## 2) LlamaLib 답에 남은 깨진 글자를 거꾸로 풀기
+
+- 깨진 글자 '뚧뼶' ← 모델이 쓴 글자 후보 ['䀌方', '䁌方', '䂌方', '䃌方', '䄌方', '䅌方'] …
+- 깨진 글자 '띶눤' ← 모델이 쓴 글자 후보 ['䀍击', '䁍击', '䂍击', '䃍击', '䄍击', '䅍击'] …
+
+## 3) ollama 답(answers_s4.jsonl)의 한자 끝 답을 CP949로 풀면
+
+- Combat_LD_P24 라운드 6 rev: 끝 글자 重整 → 읽힘(글자만 깨짐)
+- Combat_LD_P29 라운드 3 rev: 끝 글자 攻 → **JSON 깨짐**
+- Combat_LD_P33 라운드 1 rev: 끝 글자 敌对 → 읽힘(글자만 깨짐)
+- Combat_LD_P33 라운드 9 rev: 끝 글자 反击 → 읽힘(글자만 깨짐)
+- Combat_LD_P33 라운드 10 rev: 끝 글자 反击 → 읽힘(글자만 깨짐)
+- Combat_LD_P33 라운드 11 rev: 끝 글자 反击 → 읽힘(글자만 깨짐)
+- Combat_LD_P33 라운드 12 rev: 끝 글자 主力 → 읽힘(글자만 깨짐)
+
+한자가 든 답 7개 가운데 LlamaLib에서 JSON이 깨질 답 1개

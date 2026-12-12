@@ -1,0 +1,8 @@
+runtime: Mono 4.0.30319.42000
+Encoding.Default: utf-8 (65001)
+PtrToStringAnsi 같음: True | {"content":"{\"outline\": \"reduce the 攻\", \"plan\": [\"assault\"]}"}
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: True (72 바이트, UTF-8은 72)
+PtrToStringAnsi 같음: True | {"content":"{\"outline\": \"for a 反击\", \"plan\": [\"lure\"]}"}
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: True (67 바이트, UTF-8은 67)
+PtrToStringAnsi 같음: True | 한국어 문장
+StringToHGlobalAnsi가 UTF-8 바이트와 같음: True (16 바이트, UTF-8은 16)
