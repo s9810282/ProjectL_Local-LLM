@@ -1,0 +1,12 @@
+9B의 한계인가 — 기동 명령 관문을 모델 크기와 묻는 꼴을 바꿔 다시 묻기(2026-12-12)
+설계와 결과: docs/2026-12-12-commander-model-size-check.md (§10 결정, §11 결과)
+상황판은 results/playstyle/20261211_cmdplan/order_boards_tune.jsonl(76개). 새 판 없음. 모델은 ollama 0.40.21로 부름.
+
+- size_gate.py                 ollama로 두 순서를 묻는다. 출력 꼴은 order_gate.py ask와 같다
+- size_run.sh -> answers_k0_9b.jsonl, answers_k1_4b.jsonl, answers_k2_9b_read.jsonl
+                               K0 9B v2 / K1 4B v2 / K2 9B v2.read(답 앞에 read 칸)
+- *_report.txt                 order_gate.py report(선 C0~C3)
+- *_side.txt                   order_side.py(순서마다의 첫 명령, 목록 첫 명령을 고른 몫, 메인을 칠 수 있는 턴의 일치)
+- read_compare.py -> k2_read_compare.txt   두 순서의 read 글이 얼마나 같은가
+- k*.txt(.err), cpu_k*.tsv, gpu_size.csv   진행 출력과 10초 표본
+- 판정: 셋 다 못 넘음(C1 30.3% · 42.1% · 21.1%, 선 70%). 27B는 받지 않음(사용자 "받지 말고 셋만")

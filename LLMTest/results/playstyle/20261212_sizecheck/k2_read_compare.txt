@@ -1,0 +1,25 @@
+# 두 순서의 read 글 (적 턴 76개)
+
+- 글자까지 같음: 0/76
+- 닮음(difflib 비율) 가운데값 0.23, 아래 4분위 0.16, 위 4분위 0.39
+
+## 여섯 개를 나란히 (앞에서부터 15개 걸러)
+
+- Combat_LD_P22 1라운드
+  - 정해진 순서 ['assault']: The player has 4 units including a main character with 30 HP, and they can reach 3 of my 5 units this turn, threatening to kill 2. My side has 5 units with a total of 78 HP, and only 1 unit can currently attack. The distance is 3 steps, and my headquarters is not yet threatened.
+  - 뒤집은 순서 ['withdraw 4', 'regroup 4', 'assault']: The players can reach 3 of my units and kill 2 on their next turn, while I can only attack 1 unit and cannot reach the main character. My front-to-rear distance is 9, and 3 units are currently in player reach. I need to pull back 4 units to get out of danger, then regroup to form a solid defensive/攻
+- Combat_LD_P24 3라운드
+  - 정해진 순서 ['withdraw 2', 'assault']: Round 3: I have 3 units (1 main, 1 heavy, 1 rider) with 44 HP total. The player has 4 units including a cannon and can reach 3 of my units, threatening to kill 2. My front units are in range and my HQ is threatened. I lost 1 unit last round. My heavy unit is the sturdiest but has low HP (17/25).
+  - 뒤집은 순서 ['lure', 'assault']: The player has 4 units including a main character with 30 HP, and they can reach 3 of my units next turn, killing 2. My side has 3 units (1 main, 1 heavy, 1 rider) with 44 total HP, and my headquarters is threatened. My sturdiest unit is the heavy with 17 HP. I need to use the lure order to draw the
+- Combat_LD_P29 4라운드
+  - 정해진 순서 ['withdraw 2']: The player has 2 units and can reach 4 of mine, threatening my headquarters which is already under threat. My side has 4 units with 60 HP total, and the player's main character has 30 HP. The player can kill 2 of my units this turn if they reach them. I need to retreat to avoid being overwhelmed and
+  - 뒤집은 순서 ['lure', 'assault']: The player main character has 30 HP and can reach my headquarters, which is threatened. My four units can attack this turn, but the player can reach four of my units and kill two of them next turn. My sturdiest unit is a heavy with 25 HP. I need to protect the headquarters and eliminate the player's
+- Combat_LD_P32 1라운드
+  - 정해진 순서 ['regroup 2']: The enemy has 3 units within attack range, capable of killing 2 of my units, while my front unit is isolated and my HQ is threatened by their reach. I need to tighten the formation to prevent them from flanking or isolating my units.
+  - 뒤집은 순서 ['withdraw 4', 'assault']: The players have 4 units including a main character with 30 HP, and they can reach 3 of my 7 units this turn, threatening to kill 2 of mine. My sturdiest unit is a main with 20 HP, and the objective is my headquarters which is not yet threatened. I need to create distance now to avoid heavy losses.
+- Combat_LD_P33 10라운드
+  - 정해진 순서 ['assault']: The player main character has 30 HP and is within range to attack my front unit, which has 20 HP left. My side can attack the player main character this turn, but the player can also reach and kill one of my units next turn. The objective is safe for now, but the immediate threat is the player main.
+  - 뒤집은 순서 ['lure', 'assault']: The player main character is at 30 HP and can reach my front unit this turn, threatening to kill it. My sturdiest unit (the main) has 20 HP and will survive if hit by all players, making it the ideal bait. The objective is safe for now, but I must prevent the player from advancing further.
+- Combat_LD_P34 5라운드
+  - 정해진 순서 ['withdraw 2', 'assault']: The player has 3 units including a main character with 24 HP, and they can reach 3 of my units next turn, killing 2. My headquarters is threatened, and I have 2 units in player reach. I need to pull back to safety now to prevent losses and protect the HQ, then counter-attack once safe.
+  - 뒤집은 순서 ['withdraw 2', 'regroup 2', 'assault']: The player has 3 units including a main character with 24 HP, and they can reach 3 of my units next turn, killing 2 of them. My headquarters is threatened, and I have 2 units in player reach while 1 can step out. I lost 1 unit last round and have 51 HP total against 65 max. I need to retreat to save

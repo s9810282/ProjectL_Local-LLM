@@ -1,0 +1,10 @@
+10/76, 67초
+20/76, 131초
+30/76, 194초
+40/76, 255초
+50/76, 318초
+60/76, 381초
+70/76, 444초
+76/76, 482초
+모델 hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M · 지시문 battle.order.v2.txt SHA256 a6dd62050c8f · read False · 482초
+{"seconds": 483, "cpu_samples": 48, "cpu_max": 18.3, "cpu_mean": 9.1, "cpu_over_90": 0}
