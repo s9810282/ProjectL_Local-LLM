@@ -1,0 +1,7 @@
+보기 순서를 섞어 다시 묻기(2026-12-12). 설계와 결과: docs/2026-12-12-commander-order-shuffle.md
+상황판은 results/playstyle/20261211_cmdplan/order_boards_tune.jsonl(76개). 새 판 없음. 모델은 ollama로 부름.
+
+- shuffle_gate.py                판마다 보기 목록을 한 칸씩 돌린 회전 n가지로 묻는다(ask), 선 P0~P2와 곁 값(report)
+- shuffle_run.sh -> answers_s9b.jsonl, s9b_report.txt   9B, 지시문 v2, 요청 573개
+- s9b.txt(.err), cpu_s9b.tsv, gpu_s9b.csv                진행 출력과 10초 표본
+- 판정(9B): P0 76/76, P1 넘음(갈린 판 쏠림 0.407 대 같았던 판 0.621), P2 넘음(s ≤ 0.5인 판 51/76)
