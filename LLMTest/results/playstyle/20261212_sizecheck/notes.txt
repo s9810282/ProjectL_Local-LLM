@@ -10,3 +10,8 @@
 - read_compare.py -> k2_read_compare.txt   두 순서의 read 글이 얼마나 같은가
 - k*.txt(.err), cpu_k*.tsv, gpu_size.csv   진행 출력과 10초 표본
 - 판정: 셋 다 못 넘음(C1 30.3% · 42.1% · 21.1%, 선 70%). 27B는 받지 않음(사용자 "받지 말고 셋만")
+
+K3(27B) 더함(2026-12-12, 사용자 "K3도 한번 해볼래"). 문서 12 · 13절
+- k3_run.sh -> answers_k3_27b.jsonl, k3_27b_report.txt, k3_27b_side.txt   27B, 지시문 v2, ollama CPU 스레드 6
+- k3_27b.txt(.err), cpu_k3_27b.tsv, gpu_k3_27b.csv                       진행 출력과 10초 표본(CPU 90% 넘은 표본 하나: 11:58:35 96.0%)
+- 판정: 못 넘음(C1 38.2%). 크기만의 문제가 아니다
