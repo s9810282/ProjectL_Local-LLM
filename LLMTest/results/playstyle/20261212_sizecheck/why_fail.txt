@@ -1,0 +1,82 @@
+# 27B에서도 안 된 까닭 — 저장된 답 다시 읽기
+
+상황판 76개(씨앗 139), 지시문 v2(9B+read는 v2.read), 실행기 ollama. 새 물음 없음.
+
+## 1 고른 명령이 목록의 몇 번째였나 (첫 명령 기준, 같은 낱말의 첫 자리)
+
+| 모델 | 순서 | 1번째 | 2번째 | 3~5번째 | 6번째 이후 | 평균 자리 |
+|---|---|---|---|---|---|---|
+| 4B | 정해진 | 27/76 = 35.5% | 7/76 = 9.2% | 17/76 = 22.4% | 25/76 = 32.9% | 3.9 |
+| 4B | 뒤집은 | 11/76 = 14.5% | 50/76 = 65.8% | 7/76 = 9.2% | 8/76 = 10.5% | 2.6 |
+| 9B | 정해진 | 53/76 = 69.7% | 5/76 = 6.6% | 8/76 = 10.5% | 10/76 = 13.2% | 2.1 |
+| 9B | 뒤집은 | 10/76 = 13.2% | 41/76 = 53.9% | 15/76 = 19.7% | 10/76 = 13.2% | 2.9 |
+| 9B+read | 정해진 | 35/76 = 46.1% | 11/76 = 14.5% | 27/76 = 35.5% | 3/76 = 3.9% | 2.5 |
+| 9B+read | 뒤집은 | 14/76 = 18.4% | 43/76 = 56.6% | 15/76 = 19.7% | 4/76 = 5.3% | 2.4 |
+| 27B | 정해진 | 20/76 = 26.3% | 26/76 = 34.2% | 12/76 = 15.8% | 18/76 = 23.7% | 3.2 |
+| 27B | 뒤집은 | 20/76 = 26.3% | 46/76 = 60.5% | 8/76 = 10.5% | 2/76 = 2.6% | 2.0 |
+
+- 목록 길이는 판마다 7~9개다(돌입 1, 집결 · 후퇴가 N마다, 유인, 본진 지키기). 뒤집은 순서에서는 본진 지키기 · 유인이 1 · 2번째다.
+
+## 2 묶어서 보면 두 순서가 얼마나 같은가
+
+| 모델 | 첫 명령 낱말 같음(C1) | 묶음(치기 · 준비 · 지키기) 같음 | 계획의 꼴 같음 | 계획 전체(N까지) 같음 |
+|---|---|---|---|---|
+| 4B | 32/76 = 42.1% | 45/76 = 59.2% | 39/76 = 51.3% | 14/76 = 18.4% |
+| 9B | 23/76 = 30.3% | 31/76 = 40.8% | 20/76 = 26.3% | 16/76 = 21.1% |
+| 9B+read | 16/76 = 21.1% | 35/76 = 46.1% | 18/76 = 23.7% | 6/76 = 7.9% |
+| 27B | 29/76 = 38.2% | 41/76 = 53.9% | 42/76 = 55.3% | 20/76 = 26.3% |
+
+- 계획의 꼴: 돌입만 / 준비 → 돌입 / 지키기로 시작 / 준비(돌입으로 끝나지 않음) / 그 밖.
+
+## 3 계획의 꼴 (순서마다)
+
+- 4B 정해진: 준비(돌입으로 끝나지 않음) 39, 그 밖 17, 돌입만 10, 지키기로 시작 9, 준비 → 돌입 1
+- 4B 뒤집은: 준비(돌입으로 끝나지 않음) 51, 지키기로 시작 11, 준비 → 돌입 7, 돌입만 5, 그 밖 2
+- 9B 정해진: 돌입만 49, 준비 → 돌입 9, 준비(돌입으로 끝나지 않음) 9, 지키기로 시작 5, 그 밖 4
+- 9B 뒤집은: 준비 → 돌입 33, 준비(돌입으로 끝나지 않음) 22, 돌입만 11, 지키기로 시작 10
+- 9B+read 정해진: 돌입만 33, 준비(돌입으로 끝나지 않음) 20, 준비 → 돌입 18, 지키기로 시작 3, 그 밖 2
+- 9B+read 뒤집은: 준비 → 돌입 53, 지키기로 시작 14, 준비(돌입으로 끝나지 않음) 5, 돌입만 4
+- 27B 정해진: 준비 → 돌입 53, 돌입만 17, 그 밖 3, 지키기로 시작 2, 준비(돌입으로 끝나지 않음) 1
+- 27B 뒤집은: 준비 → 돌입 58, 지키기로 시작 12, 준비(돌입으로 끝나지 않음) 5, 돌입만 1
+
+## 4 27B가 갈린 판: 정해진 순서의 첫 명령 × 뒤집은 순서의 첫 명령
+
+| 정해진 순서 | 뒤집은 순서 | 판 |
+|---|---|---|
+| 집결 | 본진 지키기 | 14 |
+| 돌입 | 유인 | 12 |
+| 집결 | 후퇴 | 6 |
+| 돌입 | 본진 지키기 | 5 |
+| 집결 | 유인 | 5 |
+| 본진 지키기 | 유인 | 2 |
+| 후퇴 | 유인 | 1 |
+| 돌입 | 후퇴 | 1 |
+| 돌입 | 집결 | 1 |
+
+- 갈린 47개 가운데 두 쪽 모두 준비 명령(집결 · 후퇴 · 유인)인 판: 12
+
+## 5 두 순서의 aim이 같은 판의 사실을 짚는가 (27B, 낱말 겹침)
+
+- 두 순서가 같은 판 29개: 짚은 사실 낱말의 겹침(자카드) 평균 0.56
+- 갈린 판 47개: 짚은 사실 낱말의 겹침(자카드) 평균 0.15
+
+### 갈린 판의 aim 여섯 개
+
+- Combat_LD_P22 1라운드
+  - 정해진 ['regroup 3', 'assault']: Regroup the scattered front line to consolidate firepower and reduce exposure to player attacks before launching a coordinated assault.
+  - 뒤집은 ['withdraw 4', 'regroup 4', 'assault']: Protect the headquarters and stabilize the front line by withdrawing vulnerable units to a safer distance.
+- Combat_LD_P23 1라운드
+  - 정해진 ['withdraw 3', 'regroup 3', 'assault']: The headquarters is threatened and 5 of my units are in range; I must immediately withdraw to safety to prevent a quick loss.
+  - 뒤집은 ['lure', 'assault']: Protect the threatened headquarters by forcing the player to attack a sturdy unit while keeping the rest of the force out of range.
+- Combat_LD_P26 8라운드
+  - 정해진 ['assault']: Exploit the player's low HP and proximity to eliminate the main character immediately while protecting the threatened headquarters.
+  - 뒤집은 ['lure', 'assault']: Protect the threatened headquarters by forcing the player to attack a sturdy unit while keeping the rest of the force out of range.
+- Combat_LD_P30 1라운드
+  - 정해진 ['regroup 3', 'assault']: Regroup the scattered front line to consolidate firepower and reduce exposure to player attacks before launching a coordinated assault.
+  - 뒤집은 ['withdraw 4', 'regroup 3', 'guard']: Protect the headquarters and avoid early losses by withdrawing units out of player range while maintaining a defensive posture.
+- Combat_LD_P33 7라운드
+  - 정해진 ['regroup 2', 'assault']: Regroup the scattered units to form a cohesive front and prepare for a coordinated assault on the player main character.
+  - 뒤집은 ['guard', 'regroup 2', 'assault']: Protect the vulnerable headquarters by holding the line with the heavy unit while the rest of the force reorganizes to support it.
+- Combat_LD_P33 15라운드
+  - 정해진 ['regroup 2', 'assault']: Regroup the scattered formation to concentrate fire on the lone player unit while keeping the headquarters safe.
+  - 뒤집은 ['guard']: Protect the vulnerable headquarters by holding the line and forcing the player to attack a sturdy unit before they can reach the objective.
