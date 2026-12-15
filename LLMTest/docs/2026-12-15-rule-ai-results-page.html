@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>룰 AI 전체 정리</title>
+<meta name="claude:search" content="턴제 전투의 룰 기반 적 AI를 다시 짠 결과를 정리한 페이지. 스테이지 열다섯마다 지금 게임의 적과 새 룰의 승수를 점과 선으로 견주고, 점수 저울의 차이, 씨앗 묶음과 상대별 승률, 움직임의 지표, 성격 시도, 게임에 넣은 것, 한계를 담았다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#111417,#eef1f3);--dim:light-dark(#4d565e,#a9b3bb);--panel:light-dark(#d5dbe0,#252a2f);--rule:light-dark(#b9c2c9,#3b434a);--red:light-dark(#c81c11,#ff6a5e);--L:light-dark(#257de0,#338ced);--R:light-dark(#f47230,#e76624);--N:light-dark(#8a949c,#77828b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding-block:clamp(30px,4.5vw,64px);padding-inline:max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.steel{background:var(--panel)}
+h1,h2,h3,.num{font-family:"Inter Tight","Noto Sans KR",sans-serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(23px,3vw,31px);margin-bottom:8px}h3{font-size:18px;margin-bottom:4px}
+p{margin:10px 0;max-width:68ch}.dim{color:var(--dim);font-size:14px}a{color:inherit;text-underline-offset:3px}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,60px);align-items:start}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-bottom:14px}.key span{display:inline-flex;align-items:center;gap:7px}.key i{width:14px;height:12px;border-radius:0 3px 3px 0}
+.place{padding:11px 0;border-top:1px solid var(--rule)}.place:last-child{border-bottom:1px solid var(--rule)}.place h3{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:16px}.place h3 small{font:400 13.5px "Noto Sans KR",sans-serif;color:var(--dim)}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 66px;gap:9px;align-items:center;font-size:14px;margin-top:4px}.track{position:relative;height:14px}.track s{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0}.track u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}.bar em{font-style:normal;font-variant-numeric:tabular-nums;text-align:end}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:clamp(26px,4vw,60px);align-items:start}
+#sets{display:block;width:100%;height:320px}#sets text{font:13.5px "Noto Sans KR",sans-serif;fill:var(--dim)}#sets .n{fill:var(--ink);font-weight:600}
+ol.flow{list-style:none;margin:16px auto 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px 34px}ol.flow li{border-top:3px solid var(--ink);padding-top:8px;font-size:15px}ol.flow b{display:block;font-size:17px}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 40px;margin-top:18px}.num{font-size:44px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}th{font-size:14px;color:var(--dim);font-weight:600}
+ul.plain{margin:12px auto;padding-left:20px}ul.plain li{margin:6px 0;max-width:74ch}
+details{border-bottom:1px solid var(--rule)}summary{cursor:pointer;padding:12px 0;font-weight:600}details p{margin:0 0 14px}
+@media(max-width:1080px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.why{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:88px minmax(0,1fr) 60px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;color:var(--dim);font-size:13.5px}}
+.two>div>h2+p{margin-top:0}svg.c{display:block;width:100%}svg.c text{font:13.5px "Noto Sans KR",sans-serif;fill:var(--dim)}svg.c .n{fill:var(--ink);font-weight:600}svg.c .bad{fill:var(--red);font-weight:700}
+.scroll{overflow-x:auto}code{font:600 15px/1.8 "Noto Sans KR",sans-serif;display:block;margin:12px 0;padding-left:14px;border-left:1px solid var(--rule)}.steps{padding-left:22px}.steps li{margin:6px 0;max-width:70ch}
+.sc{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px}.sc h3{font-size:15px}#all td:first-child{white-space:nowrap}
+</style></head><body>
+<section class="band"><div class="top">
+<div><h1>저울을 바꾸자 더 이겼다. 다만 모든 스테이지는 아니다</h1>
+<p>12월에 룰 AI의 점수를 새로 짰습니다. 지금 게임의 적보다 <b>1,800판에서 39.4% → 52.2%</b>로 더 이깁니다(p 0.008).</p>
+<p>스테이지로 나누면 열다섯 가운데 <b>열하나에서 늘고 셋에서 줄었습니다.</b> P28과 P27에서는 지금 게임의 적보다 훨씬 못합니다. 까닭은 아직 모릅니다.</p>
+<p>새 룰은 유닛 하나씩 정합니다. 그런데도 한 턴 전체를 탐색하는 11월의 턴 계획 AI와 승수가 갈리지 않습니다(같은 360판에서 190 대 191).</p>
+<p class="dim">2026-12-15 정리. 모두 저장된 판 기록에서 다시 센 값입니다. "지금 게임"은 게임의 적 AI를 시뮬레이터에 옮긴 복제이고, 기믹을 끈 조건에서 게임과 결정이 99.8% 같습니다. 묶음을 합치거나 스테이지로 나눈 값은 결과를 본 뒤에 센 참고 값입니다.</p></div>
+<div><h3>스테이지마다 적이 이긴 판(120판씩)</h3><div class="key" style="margin:6px 0 2px"><span><i style="background:var(--N);border-radius:50%;width:12px"></i>지금 게임</span><span><i style="background:var(--R);border-radius:50%;width:12px"></i>새 룰</span></div><svg class="c" id="stages" style="height:500px" role="img" aria-label="스테이지 열다섯의 승수. 나빠진 것은 P28 34에서 2, P27 16에서 0, P34 64에서 49"></svg></div>
+</div></section>
+<section class="band steel"><div class="two">
+<div><h2>무엇을 바꿨나: 점수의 저울</h2><p>지금 게임의 점수에서는 "다음 턴에 잡을 수 있다"가 나머지를 모두 덮습니다. 새 룰은 얻는 것과 잃는 것을 "유닛의 값" 한 단위로 맞췄습니다.</p><div class="sc" id="scale"></div><p class="dim">막대는 그 저울에서 가장 큰 항에 견준 크기입니다. 새 룰은 조정하기 전의 초기값입니다.</p></div>
+<div><h2>새 룰이 고르는 법</h2><ol class="steps"><li>유닛 하나가 설 수 있는 모든 칸과 그 칸의 모든 조준을 매깁니다.</li><li>이기는 수가 있으면 점수를 보지 않고 둡니다. 제 편을 맞히는 조준과 죽는 칸은 조건으로 뺍니다.</li><li>가장 높은 것을 두고, 다음 유닛은 바뀐 판에서 고릅니다.</li></ol>
+<code>점수 = 얻는 것 + 공격 의지 + 다음 턴<br>− λ × 잃는 것 − μ × 함께 맞음<br>+ 전진 + 병종 자리</code>
+<p><b>값만 고치는 것으로는 안 됐습니다.</b> 지금 게임의 조정 값을 여섯 가지로 바꿔 봤지만, 규칙대로 고른 것이 141승에서 130승이 됐습니다. 위협을 무겁게 보게 하면 덜 맞는 것이 아니라 덜 쳤습니다.</p></div></div></section>
+<section class="band"><div class="two"><div><h2>씨앗을 바꿔 다섯 번</h2><p class="dim">적이 이긴 비율, 묶음마다 360판. 앞의 네 묶음은 뚜렷하고(둘은 스테이지 하나에 기댐), 마지막 하나는 판정하지 못합니다(p 0.14).</p><svg class="c" id="sets" style="height:320px" role="img" aria-label="씨앗 묶음 다섯의 적 승. 139에서 190, 141에서 190, 134에서 196, 140에서 181, 156에서 182"></svg></div>
+<div><h2>상대에 따라 다르다</h2><p class="dim">상대마다 600판에서 적이 이긴 비율.</p><div id="foes"></div><p>달려드는 봇에게 "차이가 없다"는 고르게 같다는 뜻이 아닙니다. P34에서 35 → 4승, P27에서 16 → 0승으로 잃고 다른 스테이지에서 그만큼 얻은 합입니다(이 상대와 둔 40판씩).</p></div></div></section>
+<section class="band steel"><div><h2>움직임도 나아졌다</h2><div class="two" style="margin-top:14px"><div><h3>포병이 잡힐 수 있는 칸에서 턴을 마친 비율</h3><p class="dim">회색이 지금 게임, 주황이 새 룰입니다. 다섯 묶음 모두 0.65 ~ 0.69배이고, 낮을수록 좋습니다.</p><div id="cannon"></div></div>
+<div><h3>다른 지표(씨앗 151 ~ 158)</h3><table class="stack"><thead><tr><th>지표</th><th>지금 게임</th><th>새 룰</th><th>미리 정한 선</th></tr></thead><tbody id="moves"></tbody></table><p>사용자의 눈 점검은 "달라져 보임"이었습니다. 함께 맞는 일은 줄었지만 첫 두 묶음에서 미리 정한 선을 넘지 못했습니다.</p></div></div></div></section>
+<section class="band"><div><h2>성격을 내려고 해 본 것</h2><table class="stack"><thead><tr><th>해 본 것</th><th>결과</th></tr></thead><tbody id="persona"></tbody></table>
+<h2 style="margin-top:40px">레퍼런스 게임에서 가져온 것</h2><table class="stack"><thead><tr><th>가져온 것</th><th>어디서</th></tr></thead><tbody id="refs"></tbody></table><p class="dim">확인 수준은 게임마다 다릅니다(개발자 글, 강연 보도, 커뮤니티 역분석).</p></div></section>
+<section class="band steel"><div><h2>느린 AI는 계산을 Unity 밖 .NET으로 옮겨 풀었다</h2><div class="two" style="margin-top:12px"><div><p>11월의 턴 계획 AI는 셌지만 적 턴 하나에 길게는 18초가 걸렸습니다. 같은 C# 소스를 <b>Unity가 아니라 .NET 8에서</b> 돌리게 했습니다.</p><p class="dim">적 턴 아홉 번(P22 · P30 · P57)의 계획 시간을 더한 값입니다.</p><div id="net"></div><p class="dim">세 길은 다른 날에 쟀으므로 1 ~ 2초의 차이는 견주지 않습니다. 빨라진 폭에는 일꾼 수의 차이(2명 → 6명)도 들어 있습니다.</p></div>
+<div><h3>어떻게 이었나</h3><ol class="steps"><li>게임이 판(약 40KB)을 바이트로 바꿔 넘깁니다. 4 ~ 7ms가 듭니다.</li><li>.NET 쪽이 <b>게임과 같은 소스 파일</b>로 계획을 세웁니다.</li><li>게임은 받은 계획을 그대로 믿지 않고, 행동마다 판이 맞는지 보고 둡니다.</li><li>소스가 다르거나 프로그램이 죽으면 게임 안 계산으로 돌아갑니다.</li></ol>
+<h3 style="margin-top:18px">두 단계</h3><p><b>따로 띄운 프로그램</b>은 Mono 빌드와 .NET이 깔린 PC에서만 됩니다. <b>DLL</b>은 게임 안에 있지만 Unity가 아니라 .NET의 방식으로 돕니다. IL2CPP 빌드에서도 되고, 미리 데울 필요가 없습니다. 출시 조건 빌드를 사용자가 플레이했을 때 적 턴 셋이 0.4초씩에 계획됐습니다.</p>
+<h3 style="margin-top:18px">왜 Unity 안에서는 느렸나</h3><p>계획은 객체를 아주 많이 만듭니다. Unity의 메모리 청소는 여러 스레드가 함께 만들면 서로 기다리게 해서, 일꾼 6명이 2명보다 나을 것이 없었습니다. .NET에서는 6명까지 잘 늘었습니다.</p>
+<p><b>고르는 행동은 같습니다</b>(결정 1,195줄과 계획 175개가 모두 같음). 새 룰은 밀리초로 정하므로 이것이 필요 없습니다. .NET이 없는 다른 PC에서는 확인하지 않았습니다.</p></div></div></div></section>
+<section class="band"><div class="two"><div><h2>게임에 넣은 것</h2><table class="stack"><thead><tr><th>확인</th><th>결과</th></tr></thead><tbody id="game"></tbody></table></div>
+<div><h2>한계</h2><ul class="plain"><li><b>P27 · P28 · P34의 까닭을 모릅니다.</b> 판을 보고 확인하지 않았습니다. P27은 턴 계획 AI가 24판 가운데 11판을 이기는 스테이지라, 이길 수 없는 판은 아닙니다.</li><li>상대가 봇 셋입니다. 사람에게 더 재미있는지는 모릅니다.</li><li>적 유닛이 네 종류이고 판이 작고 전투가 짧습니다. P20은 세 AI가 모두 한 판도 이기지 못했습니다.</li><li>미리 적은 읽는 법으로는 "서지 않는다"였습니다. 걸린 것은 시간 초과 하나이고(360판에 많아야 2판), 사용자 결정으로 닫았습니다.</li><li>한 턴만 보고, 유닛끼리의 조합을 탐색하지 않습니다. 부채꼴이나 끌어오기 같은 특수 공격은 점수에 없습니다.</li></ul><p><a href="https://claude.ai/artifact/Jnth2GFUBqqvj7zkz4jBZC">연구 전체 정리로 돌아가기</a></p><p class="dim">자세한 기록: LLMTest/docs/2026-12-15-rule-ai-results.md</p></div></div></section>
+<script>
+{
+const $=s=>document.querySelector(s);
+const bar=(name,v,txt,c,line)=>`<div class="bar"><span>${name}</span><span class="track"><s style="width:${v}%;background:var(--${c})"></s>${line?`<u style="left:${line}%"></u>`:''}</span><em>${txt}</em></div>`;
+const rows=(id,list)=>{const heads=[...$(id).closest('table').rows[0].cells].map(c=>c.textContent);$(id).innerHTML=list.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${heads[i]}">${c}</td>`).join('')+'</tr>').join('')};
+
+const T=[['P33',56,109],['P26',42,99],['P29',45,99],['P23',45,70],['P24',74,96],['P32',66,87],['P31',52,72],['P21',11,30],['P30',93,106],['P22',112,116],['P25',0,4],['P20',0,0],['P34',64,49],['P27',16,0],['P28',34,2]];
+const dots=(svg,S,o)=>{const w=svg.clientWidth,l=o.left,r=24,X=v=>l+(v-o.min)/(o.max-o.min)*(w-l-r),top=o.top,gap=o.gap,end=top+gap*(S.length-.45);let s='';
+for(const v of o.ticks)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${top-18}" y2="${end}" stroke="var(--rule)"/><text x="${X(v)}" y="${end+18}" text-anchor="middle">${v}${o.unit||''}</text>`;
+S.forEach(([n,a,b],i)=>{const y=top+i*gap,bad=o.red&&b<a,f=o.of||1,x=X(a/f),z=X(b/f);s+=`<text class="${bad?'bad':'n'}" x="0" y="${y+5}">${n}</text><line x1="${x}" x2="${z}" y1="${y}" y2="${y}" stroke="${bad?'var(--red)':'var(--N)'}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6.5" fill="var(--N)" stroke="var(--bg)" stroke-width="1.5"/><circle cx="${z}" cy="${y}" r="6.5" fill="var(--R)" stroke="var(--bg)" stroke-width="1.5"/>`;
+if(o.labels)s+=`<text x="${x}" y="${y+23}" text-anchor="middle">${a}</text><text x="${z}" y="${y+23}" text-anchor="middle">${b}</text>`;else s+=`<text x="${Math.max(x,z)+12}" y="${y+5}">${a} → ${b}</text>`});svg.innerHTML=s};
+const draw=()=>{dots($('#stages'),T,{left:46,min:0,max:$('#stages').clientWidth<460?172:140,ticks:[0,30,60,90,120],top:22,gap:30.5,red:1});dots($('#sets'),[['씨앗 0 ~ 7',139,190],['8 ~ 15',141,190],['26 ~ 33',134,196],['143 ~ 150',140,181],['151 ~ 158',156,182]],{left:92,min:30,max:60,ticks:[30,40,50,60],unit:'%',of:3.6,top:24,gap:54,labels:1})};
+const ro=new ResizeObserver(draw);ro.observe($('#stages'));ro.observe($('#sets'));
+$('#scale').innerHTML=[['체력 60% 남은 상대를 지금 잡음',2600,800],['다음 턴에 그 상대를 잡을 수 있는 칸',5200,400],['그 칸에서 체력의 76%를 깎일 수 있음',-152,-380]].map(([n,a,b])=>`<div><h3>${n}</h3>${bar('지금 게임',Math.abs(a)/52,(a>0?'+':'−')+Math.abs(a).toLocaleString(),'N')}${bar('새 룰',Math.abs(b)/8,(b>0?'+':'−')+Math.abs(b),'R')}</div>`).join('');
+$('#foes').innerHTML=[['적의 응수까지 보는 봇',149,270,'p 0.003'],['한 턴만 계획하는 봇',184,282,'p 0.08'],['무조건 달려드는 봇',377,387,'p 0.80']].map(([n,a,b,p])=>`<div style="margin:12px 0"><h3 style="font-size:15px">${n} <span class="dim">${p}</span></h3>${bar('지금 게임',a/6,(a/6).toFixed(1)+'%','N')}${bar('새 룰',b/6,(b/6).toFixed(1)+'%','R')}</div>`).join('');
+$('#cannon').innerHTML=[['0 ~ 7',29.2,19.1],['8 ~ 15',27.2,17.9],['26 ~ 33',27.4,19],['143 ~ 150',29.6,19.6],['151 ~ 158',28.6,18.6]].map(([n,a,b])=>`<div style="margin:9px 0">${bar(n,a/.35,a.toFixed(1)+'%','N')}${bar('',b/.35,b.toFixed(1)+'%','R')}</div>`).join('');
+$('#net').innerHTML=[['Mono 빌드',[['게임 안에서',84.7,'N'],['.NET 프로그램',19.3,'R'],['+ 미리 데우기',10.2,'R'],['DLL로 넣음',8.9,'R']]],['IL2CPP 빌드',[['게임 안에서',76.8,'N'],['DLL로 넣음',8.7,'R']]]].map(([n,b])=>`<div style="margin:12px 0"><h3 style="font-size:15px">${n}</h3>${b.map(([l,v,c])=>bar(l,v/.847,v+'초',c)).join('')}</div>`).join('');
+rows('#moves',[['칠 수 있는데 안 침','8.4%','4.6%','15%까지'],['제자리에 머묾','2.3%','1.4%','10% 아래'],['칠 수 없을 때 다가감','86.0%','88.3%','75%부터'],['한 공격에 둘 이상 함께 맞음','11.7%','10.2%','복제의 0.8배']]);
+rows('#persona',[['턴 계획 AI의 점수에 성격 항을 더함(일곱 설정)','모두 판정 "아님". 결정의 58 ~ 85%가 기준과 같았습니다'],['모이기 → 돌입의 국면을 기억하게 함','눈에는 "까닭 없는 후퇴"로 보였습니다. 191 → 136승'],['돌입 규칙만 켬','"괜찮아 보임", 195 → 207승. 미리 정한 조건 다섯 가운데 셋만 넘었습니다'],['새 룰의 계수 둘(무모 · 신중)','첫 지표로는 선을 못 넘었습니다. 나중에 LLM이 말로 낸 성격과 나란히 재자 크기가 비슷했습니다']]);
+rows('#refs',[['유닛 하나씩, 모든 칸 × 모든 행동을 매김','Tactics Ogre: Reborn'],['주는 피해와 받는 피해를 같은 단위로, 처치는 고정 값','Fire Emblem(GBA)'],['내 손해에 곱하는 값 하나로 무모함을 정함','Battle for Wesnoth'],['상대가 이동해서 칠 수 있는 칸의 지도','Tactics Ogre, Fire Emblem 8'],['금지는 가중치가 아니라 조건으로','Into the Breach, 기법 문헌'],['상대의 한 번뿐인 공격을 몫으로 나눔, 함께 맞음을 셈','레퍼런스에 없음. 우리 판의 기록에서 만듦']]);
+rows('#game',[['시뮬레이터와 같은 수를 두나','97.6 ~ 98.0%. 선 98%를 못 넘었습니다. 어긋남은 시뮬레이터에 없는 모래폭풍이 있는 스테이지에만 있고, 나머지 열 스테이지는 100% 같습니다'],['기믹으로 쓰러진 유닛','기믹 읽기를 넣은 뒤 25 → 1기'],['결정 시간','Unity 에디터에서 평균 38 ~ 40ms, 최대 0.3초쯤'],['재생','사용자 확인 "잘 돌아감"']]);
+
+}
+</script></body></html>
