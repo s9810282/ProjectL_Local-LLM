@@ -1,0 +1,9 @@
+{"aim": "Control the center to force the player's ranged units into melee range where our heavy infantry excels, while maintaining a defensive posture until we can close",
+ "plays": [
+  {"when": [["round", ">=", 1], ["ownUnits", ">=", 4], ["distance", ">=", 8]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", ">=", 5], ["ownUnits", ">=", 4], ["inPlayersReach", ">=", 2]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", "<=", 15], ["ownUnits", ">=", 4], ["frontToRear", "<=", 4]],
+   "plan": [{"order": "withdraw", "ready": 2}, {"order": "assault"}]}
+ ]}

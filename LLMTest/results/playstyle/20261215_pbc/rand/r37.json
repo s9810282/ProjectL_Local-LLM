@@ -1,0 +1,7 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["playerUnits", ">=", 0]],
+   "plan": [{"order": "guard"}, {"order": "lure"}, {"order": "withdraw", "ready": 3}]},
+  {"when": [["unitsThatCanAct", "<=", 3], ["ownUnits", ">=", 2]],
+   "plan": [{"order": "lure"}, {"order": "guard"}, {"order": "regroup", "ready": 4}]}
+ ]}

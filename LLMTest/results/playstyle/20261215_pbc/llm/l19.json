@@ -1,0 +1,7 @@
+{"aim": "Stall the advance by forcing the player main character to engage our heavy unit, keeping our cannon safe to snipe ranged attacks while the heavy draws them in.",
+ "plays": [
+  {"when": [["distance", ">=", 4], ["round", "<=", 10], ["ownUnits", ">=", 4]],
+   "plan": [{"order": "lure"}]},
+  {"when": [["distance", "<=", 3], ["inPlayersReach", ">=", 2], ["round", "<=", 12]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

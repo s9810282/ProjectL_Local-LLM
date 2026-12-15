@@ -1,0 +1,9 @@
+{"aim": "Control the engagement distance to let our heavies trade blows while forcing players to close in, then collapse the formation with an all-out assault.",
+ "plays": [
+  {"when": [["round", "<=", 10], ["ownUnits", ">=", 4], ["frontToRear", "<=", 8]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", ">=", 11], ["round", "<=", 15], ["ownHpPercent", ">=", 60]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", ">=", 16]],
+   "plan": [{"order": "withdraw", "ready": 2}, {"order": "assault"}]}
+ ]}

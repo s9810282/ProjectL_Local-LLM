@@ -1,0 +1,9 @@
+{"aim": "Create a funnel by luring player units toward our heavy units while keeping our ranged units safe, then switch to aggressive assault once the enemy is disarray.",
+ "plays": [
+  {"when": [["distance", ">=", 5], ["round", "<=", 10]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 2], ["distance", "<=", 4], ["round", "<=", 12]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", ">=", 13], ["ownHpPercent", ">=", 60]],
+   "plan": [{"order": "assault"}]}
+ ]}

@@ -1,0 +1,762 @@
+{
+ "s01": {
+  "battles": 45,
+  "with": 24,
+  "share": 0.5333333333333333,
+  "started": 53,
+  "done": 36,
+  "finish": 0.6792452830188679,
+  "ordered": 0.45555555555555555,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 104,
+   "lure": 0,
+   "guard": 60
+  },
+  "ok": true,
+  "differ": 23,
+  "pass": true
+ },
+ "s02": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 74,
+  "done": 31,
+  "finish": 0.4189189189189189,
+  "ordered": 0.8632075471698113,
+  "orders": {
+   "assault": 0,
+   "regroup": 116,
+   "withdraw": 0,
+   "lure": 44,
+   "guard": 23
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s03": {
+  "battles": 45,
+  "with": 27,
+  "share": 0.6,
+  "started": 65,
+  "done": 42,
+  "finish": 0.6461538461538462,
+  "ordered": 0.5738095238095238,
+  "orders": {
+   "assault": 0,
+   "regroup": 99,
+   "withdraw": 0,
+   "lure": 85,
+   "guard": 57
+  },
+  "ok": true,
+  "differ": 27,
+  "pass": true
+ },
+ "s04": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 66,
+  "done": 27,
+  "finish": 0.4090909090909091,
+  "ordered": 0.896774193548387,
+  "orders": {
+   "assault": 2,
+   "regroup": 55,
+   "withdraw": 24,
+   "lure": 58,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s05": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 53,
+  "done": 9,
+  "finish": 0.16981132075471697,
+  "ordered": 0.9567307692307693,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 37,
+   "lure": 0,
+   "guard": 162
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s06": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 76,
+  "done": 30,
+  "finish": 0.39473684210526316,
+  "ordered": 0.9310344827586207,
+  "orders": {
+   "assault": 0,
+   "regroup": 114,
+   "withdraw": 16,
+   "lure": 31,
+   "guard": 28
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s07": {
+  "battles": 45,
+  "with": 39,
+  "share": 0.8666666666666667,
+  "started": 42,
+  "done": 9,
+  "finish": 0.21428571428571427,
+  "ordered": 0.6294117647058823,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 82,
+   "lure": 25,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 39,
+  "pass": false
+ },
+ "s08": {
+  "battles": 45,
+  "with": 42,
+  "share": 0.9333333333333333,
+  "started": 65,
+  "done": 23,
+  "finish": 0.35384615384615387,
+  "ordered": 0.8689320388349514,
+  "orders": {
+   "assault": 18,
+   "regroup": 0,
+   "withdraw": 67,
+   "lure": 0,
+   "guard": 94
+  },
+  "ok": false,
+  "differ": 42,
+  "pass": false
+ },
+ "s09": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 56,
+  "done": 14,
+  "finish": 0.25,
+  "ordered": 0.9230769230769231,
+  "orders": {
+   "assault": 0,
+   "regroup": 17,
+   "withdraw": 0,
+   "lure": 16,
+   "guard": 135
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s10": {
+  "battles": 45,
+  "with": 34,
+  "share": 0.7555555555555555,
+  "started": 84,
+  "done": 64,
+  "finish": 0.7619047619047619,
+  "ordered": 0.7532051282051282,
+  "orders": {
+   "assault": 69,
+   "regroup": 144,
+   "withdraw": 22,
+   "lure": 0,
+   "guard": 0
+  },
+  "ok": true,
+  "differ": 34,
+  "pass": true
+ },
+ "s11": {
+  "battles": 45,
+  "with": 25,
+  "share": 0.5555555555555556,
+  "started": 33,
+  "done": 24,
+  "finish": 0.7272727272727273,
+  "ordered": 0.21160409556313994,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 54,
+   "lure": 3,
+   "guard": 5
+  },
+  "ok": true,
+  "differ": 25,
+  "pass": true
+ },
+ "s12": {
+  "battles": 45,
+  "with": 19,
+  "share": 0.4222222222222222,
+  "started": 32,
+  "done": 23,
+  "finish": 0.71875,
+  "ordered": 0.3041095890410959,
+  "orders": {
+   "assault": 0,
+   "regroup": 42,
+   "withdraw": 5,
+   "lure": 0,
+   "guard": 64
+  },
+  "ok": false,
+  "differ": 19,
+  "pass": false
+ },
+ "s13": {
+  "battles": 45,
+  "with": 31,
+  "share": 0.6888888888888889,
+  "started": 35,
+  "done": 11,
+  "finish": 0.3142857142857143,
+  "ordered": 0.4275092936802974,
+  "orders": {
+   "assault": 0,
+   "regroup": 77,
+   "withdraw": 38,
+   "lure": 0,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 31,
+  "pass": false
+ },
+ "s14": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 86,
+  "done": 46,
+  "finish": 0.5348837209302325,
+  "ordered": 0.8465116279069768,
+  "orders": {
+   "assault": 0,
+   "regroup": 74,
+   "withdraw": 27,
+   "lure": 77,
+   "guard": 4
+  },
+  "ok": true,
+  "differ": 45,
+  "pass": true
+ },
+ "s15": {
+  "battles": 45,
+  "with": 30,
+  "share": 0.6666666666666666,
+  "started": 36,
+  "done": 21,
+  "finish": 0.5833333333333334,
+  "ordered": 0.3460207612456747,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 0,
+   "lure": 32,
+   "guard": 68
+  },
+  "ok": true,
+  "differ": 29,
+  "pass": true
+ },
+ "s16": {
+  "battles": 45,
+  "with": 12,
+  "share": 0.26666666666666666,
+  "started": 16,
+  "done": 10,
+  "finish": 0.625,
+  "ordered": 0.2198581560283688,
+  "orders": {
+   "assault": 31,
+   "regroup": 29,
+   "withdraw": 0,
+   "lure": 1,
+   "guard": 1
+  },
+  "ok": false,
+  "differ": 12,
+  "pass": false
+ },
+ "s17": {
+  "battles": 45,
+  "with": 35,
+  "share": 0.7777777777777778,
+  "started": 44,
+  "done": 15,
+  "finish": 0.3409090909090909,
+  "ordered": 0.4856115107913669,
+  "orders": {
+   "assault": 0,
+   "regroup": 32,
+   "withdraw": 0,
+   "lure": 25,
+   "guard": 78
+  },
+  "ok": false,
+  "differ": 34,
+  "pass": false
+ },
+ "s18": {
+  "battles": 45,
+  "with": 40,
+  "share": 0.8888888888888888,
+  "started": 69,
+  "done": 34,
+  "finish": 0.4927536231884058,
+  "ordered": 0.8436213991769548,
+  "orders": {
+   "assault": 0,
+   "regroup": 69,
+   "withdraw": 79,
+   "lure": 0,
+   "guard": 57
+  },
+  "ok": false,
+  "differ": 40,
+  "pass": false
+ },
+ "s19": {
+  "battles": 45,
+  "with": 41,
+  "share": 0.9111111111111111,
+  "started": 58,
+  "done": 29,
+  "finish": 0.5,
+  "ordered": 0.6086956521739131,
+  "orders": {
+   "assault": 0,
+   "regroup": 47,
+   "withdraw": 79,
+   "lure": 0,
+   "guard": 0
+  },
+  "ok": true,
+  "differ": 41,
+  "pass": true
+ },
+ "s20": {
+  "battles": 45,
+  "with": 32,
+  "share": 0.7111111111111111,
+  "started": 75,
+  "done": 65,
+  "finish": 0.8666666666666667,
+  "ordered": 0.8185185185185185,
+  "orders": {
+   "assault": 93,
+   "regroup": 120,
+   "withdraw": 0,
+   "lure": 2,
+   "guard": 6
+  },
+  "ok": true,
+  "differ": 32,
+  "pass": true
+ },
+ "s21": {
+  "battles": 45,
+  "with": 43,
+  "share": 0.9555555555555556,
+  "started": 85,
+  "done": 50,
+  "finish": 0.5882352941176471,
+  "ordered": 0.775438596491228,
+  "orders": {
+   "assault": 18,
+   "regroup": 58,
+   "withdraw": 88,
+   "lure": 0,
+   "guard": 57
+  },
+  "ok": true,
+  "differ": 43,
+  "pass": true
+ },
+ "s22": {
+  "battles": 45,
+  "with": 31,
+  "share": 0.6888888888888889,
+  "started": 76,
+  "done": 54,
+  "finish": 0.7105263157894737,
+  "ordered": 0.5386904761904762,
+  "orders": {
+   "assault": 93,
+   "regroup": 0,
+   "withdraw": 0,
+   "lure": 88,
+   "guard": 0
+  },
+  "ok": true,
+  "differ": 31,
+  "pass": true
+ },
+ "s23": {
+  "battles": 45,
+  "with": 18,
+  "share": 0.4,
+  "started": 23,
+  "done": 14,
+  "finish": 0.6086956521739131,
+  "ordered": 0.27756653992395436,
+  "orders": {
+   "assault": 36,
+   "regroup": 26,
+   "withdraw": 6,
+   "lure": 0,
+   "guard": 5
+  },
+  "ok": false,
+  "differ": 18,
+  "pass": false
+ },
+ "s24": {
+  "battles": 45,
+  "with": 44,
+  "share": 0.9777777777777777,
+  "started": 76,
+  "done": 55,
+  "finish": 0.7236842105263158,
+  "ordered": 0.9051383399209486,
+  "orders": {
+   "assault": 111,
+   "regroup": 110,
+   "withdraw": 0,
+   "lure": 3,
+   "guard": 5
+  },
+  "ok": true,
+  "differ": 44,
+  "pass": true
+ },
+ "s25": {
+  "battles": 45,
+  "with": 43,
+  "share": 0.9555555555555556,
+  "started": 53,
+  "done": 14,
+  "finish": 0.2641509433962264,
+  "ordered": 0.9214285714285714,
+  "orders": {
+   "assault": 0,
+   "regroup": 63,
+   "withdraw": 48,
+   "lure": 18,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 43,
+  "pass": false
+ },
+ "s26": {
+  "battles": 45,
+  "with": 28,
+  "share": 0.6222222222222222,
+  "started": 42,
+  "done": 17,
+  "finish": 0.40476190476190477,
+  "ordered": 0.43846153846153846,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 0,
+   "lure": 43,
+   "guard": 71
+  },
+  "ok": false,
+  "differ": 28,
+  "pass": false
+ },
+ "s27": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 89,
+  "done": 44,
+  "finish": 0.4943820224719101,
+  "ordered": 0.9872611464968153,
+  "orders": {
+   "assault": 0,
+   "regroup": 140,
+   "withdraw": 0,
+   "lure": 38,
+   "guard": 132
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s28": {
+  "battles": 45,
+  "with": 40,
+  "share": 0.8888888888888888,
+  "started": 87,
+  "done": 51,
+  "finish": 0.5862068965517241,
+  "ordered": 0.6977401129943502,
+  "orders": {
+   "assault": 0,
+   "regroup": 62,
+   "withdraw": 91,
+   "lure": 0,
+   "guard": 94
+  },
+  "ok": true,
+  "differ": 39,
+  "pass": true
+ },
+ "s29": {
+  "battles": 45,
+  "with": 45,
+  "share": 1.0,
+  "started": 73,
+  "done": 36,
+  "finish": 0.4931506849315068,
+  "ordered": 0.9813664596273292,
+  "orders": {
+   "assault": 31,
+   "regroup": 22,
+   "withdraw": 61,
+   "lure": 36,
+   "guard": 8
+  },
+  "ok": false,
+  "differ": 45,
+  "pass": false
+ },
+ "s30": {
+  "battles": 45,
+  "with": 31,
+  "share": 0.6888888888888889,
+  "started": 54,
+  "done": 31,
+  "finish": 0.5740740740740741,
+  "ordered": 0.5227272727272727,
+  "orders": {
+   "assault": 15,
+   "regroup": 70,
+   "withdraw": 9,
+   "lure": 43,
+   "guard": 47
+  },
+  "ok": true,
+  "differ": 31,
+  "pass": true
+ },
+ "s31": {
+  "battles": 45,
+  "with": 36,
+  "share": 0.8,
+  "started": 43,
+  "done": 13,
+  "finish": 0.3023255813953488,
+  "ordered": 0.7262569832402235,
+  "orders": {
+   "assault": 0,
+   "regroup": 58,
+   "withdraw": 63,
+   "lure": 9,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 36,
+  "pass": false
+ },
+ "s32": {
+  "battles": 45,
+  "with": 43,
+  "share": 0.9555555555555556,
+  "started": 53,
+  "done": 11,
+  "finish": 0.20754716981132076,
+  "ordered": 0.8756756756756757,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 22,
+   "lure": 58,
+   "guard": 82
+  },
+  "ok": false,
+  "differ": 43,
+  "pass": false
+ },
+ "s33": {
+  "battles": 45,
+  "with": 37,
+  "share": 0.8222222222222222,
+  "started": 90,
+  "done": 55,
+  "finish": 0.6111111111111112,
+  "ordered": 0.5766233766233766,
+  "orders": {
+   "assault": 0,
+   "regroup": 18,
+   "withdraw": 43,
+   "lure": 60,
+   "guard": 101
+  },
+  "ok": true,
+  "differ": 35,
+  "pass": true
+ },
+ "s34": {
+  "battles": 45,
+  "with": 30,
+  "share": 0.6666666666666666,
+  "started": 35,
+  "done": 18,
+  "finish": 0.5142857142857142,
+  "ordered": 0.4728682170542636,
+  "orders": {
+   "assault": 30,
+   "regroup": 15,
+   "withdraw": 0,
+   "lure": 28,
+   "guard": 49
+  },
+  "ok": true,
+  "differ": 30,
+  "pass": true
+ },
+ "s35": {
+  "battles": 45,
+  "with": 3,
+  "share": 0.06666666666666667,
+  "started": 3,
+  "done": 2,
+  "finish": 0.6666666666666666,
+  "ordered": 0.027777777777777776,
+  "orders": {
+   "assault": 0,
+   "regroup": 5,
+   "withdraw": 0,
+   "lure": 3,
+   "guard": 0
+  },
+  "ok": false,
+  "differ": 3,
+  "pass": false
+ },
+ "s36": {
+  "battles": 45,
+  "with": 16,
+  "share": 0.35555555555555557,
+  "started": 22,
+  "done": 7,
+  "finish": 0.3181818181818182,
+  "ordered": 0.24489795918367346,
+  "orders": {
+   "assault": 0,
+   "regroup": 4,
+   "withdraw": 0,
+   "lure": 14,
+   "guard": 54
+  },
+  "ok": false,
+  "differ": 14,
+  "pass": false
+ },
+ "s37": {
+  "battles": 45,
+  "with": 43,
+  "share": 0.9555555555555556,
+  "started": 52,
+  "done": 13,
+  "finish": 0.25,
+  "ordered": 0.6888888888888889,
+  "orders": {
+   "assault": 8,
+   "regroup": 0,
+   "withdraw": 5,
+   "lure": 67,
+   "guard": 75
+  },
+  "ok": false,
+  "differ": 42,
+  "pass": false
+ },
+ "s38": {
+  "battles": 45,
+  "with": 43,
+  "share": 0.9555555555555556,
+  "started": 80,
+  "done": 50,
+  "finish": 0.625,
+  "ordered": 0.8804347826086957,
+  "orders": {
+   "assault": 69,
+   "regroup": 16,
+   "withdraw": 2,
+   "lure": 75,
+   "guard": 0
+  },
+  "ok": true,
+  "differ": 43,
+  "pass": true
+ },
+ "s39": {
+  "battles": 45,
+  "with": 41,
+  "share": 0.9111111111111111,
+  "started": 54,
+  "done": 23,
+  "finish": 0.42592592592592593,
+  "ordered": 0.6483050847457628,
+  "orders": {
+   "assault": 0,
+   "regroup": 0,
+   "withdraw": 0,
+   "lure": 30,
+   "guard": 123
+  },
+  "ok": false,
+  "differ": 41,
+  "pass": false
+ },
+ "s40": {
+  "battles": 45,
+  "with": 36,
+  "share": 0.8,
+  "started": 47,
+  "done": 16,
+  "finish": 0.3404255319148936,
+  "ordered": 0.599290780141844,
+  "orders": {
+   "assault": 0,
+   "regroup": 47,
+   "withdraw": 61,
+   "lure": 0,
+   "guard": 61
+  },
+  "ok": false,
+  "differ": 35,
+  "pass": false
+ }
+}

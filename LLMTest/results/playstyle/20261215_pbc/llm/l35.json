@@ -1,0 +1,5 @@
+{"aim": "Force the player's fragile cannon into a killing position against our heavy by luring it to the front line, then overwhelm it with coordinated firepower before溃",
+ "plays": [
+  {"when": [["round", ">=", 3], ["ownUnits", ">=", 4], ["frontToRear", ">=", 4]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]}
+ ]}

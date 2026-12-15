@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["unitsThatCanAct", "<=", 8], ["playerUnits", "<=", 4], ["canAttack", "<=", 5]],
+   "plan": [{"order": "guard"}, {"order": "lure"}]},
+  {"when": [["playersThatCanReachHeadquarters", "==", 2], ["round", "==", 8], ["playersThatCanReachHeadquarters", "<=", 4]],
+   "plan": [{"order": "lure"}]},
+  {"when": [["canAttack", "<=", 3]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "withdraw", "ready": 3}]}
+ ]}

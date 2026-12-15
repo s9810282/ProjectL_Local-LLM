@@ -1,0 +1,3 @@
+l03: P21 player_win 4라운드 · 명령 withdraw3 assault assault | P22 enemy_win 10라운드 · 명령 - - - - lure assault assault assault assault assault (시작된 판 11/15, 끝까지 간 판 9)
+l28: P21 player_win 4라운드 · 명령 lure assault assault | P22 enemy_win 10라운드 · 명령 - - - - lure assault assault assault assault assault (시작된 판 12/15, 끝까지 간 판 12)
+l35: P22 enemy_win 14라운드 · 명령 - - lure assault lure assault lure assault assault assault lure lure assault lure | P24 player_win 10라운드 · 명령 - - - lure assault assault assault lure assault (시작된 판 8/15, 끝까지 간 판 7)

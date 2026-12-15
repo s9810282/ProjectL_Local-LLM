@@ -1,0 +1,11 @@
+{"aim": "Slowly close the distance to force the player into a frontal engagement where our numbers and heavy units can overwhelm their ranged support before they can fl.",
+ "plays": [
+  {"when": [["distance", ">=", 6], ["round", "<=", 8], ["ownHpPercent", ">=", 70]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["distance", "<=", 5], ["inPlayersReach", ">=", 1], ["ownUnits", ">=", 4]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 1], ["canStepOutOfReach", "==", 0]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["ownUnits", "<=", 3]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

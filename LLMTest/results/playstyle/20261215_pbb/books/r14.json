@@ -1,0 +1,7 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["playersThatCanReachHeadquarters", ">=", 1], ["frontToRear", ">=", 15]],
+   "plan": [{"order": "guard"}, {"order": "withdraw", "ready": 4}, {"order": "lure"}]},
+  {"when": [["ownUnits", "<=", 0], ["playerUnits", "==", 4], ["canStepOutOfReach", "==", 7]],
+   "plan": [{"order": "assault"}]}
+ ]}

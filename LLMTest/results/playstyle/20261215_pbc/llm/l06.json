@@ -1,0 +1,7 @@
+{"aim": "Hold the line near HQ to force players to expend resources on ranged attacks, then counter-charge when the player main character is vulnerable.",
+ "plays": [
+  {"when": [["round", "<=", 8], ["distance", ">=", 6]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "guard"}]},
+  {"when": [["round", ">=", 9], ["ownHpPercent", ">=", 60], ["playersThatCanReachHeadquarters", "==", 0]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

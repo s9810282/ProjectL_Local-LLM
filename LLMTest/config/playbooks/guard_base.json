@@ -1,0 +1,5 @@
+{"aim": "본진이 위험하면 본진 둘레로 돌아와 막는다",
+ "plays": [
+  {"when": [["playersThatCanReachHeadquarters", ">=", 1]],
+   "plan": [{"order": "guard"}]}
+ ]}

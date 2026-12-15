@@ -1,0 +1,31 @@
+PB-c LLM이 쓴 각본을 거른다(2026-12-15). 설계와 기록: docs/2026-12-15-llm-playbook-generation-design.md 10.7(계획) ~ 10.8(실행 기록).
+
+결과: 모두 지난 각본 L(9B) 0/40, R(무작위) 0/40, R′(참고) 0/40. G1 넘음, G2 · G3 못 넘음, G4 재지 못함.
+판 기록: results/sim/20261215T045841Z_pbc_*  (tac, game, l01 ~ l40(l32 없음), r01 ~ r40, s01 ~ s40. g0 = 씨앗 151, g1 ~ g5 = 152 ~ 158)
+
+각본
+- llm/l01 ~ l40.json                     9B의 답(l32는 문법 검사에서 거절). 원문은 answers_llm.jsonl, 시험 물음 셋은 trial/ · answers_trial.jsonl
+- rand/r01 ~ r40.json                    무작위(난수 씨앗 20261216)
+- seen/s01 ~ s40.json                    참고 무리 R′: 조건의 수만 저장된 적 턴에 나온 값에서 뽑음(난수 씨앗 20261217)
+- ask_books.py, draw_books.py            묻기, 뽑기.  books_count.py -> books_count.txt  무엇을 썼나
+
+차례
+- run_first.sh                           싼 체(씨앗 151)와 기준 룰 · 복제
+- run_second.sh                          L과 R: 같은 각본 빼기 -> 본 체 -> 지표 -> F1 ~ F3 -> G2 · G3.  run_second_first_try.txt는 이름 순서 때문에 멈춘 첫 실행
+- run_third.sh                           R′의 체(G2 판정 뒤)
+- verdict.py                             same · next · judge.  거르는 도구(launch.py, sieve.py)와 F2의 선(line.json)은 ../20261215_pbb의 것
+
+판정과 값
+- cheap_{l,r,s}, same_{l,r,s}, main_{l,r,s}(.json/.txt), values/
+- judge.txt                              G2 · G3의 판정.  judge_seen.txt는 R′과 견준 참고(판정이 아니다)
+- launch_*.txt/.json, cpu_*.tsv, gpu_ask.csv, cpu_tests.tsv
+
+결과를 본 뒤의 셈(판정이 아니다)
+- price.py -> price.json, price.txt      다름의 값, 떨어진 까닭
+- ending.py -> ending.json, ending.txt   싼 체의 차이를 돌입으로 끝나는 몫으로 나눔
+- near_page/overlap.py -> overlap.txt    아깝게 떨어진 셋과 기준 룰이 똑같이 둔 판
+
+페이지(비공개)
+- price_page/  작전 각본의 값            https://claude.ai/artifact/4Ppz5fmbN1eqYZ5Guq6whR
+- near_page/   아깝게 떨어진 각본 셋     https://claude.ai/artifact/3CZwbYEqVxsKdUVMFzmae9   사용자의 답 "읽힌다"(참고)
+- g4/          이름을 가린 눈 점검의 틀. 남은 L이 없어 쓰지 않았다

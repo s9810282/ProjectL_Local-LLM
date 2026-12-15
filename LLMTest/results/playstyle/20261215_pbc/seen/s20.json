@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["round", "==", 4], ["frontToRear", "==", 4], ["ownUnits", "==", 4]],
+   "plan": [{"order": "guard"}, {"order": "lure"}]},
+  {"when": [["playersThatCanReachHeadquarters", "<=", 0]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["playerHpPercent", "==", 77], ["playersThatCanReachHeadquarters", ">=", 0]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 2}]}
+ ]}

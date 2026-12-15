@@ -1,0 +1,3 @@
+main: 묶음 10개, 한 번에 5개
+10/10 20261215T024458Z_pbb_game_g4: 0 (713초)
+{"step": "main", "stamp": "20261215T024458Z_pbb", "jobs": 10, "failed": [], "seconds": 713, "cpu_samples": 71, "cpu_max": 90.9, "cpu_mean": 48.8, "cpu_over_90": 2}

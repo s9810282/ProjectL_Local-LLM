@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["canStepOutOfReach", "<=", 8], ["ownHpPercent", ">=", 68]],
+   "plan": [{"order": "regroup", "ready": 2}]},
+  {"when": [["canStepOutOfReach", "==", 8], ["canStepOutOfReach", "==", 3], ["playerHpPercent", "<=", 98]],
+   "plan": [{"order": "assault"}]},
+  {"when": [["playerUnits", ">=", 3], ["playerUnits", "==", 3], ["playersThatCanReachHeadquarters", ">=", 0]],
+   "plan": [{"order": "lure"}, {"order": "guard"}, {"order": "regroup", "ready": 2}]}
+ ]}

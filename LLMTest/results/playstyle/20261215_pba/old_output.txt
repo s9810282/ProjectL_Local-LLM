@@ -1,0 +1,17 @@
+# 옛 출력 확인 — 저장된 판 기록과 지금 코드의 수(행동 하나까지)
+
+| 설정 | 견준 저장 기록 | 판 | 수가 모두 같음 | 적이 둔 수 | 시작한 각본 |
+|---|---|---|---|---|---|
+| 빈 묶음 | tac, 씨앗 26 | 45 | 45 | 1332 | 0 |
+| 맞지 않는 묶음 | tac, 씨앗 26 | 45 | 45 | 1332 | 0 |
+| tac | tac, 씨앗 26 | 30 | 30 | 872 | — |
+| tac:reckless | tac:reckless, 씨앗 26 | 30 | 30 | 854 | — |
+| tac:cautious | tac:cautious, 씨앗 26 | 30 | 30 | 881 | — |
+| tac:cmd:rule3 | tac:cmd:rule3, 씨앗 26 | 30 | 30 | 875 | — |
+| tac:cmd:table | tac:cmd:table, 씨앗 26 | 30 | 30 | 881 | — |
+| tac:cmd:rand | tac:cmd:rand, 씨앗 26 | 30 | 30 | 814 | — |
+| tac:band100:rule:reckless | tac:band100:rule:reckless, 씨앗 24 | 30 | 30 | 823 | — |
+| tac:plan:rule | tac:plan:rule, 씨앗 141 | 20 | 20 | 688 | — |
+| tac:plan:fix:hold-P1 | tac:plan:fix:hold-P1, 씨앗 139 | 4 | 4 | 73 | — |
+| game | game, 씨앗 26 | 30 | 30 | 735 | — |
+{"seconds": 517, "cpu_samples": 51, "cpu_max": 72.1, "cpu_mean": 60.7, "cpu_over_90": 0}

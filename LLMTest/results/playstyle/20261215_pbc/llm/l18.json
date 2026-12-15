@@ -1,0 +1,7 @@
+{"aim": "Force the player heavy unit into a kill zone where our heavy can absorb damage while our ranged units finish them off, preventing them from overwhelming our HQ.",
+ "plays": [
+  {"when": [["round", ">=", 2], ["frontToRear", "<=", 12], ["inPlayersReach", ">=", 1]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", ">=", 5], ["ownUnits", ">=", 4], ["playersThatCanReachHeadquarters", "==", 0]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

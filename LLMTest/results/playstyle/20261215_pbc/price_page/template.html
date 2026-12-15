@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작전 각본의 값</title>
+<meta name="claude:search" content="턴제 전투 적 AI 실험의 결과 페이지. LLM(9B)이 쓴 작전 각본과 무작위 각본이 기준 룰과 얼마나 다르게 두었는지, 그 대신 몇 판을 더 졌는지를 점 그림으로 보인다. 점을 누르면 그 각본의 계획과 떨어진 까닭이 나온다. 단계마다 남은 수, 떨어진 까닭, 한계를 함께 적었다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#111417,#eef1f3);--dim:light-dark(#4d565e,#a9b3bb);--panel:light-dark(#d5dbe0,#252a2f);--rule:light-dark(#b9c2c9,#3b434a);--red:light-dark(#c81c11,#ff6a5e);--L:light-dark(#257de0,#338ced);--R:light-dark(#f47230,#e76624);--S:light-dark(#00b894,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Inter",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+.steel{background:var(--panel)}
+h1,h2,.big{font-family:"Inter Tight","Noto Sans KR",sans-serif;font-weight:700;line-height:1.12;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(23px,3vw,30px);margin-bottom:10px}
+p{margin:10px 0;max-width:68ch}.dim{color:var(--dim);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(20px,4vw,52px);align-items:start}
+.big{font-size:clamp(52px,8vw,92px);margin:22px 0 4px;font-variant-numeric:tabular-nums}.big small{font-size:.32em;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 4px}.key span{display:inline-flex;align-items:center;gap:7px}.key i{width:11px;height:11px;border-radius:50%;flex:none}.key i.sq{border-radius:0;border:2px solid var(--ink)}
+#plot{display:block;width:100%;height:clamp(340px,46vw,470px);touch-action:manipulation;cursor:pointer}#plot text{font:13px "Noto Sans KR",sans-serif;fill:var(--dim)}#plot text.n{fill:var(--ink);font-weight:600}
+#card{border-top:2px solid var(--ink);padding-top:10px;min-height:178px;font-size:15px}#card b{font-size:17px}#card ul{margin:6px 0;padding-left:20px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(24px,4vw,56px)}
+.row{margin:0 0 14px}.row>b{font-weight:600;font-size:15px}.bar{display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:14px;margin-top:3px}.bar s{display:block;height:14px;border-radius:0 4px 4px 0}.bar em{font-style:normal;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}th{font-size:14px;color:var(--dim);font-weight:600;white-space:nowrap}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}details{margin-top:22px}summary{cursor:pointer;padding:11px 0;font-weight:600}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px 36px;margin:18px 0 22px}.figs b{display:block;font:700 40px/1.1 "Inter Tight","Noto Sans KR",sans-serif}
+li{margin:5px 0;max-width:72ch}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.big{margin-top:12px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim)}}
+</style></head><body>
+<section class="band"><div class="top">
+<div><h1>다르게 둘수록 졌다</h1>
+<p class="big">0 <small>대</small> 0</p>
+<p>LLM이 쓴 각본 40개와 무작위 각본 40개를 같은 체로 걸렀습니다. <b>품질 선을 모두 지키면서 다르게 두는 각본은 양쪽 모두 하나도 없었습니다.</b> 승패만 보면 복제보다 뚜렷이 약하지 않은 각본이 LLM 5개, 무작위 3개 있었지만, 모두 움직임의 선(칠 수 있으면 치고, 못 치면 다가간다)에 걸렸습니다. 그래서 "LLM이 새 작전을 찾는 데 무작위보다 낫다"는 확인되지 않았습니다(G2 못 넘음).</p>
+<p>실제로 시작되고 끝까지 가는 각본은 LLM이 30개, 무작위가 16개였습니다. 다만 이 차이는 조건을 잘 골라서가 아니라 "끝까지 감"에서 났고, LLM이 계획을 돌입으로 끝낸 몫이 큽니다. 돌입은 한 턴만 두어도 끝까지 간 것으로 셉니다.</p>
+<p class="dim" id="state"></p></div>
+<div><div class="key" id="key"></div>
+<svg id="plot" role="img" tabindex="0" aria-label="각본마다 기준 룰과 다르게 둔 정도와 적이 이긴 판 수의 점 그림. 왼쪽 위가 좋은 자리인데 비어 있고, 오른쪽으로 갈수록 이긴 판이 준다. 왼쪽과 오른쪽 화살표로 각본을 옮겨 볼 수 있다."></svg>
+<div id="card" aria-live="polite"></div></div>
+</div></section>
+
+<section class="band steel"><div class="two">
+<div><h2>어디에서 줄었나</h2><p class="dim">40개 가운데 남은 수. 뒤의 두 줄은 본 체(360판)에서 따로 센 수입니다.</p><div id="stages"></div><p class="dim">셋째 줄을 나눠 보면, 판의 절반 이상에서 시작된 각본은 LLM 32개, 무작위 26개, 실제 값 35개입니다. 그래서 LLM이 조건을 더 잘 고른다고는 말할 수 없습니다. 그 가운데 끝까지 간 것은 30개, 16개, 16개입니다. 돌입으로 끝나는 각본이 있는 묶음끼리만 보면 30/32, 10/12, 9/15입니다. 결과를 본 뒤에 센 것이고 판정이 아닙니다.</p></div>
+<div><h2>품질(F1)의 어느 선에 걸렸나</h2><p class="dim">본 체에 간 각본 가운데 그 선에 걸린 몫. 하나가 여러 선에 걸릴 수 있습니다.</p><div id="reasons"></div></div>
+</div></section>
+
+<section class="band"><div>
+<h2>가장 아깝게 떨어진 LLM 각본 셋</h2>
+<p>걸린 선이 하나뿐인 LLM 각본은 셋입니다. 셋 다 첫 작전이 "유인 → 돌입"입니다. 승패로는 복제보다 뚜렷이 약하지 않았고, 움직임의 선 하나에 걸렸습니다. 무작위 · 실제 값에도 그런 각본이 넷 있고, 체를 지나기에 가장 가까웠던 것은 그중 s15입니다(147승, "칠 수 있는데 안 침" 0.154, 선은 0.15까지).</p>
+<table class="stack"><thead><tr><th>각본</th><th>적 승</th><th>걸린 선</th><th>계획</th></tr></thead><tbody id="near"></tbody></table>
+</div></section>
+
+<section class="band steel"><div>
+<h2>LLM이 적은 "노리는 바"는 명령으로 옮길 수 없는 말이 많다</h2>
+<div class="figs"><div><b>33 / 39</b>상대를 "억지로 ~하게 만든다(force)"고 적음. 명령 다섯은 모두 적이 어떻게 서고 칠지만 정합니다.</div>
+<div><b>24 / 39</b>플레이어의 어느 유닛을 노릴지 적음. 누구를 칠지는 각본이 아니라 룰이 고릅니다.</div>
+<div><b>12 / 39</b>고지 · 길목 · 중앙 · 측면 같은 자리나 쐐기 · 깔때기 같은 꼴을 적음. 각본의 문법에는 자리나 대형을 적는 칸이 없습니다.</div></div>
+<table class="stack"><thead><tr><th>각본</th><th>LLM이 적은 노리는 바(옮김)</th><th>실제로 낸 명령의 몫</th></tr></thead><tbody id="aims"></tbody></table>
+<p class="dim">낱말로 센 것이고 24는 읽어서 바로잡았습니다. 판에서 사람 눈에 어떻게 보이는지는 확인하지 않았습니다.</p>
+</div></section>
+
+<section class="band"><div>
+<h2>이 결과를 읽을 때</h2>
+<ul>
+<li><b>두 선이 서로 당깁니다.</b> "다르게 둔다"를 채우려면 집결 · 유인 · 후퇴를 써야 하는데, 이 명령들은 뜻 자체가 치지 않거나 다가가지 않는 것이라 "칠 수 있는데 안 침" · "다가감"의 선에 걸립니다. 그래도 25 / 30은 승패에서도 복제보다 뚜렷이 약했습니다.</li>
+<li><b>선은 결과를 보기 전에 정한 그대로입니다.</b> 이 판들을 보고 선을 늦추면 판정이 아니게 됩니다. 선을 달리 잡으려면 남겨 둔 씨앗 159 ~ 166으로 새로 재야 합니다.</li>
+<li><b>가로축의 "다름" 한 수는 결과를 본 뒤에 정했습니다.</b> 일곱 지표가 기준 룰의 씨앗 사이 흔들림의 몇 배만큼 다른지를 평균한 것이며 그림에만 씁니다. 판정은 지표마다 따로 했습니다.</li>
+<li><b>손 각본의 판은 다른 씨앗(143 ~ 150)입니다.</b> 그 판에서는 기준 룰이 181승, 복제가 140승이었습니다.</li>
+<li><b>사람 눈 점검(G4)은 재지 못했습니다.</b> 남은 LLM 각본이 하나도 없어서 이름을 가리고 보일 판이 없습니다.</li>
+<li>상대는 사람이 아니라 봇 셋입니다. 사람을 상대로 재미있는지는 이 값으로 알 수 없습니다.</li>
+</ul>
+<details><summary>각본마다의 값 모두 보기</summary><div class="scroll"><table id="all"><thead><tr><th>각본</th><th>무리</th><th>적 승</th><th>다름</th><th>D1</th><th>D2</th><th>D3</th><th>시간 초과</th><th>걸린 선</th></tr></thead><tbody></tbody></table></div></details>
+</div></section>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const G={L:['LLM(9B)','var(--L)'],R:['무작위','var(--R)'],S:['무작위 · 실제 값','var(--S)'],H:['손 각본','var(--ink)']};
+const WHY={'승패':'복제보다 뚜렷이 약함','D1':'칠 수 있는데 안 침','D2':'제자리에 머묾','D3':'칠 수 없을 때 다가가지 않음','시간 초과':'시간 초과가 많음'};
+const LINE={D1:'선 0.15까지',D2:'선 0.10 아래',D3:'선 0.75부터'};
+const groups=['L','R','S','H'].filter(g=>D.points.some(p=>p.g===g)),short={L:'LLM',R:'무작위',S:'실제 값',H:'손'};
+const why=p=>p.failed.map(f=>WHY[f]+(LINE[f]?` (${p[f].toFixed(3)}, ${LINE[f]})`:'')).join(' · ')||'없음';
+const plan=p=>p.say.map(([w,o])=>`<li>${esc(w)} → <b style="font-size:inherit">${esc(o.join(' → '))}</b></li>`).join('');
+$('#state').textContent=D.state;
+$('#key').innerHTML=groups.map(g=>`<span><i ${g==='H'?'class="sq"':`style="background:${G[g][1]}"`}></i>${G[g][0]}</span>`).join('');
+let on=D.points.findIndex(p=>p.name==='l03'),spots=[];
+const card=()=>{const p=D.points[on];$('#card').innerHTML=`<b>${esc(p.label)}</b> <span class="dim">${G[p.g][0]} · 적 승 ${p.wins}/360 · 흔들림의 ${p.apart.toFixed(1)}배만큼 다름</span><ul>${plan(p)}</ul><span class="dim">걸린 선: ${esc(why(p))}</span>`};
+const svg=$('#plot');
+const draw=()=>{
+ const w=svg.clientWidth,h=svg.clientHeight,l=44,r=14,t=26,b=44,X=v=>l+v/28*(w-l-r),Y=v=>h-b-v/200*(h-t-b);let s='';
+ for(const v of[0,50,100,150,200])s+=`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width="${v?.6:1.2}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ for(const v of[0,5,10,15,20,25])s+=`<text x="${X(v)}" y="${h-b+19}" text-anchor="middle">${v}</text>`;
+ s+=`<text x="${l-34}" y="13">적이 이긴 판(360판 가운데)</text><text x="${w-r}" y="${h-5}" text-anchor="end">기준 룰과 다르게 둔 정도(흔들림의 배수) →</text>`;
+ s+=`<line x1="${l}" x2="${w-r}" y1="${Y(D.game.wins)}" y2="${Y(D.game.wins)}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="5 4"/><text class="n" x="${w-r}" y="${Y(D.game.wins)-7}" text-anchor="end">복제(지금 게임의 적) ${D.game.wins}승</text>`;
+ s+=`<path d="M${X(0)} ${Y(D.tac)-7}l7 7-7 7-7-7z" fill="var(--ink)"/><text class="n" x="${X(0)+12}" y="${Y(D.tac)-4}">기준 룰 ${D.tac}승</text>`;
+ spots=D.points.map(p=>[X(p.apart),Y(p.wins)]);
+ D.points.forEach((p,i)=>{const[x,y]=spots[i];s+=p.g==='H'?`<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`:`<circle cx="${x}" cy="${y}" r="5.5" fill="${G[p.g][1]}" stroke="var(--bg)" stroke-width="1.5"/>`});
+ const[x,y]=spots[on];s+=`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="var(--red)" stroke-width="2.5"/>`;svg.innerHTML=s};
+const pick=i=>{if(i===on||i<0)return;on=i;draw();card()};
+const near=(e,max)=>{const q=svg.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;let best=-1,far=max**2;spots.forEach(([a,c],i)=>{const d=(a-x)**2+(c-y)**2;if(d<far){far=d;best=i}});return best};
+svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')pick(near(e,22))});svg.addEventListener('click',e=>pick(near(e,40)));
+svg.addEventListener('keydown',e=>{const go={ArrowRight:1,ArrowLeft:-1}[e.key];if(!go)return;e.preventDefault();const order=D.points.map((p,i)=>i).sort((a,b)=>D.points[a].apart-D.points[b].apart);pick(order[(order.indexOf(on)+go+order.length)%order.length])});
+const bar=(g,v,of,txt)=>`<div class="bar"><span>${short[g]}</span><s style="width:${v/of*100}%;background:${G[g][1]}"></s><em>${txt}</em></div>`;
+$('#stages').innerHTML=D.stages.map(([name,v])=>`<div class="row"><b>${esc(name)}</b>${Object.entries(v).map(([g,n])=>bar(g,n,40,`${n}개`)).join('')}</div>`).join('');
+const sieve=groups.filter(g=>g!=='H');
+$('#reasons').innerHTML=Object.entries(WHY).map(([k,t])=>`<div class="row"><b>${t}</b>${sieve.map(g=>{const a=D.points.filter(p=>p.g===g),n=a.filter(p=>p.failed.includes(k)).length;return bar(g,n,a.length,`${n} / ${a.length}`)}).join('')}</div>`).join('');
+$('#near').innerHTML=D.points.filter(p=>p.g==='L'&&p.failed.length===1).sort((a,b)=>b.wins-a.wins).map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${p.wins} / 360</td><td>${esc(why(p))}</td><td><ul style="margin:0;padding-left:18px">${plan(p)}</ul></td></tr>`).join('');
+$('#aims').innerHTML=D.aims.map(a=>`<tr>${a.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+$('#all tbody').innerHTML=D.points.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${G[p.g][0]}</td><td class="n">${p.wins}</td><td class="n">${p.apart.toFixed(1)}</td>${['D1','D2','D3'].map(k=>`<td class="n">${p[k].toFixed(3)}</td>`).join('')}<td class="n">${p.timeouts}</td><td>${esc(p.failed.join(' · '))}</td></tr>`).join('');
+const ro=new ResizeObserver(draw);ro.observe(svg);card();
+}
+</script></body></html>

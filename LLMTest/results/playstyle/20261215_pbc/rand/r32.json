@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["round", "==", 17]],
+   "plan": [{"order": "withdraw", "ready": 2}]},
+  {"when": [["ownUnits", "<=", 3]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "lure"}]},
+  {"when": [["frontToRear", "<=", 2], ["canStepOutOfReach", "==", 5]],
+   "plan": [{"order": "regroup", "ready": 4}]}
+ ]}

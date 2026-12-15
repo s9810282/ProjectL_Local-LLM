@@ -1,0 +1,7 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["unitsThatCanAct", "==", 3], ["playersThatCanReachHeadquarters", ">=", 0], ["ownUnits", ">=", 3]],
+   "plan": [{"order": "guard"}, {"order": "lure"}]},
+  {"when": [["ownUnits", "<=", 4], ["inPlayersReach", "==", 5]],
+   "plan": [{"order": "guard"}, {"order": "assault"}]}
+ ]}

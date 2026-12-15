@@ -1,0 +1,9 @@
+{"aim": "Methodically close the distance to force a decisive melee while maintaining formation integrity, avoiding the premature exchange of fire that weakens our line.",
+ "plays": [
+  {"when": [["round", "<=", 6], ["distance", ">=", 8]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", "<=", 12], ["distance", ">=", 4], ["frontToRear", ">=", 5]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]},
+  {"when": [["distance", "<=", 3], ["ownHpPercent", ">=", 60]],
+   "plan": [{"order": "assault"}]}
+ ]}

@@ -1,0 +1,9 @@
+{"aim": "Force the player heavy to advance into a kill zone by baiting it with a sacrifice, then collapse the front to crush them while keeping our rear safe.",
+ "plays": [
+  {"when": [["round", "<=", 10], ["inPlayersReach", ">=", 2], ["frontToRear", ">=", 6]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", "<=", 12], ["ownHpPercent", ">=", 70], ["canAttack", ">=", 3]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", "<=", 14], ["playersThatCanReachHeadquarters", "==", 0], ["frontToRear", ">=", 8]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

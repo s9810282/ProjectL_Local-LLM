@@ -727,8 +727,12 @@ def tac_from_name(name: str, side: Side = Side.ENEMY) -> TacPolicy:
     """tac[:reckless|:cautious][:c0][:k0][:p0][:w0][:l<λ%>][:g<γ%>][:m<μ%>][:s<걸음당 ‰>][:t<상대 메인 배수 %>][:a<공격 의지 ‰>].
     tac:band<Δ>:… 는 이 룰 위의 고르는 층이다(sim/tac_llm.py, 설계 docs/2026-12-08-tac-llm-layer-design.md).
     tac:cmd:… 는 턴마다 작전을 고르는 느린 층이다(sim/tac_cmd.py, 설계 docs/2026-12-09-tac-llm-commander-design.md).
-    tac:plan:… 는 세 턴짜리 계획을 적는 층이다(sim/tac_plan.py, 설계 docs/2026-12-11-commander-multi-turn-plan-design.md)."""
+    tac:plan:… 는 세 턴짜리 계획을 적는 층이다(sim/tac_plan.py, 설계 docs/2026-12-11-commander-multi-turn-plan-design.md).
+    tac:play:<파일> 은 작전 각본을 두는 층이다(sim/tac_play.py, 설계 docs/2026-12-15-llm-playbook-generation-design.md)."""
     head, *tokens = name.split(":")
+    if head == "tac" and tokens and tokens[0] == "play":
+        from .tac_play import player_from_name
+        return player_from_name(name, side)
     if head == "tac" and tokens and tokens[0] == "cmd":
         from .tac_cmd import commander_from_name
         return commander_from_name(name, side)

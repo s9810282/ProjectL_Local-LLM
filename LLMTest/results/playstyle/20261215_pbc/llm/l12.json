@@ -1,0 +1,7 @@
+{"aim": "Control the pace by baiting the heavy player unit into an exchange, then collapsing the enemy line to isolate and kill the main character.",
+ "plays": [
+  {"when": [["distance", ">=", 15], ["inPlayersReach", "==", 0], ["round", "<=", 8]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 1], ["canStepOutOfReach", "==", 0], ["round", ">=", 9]],
+   "plan": [{"order": "withdraw", "ready": 2}, {"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

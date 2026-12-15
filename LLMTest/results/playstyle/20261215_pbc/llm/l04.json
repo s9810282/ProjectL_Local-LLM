@@ -1,0 +1,9 @@
+{"aim": "Maintain a disciplined defensive shield to absorb player aggression, forcing them to waste time and health before committing to a final assault.",
+ "plays": [
+  {"when": [["round", "<=", 10], ["ownUnits", ">=", 4], ["distance", ">=", 5]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["ownUnits", ">=", 3], ["inPlayersReach", ">=", 2], ["playersThatCanReachHeadquarters", "==", 0]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["ownUnits", "<=", 3], ["ownHpPercent", "<=", 60]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

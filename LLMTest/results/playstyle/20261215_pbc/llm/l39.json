@@ -1,0 +1,7 @@
+{"aim": "Force the player's fragile cannon and rider to waste turns firing at our sturdy front lines while our heavy units advance, eventually breaking their formation.",
+ "plays": [
+  {"when": [["distance", ">=", 8], ["ownUnits", ">=", 4], ["round", "<=", 12]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["distance", "<=", 10], ["ownUnits", ">=", 3], ["round", "<=", 18]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

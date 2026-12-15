@@ -1,0 +1,7 @@
+{"aim": "Extend the front line to force the players to split their fire, then execute a controlled advance once the enemy is committed.",
+ "plays": [
+  {"when": [["distance", ">=", 12], ["frontToRear", "<=", 4], ["round", "<=", 8]],
+   "plan": [{"order": "regroup", "ready": 4}]},
+  {"when": [["frontToRear", ">=", 6], ["inPlayersReach", "==", 0], ["round", ">=", 9]],
+   "plan": [{"order": "assault"}]}
+ ]}

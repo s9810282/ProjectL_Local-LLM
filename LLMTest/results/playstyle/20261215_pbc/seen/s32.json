@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["frontToRear", ">=", 5], ["playerUnits", "<=", 1]],
+   "plan": [{"order": "lure"}, {"order": "guard"}, {"order": "lure"}]},
+  {"when": [["frontToRear", "==", 7], ["canStepOutOfReach", ">=", 3]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "lure"}]},
+  {"when": [["frontToRear", "<=", 8]],
+   "plan": [{"order": "lure"}, {"order": "guard"}, {"order": "withdraw", "ready": 2}]}
+ ]}

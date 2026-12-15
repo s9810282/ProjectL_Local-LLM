@@ -1,0 +1,7 @@
+{"aim": "Stall the enemy advance by forcing them to waste turns attacking our front line while our rear units reorganize for a decisive counter-charge.",
+ "plays": [
+  {"when": [["distance", ">=", 4], ["ownUnits", ">=", 4], ["round", "<=", 12]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["distance", ">=", 6], ["ownUnits", ">=", 5], ["frontToRear", ">=", 2]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

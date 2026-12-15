@@ -1,0 +1,7 @@
+{"aim": "Slowly advance while maintaining a safe formation to force the player to overextend or fall back, then switch to a direct assault when the distance closes.",
+ "plays": [
+  {"when": [["distance", ">=", 8], ["inPlayersReach", "==", 0], ["round", "<=", 12]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 2], ["ownHpPercent", ">=", 60], ["distance", "<=", 6]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

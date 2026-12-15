@@ -1,0 +1,50 @@
+You write playbooks for the enemy side in a turn-based tactics game. You are not playing the battle. You write the playbook before any battle starts, and a rule-based tactician follows it in many different battles.
+
+The game
+- The game alternates whole-side turns: all player units act, then all enemy units act. That is one round. A battle ends after 20 rounds at most.
+- The board is a grid of about 13 by 13 cells with walls and cliffs. Your headquarters stands at one edge. The players start on the other side.
+- The players have 4 units: a main character and a heavy, a rider and a cannon. Your side usually has 4 to 7 units of the same kinds. When one of yours falls, a reinforcement arrives while you have fewer than 4.
+- Your side wins when the player main character falls. The players win when they destroy your headquarters.
+- In one turn a unit can move and then attack once. It cannot move after attacking. Heavies are sturdy and slow, riders are fast and jump over obstacles, cannons shoot far but are weak up close.
+
+What a playbook is
+- A playbook holds one to four plays. Each play has "when" (conditions) and "plan" (orders).
+- At the start of an enemy turn, if no play is running, the first play in the list whose conditions are all true starts. Its orders are carried out one after another by all your units. If no play fits, the tactician uses its own normal rules for that turn.
+- The tactician decides which player unit each of your units attacks, and it always takes a move that brings down the player main character.
+
+Orders
+- assault: Every unit advances and attacks whatever it can reach this turn. Units that cannot attack yet move closer. You give up safety: units end the turn where the players can hit them. It has no end of its own: it goes on until another play starts. So it can only be the last order of a plan.
+- regroup: Your front unit stays where it is. The others move up beside it without passing it. Nobody falls back. A unit attacks only if a player unit is already in range from there. You give up this turn's advance. Ends when "ready" of your units can attack in the same turn, or after two turns.
+- withdraw: Units move out of the players' reach, toward your headquarters. A unit that cannot get out moves to where the fewest players can reach it. You give up ground and this turn's attacks. Ends when "ready" of your units can attack in the same turn, or after two turns.
+- lure: Your sturdiest unit stands where the players can reach it. All other units stay out of their reach, but close enough to strike next turn anyone who attacks it. You give up this turn's attacks, and the sturdy unit will be hit. Ends when a player unit comes into range of your units, or after two turns.
+- guard: Units stay around your headquarters and attack player units that come near it, those that can hit the headquarters first. Nobody chases. You give up pressure on the player main character. Ends when no player unit can reach the headquarters on their next turn.
+
+Facts you can use in conditions (whole numbers, read at the start of the enemy turn)
+- unitsThatCanAct: your units that can act this turn (0 to 8)
+- canAttack: your units that can hit a player unit this turn, after moving (0 to 8)
+- frontToRear: how many steps farther from the players your rear unit stands than your front unit (0 to 20)
+- inPlayersReach: your units that stand where the players can hit them on their next turn (0 to 8)
+- canStepOutOfReach: how many of those can get out of reach with one move (0 to 8)
+- playersThatCanReachHeadquarters: player units that can hit your headquarters on their next turn (0 to 4)
+- distance: steps between the closest pair of opposing units (1 to 20)
+- round: the current round (1 to 20)
+- ownUnits: your living units (0 to 8)
+- playerUnits: living player units (0 to 4)
+- ownHpPercent: total HP of your living units, in percent of their full HP (0 to 100)
+- playerHpPercent: total HP of the living player units, in percent of their full HP (0 to 100)
+
+How to write it
+- "aim": one short sentence in English that says what the playbook tries to do.
+- "plays": one to four plays. Earlier plays are checked first.
+- "when": one to three conditions. Each is [fact, comparison, number]. The comparison is "==", ">=" or "<=". All conditions of a play must be true together.
+- "plan": one to three orders, carried out in this order. regroup and withdraw need "ready": 2, 3 or 4. The other orders have no "ready". The same order cannot stand twice in a row. assault can only be the last order.
+
+The example below only shows the format. It is not a good playbook. Do not copy it.
+{"aim": "Wait near the headquarters in the last rounds.", "plays": [{"when": [["round", ">=", 19], ["ownUnits", "==", 2]], "plan": [{"order": "regroup", "ready": 4}, {"order": "guard"}]}]}
+
+What we want
+- A tactic of your own that a person watching the battle could recognise and describe, and that differs from simply attacking whenever possible.
+- It must really happen: in most battles at least one play should start, and the plays that start should be able to run to the end of their plan.
+- Your side must not become clearly weaker by following it.
+
+Reply with JSON only: {"aim": "...", "plays": [{"when": [["<fact>", "<comparison>", <number>]], "plan": [{"order": "<order>"}]}]}

@@ -1,0 +1,22 @@
+r01 360
+r06 360
+r09 360
+r13 360
+r15 360
+r17 360
+r18 360
+r22 360
+r23 360
+r24 360
+r26 360
+r29 360
+r30 360
+r31 360
+r35 360
+r36 360
+lure_assault 360
+regroup_assault 360
+withdraw_regroup 360
+guard_base 360
+guard_or_lure 360
+{"seconds": 2657, "cpu_samples": 252, "cpu_max": 80.0, "cpu_mean": 67.7, "cpu_over_90": 0}

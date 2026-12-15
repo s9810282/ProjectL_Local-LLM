@@ -1,0 +1,5 @@
+{"aim": "맞기만 하는 자리에서 빠져나와 다시 모인 뒤 친다",
+ "plays": [
+  {"when": [["inPlayersReach", ">=", 2], ["canAttack", "<=", 1]],
+   "plan": [{"order": "withdraw", "ready": 2}, {"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

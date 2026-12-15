@@ -1,0 +1,15 @@
+PB-a 각본을 두는 룰(2026-12-15). 설계와 기록: docs/2026-12-15-llm-playbook-generation-design.md 10.2 ~ 10.3절. LLM 없음.
+
+판 기록(results/sim)
+- 20261215T021748Z_pba2_{tac, 손 각본 다섯}_g1~g5   씨앗 143 x 상대 셋 x 스테이지 15. 지금 코드의 판. 페이지와 아래 값은 모두 이것에서 나왔다
+- 20261215T020947Z_pba_*                              돌입의 순서와 본진 지키기를 고치기 전의 같은 판. 견주려고 남겨 둔다
+
+파일
+- old_output.py -> old_output.txt(.err), cpu_old_output.tsv     빈 각본 = tac, 있던 정책 이름들의 수가 그대로인가(저장 기록을 다시 둔다)
+- hand_launch.txt(.err), cpu_hand.tsv(.json)                    손 각본의 판을 띄운 기록(도구 results/playstyle/20261203_il3/il_launch.py)
+- hand_count.py -> hand_count.txt                               시작된 판, 끝까지 간 수, 명령마다 유닛이 선 자리, 페이지에 쓸 판
+- assault_count.py -> assault_count.txt                         돌입 턴에 칠 수 있던 유닛이 쳤나(고치기 전과 뒤)
+- tests.err, cpu_tests.tsv                                      마지막 전체 시험의 출력
+- page_build.py + page_template.html -> pba_data.json, index.html, publish/   눈 점검 페이지. 사용: python results/playstyle/20261215_pba/page_build.py 20261215T021748Z_pba2
+- first/                                                        고치기 전의 값과 기록
+게시 주소 https://claude.ai/artifact/BGuCpYQBUuhyV2wdKWHFSC

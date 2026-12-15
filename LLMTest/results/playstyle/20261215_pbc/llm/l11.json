@@ -1,0 +1,9 @@
+{"aim": "Control the pace by forcing the enemy to overextend while we maintain a flexible defensive line, switching to an offensive push only when our numerical or HP优势s",
+ "plays": [
+  {"when": [["distance", ">=", 6], ["ownUnits", ">=", 4]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 2], ["ownHpPercent", "<=", 70]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "lure"}]},
+  {"when": [["round", ">=", 12], ["playerUnits", "==", 4]],
+   "plan": [{"order": "guard"}]}
+ ]}

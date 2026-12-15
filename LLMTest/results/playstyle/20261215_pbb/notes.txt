@@ -1,0 +1,14 @@
+PB-b 거르는 체(2026-12-15). 설계와 기록: docs/2026-12-15-llm-playbook-generation-design.md 10.5 ~ 10.6절. LLM 없음.
+
+판 기록: results/sim/20261215T024458Z_pbb_*  (tac, game, 무작위 r01 ~ r40, 손 각본 다섯. g0 = 씨앗 143, g1 ~ = 144 ~ 150)
+
+파일
+- books/r01 ~ r40.json                         무작위 각본(python -m sim.play_gen, 난수 씨앗 20261215)
+- run_books.py, launch.py                      각본 폴더를 받아 판을 띄운다. CPU를 10초마다 적고, 84%를 넘으면 멈췄다가 잇는다
+- launch_{cheap,base,main}.txt/.json, cpu_*.tsv
+- sieve.py                                     cheap(F3) · values(지표 미리 세기) · line(F2의 선) · main(F1, F2)
+- line.json, line.txt                          F2의 선. 12:29에 굳힘, 다시 정하지 않는다
+- line_check.py -> line_check.txt              12-10의 성격과 복제를 이 선으로 잰 참고
+- cheap_{r,h}.json/.txt, main_{r,h}.json/.txt  무작위(r)와 손 각본(h)의 판정
+- values/                                      지표를 센 중간 파일
+- tests.err, cpu_tests.tsv                     전체 시험의 출력

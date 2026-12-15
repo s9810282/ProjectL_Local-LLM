@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작전 맞히기</title>
+<meta name="claude:search" content="턴제 전투 시뮬레이터에서 적 편이 로컬 LLM이 쓴 작전 각본을 둔 판을 적 턴마다 그리고, 판마다 네 가지 작전 설명 가운데 맞는 것을 고르는 눈 점검 페이지입니다. 작전의 이름은 네 판을 모두 고른 뒤에 보입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 손 각본 눈 점검(20261215_pba)의 색과 판 그리는 법을 이어 쓴다. 판마다 구역 하나: 적 턴이 왼쪽에서 오른쪽으로, 그 아래 설명 넷. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1f3f2,#111719);--surface:light-dark(#fbfcfb,#182023);--ink:light-dark(#1b2325,#e4eaea);--muted:light-dark(#56646a,#9aa9ac);--line:light-dark(#cfd7d5,#2d3a3e);
+  --ground:light-dark(#e3e8e4,#222d30);--grid:light-dark(#cdd5d1,#303d41);--wall:light-dark(#4a575c,#6a7b81);--cliff:light-dark(#1e2628,#06090a);--hatch:light-dark(#5c6b71,#3a4a50);
+  --weak:light-dark(#d9cfae,#4a4430);--crack:light-dark(#8a7a45,#b3a162);--wind:light-dark(#6b7a80,#8a9aa0);
+  --enemy:light-dark(#c5412a,#e86a50);--enemy-ink:light-dark(#fff8f5,#1d0b06);--base:light-dark(#f0cdc4,#4a241c);
+  --ally:light-dark(#2a6aa8,#62aee8);--ally-ink:light-dark(#f4f9ff,#06131d);--reach:light-dark(#2a6aa82b,#62aee833);
+  --hp:light-dark(#3f8f5f,#62c08a);--hurt:light-dark(#d08a00,#f0b23a);--hpbg:light-dark(#b9c3c0,#3a484c);
+  --assault:light-dark(#1b2325,#e4eaea);--assault-ink:light-dark(#fbfcfb,#111719);--regroup:light-dark(#1e6a5a,#56c2a8);--regroup-ink:light-dark(#f3fbf8,#06201a);
+  --withdraw:light-dark(#9a5200,#f0b23a);--withdraw-ink:light-dark(#fff8ee,#241800);--lure:light-dark(#77418f,#c99be0);--lure-ink:light-dark(#fbf5ff,#200b2a);
+  --guard:light-dark(#a5301c,#ff9a82);--guard-ink:light-dark(#fff5f2,#2a0a03)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure,fieldset{margin:0}ul,ol,fieldset{padding:0;list-style:none;border:0}
+button{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--regroup);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(16px,3vw)}
+header{padding-block:28px 24px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;font-weight:700}
+.lead{max-width:66ch}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 24px}
+.looks li{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.looks b{display:block;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted);align-items:center}
+.legend li{display:inline-flex;align-items:center;gap:6px}.legend svg{flex:none;width:auto}
+main{padding-block:12px 72px;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:16px}
+.battle{background:var(--surface);border-block:1px solid var(--line);margin-inline:calc(-1*max(16px,3vw));padding:16px max(16px,3vw)}
+.battle>div:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}
+.move{display:flex;gap:6px}
+.move button{min-width:44px;height:44px;border:1px solid var(--line);border-radius:6px;background:transparent;font-size:18px;cursor:pointer}.move button:hover{border-color:var(--muted)}
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;padding-block:12px 8px}
+.turn{flex:none;width:min(78vw,330px);scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}
+.turn h3{font-size:15px;font-weight:600;min-height:24px}.turn h3 span{font-weight:700;margin-left:8px}
+fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+legend{font-size:17px;font-weight:600;margin-bottom:10px;padding:0}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:12px 14px;cursor:pointer;font-size:15px}
+.choice:hover{border-color:var(--muted)}.choice input{margin:4px 0 0;flex:none;width:18px;height:18px;accent-color:var(--ink)}
+.choice:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.choice ul{display:grid;gap:8px}.choice .when{display:block;color:var(--muted);font-size:14px;line-height:1.45}.choice .plan{font-weight:600}
+.choice.right{border-color:var(--regroup);box-shadow:inset 0 0 0 2px var(--regroup)}
+.told{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px;max-width:76ch}
+[hidden]{display:none!important}
+.done{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.done button{min-height:44px;padding:0 20px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}.done button:disabled{background:var(--line);color:var(--muted);cursor:default}
+.done output{font-weight:600}
+.board{display:block;width:100%;height:auto}
+.b-ground{fill:var(--ground)}.b-grid{fill:none;stroke:var(--grid);stroke-width:.35}.b-wall{fill:var(--wall)}.b-cliff{fill:var(--cliff)}.b-hatch{fill:none;stroke:var(--hatch);stroke-width:.6}
+.b-weak{fill:var(--weak)}.b-crack{fill:none;stroke:var(--crack);stroke-width:.6}.b-wind{fill:none;stroke:var(--wind);stroke-width:1.1;stroke-linecap:round}.b-other{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:1 1}
+.b-reach{fill:var(--reach)}.b-ring{fill:none;stroke:var(--guard);stroke-width:.55;stroke-dasharray:1.2 1}
+.b-hq{fill:var(--base);stroke:var(--enemy);stroke-width:.7}.b-hqt{fill:var(--enemy);font-weight:700;font-size:4.4px}
+.board text{font-family:inherit;text-anchor:middle;dominant-baseline:central}.b-axis{fill:var(--muted);font-size:3.4px}
+.b-ghost{fill:none;stroke:var(--enemy);stroke-width:.7;stroke-dasharray:1.4 1.1}.b-path{fill:none;stroke:var(--enemy);stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
+.b-came{fill:none;stroke:var(--ally);stroke-width:.9;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:.1 1.7;opacity:.9}
+.b-shot{stroke:var(--ink);stroke-width:.9;stroke-dasharray:2 1.5}.b-hit{fill:none;stroke:var(--ink);stroke-width:1}.b-kill{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round}
+.b-e{fill:var(--enemy)}.b-p{fill:var(--ally)}.b-et{fill:var(--enemy-ink)}.b-pt{fill:var(--ally-ink)}.b-g{font-weight:700;font-size:5.2px}
+.b-hpbg{fill:var(--hpbg)}.b-hp{fill:var(--hp)}.b-hp.low{fill:var(--hurt)}.b-bait{fill:none;stroke:var(--lure);stroke-width:1.4}.b-head{fill:var(--enemy)}
+@media(prefers-reduced-motion:no-preference){.strip{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="head" viewBox="0 0 6 6" refX="4.6" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path class="b-head" d="M.6 .8L5.4 3L.6 5.2Z"/></marker></defs></svg>
+<header class="wrap">
+  <h1>판만 보고 작전 맞히기</h1>
+  <p class="lead" id="lead">로컬 LLM이 쓴 작전을 적 편이 그대로 두었습니다. 작전의 이름과 명령은 가렸습니다. 판을 왼쪽에서 오른쪽으로 넘겨 본 뒤, <strong>적이 두고 있는 작전을 아래 네 설명에서 하나 골라 주세요.</strong> 모두 고르면 답을 볼 수 있습니다.</p>
+  <ul class="looks" aria-label="설명에 나오는 말">
+    <li><b>유인</b>하나만 파란 칸에 서고 나머지는 파란 칸 밖에서 기다린다. 치지 않는다.</li>
+    <li><b>후퇴</b>파란 칸에 있던 유닛이 본진 쪽으로 빠져나온다. 치지 않는다.</li>
+    <li><b>집결</b>맨 앞 유닛은 제자리에 서고 뒤의 유닛이 다가와 붙는다.</li>
+    <li><b>본진 지키기</b>본진 둘레로 돌아와 거기서 닿는 상대를 친다.</li>
+    <li><b>돌입</b>칠 수 있으면 모두 치고, 못 치면 다가간다. 다른 작전의 조건이 맞을 때까지 이어진다.</li>
+  </ul>
+  <ul class="legend" aria-label="그림 읽는 법">
+    <li><svg viewBox="0 0 10 10" width="22" height="22"><circle class="b-e" cx="5" cy="5" r="4.2"/></svg>적(작전을 두는 쪽)</li>
+    <li><svg viewBox="0 0 10 10" width="22" height="22"><rect class="b-p" x="1" y="1" width="8" height="8" rx="1.5"/></svg>플레이어</li>
+    <li>메 메인 직군 · 중 중장 · 기 기병 · 포 포병</li>
+    <li><svg viewBox="0 0 10 10" width="20" height="20"><rect class="b-ground" width="10" height="10"/><rect class="b-reach" width="10" height="10"/></svg>플레이어가 다음 턴에 칠 수 있는 칸</li>
+    <li><svg viewBox="0 0 24 10" width="44" height="18"><circle class="b-ghost" cx="4.5" cy="5" r="3.4"/><path class="b-path" d="M8 5H19" marker-end="url(#head)"/></svg>이 턴의 이동</li>
+    <li><svg viewBox="0 0 24 10" width="44" height="18"><path class="b-shot" d="M1 5H14"/><circle class="b-hit" cx="18.5" cy="5" r="4"/></svg>이 턴의 공격(가위표는 잡음)</li>
+    <li><svg viewBox="0 0 24 10" width="44" height="18"><path class="b-came" d="M2 5H22"/></svg>바로 앞 플레이어 턴의 이동</li>
+  </ul>
+</header>
+<main class="wrap"><div id="boards" style="display:contents"><p id="wait">판을 읽는 중입니다.</p></div>
+  <div class="done"><button type="button" id="check" disabled>답 보기</button><output id="score" aria-live="polite"></output></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+  const GLYPH = { MAIN: '메', RIDER: '기', HEAVY: '중', CANNON: '포', BOSS: '보' }, CAT = { MAIN: '메인 직군', RIDER: '기병', HEAVY: '중장', CANNON: '포병', BOSS: '보스' };
+  const NAME = { assault: '돌입', regroup: '집결', withdraw: '후퇴', lure: '유인', guard: '본진 지키기' }, OUT = { enemy_win: '적 승', player_win: '플레이어 승', timeout: '20라운드를 다 씀' }, LETTER = '가나다라';
+  const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+  function board(b, t, label) {
+    const W = 7 + b.w * 10 + 1.5, H = 1.5 + b.h * 10 + 6.5, X = x => 7 + x * 10, Y = y => 1.5 + (b.h - 1 - y) * 10, CX = x => X(x) + 5, CY = y => Y(y) + 5;
+    const cell = (x, y, cls, pad = 0) => `<rect class="${cls}" x="${X(x) + pad}" y="${Y(y) + pad}" width="${10 - 2 * pad}" height="${10 - 2 * pad}"/>`;
+    const at = v => [v % 100, Math.floor(v / 100)], gone = new Set(t.cliffs.map(String));
+    let s = `<rect class="b-ground" x="7" y="1.5" width="${b.w * 10}" height="${b.h * 10}"/>`;
+    s += t.reach.map(v => cell(...at(v), 'b-reach')).join('');
+    let d = ''; for (let i = 0; i <= b.w; i++) d += `M${7 + i * 10} 1.5v${b.h * 10}`; for (let j = 0; j <= b.h; j++) d += `M7 ${1.5 + j * 10}h${b.w * 10}`;
+    s += `<path class="b-grid" d="${d}"/>`;
+    for (const [x, y, kind] of b.terrain) {
+      if (gone.has(x + ',' + y)) continue;
+      if (kind === 'WALL') s += cell(x, y, 'b-wall');
+      else if (kind === 'WEAK_GROUND') s += cell(x, y, 'b-weak') + `<path class="b-crack" d="M${X(x) + 2} ${Y(y) + 2.5}l2.2 2-1 2.2 3 1.3"/>`;
+      else if (kind === 'TORNADO') s += `<path class="b-wind" d="M${X(x) + 1.8} ${Y(y) + 2.6}h6.4m-5.4 2.4h4.4m-3.4 2.4h2.4"/>`;
+      else if (kind !== 'CLIFF') s += cell(x, y, 'b-other', 1);
+    }
+    for (const [x, y] of t.cliffs) s += cell(x, y, 'b-cliff') + `<path class="b-hatch" d="M${X(x) + 1.5} ${Y(y) + 8.5}l7-7"/>`;
+    if (t.hq.length) {
+      const xs = t.hq.map(c => c[0]), ys = t.hq.map(c => c[1]), x0 = Math.min(...xs), y1 = Math.max(...ys), w = Math.max(...xs) - x0 + 1, h = y1 - Math.min(...ys) + 1;
+      s += `<rect class="b-hq" x="${X(x0) + .35}" y="${Y(y1) + .35}" width="${w * 10 - .7}" height="${h * 10 - .7}"/><text class="b-hqt" x="${X(x0) + w * 5}" y="${Y(y1) + h * 5}">본진</text>`;
+    }
+    for (let x = 0; x < b.w; x++) s += `<text class="b-axis" x="${CX(x)}" y="${H - 3}">${x}</text>`;
+    for (let y = 0; y < b.h; y++) s += `<text class="b-axis" x="3.5" y="${CY(y)}">${y}</text>`;
+    const line = p => p.map((c, i) => (i ? 'L' : 'M') + CX(c[0]) + ' ' + CY(c[1])).join('');
+    s += t.came.map(p => `<path class="b-came" d="${line(p)}"/>`).join('');
+    for (const a of t.acts) if (a.t === 'move' && a.path.length > 1) {
+      const p = a.path.map(c => [CX(c[0]), CY(c[1])]), n = p.length, pull = (from, to, by) => { const l = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1; return [to[0] - (to[0] - from[0]) / l * by, to[1] - (to[1] - from[1]) / l * by]; };
+      const last = pull(p[n - 2], p[n - 1], 4.6), first = pull(p[1], p[0], 3.4);
+      s += `<circle class="b-ghost" cx="${p[0][0]}" cy="${p[0][1]}" r="3.4"/><path class="b-path" marker-end="url(#head)" d="${[first, ...p.slice(1, -1), last].map((c, i) => (i ? 'L' : 'M') + c[0].toFixed(2) + ' ' + c[1].toFixed(2)).join('')}"/>`;
+    }
+    for (const a of t.acts) if (a.t === 'attack') for (const [x, y] of a.hits) s += `<path class="b-shot" d="M${CX(a.x)} ${CY(a.y)}L${CX(x)} ${CY(y)}"/>`;
+    for (const [id, side, cat, x, y, hp, max] of t.units) {
+      const e = side === 'E', low = hp < max ? ' low' : '';
+      s += `<g><title>${e ? '적' : '플레이어'} ${CAT[cat] || esc(cat)} ${id}번, 체력 ${hp}/${max}, (${x}, ${y})</title>` + (e ? `<circle class="b-e" cx="${CX(x)}" cy="${CY(y) - .8}" r="3.8"/>` : `<rect class="b-p" x="${CX(x) - 3.6}" y="${CY(y) - 4.4}" width="7.2" height="7.2" rx="1.4"/>`)
+        + `<text class="b-g ${e ? 'b-et' : 'b-pt'}" x="${CX(x)}" y="${CY(y) - .6}">${GLYPH[cat] || '?'}</text><rect class="b-hpbg" x="${X(x) + 1.3}" y="${Y(y) + 8.3}" width="7.4" height="1.1"/><rect class="b-hp${low}" x="${X(x) + 1.3}" y="${Y(y) + 8.3}" width="${(7.4 * hp / max).toFixed(2)}" height="1.1"/>`
+        + '</g>';
+    }
+    for (const a of t.acts) if (a.t === 'attack') for (const [x, y, dead] of a.hits) s += `<circle class="b-hit" cx="${CX(x)}" cy="${CY(y) - .6}" r="4.9"/>` + (dead ? `<path class="b-kill" d="M${CX(x) - 3} ${CY(y) - 3.6}l6 6m0-6l-6 6"/>` : '');
+    return `<svg class="board" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${s}</svg>`;
+  }
+
+  const text = plays => `<ul>${plays.map(([when, plan]) => `<li><span class="when">${esc(when)}이면</span><span class="plan">${plan.map(esc).join(' → ')}</span></li>`).join('')}</ul>`;
+
+  function show(data) {
+    document.getElementById('boards').innerHTML = data.map((d, i) => `<section aria-labelledby="t${i}"><div class="battle"><div><h2 id="t${i}">${i + 1}번 판</h2><span class="move"><button type="button" data-by="-1" aria-label="앞 턴">←</button><button type="button" data-by="1" aria-label="다음 턴">→</button></span></div><ol class="strip" tabindex="0" aria-label="${i + 1}번 판의 적 턴">${d.battle.turns.map(t => `<li class="turn"><h3>${t.round}라운드<span hidden data-order="${esc(t.order || '')}"></span></h3>${board(d.battle, t, `${i + 1}번 판 ${t.round}라운드 적 턴 끝`)}</li>`).join('')}</ol></div><fieldset><legend>${i + 1}번 판의 적은 어떤 작전을 두고 있습니까?</legend>${d.options.map((o, k) => `<label class="choice"><input type="radio" name="q${i}" value="${k}"><span><b>${LETTER[k]}</b>${text(o)}</span></label>`).join('')}</fieldset><div class="told" hidden></div></section>`).join('');
+    const go = (strip, by) => strip.scrollBy({ left: by * (strip.firstElementChild.getBoundingClientRect().width + 18) });
+    document.querySelectorAll('.battle').forEach(box => {
+      const strip = box.querySelector('.strip');
+      box.querySelectorAll('[data-by]').forEach(b => b.addEventListener('click', () => go(strip, +b.dataset.by)));
+      strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(strip, e.key === 'ArrowRight' ? 1 : -1); } });
+    });
+    const button = document.getElementById('check'), chosen = () => data.map((d, i) => document.querySelector(`input[name=q${i}]:checked`)).map(v => v ? +v.value : null);
+    document.addEventListener('change', () => { if (!button.dataset.done) button.disabled = chosen().includes(null); });
+    button.addEventListener('click', () => {
+      const mine = chosen(); button.dataset.done = '1'; button.disabled = true;
+      document.querySelectorAll('input').forEach(v => { v.disabled = true; });
+      document.querySelectorAll('[data-order]').forEach(v => { const [word, n] = v.dataset.order.split(' '); v.textContent = word ? NAME[word] + (n ? ' ' + n : '') : '기준 룰'; v.hidden = false; });
+      document.querySelectorAll('section').forEach((box, i) => {
+        const d = data[i]; box.querySelectorAll('.choice')[d.answer].classList.add('right');
+        const told = box.querySelector('.told'); told.hidden = false;
+        told.innerHTML = `<p><strong>${mine[i] === d.answer ? '맞았습니다' : '다릅니다'}.</strong> 내 답 ${LETTER[mine[i]]}, 정답 ${LETTER[d.answer]}. 이 판은 ${OUT[d.battle.outcome]}(${d.battle.rounds}라운드).</p><p>LLM이 적은 노리는 바: <q lang="en">${esc(d.aim)}</q></p>`;
+      });
+      document.getElementById('score').textContent = `맞힌 수 ${mine.filter((v, i) => v === data[i].answer).length}/${data.length} · 내 답 ${mine.map((v, i) => `${i + 1}번 ${LETTER[v]}`).join(', ')}`;
+    });
+  }
+  const inside = document.getElementById('data').textContent.trim();
+  if (inside) show(JSON.parse(inside));
+  else fetch('g4_data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(show).catch(e => { document.getElementById('wait').textContent = '판 자료를 읽지 못했습니다(' + e.message + '). 새로 고쳐 주세요.'; });
+}
+</script>
+</body>
+</html>

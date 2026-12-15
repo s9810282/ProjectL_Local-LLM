@@ -1,0 +1,9 @@
+{"aim": "Use our numerical superiority to trap the player's fragile Cannon behind our Heavy, forcing them to spend turns defending it rather than advancing, until our L5",
+ "plays": [
+  {"when": [["distance", ">=", 15], ["round", "<=", 6]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["inPlayersReach", ">=", 2], ["canAttack", "<=", 1]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "assault"}]},
+  {"when": [["distance", "<=", 10], ["ownUnits", ">=", 4]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

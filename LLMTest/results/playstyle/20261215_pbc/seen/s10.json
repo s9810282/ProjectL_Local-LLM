@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["inPlayersReach", "<=", 4], ["ownUnits", "<=", 4], ["unitsThatCanAct", "<=", 2]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "regroup", "ready": 4}]},
+  {"when": [["distance", "==", 1], ["inPlayersReach", ">=", 2], ["distance", "==", 5]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "guard"}]},
+  {"when": [["unitsThatCanAct", "==", 4]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

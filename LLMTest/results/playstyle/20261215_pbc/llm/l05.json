@@ -1,0 +1,9 @@
+{"aim": "Methodically compress our line to deny the player's superior mobility until they are forced into a vulnerable formation, then break them.",
+ "plays": [
+  {"when": [["round", ">=", 2], ["frontToRear", ">=", 5]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]},
+  {"when": [["round", ">=", 5], ["frontToRear", "<=", 2]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["ownHpPercent", "<=", 60], ["round", "<=", 15]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

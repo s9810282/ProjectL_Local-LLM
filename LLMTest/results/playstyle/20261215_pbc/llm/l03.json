@@ -1,0 +1,9 @@
+{"aim": "Secure the central choke point to funnel players into a kill zone, trading safety for the ability to control the battlefield and eliminate their heavy unit.",
+ "plays": [
+  {"when": [["round", "<=", 10], ["distance", ">=", 6], ["ownUnits", ">=", 3]],
+   "plan": [{"order": "lure"}, {"order": "assault"}]},
+  {"when": [["round", "<=", 15], ["distance", ">=", 5], ["inPlayersReach", ">=", 2]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", ">=", 11], ["ownUnits", ">=", 4], ["frontToRear", ">=", 4]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]}
+ ]}

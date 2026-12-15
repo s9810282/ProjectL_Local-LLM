@@ -1,0 +1,7 @@
+{"aim": "Slowly close the gap to force the player's cannon and rider into a disadvantageous position where they must commit to a melee or leave their heavy behind, while",
+ "plays": [
+  {"when": [["distance", ">=", 10], ["ownUnits", ">=", 4]],
+   "plan": [{"order": "lure"}, {"order": "regroup", "ready": 3}]},
+  {"when": [["distance", "<=", 6], ["playersThatCanReachHeadquarters", "==", 0]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

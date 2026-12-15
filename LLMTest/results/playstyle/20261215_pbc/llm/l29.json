@@ -1,0 +1,9 @@
+{"aim": "Use the heavy as a mobile shield to absorb cannon fire while the rest of the army advances, then unleash a coordinated final assault.",
+ "plays": [
+  {"when": [["distance", "<=", 10], ["playerUnits", "==", 4], ["inPlayersReach", ">=", 1]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", "<=", 12], ["ownUnits", ">=", 5], ["frontToRear", ">=", 5]],
+   "plan": [{"order": "regroup", "ready": 3}, {"order": "assault"}]},
+  {"when": [["round", "<=", 8], ["distance", ">=", 5], ["ownUnits", ">=", 6]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

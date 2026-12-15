@@ -1,0 +1,9 @@
+{"aim": "무작위로 뽑은 각본",
+ "plays": [
+  {"when": [["playerHpPercent", ">=", 8], ["ownHpPercent", ">=", 36]],
+   "plan": [{"order": "regroup", "ready": 2}]},
+  {"when": [["ownUnits", "<=", 1], ["round", ">=", 19]],
+   "plan": [{"order": "withdraw", "ready": 3}, {"order": "lure"}]},
+  {"when": [["playerUnits", "<=", 2], ["ownHpPercent", "<=", 15]],
+   "plan": [{"order": "guard"}, {"order": "assault"}]}
+ ]}

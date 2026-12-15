@@ -1,0 +1,7 @@
+{"aim": "Force the player's heavy unit into a disadvantageous position by creating a safe zone around our headquarters while we systematically reduce the player's ranged",
+ "plays": [
+  {"when": [["distance", ">=", 8], ["ownUnits", ">=", 4], ["inPlayersReach", "==", 0]],
+   "plan": [{"order": "lure"}, {"order": "withdraw", "ready": 3}, {"order": "assault"}]},
+  {"when": [["distance", "<=", 5], ["ownHpPercent", ">=", 50], ["frontToRear", ">=", 4]],
+   "plan": [{"order": "regroup", "ready": 4}, {"order": "assault"}]}
+ ]}

@@ -1,0 +1,16 @@
+{
+ "step": "main",
+ "stamp": "20261215T045841Z_pbc",
+ "names": [
+  "tac",
+  "game"
+ ],
+ "jobs": 10,
+ "failed": [],
+ "seconds": 511,
+ "cpu_samples": 50,
+ "cpu_max": 80.3,
+ "cpu_mean": 44.7,
+ "cpu_over_90": 0,
+ "pauses": 0
+}
