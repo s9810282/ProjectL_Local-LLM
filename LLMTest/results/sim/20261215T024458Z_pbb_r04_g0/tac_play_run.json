@@ -1,0 +1,54 @@
+{
+ "enemy-tac:play:r04": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       2
+      ],
+      [
+       "canAttack",
+       "<=",
+       7
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownHpPercent",
+       "<=",
+       56
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

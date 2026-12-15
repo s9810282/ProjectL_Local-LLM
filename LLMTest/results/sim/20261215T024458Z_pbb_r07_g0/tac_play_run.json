@@ -1,0 +1,120 @@
+{
+ "enemy-tac:play:r07": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       12
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       7
+      ],
+      [
+       "unitsThatCanAct",
+       "==",
+       8
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       "==",
+       0
+      ],
+      [
+       "canStepOutOfReach",
+       ">=",
+       7
+      ],
+      [
+       "frontToRear",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       0
+      ],
+      [
+       "canStepOutOfReach",
+       "==",
+       8
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "==",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

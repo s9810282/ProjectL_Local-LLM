@@ -1,0 +1,61 @@
+{
+ "enemy-tac:play:s17": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "==",
+       6
+      ],
+      [
+       "ownUnits",
+       "<=",
+       5
+      ],
+      [
+       "round",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

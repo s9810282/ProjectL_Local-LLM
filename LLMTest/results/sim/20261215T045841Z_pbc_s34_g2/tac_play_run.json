@@ -1,0 +1,107 @@
+{
+ "enemy-tac:play:s34": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       "==",
+       7
+      ],
+      [
+       "unitsThatCanAct",
+       "==",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       1
+      ],
+      [
+       "distance",
+       "==",
+       1
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       80
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       ">=",
+       2
+      ],
+      [
+       "distance",
+       "==",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "frontToRear",
+       ">=",
+       10
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

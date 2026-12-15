@@ -1,0 +1,64 @@
+{
+ "enemy-tac:play:s11": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownUnits",
+       ">=",
+       5
+      ],
+      [
+       "playerUnits",
+       "==",
+       3
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       97
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       2
+      ],
+      [
+       "inPlayersReach",
+       "==",
+       2
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

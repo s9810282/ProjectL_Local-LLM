@@ -1,0 +1,70 @@
+{
+ "enemy-tac:play:l15": {
+  "book": {
+   "aim": "Control the board by forcing the player main character to overextend and expose themselves to our heavy units, while maintaining a safe defensive perimeter.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "frontToRear",
+       ">=",
+       6
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       60
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       9
+      ],
+      [
+       "distance",
+       "<=",
+       10
+      ],
+      [
+       "playerUnits",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

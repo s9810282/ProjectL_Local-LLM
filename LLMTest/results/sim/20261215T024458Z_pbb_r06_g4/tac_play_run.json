@@ -1,0 +1,57 @@
+{
+ "enemy-tac:play:r06": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       ">=",
+       10
+      ],
+      [
+       "playerHpPercent",
+       ">=",
+       89
+      ],
+      [
+       "canAttack",
+       "==",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:r15": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       15
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       12
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "enemy-tac:play:s27": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       1
+      ],
+      [
+       "ownUnits",
+       "==",
+       4
+      ],
+      [
+       "distance",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownHpPercent",
+       "==",
+       72
+      ],
+      [
+       "playerHpPercent",
+       ">=",
+       61
+      ],
+      [
+       "inPlayersReach",
+       "==",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

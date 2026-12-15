@@ -1,0 +1,86 @@
+{
+ "enemy-tac:play:l14": {
+  "book": {
+   "aim": "Secure the front line by holding a defensive wall, forcing the enemy to commit their heavy unit, then counter-attack while the enemy is pinned.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "distance",
+       ">=",
+       6
+      ],
+      [
+       "canAttack",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       9
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       12
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       50
+      ],
+      [
+       "frontToRear",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

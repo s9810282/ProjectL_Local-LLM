@@ -1,0 +1,89 @@
+{
+ "enemy-tac:play:l37": {
+  "book": {
+   "aim": "Control the center to force the player's ranged units to overextend and expose themselves to counter-attacks, then secure a decisive kill.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       6
+      ],
+      [
+       "distance",
+       ">=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       7
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       1
+      ],
+      [
+       "canStepOutOfReach",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       5
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       50
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

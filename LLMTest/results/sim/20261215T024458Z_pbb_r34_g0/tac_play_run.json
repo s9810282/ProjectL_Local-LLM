@@ -1,0 +1,43 @@
+{
+ "enemy-tac:play:r34": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       30
+      ],
+      [
+       "inPlayersReach",
+       "==",
+       2
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

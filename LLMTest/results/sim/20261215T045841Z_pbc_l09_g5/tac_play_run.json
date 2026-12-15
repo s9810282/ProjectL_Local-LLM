@@ -1,0 +1,64 @@
+{
+ "enemy-tac:play:l09": {
+  "book": {
+   "aim": "Hold the line to force a player retreat, then counter-attack aggressively once they are disorganized.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       6
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ],
+      [
+       "distance",
+       "<=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       6
+      ],
+      [
+       "inPlayersReach",
+       "==",
+       0
+      ],
+      [
+       "distance",
+       "<=",
+       8
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

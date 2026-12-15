@@ -1,0 +1,26 @@
+{
+ "enemy-tac:play:r09": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       ">=",
+       74
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

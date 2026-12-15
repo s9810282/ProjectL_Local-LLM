@@ -1,0 +1,45 @@
+{
+ "enemy-tac:play:r12": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

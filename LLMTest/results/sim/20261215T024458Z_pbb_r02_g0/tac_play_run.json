@@ -1,0 +1,64 @@
+{
+ "enemy-tac:play:r02": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       5
+      ],
+      [
+       "playerUnits",
+       ">=",
+       2
+      ],
+      [
+       "canAttack",
+       ">=",
+       8
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       "==",
+       5
+      ],
+      [
+       "canAttack",
+       ">=",
+       7
+      ],
+      [
+       "round",
+       "==",
+       16
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

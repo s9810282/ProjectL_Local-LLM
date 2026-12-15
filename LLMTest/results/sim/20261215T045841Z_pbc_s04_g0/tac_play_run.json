@@ -1,0 +1,81 @@
+{
+ "enemy-tac:play:s04": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       ">=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       "==",
+       0
+      ],
+      [
+       "unitsThatCanAct",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       100
+      ],
+      [
+       "distance",
+       ">=",
+       3
+      ],
+      [
+       "frontToRear",
+       "<=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

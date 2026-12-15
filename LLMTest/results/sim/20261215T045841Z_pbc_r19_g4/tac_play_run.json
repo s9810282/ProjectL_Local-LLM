@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:r19": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       "<=",
+       1
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "<=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       ">=",
+       6
+      ],
+      [
+       "ownHpPercent",
+       "==",
+       8
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

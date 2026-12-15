@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P26', 'Combat_LD_P27', 'Combat_LD_P28']",
+    "seeds": "1",
+    "seed_start": "143",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "tac:play:lure_assault",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261215T020947Z_pba_lure_assault_g3"
+  },
+  "battles": 9
+}

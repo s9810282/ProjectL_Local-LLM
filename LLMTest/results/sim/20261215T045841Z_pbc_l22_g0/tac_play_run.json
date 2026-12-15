@@ -1,0 +1,103 @@
+{
+ "enemy-tac:play:l22": {
+  "book": {
+   "aim": "Hold a defensive line behind our front unit, funneling players into a trap before launching a decisive counter-attack.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       9
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       60
+      ],
+      [
+       "distance",
+       ">=",
+       12
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownUnits",
+       "==",
+       4
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       40
+      ],
+      [
+       "distance",
+       "<=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

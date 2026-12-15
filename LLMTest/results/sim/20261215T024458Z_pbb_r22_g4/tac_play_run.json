@@ -1,0 +1,69 @@
+{
+ "enemy-tac:play:r22": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       84
+      ],
+      [
+       "ownUnits",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerUnits",
+       "<=",
+       3
+      ],
+      [
+       "distance",
+       ">=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

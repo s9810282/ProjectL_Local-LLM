@@ -1,0 +1,91 @@
+{
+ "enemy-tac:play:l08": {
+  "book": {
+   "aim": "Use our numerical superiority to force a wedge in the player line, isolating their main character before launching a final all-out assault.",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownUnits",
+       ">=",
+       4
+      ],
+      [
+       "distance",
+       ">=",
+       6
+      ],
+      [
+       "round",
+       "<=",
+       12
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ],
+      [
+       "frontToRear",
+       ">=",
+       2
+      ],
+      [
+       "round",
+       "<=",
+       15
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownUnits",
+       "<=",
+       3
+      ],
+      [
+       "round",
+       ">=",
+       13
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

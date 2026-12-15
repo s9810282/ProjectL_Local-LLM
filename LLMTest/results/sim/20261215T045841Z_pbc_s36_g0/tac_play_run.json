@@ -1,0 +1,70 @@
+{
+ "enemy-tac:play:s36": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       "<=",
+       5
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       1
+      ],
+      [
+       "canAttack",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "==",
+       6
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       75
+      ],
+      [
+       "canAttack",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

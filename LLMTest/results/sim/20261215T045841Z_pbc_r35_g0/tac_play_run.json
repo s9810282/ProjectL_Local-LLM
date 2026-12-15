@@ -1,0 +1,59 @@
+{
+ "enemy-tac:play:r35": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "<=",
+       7
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       "==",
+       7
+      ],
+      [
+       "unitsThatCanAct",
+       ">=",
+       8
+      ],
+      [
+       "round",
+       ">=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

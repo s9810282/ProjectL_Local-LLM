@@ -1,0 +1,89 @@
+{
+ "enemy-tac:play:l07": {
+  "book": {
+   "aim": "Use the superior numbers to slowly compress the player formation, forcing them to break their spacing or advance into our fire, while maintaining a safe rear.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "ownUnits",
+       ">=",
+       5
+      ],
+      [
+       "distance",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownHpPercent",
+       ">=",
+       70
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       9
+      ],
+      [
+       "ownUnits",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

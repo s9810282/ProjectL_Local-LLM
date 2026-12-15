@@ -1,0 +1,71 @@
+{
+ "enemy-tac:play:l16": {
+  "book": {
+   "aim": "Extend the front line to force players to split their attacks, then consolidate to deliver a killing blow on the main character.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       6
+      ],
+      [
+       "frontToRear",
+       ">=",
+       8
+      ],
+      [
+       "ownUnits",
+       ">=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       7
+      ],
+      [
+       "frontToRear",
+       "<=",
+       4
+      ],
+      [
+       "canAttack",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

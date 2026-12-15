@@ -1,0 +1,48 @@
+{
+ "enemy-tac:play:guard_or_lure": {
+  "book": {
+   "aim": "본진이 위험하면 막고, 아니면 끌어들여 친다",
+   "plays": [
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       "<=",
+       1
+      ],
+      [
+       "unitsThatCanAct",
+       ">=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

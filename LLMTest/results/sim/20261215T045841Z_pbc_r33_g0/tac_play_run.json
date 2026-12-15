@@ -1,0 +1,48 @@
+{
+ "enemy-tac:play:r33": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownUnits",
+       ">=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownHpPercent",
+       ">=",
+       38
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

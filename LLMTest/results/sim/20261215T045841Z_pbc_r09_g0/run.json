@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P20', 'Combat_LD_P21', 'Combat_LD_P22', 'Combat_LD_P23', 'Combat_LD_P24', 'Combat_LD_P25', 'Combat_LD_P26', 'Combat_LD_P27', 'Combat_LD_P28', 'Combat_LD_P29', 'Combat_LD_P30', 'Combat_LD_P31', 'Combat_LD_P32', 'Combat_LD_P33', 'Combat_LD_P34']",
+    "seeds": "1",
+    "seed_start": "151",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "tac:play:r09",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261215T045841Z_pbc_r09_g0"
+  },
+  "battles": 45
+}

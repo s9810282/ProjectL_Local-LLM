@@ -1,0 +1,26 @@
+{
+ "enemy-tac:play:guard_base": {
+  "book": {
+   "aim": "본진이 위험하면 본진 둘레로 돌아와 막는다",
+   "plays": [
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

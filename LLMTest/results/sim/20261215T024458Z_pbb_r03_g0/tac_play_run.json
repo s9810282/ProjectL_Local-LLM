@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:r03": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "<=",
+       0
+      ],
+      [
+       "canStepOutOfReach",
+       "==",
+       7
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "frontToRear",
+       "==",
+       13
+      ],
+      [
+       "playerUnits",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

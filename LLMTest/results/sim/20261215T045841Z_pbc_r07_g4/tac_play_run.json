@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:r07": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "canAttack",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       18
+      ],
+      [
+       "playerHpPercent",
+       ">=",
+       21
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       7
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

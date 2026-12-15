@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:r29": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerUnits",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "==",
+       0
+      ],
+      [
+       "round",
+       "==",
+       7
+      ],
+      [
+       "playerHpPercent",
+       "==",
+       94
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

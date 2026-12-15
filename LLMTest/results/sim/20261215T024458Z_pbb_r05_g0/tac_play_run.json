@@ -1,0 +1,32 @@
+{
+ "enemy-tac:play:r05": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerUnits",
+       "==",
+       3
+      ],
+      [
+       "ownHpPercent",
+       "==",
+       85
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

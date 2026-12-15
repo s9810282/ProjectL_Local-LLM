@@ -1,0 +1,67 @@
+{
+ "enemy-tac:play:l27": {
+  "book": {
+   "aim": "Use our speed advantage to force the player into a premature assault, then collapse their formation with a coordinated counter-attack.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "distance",
+       ">=",
+       3
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       14
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       50
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "enemy-tac:play:l36": {
+  "book": {
+   "aim": "Control the center of the board to split the player's formation and force them into a disadvantageous position before committing to an all-out assault.",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       6
+      ],
+      [
+       "frontToRear",
+       "<=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       5
+      ],
+      [
+       "canAttack",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownUnits",
+       "<=",
+       4
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       60
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

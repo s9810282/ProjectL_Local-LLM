@@ -1,0 +1,67 @@
+{
+ "enemy-tac:play:l31": {
+  "book": {
+   "aim": "Force the player's heavy unit to reveal itself and waste its turn attacking our front line, while our faster units flank and threaten the player's main target.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       6
+      ],
+      [
+       "ownUnits",
+       ">=",
+       6
+      ],
+      [
+       "frontToRear",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       7
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       70
+      ],
+      [
+       "frontToRear",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

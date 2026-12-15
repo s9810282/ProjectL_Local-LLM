@@ -1,0 +1,61 @@
+{
+ "enemy-tac:play:s40": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownUnits",
+       ">=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "<=",
+       3
+      ],
+      [
+       "playerHpPercent",
+       "<=",
+       80
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

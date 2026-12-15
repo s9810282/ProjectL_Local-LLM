@@ -1,0 +1,58 @@
+{
+ "enemy-tac:play:l21": {
+  "book": {
+   "aim": "Extend the front line to create a defensive wedge that forces players to overextend, then collapse the line to isolate and eliminate them one by one.",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       4
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ],
+      [
+       "frontToRear",
+       "<=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

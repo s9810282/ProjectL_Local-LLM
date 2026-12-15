@@ -1,0 +1,79 @@
+{
+ "enemy-tac:play:r31": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerUnits",
+       ">=",
+       0
+      ],
+      [
+       "distance",
+       "<=",
+       14
+      ],
+      [
+       "unitsThatCanAct",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "<=",
+       1
+      ],
+      [
+       "unitsThatCanAct",
+       "<=",
+       5
+      ],
+      [
+       "frontToRear",
+       "<=",
+       14
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "==",
+       13
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "enemy-tac:play:l23": {
+  "book": {
+   "aim": "Hold the front line to preserve unit health while waiting for the player's main character to be exposed, then switch to a decisive assault.",
+   "plays": [
+    {
+     "when": [
+      [
+       "round",
+       "<=",
+       8
+      ],
+      [
+       "frontToRear",
+       ">=",
+       8
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       ">=",
+       9
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ],
+      [
+       "distance",
+       "<=",
+       10
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

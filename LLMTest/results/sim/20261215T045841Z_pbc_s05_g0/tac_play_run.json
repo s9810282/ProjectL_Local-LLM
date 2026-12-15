@@ -1,0 +1,84 @@
+{
+ "enemy-tac:play:s05": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       1
+      ],
+      [
+       "canStepOutOfReach",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "round",
+       "==",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "==",
+       0
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       88
+      ],
+      [
+       "playerHpPercent",
+       "==",
+       40
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

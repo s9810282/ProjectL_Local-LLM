@@ -1,0 +1,74 @@
+{
+ "enemy-tac:play:l38": {
+  "book": {
+   "aim": "Control the board by forcing the player main character to expose themselves to our range, then strike decisively when they are vulnerable.",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       8
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       5
+      ],
+      [
+       "ownUnits",
+       ">=",
+       3
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

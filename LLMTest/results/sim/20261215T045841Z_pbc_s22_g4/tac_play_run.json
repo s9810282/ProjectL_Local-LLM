@@ -1,0 +1,56 @@
+{
+ "enemy-tac:play:s22": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       73
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "==",
+       70
+      ],
+      [
+       "ownUnits",
+       "==",
+       3
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

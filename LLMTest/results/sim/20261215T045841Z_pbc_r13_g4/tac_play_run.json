@@ -1,0 +1,47 @@
+{
+ "enemy-tac:play:r13": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       "<=",
+       10
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       1
+      ],
+      [
+       "unitsThatCanAct",
+       "<=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

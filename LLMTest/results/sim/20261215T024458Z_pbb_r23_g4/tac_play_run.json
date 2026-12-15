@@ -1,0 +1,91 @@
+{
+ "enemy-tac:play:r23": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       6
+      ],
+      [
+       "canAttack",
+       "==",
+       2
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       58
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "<=",
+       3
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       5
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       ">=",
+       1
+      ],
+      [
+       "canStepOutOfReach",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

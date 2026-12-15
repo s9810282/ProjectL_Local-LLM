@@ -1,0 +1,40 @@
+{
+ "enemy-tac:play:regroup_assault": {
+  "book": {
+   "aim": "벌어진 대열을 모아 셋이 함께 들어간다",
+   "plays": [
+    {
+     "when": [
+      [
+       "canAttack",
+       "<=",
+       2
+      ],
+      [
+       "frontToRear",
+       ">=",
+       4
+      ],
+      [
+       "unitsThatCanAct",
+       ">=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

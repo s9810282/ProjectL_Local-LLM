@@ -1,0 +1,38 @@
+{
+ "enemy-tac:play:r16": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       4
+      ],
+      [
+       "unitsThatCanAct",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

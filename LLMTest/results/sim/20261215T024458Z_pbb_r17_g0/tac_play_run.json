@@ -1,0 +1,112 @@
+{
+ "enemy-tac:play:r17": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       "<=",
+       3
+      ],
+      [
+       "playerHpPercent",
+       "==",
+       48
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "frontToRear",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       "<=",
+       7
+      ],
+      [
+       "frontToRear",
+       ">=",
+       12
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       4
+      ],
+      [
+       "unitsThatCanAct",
+       "<=",
+       7
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       6
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

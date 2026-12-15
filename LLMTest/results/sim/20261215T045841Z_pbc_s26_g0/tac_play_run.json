@@ -1,0 +1,67 @@
+{
+ "enemy-tac:play:s26": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownHpPercent",
+       "<=",
+       43
+      ],
+      [
+       "canStepOutOfReach",
+       "<=",
+       1
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playersThatCanReachHeadquarters",
+       "<=",
+       0
+      ],
+      [
+       "canAttack",
+       ">=",
+       2
+      ],
+      [
+       "frontToRear",
+       ">=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

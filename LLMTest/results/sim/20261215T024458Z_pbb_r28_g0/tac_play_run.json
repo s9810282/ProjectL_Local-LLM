@@ -1,0 +1,62 @@
+{
+ "enemy-tac:play:r28": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       99
+      ],
+      [
+       "round",
+       "==",
+       9
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "withdraw",
+       "ready": 2
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "frontToRear",
+       "<=",
+       15
+      ],
+      [
+       "round",
+       "==",
+       13
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

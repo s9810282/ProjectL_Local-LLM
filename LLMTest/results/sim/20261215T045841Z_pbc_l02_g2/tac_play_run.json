@@ -1,0 +1,81 @@
+{
+ "enemy-tac:play:l02": {
+  "book": {
+   "aim": "Hold the high ground to force the player main character to exhaust their movement and attacks trying to reach us, rather than letting them advance freely to our",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       8
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       4
+      ],
+      [
+       "round",
+       "<=",
+       12
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       6
+      ],
+      [
+       "round",
+       ">=",
+       13
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

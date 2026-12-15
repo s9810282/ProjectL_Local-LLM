@@ -1,0 +1,61 @@
+{
+ "enemy-tac:play:r02": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       ">=",
+       15
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerUnits",
+       ">=",
+       0
+      ],
+      [
+       "canAttack",
+       "==",
+       7
+      ],
+      [
+       "inPlayersReach",
+       "<=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

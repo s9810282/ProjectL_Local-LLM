@@ -1,0 +1,80 @@
+{
+ "enemy-tac:play:r30": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "playerHpPercent",
+       "<=",
+       23
+      ],
+      [
+       "ownUnits",
+       ">=",
+       7
+      ],
+      [
+       "canAttack",
+       "==",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       "==",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       ">=",
+       4
+      ],
+      [
+       "canAttack",
+       "==",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

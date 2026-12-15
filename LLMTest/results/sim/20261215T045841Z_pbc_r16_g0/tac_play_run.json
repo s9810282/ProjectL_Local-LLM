@@ -1,0 +1,67 @@
+{
+ "enemy-tac:play:r16": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "ownUnits",
+       "==",
+       4
+      ],
+      [
+       "round",
+       "==",
+       9
+      ],
+      [
+       "ownHpPercent",
+       "==",
+       98
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerUnits",
+       "==",
+       4
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       3
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       ">=",
+       4
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

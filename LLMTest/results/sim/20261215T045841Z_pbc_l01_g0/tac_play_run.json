@@ -1,0 +1,118 @@
+{
+ "enemy-tac:play:l01": {
+  "book": {
+   "aim": "Holding the high ground to force the enemy to waste their fast units while our heavies attrition the player's main character before a final assault.",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       6
+      ],
+      [
+       "frontToRear",
+       ">=",
+       3
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       5
+      ],
+      [
+       "frontToRear",
+       "<=",
+       2
+      ],
+      [
+       "round",
+       "<=",
+       10
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 3
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "ownUnits",
+       "<=",
+       3
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       70
+      ],
+      [
+       "round",
+       "<=",
+       15
+      ]
+     ],
+     "plan": [
+      {
+       "order": "withdraw",
+       "ready": 2
+      },
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       3
+      ],
+      [
+       "round",
+       ">=",
+       11
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

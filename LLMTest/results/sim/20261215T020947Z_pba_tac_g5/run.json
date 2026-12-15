@@ -1,0 +1,13 @@
+{
+  "args": {
+    "stages": "['Combat_LD_P32', 'Combat_LD_P33', 'Combat_LD_P34']",
+    "seeds": "1",
+    "seed_start": "143",
+    "player": "rush,plan8:c1,plan8:r0:c1",
+    "enemy": "tac",
+    "max_rounds": "20",
+    "log": "True",
+    "out": "results\\sim\\20261215T020947Z_pba_tac_g5"
+  },
+  "battles": 9
+}

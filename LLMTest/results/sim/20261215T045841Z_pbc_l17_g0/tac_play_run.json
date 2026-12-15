@@ -1,0 +1,67 @@
+{
+ "enemy-tac:play:l17": {
+  "book": {
+   "aim": "Force the player heavy unit to fall into a killing zone by trading our sturdy unit for theirs, then switch to a rapid finishing assault.",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       15
+      ],
+      [
+       "ownUnits",
+       ">=",
+       5
+      ],
+      [
+       "round",
+       "<=",
+       12
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       ">=",
+       12
+      ],
+      [
+       "ownUnits",
+       ">=",
+       4
+      ],
+      [
+       "playerHpPercent",
+       ">=",
+       60
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

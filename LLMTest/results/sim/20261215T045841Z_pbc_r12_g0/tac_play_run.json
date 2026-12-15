@@ -1,0 +1,62 @@
+{
+ "enemy-tac:play:r12": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "frontToRear",
+       "==",
+       6
+      ],
+      [
+       "canAttack",
+       ">=",
+       5
+      ],
+      [
+       "distance",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       15
+      ],
+      [
+       "canAttack",
+       ">=",
+       7
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

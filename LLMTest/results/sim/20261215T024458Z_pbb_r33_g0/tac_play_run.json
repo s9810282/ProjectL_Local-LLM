@@ -1,0 +1,40 @@
+{
+ "enemy-tac:play:r33": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "canStepOutOfReach",
+       "<=",
+       0
+      ],
+      [
+       "canStepOutOfReach",
+       ">=",
+       0
+      ],
+      [
+       "playersThatCanReachHeadquarters",
+       "<=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

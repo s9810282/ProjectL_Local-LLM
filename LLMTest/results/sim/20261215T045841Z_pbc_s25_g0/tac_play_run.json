@@ -1,0 +1,54 @@
+{
+ "enemy-tac:play:s25": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       2
+      ],
+      [
+       "playerHpPercent",
+       "==",
+       100
+      ]
+     ],
+     "plan": [
+      {
+       "order": "lure"
+      },
+      {
+       "order": "regroup",
+       "ready": 3
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       ">=",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "withdraw",
+       "ready": 4
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

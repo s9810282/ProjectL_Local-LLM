@@ -1,0 +1,80 @@
+{
+ "enemy-tac:play:s24": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "distance",
+       "<=",
+       5
+      ],
+      [
+       "unitsThatCanAct",
+       ">=",
+       5
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       "==",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "assault"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerUnits",
+       "==",
+       2
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       1
+      ],
+      [
+       "ownHpPercent",
+       "<=",
+       62
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

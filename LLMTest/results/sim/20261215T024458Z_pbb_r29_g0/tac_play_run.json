@@ -1,0 +1,72 @@
+{
+ "enemy-tac:play:r29": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "inPlayersReach",
+       "==",
+       3
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       93
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       0
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      },
+      {
+       "order": "withdraw",
+       "ready": 3
+      },
+      {
+       "order": "regroup",
+       "ready": 2
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "playerUnits",
+       "<=",
+       3
+      ],
+      [
+       "inPlayersReach",
+       ">=",
+       0
+      ],
+      [
+       "ownHpPercent",
+       ">=",
+       59
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 2
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "enemy-tac:play:s02": {
+  "book": {
+   "aim": "무작위로 뽑은 각본",
+   "plays": [
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       ">=",
+       3
+      ],
+      [
+       "inPlayersReach",
+       "==",
+       2
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "guard"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "canAttack",
+       ">=",
+       1
+      ]
+     ],
+     "plan": [
+      {
+       "order": "regroup",
+       "ready": 4
+      },
+      {
+       "order": "lure"
+      }
+     ]
+    },
+    {
+     "when": [
+      [
+       "unitsThatCanAct",
+       ">=",
+       3
+      ],
+      [
+       "playerHpPercent",
+       "<=",
+       80
+      ]
+     ],
+     "plan": [
+      {
+       "order": "guard"
+      }
+     ]
+    }
+   ]
+  },
+  "turnLimit": 2,
+  "step": 100,
+  "ring": 3
+ }
+}
